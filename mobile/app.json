@@ -1,0 +1,11 @@
+{
+  "expo": {
+    "name": "E-Route",
+    "slug": "e-route",
+    "scheme": "eroute",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "ios": { "bundleIdentifier": "com.eroute.app", "supportsTablet": false },
+    "plugins": ["expo-router"]
+  }
+}
