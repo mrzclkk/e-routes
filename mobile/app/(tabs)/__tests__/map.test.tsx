@@ -6,8 +6,10 @@ jest.mock('../../../src/features/map/useNearbyStations', () => ({
 }));
 
 describe('MapScreen', () => {
-  it('renders the map view', () => {
-    render(<MapScreen />);
+  it('renders the map view', async () => {
+    // @testing-library/react-native v14'te render() async - setRenderResult()
+    // await edilen act() içinde çalışıyor, bu yüzden await şart.
+    await render(<MapScreen />);
     expect(screen.getByTestId('map-view')).toBeTruthy();
   });
 });
