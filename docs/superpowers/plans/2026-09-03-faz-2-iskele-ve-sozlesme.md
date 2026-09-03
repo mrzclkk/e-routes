@@ -1699,17 +1699,27 @@ formatını desteklemediği görüldü. Gerçekte yazılan dosya kök dizindeki 
 ## Faz 2 Definition of Done (spec §9'dan)
 
 - [x] `npm test` kökten hatasız geçer (Task 8, Step 4) — doğrulandı, 21/21 test yeşil
-- [ ] iOS simülatöründe harita çizilir ve Mock istasyonlar (4 adet, İstanbul–Ankara korkoridoru)
-      görünür (Task 6 + 7; manuel simülatör doğrulaması — `npm run start --workspace mobile --
-      --ios`). **Durum:** Bu oturumda gerçek bir iOS simülatörü kullanılmadı — `MapScreen`'in
-      render ve tip doğruluğu Jest/`tsc` seviyesinde kanıtlandı, ama gerçek simülatörde açılıp
-      açılmadığı henüz görülmedi. Sen `npm run start --workspace mobile -- --ios` ile
-      doğrulayabilirsin.
+- [x] iOS simülatöründe harita çizilir ve Mock istasyonlar (4 adet, İstanbul–Ankara korkoridoru)
+      görünür — gerçek bir iPhone 17 Pro simülatöründe (`npx expo run:ios`), ekran görüntüsüyle
+      doğrulandı: Apple Maps Türkiye üzerinde render ediliyor, kırmızı pin'ler backend'den gelen
+      mock istasyonları gösteriyor. **Yol boyunca çıkan ve düzeltilen gerçek sorunlar:**
+      (1) CocoaPods'un `pod install`'ı Ruby'nin UTF-8 locale'i olmadan çöküyordu
+      (`Encoding::CompatibilityError`) — `LANG=en_US.UTF-8` ile çözüldü; (2) Expo SDK 57'nin
+      native Swift köprü kodu (`ExpoReactNativeFactory.swift`), elle seçtiğimiz
+      react-native@0.87.1 ile 28 derleme hatası veriyordu — `npx expo install --fix` ile SDK'nın
+      test ettiği sürüm matrisine (react-native@0.86.3 vb.) hizalanarak çözüldü; bu, `npm view
+      <paket> version`'la "en güncel" sürümü seçmenin Expo native derlemesi için yanlış olduğunu
+      kanıtladı, Expo'nun kendi uyumluluk aracı kullanılmalıydı; (3) bu düzeltme npm'in workspace
+      kilit dosyasını tutarsız bıraktı (`@react-native/assets-registry` ve `@types/jest` node_modules'tan
+      kayboldu) — temiz bir `rm -rf node_modules package-lock.json && npm install` ile giderildi;
+      (4) TypeScript 6.0.3'te `@types/*` otomatik içe alımı beklenenden farklı davrandı, jest
+      global'leri (`describe`/`it`/`expect`) ve `global` tipi kayboldu — `mobile/tsconfig.json`'a
+      açık `"types": ["jest", "node"]` eklenerek düzeltildi; (5) expo-router'da kök yol (`/`) için
+      hiçbir route tanımlı değildi ("Unmatched Route" hatası) — `app/index.tsx`'te `/map`'e
+      `<Redirect>` eklendi.
 - [x] Tipli bir istek mobile → backend → mobile turunu tamamlar: `map.tsx` →
       `useNearbyStations` → `fetchStationsInBbox` → `stations-search` Edge Function →
-      `MockStationProvider` → aynı `Station[]` tipiyle geri dönüş (Task 3–7). Tip zinciri ve
-      handler mantığı testlerle kanıtlanmıştı; artık gerçek HTTP katmanı da doğrulandı —
-      Docker/Supabase CLI kurulup Step 10 çalıştırıldı, canlı Edge Function beklenen
-      `Station[]` JSON'ını gerçekten döndü. Tek eksik: bu isteği bizzat çalışan mobil
-      uygulamadan (Expo/iOS simülatöründen) tetiklemek — o da az yukarıdaki simülatör
-      maddesiyle aynı, henüz görülmedi.
+      `MockStationProvider` → aynı `Station[]` tipiyle geri dönüş (Task 3–7). Artık her katman
+      gerçek: gerçek iOS uygulaması, gerçek ağ isteği, gerçek Deno Edge Function, gerçek
+      simülatör ekranında görünen sonuç — sahte/mock hiçbir katman yok, yalnızca veri kaynağı
+      (`MockStationProvider`) kasıtlı olarak Mock, Faz 3'te değişecek.
