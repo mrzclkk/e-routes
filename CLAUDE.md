@@ -63,6 +63,15 @@ and sort them. Notifications and the route-aware chatbot are paid features.
 
 ## Commands
 
-- Not yet defined — `package.json` does not exist yet. Once the project is
-  scaffolded, list `lint` / `test` / `build` / `start` scripts here instead
-  of guessing script names.
+- Install: `npm install` (repo root, sets up all workspaces)
+- Lint: `npm run lint` (all packages) · single package:
+  `npm run lint --workspace backend`
+- Typecheck: `npm run typecheck` (all packages)
+- Test: `npm run test` (all packages) · single package:
+  `npm run test --workspace mobile`
+- Run the app (iOS): `npm run start --workspace mobile -- --ios`
+  (the local Supabase server must also be up: `cd backend && supabase start`)
+- Run backend Edge Functions locally: `cd backend && supabase functions serve`
+  (requires Docker and the Supabase CLI, neither installed in this
+  environment as of Faz 2 — see docs/superpowers/plans/2026-09-03-faz-2-iskele-ve-sozlesme.md
+  Task 5 for the deferred manual verification steps)
