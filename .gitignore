@@ -1,0 +1,6 @@
+node_modules/
+.env
+*.tsbuildinfo
+.expo/
+dist/
+backend/supabase/.temp/
