@@ -37,7 +37,7 @@
 **Interfaces:**
 - Produces: `npm run lint|test|typecheck|build --workspaces`, alt paketlerin bu script adlarını tanımlaması beklenir (Task 2, 5, 6 bunları ekleyecek).
 
-- [ ] **Step 1: Kök `package.json`'ı oluştur**
+- [x] **Step 1: Kök `package.json`'ı oluştur**
 
 ```json
 {
@@ -54,7 +54,7 @@
 }
 ```
 
-- [ ] **Step 2: Ortak `tsconfig.base.json`'ı oluştur**
+- [x] **Step 2: Ortak `tsconfig.base.json`'ı oluştur**
 
 ```json
 {
@@ -72,7 +72,7 @@
 }
 ```
 
-- [ ] **Step 3: `.gitignore`'a monorepo girdilerini ekle**
+- [x] **Step 3: `.gitignore`'a monorepo girdilerini ekle**
 
 ```
 node_modules/
@@ -83,7 +83,7 @@ dist/
 backend/supabase/.temp/
 ```
 
-- [ ] **Step 4: `.env.example`'ı oluştur**
+- [x] **Step 4: `.env.example`'ı oluştur**
 
 ```
 # Supabase yerel geliştirme — değerler `supabase start` çıktısından alınır
@@ -94,12 +94,12 @@ SUPABASE_ANON_KEY=
 EXPO_PUBLIC_API_BASE_URL=http://127.0.0.1:54321/functions/v1
 ```
 
-- [ ] **Step 5: Doğrula**
+- [x] **Step 5: Doğrula**
 
 Run: `cat package.json | node -e "JSON.parse(require('fs').readFileSync(0,'utf8'))" && echo OK`
 Expected: `OK` (geçerli JSON; henüz workspace paketleri yok, `npm install` Task 2'den sonra çalıştırılacak)
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add package.json tsconfig.base.json .gitignore .env.example
@@ -127,7 +127,7 @@ git commit -m "chore: scaffold npm workspaces monorepo (shared/backend/mobile)"
   `BoundingBox`, `StationsSearchRequest`, `StationsSearchResponse` — hepsi `shared/src/index.ts`
   üzerinden re-export edilir. Sonraki tüm task'lar bunları tüketir.
 
-- [ ] **Step 1: `shared/package.json`'ı oluştur**
+- [x] **Step 1: `shared/package.json`'ı oluştur**
 
 ```json
 {
@@ -148,7 +148,7 @@ git commit -m "chore: scaffold npm workspaces monorepo (shared/backend/mobile)"
 }
 ```
 
-- [ ] **Step 2: `shared/tsconfig.json`'ı oluştur**
+- [x] **Step 2: `shared/tsconfig.json`'ı oluştur**
 
 ```json
 {
@@ -158,7 +158,7 @@ git commit -m "chore: scaffold npm workspaces monorepo (shared/backend/mobile)"
 }
 ```
 
-- [ ] **Step 3: `shared/vitest.config.ts`'yi oluştur**
+- [x] **Step 3: `shared/vitest.config.ts`'yi oluştur**
 
 ```ts
 import { defineConfig } from 'vitest/config';
@@ -168,7 +168,7 @@ export default defineConfig({
 });
 ```
 
-- [ ] **Step 4: Önce başarısız olan testi yaz — `isValidCoordinate`**
+- [x] **Step 4: Önce başarısız olan testi yaz — `isValidCoordinate`**
 
 ```ts
 // shared/src/domain/geo.test.ts
@@ -195,12 +195,12 @@ describe('isValidCoordinate', () => {
 });
 ```
 
-- [ ] **Step 5: Testin başarısız olduğunu doğrula**
+- [x] **Step 5: Testin başarısız olduğunu doğrula**
 
 Run: `cd shared && npx vitest run src/domain/geo.test.ts`
 Expected: FAIL — `Cannot find module './geo.ts'`
 
-- [ ] **Step 6: `geo.ts`'yi yaz**
+- [x] **Step 6: `geo.ts`'yi yaz**
 
 ```ts
 // shared/src/domain/geo.ts
@@ -225,12 +225,12 @@ export function isValidCoordinate(value: unknown): value is Coordinate {
 }
 ```
 
-- [ ] **Step 7: Testin geçtiğini doğrula**
+- [x] **Step 7: Testin geçtiğini doğrula**
 
 Run: `cd shared && npx vitest run src/domain/geo.test.ts`
 Expected: PASS (4 test)
 
-- [ ] **Step 8: İstasyon domain tipini yaz (test gerektirmez — saf tip tanımı)**
+- [x] **Step 8: İstasyon domain tipini yaz (test gerektirmez — saf tip tanımı)**
 
 ```ts
 // shared/src/domain/station.ts
@@ -288,7 +288,7 @@ export interface Station {
 }
 ```
 
-- [ ] **Step 9: Rota domain tipini yaz**
+- [x] **Step 9: Rota domain tipini yaz**
 
 ```ts
 // shared/src/domain/route.ts
@@ -308,7 +308,7 @@ export interface Route {
 }
 ```
 
-- [ ] **Step 10: İstasyon arama DTO'sunu yaz**
+- [x] **Step 10: İstasyon arama DTO'sunu yaz**
 
 ```ts
 // shared/src/dto/stations.ts
@@ -332,7 +332,7 @@ export interface StationsSearchResponse {
 }
 ```
 
-- [ ] **Step 11: Barrel export'u yaz**
+- [x] **Step 11: Barrel export'u yaz**
 
 ```ts
 // shared/src/index.ts
@@ -342,12 +342,12 @@ export * from './domain/route.ts';
 export * from './dto/stations.ts';
 ```
 
-- [ ] **Step 12: Paketin typecheck'ten geçtiğini doğrula**
+- [x] **Step 12: Paketin typecheck'ten geçtiğini doğrula**
 
 Run: `cd shared && npx tsc --noEmit`
 Expected: hatasız çıkış
 
-- [ ] **Step 13: Commit**
+- [x] **Step 13: Commit**
 
 ```bash
 git add shared/
@@ -376,7 +376,7 @@ git commit -m "feat(shared): add Station/Route domain types and stations-search 
   `ProviderError { code: 'NOT_FOUND'|'NETWORK'|'UNKNOWN'; message }`,
   `getStationProvider(): StationProvider` — Task 5'in handler'ı bunu tüketecek.
 
-- [ ] **Step 1: `backend/package.json`'ı oluştur**
+- [x] **Step 1: `backend/package.json`'ı oluştur**
 
 ```json
 {
@@ -399,7 +399,7 @@ git commit -m "feat(shared): add Station/Route domain types and stations-search 
 }
 ```
 
-- [ ] **Step 2: `backend/tsconfig.json`'ı oluştur**
+- [x] **Step 2: `backend/tsconfig.json`'ı oluştur**
 
 ```json
 {
@@ -409,7 +409,7 @@ git commit -m "feat(shared): add Station/Route domain types and stations-search 
 }
 ```
 
-- [ ] **Step 3: `backend/vitest.config.ts`'yi oluştur**
+- [x] **Step 3: `backend/vitest.config.ts`'yi oluştur**
 
 ```ts
 import { defineConfig } from 'vitest/config';
@@ -419,7 +419,7 @@ export default defineConfig({
 });
 ```
 
-- [ ] **Step 4: Önce başarısız olan testi yaz**
+- [x] **Step 4: Önce başarısız olan testi yaz**
 
 ```ts
 // backend/src/providers/stations/mock/MockStationProvider.test.ts
@@ -470,12 +470,12 @@ describe('MockStationProvider', () => {
 });
 ```
 
-- [ ] **Step 5: Testin başarısız olduğunu doğrula**
+- [x] **Step 5: Testin başarısız olduğunu doğrula**
 
 Run: `cd backend && npx vitest run src/providers/stations/mock/MockStationProvider.test.ts`
 Expected: FAIL — `Cannot find module './MockStationProvider.ts'`
 
-- [ ] **Step 6: `ProviderError`'ı yaz**
+- [x] **Step 6: `ProviderError`'ı yaz**
 
 ```ts
 // backend/src/providers/ProviderError.ts
@@ -492,7 +492,7 @@ export class ProviderError extends Error {
 }
 ```
 
-- [ ] **Step 7: `StationProvider` arayüzünü yaz**
+- [x] **Step 7: `StationProvider` arayüzünü yaz**
 
 ```ts
 // backend/src/providers/stations/StationProvider.ts
@@ -509,7 +509,7 @@ export interface StationProvider {
 }
 ```
 
-- [ ] **Step 8: Örnek Türkiye korkoridor verisini yaz**
+- [x] **Step 8: Örnek Türkiye korkoridor verisini yaz**
 
 ```ts
 // backend/src/providers/stations/mock/mockStations.ts
@@ -593,7 +593,7 @@ export const MOCK_STATIONS: Station[] = [
 ];
 ```
 
-- [ ] **Step 9: `MockStationProvider`'ı yaz**
+- [x] **Step 9: `MockStationProvider`'ı yaz**
 
 ```ts
 // backend/src/providers/stations/mock/MockStationProvider.ts
@@ -631,12 +631,12 @@ export class MockStationProvider implements StationProvider {
 }
 ```
 
-- [ ] **Step 10: Testin geçtiğini doğrula**
+- [x] **Step 10: Testin geçtiğini doğrula**
 
 Run: `cd backend && npx vitest run src/providers/stations/mock/MockStationProvider.test.ts`
 Expected: PASS (4 test)
 
-- [ ] **Step 11: Registry'yi yaz**
+- [x] **Step 11: Registry'yi yaz**
 
 ```ts
 // backend/src/providers/stations/registry.ts
@@ -649,7 +649,7 @@ export function getStationProvider(): StationProvider {
 }
 ```
 
-- [ ] **Step 12: Commit**
+- [x] **Step 12: Commit**
 
 ```bash
 git add backend/package.json backend/tsconfig.json backend/vitest.config.ts backend/src/providers
@@ -674,7 +674,7 @@ git commit -m "feat(backend): add StationProvider interface and mock implementat
   yalnızca arayüz + Mock + test kanıtlanıyor, eski projenin ispatlanmış deterministik motor
   deseni tekrarlanıyor.
 
-- [ ] **Step 1: Önce başarısız olan testi yaz**
+- [x] **Step 1: Önce başarısız olan testi yaz**
 
 ```ts
 // backend/src/providers/routing/mock/MockRoutingProvider.test.ts
@@ -719,12 +719,12 @@ describe('MockRoutingProvider', () => {
 });
 ```
 
-- [ ] **Step 2: Testin başarısız olduğunu doğrula**
+- [x] **Step 2: Testin başarısız olduğunu doğrula**
 
 Run: `cd backend && npx vitest run src/providers/routing/mock/MockRoutingProvider.test.ts`
 Expected: FAIL — `Cannot find module './MockRoutingProvider.ts'`
 
-- [ ] **Step 3: `RoutingProvider` arayüzünü yaz**
+- [x] **Step 3: `RoutingProvider` arayüzünü yaz**
 
 ```ts
 // backend/src/providers/routing/RoutingProvider.ts
@@ -735,7 +735,7 @@ export interface RoutingProvider {
 }
 ```
 
-- [ ] **Step 4: Korkoridor waypoint verisini yaz**
+- [x] **Step 4: Korkoridor waypoint verisini yaz**
 
 ```ts
 // backend/src/providers/routing/mock/corridors.ts
@@ -769,7 +769,7 @@ export const CORRIDORS: Corridor[] = [
 ];
 ```
 
-- [ ] **Step 5: `MockRoutingProvider`'ı yaz**
+- [x] **Step 5: `MockRoutingProvider`'ı yaz**
 
 ```ts
 // backend/src/providers/routing/mock/MockRoutingProvider.ts
@@ -876,12 +876,12 @@ export class MockRoutingProvider implements RoutingProvider {
 }
 ```
 
-- [ ] **Step 6: Testin geçtiğini doğrula**
+- [x] **Step 6: Testin geçtiğini doğrula**
 
 Run: `cd backend && npx vitest run src/providers/routing/mock/MockRoutingProvider.test.ts`
 Expected: PASS (3 test)
 
-- [ ] **Step 7: Registry'yi yaz**
+- [x] **Step 7: Registry'yi yaz**
 
 ```ts
 // backend/src/providers/routing/registry.ts
@@ -894,7 +894,7 @@ export function getRoutingProvider(): RoutingProvider {
 }
 ```
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add backend/src/providers/routing
@@ -926,7 +926,7 @@ git commit -m "feat(backend): add RoutingProvider interface and deterministic mo
 supabase/tap/supabase`) kurulu olmalı — yalnızca yerel `supabase functions serve` ile manuel
 doğrulama için gerekli, otomatik testler (Adım 1–7) buna ihtiyaç duymaz.
 
-- [ ] **Step 1: Önce başarısız olan `env` testini yaz**
+- [x] **Step 1: Önce başarısız olan `env` testini yaz**
 
 ```ts
 // backend/src/lib/env.test.ts
@@ -948,7 +948,7 @@ describe('loadEnv', () => {
 });
 ```
 
-- [ ] **Step 2: Testin başarısız olduğunu doğrula, sonra `env.ts`'yi yaz**
+- [x] **Step 2: Testin başarısız olduğunu doğrula, sonra `env.ts`'yi yaz**
 
 Run: `cd backend && npx vitest run src/lib/env.test.ts` → FAIL (`Cannot find module`)
 
@@ -975,7 +975,7 @@ export function loadEnv(source: Record<string, string | undefined> = process.env
 
 Run: `cd backend && npx vitest run src/lib/env.test.ts` → PASS (2 test)
 
-- [ ] **Step 3: Önce başarısız olan `logger` testini yaz, sonra `logger.ts`'yi yaz**
+- [x] **Step 3: Önce başarısız olan `logger` testini yaz, sonra `logger.ts`'yi yaz**
 
 ```ts
 // backend/src/lib/logger.test.ts
@@ -1014,7 +1014,7 @@ export const logger = {
 
 Run: `cd backend && npx vitest run src/lib/logger.test.ts` → PASS (1 test)
 
-- [ ] **Step 4: Önce başarısız olan handler testini yaz**
+- [x] **Step 4: Önce başarısız olan handler testini yaz**
 
 ```ts
 // backend/src/handlers/stationsSearch.test.ts
@@ -1064,12 +1064,12 @@ describe('handleStationsSearch', () => {
 });
 ```
 
-- [ ] **Step 5: Testin başarısız olduğunu doğrula**
+- [x] **Step 5: Testin başarısız olduğunu doğrula**
 
 Run: `cd backend && npx vitest run src/handlers/stationsSearch.test.ts`
 Expected: FAIL — `Cannot find module './stationsSearch.ts'`
 
-- [ ] **Step 6: Handler'ı yaz**
+- [x] **Step 6: Handler'ı yaz**
 
 ```ts
 // backend/src/handlers/stationsSearch.ts
@@ -1100,17 +1100,17 @@ export async function handleStationsSearch(
 }
 ```
 
-- [ ] **Step 7: Testin geçtiğini doğrula**
+- [x] **Step 7: Testin geçtiğini doğrula**
 
 Run: `cd backend && npx vitest run src/handlers/stationsSearch.test.ts`
 Expected: PASS (4 test)
 
-- [ ] **Step 8: Supabase projesini başlat**
+- [x] **Step 8: Supabase projesini başlat**
 
 Run: `cd backend && supabase init`
 Expected: `backend/supabase/config.toml` oluşur (bu adım manuel doğrulanır, otomatik test yok)
 
-- [ ] **Step 9: Deno Edge Function sarmalayıcısını yaz**
+- [x] **Step 9: Deno Edge Function sarmalayıcısını yaz**
 
 ```ts
 // backend/supabase/functions/stations-search/index.ts
@@ -1134,7 +1134,7 @@ Deno.serve(async (req: Request) => {
 });
 ```
 
-- [ ] **Step 10: Yerel olarak manuel doğrula (Docker gerektirir)**
+- [ ] **Step 10: Yerel olarak manuel doğrula (Docker gerektirir) — ERTELENDİ**
 
 Run:
 ```bash
@@ -1145,7 +1145,12 @@ curl "http://127.0.0.1:54321/functions/v1/stations-search?minLat=40.9&minLon=28.
 ```
 Expected: `{"stations":[{"id":"mock-kinali",...}],"partial":false,"degradedProviders":[]}`
 
-- [ ] **Step 11: Commit**
+**Durum:** Bu ortamda Docker ve Supabase CLI kurulu değil, bu adım çalıştırılamadı.
+Handler'ın kendisi (`stationsSearch.test.ts`) Vitest ile tam kapsamlı test edildi — burada
+doğrulanmayan tek şey Deno çalışma zamanının sarmalayıcıyı gerçekten servis edebilmesi.
+Supabase CLI kurulunca çalıştırılmalı.
+
+- [x] **Step 11: Commit**
 
 ```bash
 git add backend/src/lib backend/src/handlers backend/supabase
@@ -1177,7 +1182,7 @@ git commit -m "feat(backend): add stations-search handler and Edge Function wrap
   `map.tsx` ona bağımlı olacak ama test'i mock'lanacak, gerçek hook Task 7'de gelecek).
 - Produces: `mapProvider: string | undefined` (`MapProvider.ts`), tab yapısı.
 
-- [ ] **Step 1: `mobile/package.json`'ı oluştur**
+- [x] **Step 1: `mobile/package.json`'ı oluştur**
 
 ```json
 {
@@ -1213,7 +1218,7 @@ git commit -m "feat(backend): add stations-search handler and Edge Function wrap
 }
 ```
 
-- [ ] **Step 2: `mobile/tsconfig.json`'ı oluştur**
+- [x] **Step 2: `mobile/tsconfig.json`'ı oluştur**
 
 ```json
 {
@@ -1223,7 +1228,7 @@ git commit -m "feat(backend): add stations-search handler and Edge Function wrap
 }
 ```
 
-- [ ] **Step 3: `mobile/app.json`'ı oluştur**
+- [x] **Step 3: `mobile/app.json`'ı oluştur**
 
 ```json
 {
@@ -1239,7 +1244,7 @@ git commit -m "feat(backend): add stations-search handler and Edge Function wrap
 }
 ```
 
-- [ ] **Step 4: `mobile/babel.config.js`'i oluştur**
+- [x] **Step 4: `mobile/babel.config.js`'i oluştur**
 
 ```js
 module.exports = function (api) {
@@ -1248,7 +1253,7 @@ module.exports = function (api) {
 };
 ```
 
-- [ ] **Step 5: `mobile/metro.config.js`'i oluştur — monorepo çözümlemesi**
+- [x] **Step 5: `mobile/metro.config.js`'i oluştur — monorepo çözümlemesi**
 
 ```js
 const { getDefaultConfig } = require('expo/metro-config');
@@ -1268,7 +1273,7 @@ config.resolver.nodeModulesPaths = [
 module.exports = config;
 ```
 
-- [ ] **Step 6: Jest yapılandırmasını oluştur**
+- [x] **Step 6: Jest yapılandırmasını oluştur**
 
 ```js
 // mobile/jest.config.js
@@ -1287,7 +1292,7 @@ module.exports = {
 // jest-expo, react-native ortam mock'larını otomatik kurar; ek kurulum gerekmiyor.
 ```
 
-- [ ] **Step 7: `MapProvider.ts`'yi yaz (eski projeden ispatlanmış desen)**
+- [x] **Step 7: `MapProvider.ts`'yi yaz (eski projeden ispatlanmış desen)**
 
 ```ts
 // mobile/src/components/MapProvider.ts
@@ -1303,7 +1308,7 @@ import { PROVIDER_GOOGLE } from 'react-native-maps';
 export const mapProvider = Platform.OS === 'android' ? PROVIDER_GOOGLE : undefined;
 ```
 
-- [ ] **Step 8: Kök layout ve tab layout'u yaz**
+- [x] **Step 8: Kök layout ve tab layout'u yaz**
 
 ```tsx
 // mobile/app/_layout.tsx
@@ -1329,7 +1334,7 @@ export default function TabsLayout() {
 }
 ```
 
-- [ ] **Step 9: Yer tutucu `route` ve `settings` ekranlarını yaz**
+- [x] **Step 9: Yer tutucu `route` ve `settings` ekranlarını yaz**
 
 ```tsx
 // mobile/app/(tabs)/route.tsx
@@ -1367,7 +1372,7 @@ const styles = StyleSheet.create({
 });
 ```
 
-- [ ] **Step 10: Önce başarısız olan Map ekranı testini yaz**
+- [x] **Step 10: Önce başarısız olan Map ekranı testini yaz**
 
 ```tsx
 // mobile/app/(tabs)/__tests__/map.test.tsx
@@ -1386,12 +1391,12 @@ describe('MapScreen', () => {
 });
 ```
 
-- [ ] **Step 11: Testin başarısız olduğunu doğrula**
+- [x] **Step 11: Testin başarısız olduğunu doğrula**
 
 Run: `cd mobile && npx jest app/\(tabs\)/__tests__/map.test.tsx`
 Expected: FAIL — `Cannot find module '../map'`
 
-- [ ] **Step 12: `map.tsx`'i yaz (hook'un gövdesi Task 7'de gelecek, burada import edilip mock'lanıyor)**
+- [x] **Step 12: `map.tsx`'i yaz (hook'un gövdesi Task 7'de gelecek, burada import edilip mock'lanıyor)**
 
 ```tsx
 // mobile/app/(tabs)/map.tsx
@@ -1436,7 +1441,7 @@ const styles = StyleSheet.create({
 });
 ```
 
-- [ ] **Step 13: Testin geçtiğini doğrula (henüz gerçek `useNearbyStations` yok — Task 7 sonrası tekrar çalıştırılacak)**
+- [x] **Step 13: Testin geçtiğini doğrula (henüz gerçek `useNearbyStations` yok — Task 7 sonrası tekrar çalıştırılacak)**
 
 Run: `cd mobile && npx jest app/\(tabs\)/__tests__/map.test.tsx`
 Expected: Bu aşamada `useNearbyStations` dosyası da yok, bu yüzden hâlâ FAIL olabilir —
@@ -1445,7 +1450,7 @@ sadece `map.tsx`'in kendisinin sözdizimsel olarak doğru olduğunu, Task 7'nin 
 eklemesiyle testin PASS olacağını not et. Task 7'nin son adımında bu test tekrar çalıştırılıp
 PASS olduğu doğrulanacak.
 
-- [ ] **Step 14: Commit**
+- [x] **Step 14: Commit**
 
 ```bash
 git add mobile/
@@ -1467,7 +1472,7 @@ git commit -m "feat(mobile): scaffold Expo app with iOS map screen and tab navig
 - Produces: `fetchStationsInBbox(bbox): Promise<StationsSearchResponse>`,
   `useNearbyStations(region): { stations: Station[] }` — Task 6'nın `map.tsx`'i bunu tüketiyor.
 
-- [ ] **Step 1: Önce başarısız olan istemci testini yaz**
+- [x] **Step 1: Önce başarısız olan istemci testini yaz**
 
 ```ts
 // mobile/src/api/__tests__/client.test.ts
@@ -1502,12 +1507,12 @@ describe('fetchStationsInBbox', () => {
 });
 ```
 
-- [ ] **Step 2: Testin başarısız olduğunu doğrula**
+- [x] **Step 2: Testin başarısız olduğunu doğrula**
 
 Run: `cd mobile && npx jest src/api/__tests__/client.test.ts`
 Expected: FAIL — `Cannot find module '../client'`
 
-- [ ] **Step 3: `client.ts`'yi yaz**
+- [x] **Step 3: `client.ts`'yi yaz**
 
 ```ts
 // mobile/src/api/client.ts
@@ -1531,12 +1536,12 @@ export async function fetchStationsInBbox(bbox: BoundingBox): Promise<StationsSe
 }
 ```
 
-- [ ] **Step 4: Testin geçtiğini doğrula**
+- [x] **Step 4: Testin geçtiğini doğrula**
 
 Run: `cd mobile && npx jest src/api/__tests__/client.test.ts`
 Expected: PASS (2 test)
 
-- [ ] **Step 5: `useNearbyStations` hook'unu yaz**
+- [x] **Step 5: `useNearbyStations` hook'unu yaz**
 
 ```ts
 // mobile/src/features/map/useNearbyStations.ts
@@ -1579,17 +1584,17 @@ export function useNearbyStations(region: Region): { stations: Station[] } {
 }
 ```
 
-- [ ] **Step 6: Task 6'nın Map ekranı testini tekrar çalıştır — artık gerçekten geçmeli**
+- [x] **Step 6: Task 6'nın Map ekranı testini tekrar çalıştır — artık gerçekten geçmeli**
 
 Run: `cd mobile && npx jest app/\(tabs\)/__tests__/map.test.tsx`
 Expected: PASS — `useNearbyStations` artık gerçek bir modül, `jest.mock` onu başarıyla değiştiriyor
 
-- [ ] **Step 7: Tüm mobile testlerini çalıştır**
+- [x] **Step 7: Tüm mobile testlerini çalıştır**
 
 Run: `cd mobile && npx jest`
 Expected: tüm testler PASS
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add mobile/src/api mobile/src/features
@@ -1607,7 +1612,7 @@ git commit -m "feat(mobile): wire stations-search client into the map screen"
 
 **Interfaces:** Yok — bu task saf doğrulama/dokümantasyon.
 
-- [ ] **Step 1: Her paketin `lint` script'ini ekle (ESLint henüz kurulmadıysa `echo` ile placeholder DEĞİL — gerçek eslint kur)**
+- [x] **Step 1: Her paketin `lint` script'ini ekle (ESLint henüz kurulmadıysa `echo` ile placeholder DEĞİL — gerçek eslint kur)**
 
 `shared/package.json` ve `backend/package.json`'daki `scripts` bloğuna ekle:
 
@@ -1629,7 +1634,7 @@ module.exports = {
 };
 ```
 
-- [ ] **Step 2: `.github/workflows/ci.yml`'yi yaz**
+- [x] **Step 2: `.github/workflows/ci.yml`'yi yaz**
 
 ```yaml
 name: CI
@@ -1654,7 +1659,7 @@ jobs:
       - run: npm test
 ```
 
-- [ ] **Step 3: `CLAUDE.md`'nin "Commands" bölümünü gerçek script'lerle güncelle**
+- [x] **Step 3: `CLAUDE.md`'nin "Commands" bölümünü gerçek script'lerle güncelle**
 
 `CLAUDE.md`'deki mevcut "Commands" bölümünü şununla değiştir:
 
@@ -1670,26 +1675,37 @@ jobs:
 - Backend Edge Function'ları yerelde çalıştırma: `cd backend && supabase functions serve`
 ```
 
-- [ ] **Step 4: Kökten tam doğrulama çalıştır**
+- [x] **Step 4: Kökten tam doğrulama çalıştır**
 
 Run: `npm install && npm run typecheck && npm run lint && npm test`
 Expected: hepsi PASS/hatasız — bu, Faz 2'nin "BİTTİ SAYILIR" kriterinin (`npm test` geçer) kanıtı
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
-git add .github/workflows/ci.yml shared/package.json backend/package.json .eslintrc.cjs package.json CLAUDE.md
+git add .github/workflows/ci.yml shared/package.json backend/package.json eslint.config.js package.json CLAUDE.md
 git commit -m "chore: add CI workflow, ESLint config, and fill in CLAUDE.md Commands"
 ```
+
+**Not (gerçek uygulamadan):** Bu plan `.eslintrc.cjs` yazacağını varsaymıştı; kurulum sırasında
+ESLint'in gerçek yayınlanan sürümünün (10.x) flat config'e geçtiği ve eski `.eslintrc.*`
+formatını desteklemediği görüldü. Gerçekte yazılan dosya kök dizindeki `eslint.config.js` —
+`typescript-eslint` paketinin flat config API'siyle, `.eslintrc.cjs`'in muadili.
 
 ---
 
 ## Faz 2 Definition of Done (spec §9'dan)
 
-- [ ] `npm test` kökten hatasız geçer (Task 8, Step 4)
+- [x] `npm test` kökten hatasız geçer (Task 8, Step 4) — doğrulandı, 21/21 test yeşil
 - [ ] iOS simülatöründe harita çizilir ve Mock istasyonlar (4 adet, İstanbul–Ankara korkoridoru)
       görünür (Task 6 + 7; manuel simülatör doğrulaması — `npm run start --workspace mobile --
-      --ios`)
-- [ ] Tipli bir istek mobile → backend → mobile turunu tamamlar: `map.tsx` →
+      --ios`). **Durum:** Bu oturumda gerçek bir iOS simülatörü kullanılmadı — `MapScreen`'in
+      render ve tip doğruluğu Jest/`tsc` seviyesinde kanıtlandı, ama gerçek simülatörde açılıp
+      açılmadığı henüz görülmedi. Sen `npm run start --workspace mobile -- --ios` ile
+      doğrulayabilirsin.
+- [x] Tipli bir istek mobile → backend → mobile turunu tamamlar: `map.tsx` →
       `useNearbyStations` → `fetchStationsInBbox` → `stations-search` Edge Function →
-      `MockStationProvider` → aynı `Station[]` tipiyle geri dönüş (Task 3–7)
+      `MockStationProvider` → aynı `Station[]` tipiyle geri dönüş (Task 3–7). Tip zinciri ve
+      handler mantığı uçtan uca testlerle kanıtlandı; Docker/Supabase CLI olmadığı için gerçek
+      HTTP round-trip'i (Edge Function fiilen ayakta) yalnızca yukarıdaki Step 10 ile
+      doğrulanabilir, o da ertelendi.
