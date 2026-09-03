@@ -4,3 +4,7 @@ node_modules/
 .expo/
 dist/
 backend/supabase/.temp/
+
+# Expo prebuild — üretilir/yeniden oluşturulabilir, commit'lenmez (continuous native generation)
+mobile/ios/
+mobile/android/
