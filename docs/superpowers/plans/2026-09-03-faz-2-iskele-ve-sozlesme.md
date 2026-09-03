@@ -1134,21 +1134,23 @@ Deno.serve(async (req: Request) => {
 });
 ```
 
-- [ ] **Step 10: Yerel olarak manuel doğrula (Docker gerektirir) — ERTELENDİ**
+- [x] **Step 10: Yerel olarak manuel doğrula (Docker gerektirir)**
 
 Run:
 ```bash
 cd backend
 supabase start
 supabase functions serve stations-search --no-verify-jwt &
-curl "http://127.0.0.1:54321/functions/v1/stations-search?minLat=40.9&minLon=28.5&maxLat=41.1&maxLon=29.5"
+curl "http://127.0.0.1:54321/functions/v1/stations-search?minLat=40.9&minLon=28.4&maxLat=41.2&maxLon=29.5"
 ```
 Expected: `{"stations":[{"id":"mock-kinali",...}],"partial":false,"degradedProviders":[]}`
 
-**Durum:** Bu ortamda Docker ve Supabase CLI kurulu değil, bu adım çalıştırılamadı.
-Handler'ın kendisi (`stationsSearch.test.ts`) Vitest ile tam kapsamlı test edildi — burada
-doğrulanmayan tek şey Deno çalışma zamanının sarmalayıcıyı gerçekten servis edebilmesi.
-Supabase CLI kurulunca çalıştırılmalı.
+**Durum:** Docker Desktop ve Supabase CLI (v2.116.0) kuruldu, `supabase init` +
+`supabase start` ile yerel yığın ayağa kaldırıldı. Gerçek bir HTTP isteğiyle doğrulandı —
+Deno Edge Function → `MockStationProvider` → beklenen `Station` JSON'ı döndü; eksik bbox
+parametresiyle 400 döndüğü de ayrıca doğrulandı. Yerel Postgres/Studio yığını (`supabase
+status`) açık bırakıldı, Faz 3'te tekrar kullanılacak; yalnızca test için başlatılan
+`functions serve` süreci durduruldu.
 
 - [x] **Step 11: Commit**
 
@@ -1706,6 +1708,8 @@ formatını desteklemediği görüldü. Gerçekte yazılan dosya kök dizindeki 
 - [x] Tipli bir istek mobile → backend → mobile turunu tamamlar: `map.tsx` →
       `useNearbyStations` → `fetchStationsInBbox` → `stations-search` Edge Function →
       `MockStationProvider` → aynı `Station[]` tipiyle geri dönüş (Task 3–7). Tip zinciri ve
-      handler mantığı uçtan uca testlerle kanıtlandı; Docker/Supabase CLI olmadığı için gerçek
-      HTTP round-trip'i (Edge Function fiilen ayakta) yalnızca yukarıdaki Step 10 ile
-      doğrulanabilir, o da ertelendi.
+      handler mantığı testlerle kanıtlanmıştı; artık gerçek HTTP katmanı da doğrulandı —
+      Docker/Supabase CLI kurulup Step 10 çalıştırıldı, canlı Edge Function beklenen
+      `Station[]` JSON'ını gerçekten döndü. Tek eksik: bu isteği bizzat çalışan mobil
+      uygulamadan (Expo/iOS simülatöründen) tetiklemek — o da az yukarıdaki simülatör
+      maddesiyle aynı, henüz görülmedi.
