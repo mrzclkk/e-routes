@@ -17,12 +17,12 @@ Kararlar"a taşınır ve gerekçesi yazılır. Karar değişirse eski satır sil
 
 ## Durum
 
-| Faz                                      | Durum                                                           | Sorumlu                     |
-| ---------------------------------------- | --------------------------------------------------------------- | --------------------------- |
-| **0 — Ortam kurulumu ve proje iskeleti** | ✅ Tamamlandı (2026-09-04, Selim)                               | Ortak                       |
-| **1 — Navigasyon iskeleti**              | ✅ Tamamlandı (2026-09-04, Selim)                               | Selim                       |
-| **2 — Firebase, Auth, Profil**           | 🟡 Servis tarafı bitti (2026-09-04, Mirza) — UI tarafı Selim'de | Selim (UI) + Mirza (servis) |
-| 3 — Harita + konum izni                  | Bekliyor                                                        | Selim (UI) + Mirza (servis) |
+| Faz                                      | Durum                                                      | Sorumlu                     |
+| ---------------------------------------- | ---------------------------------------------------------- | --------------------------- |
+| **0 — Ortam kurulumu ve proje iskeleti** | ✅ Tamamlandı (2026-09-04, Selim)                          | Ortak                       |
+| **1 — Navigasyon iskeleti**              | ✅ Tamamlandı (2026-09-04, Selim)                          | Selim                       |
+| **2 — Firebase, Auth, Profil**           | 🟡 İki taraf da yazıldı (2026-09-04) — bağlanmadı, bkz. S6 | Selim (UI) + Mirza (servis) |
+| 3 — Harita + konum izni                  | Bekliyor                                                   | Selim (UI) + Mirza (servis) |
 
 ---
 
@@ -202,6 +202,67 @@ Hook'ları çağırmak için hiçbir sarmalayıcı (provider) eklemek gerekmiyor
 
 ---
 
+> **Uyarı — bu sözleşme ile gerçekleşen imzalar birebir aynı değil.**
+> Ekranlar aşağıdaki öneriye göre yazıldı, servis katmanı ise yukarıdaki
+> tabloya göre. Farkların listesi ve nasıl kapatılacağı **S6**'da; iki bölüm de
+> geçmiş kayıt olarak duruyor, S6 kapanınca bu bölüm sadeleştirilecek.
+
+## Faz 2 Arayüz/Servis Sözleşmesi
+
+Faz 2'de Selim ekranları, Mirza da Firebase tarafını yazıyor. Ekranların
+hook'ları BEKLEMEDEN yazılabilmesi için beklenen şekil önceden tanımlandı ve
+ekranlar ona göre kuruldu. Tanımın kendisi kodda:
+[`src/gecici/sozlesme.ts`](src/gecici/sozlesme.ts).
+
+`src/gecici/` klasörünün tamamı **geçicidir ve silinecektir.** İçinde ayrıca
+bellekte çalışan sahte bir kimlik/araç katmanı var — kayıt, giriş, çıkış ve
+araç ekleme akışının tamamı bugün tıklanabiliyor. Kalıcılık taklit
+EDİLMİYOR: uygulama kapanınca veri siliniyor. Bu kasıtlı, yoksa gerçek
+Firestore bağlanmadan "çalışıyor" sanıp eksik işi gözden kaçırabiliriz.
+
+### Mirza'nın yapacağı üç şey
+
+1. **Tipleri taşı.** `AppUser`, `Vehicle`, `VehicleInput`, `SoketTipi`
+   `src/gecici/sozlesme.ts` içinde duruyor; `src/types/` altına taşı (orası
+   senin). Alanları değiştirmek istersen değiştir, ama **önce haber ver** —
+   formlar bu alanlara göre yazıldı.
+2. **Hook'ları yaz.** `src/hooks/` altında, aşağıdaki imzalarla:
+
+   ```ts
+   useAuth(): {
+     user: AppUser | null;
+     initializing: boolean;   // Firebase ilk cevabı verene kadar true
+     signIn(email, sifre): Promise<void>;
+     signUp(email, sifre, displayName): Promise<void>;
+     signOut(): Promise<void>;
+   }
+
+   useVehicles(): {
+     vehicles: Vehicle[];
+     loading: boolean;
+     add(input: VehicleInput): Promise<void>;
+     update(id, input: VehicleInput): Promise<void>;
+     remove(id): Promise<void>;
+   }
+   ```
+
+3. **Geçici katmanı sil.** Ekranlardaki `@/gecici/...` import'larını
+   `@/hooks/...` yap, `App.tsx`'teki `GeciciAuthProvider` sarmalayıcısını
+   kaldır, `src/gecici/` klasörünü sil.
+
+### Anlaşmaya varılması gereken iki nokta
+
+**`initializing` neden ayrı bir alan:** uygulama açılırken "bu cihazda kayıtlı
+oturum var mı" sorusu cevaplanana kadar bekliyoruz. Bu ayrım olmasa uygulama
+her açılışta bir an login ekranını gösterip sonra ana ekrana atlardı.
+
+**Hatalar nasıl taşınacak:** Firebase kendi kodlarını fırlatıyor
+(`auth/wrong-password` gibi); ekran bunu kullanıcıya olduğu gibi gösteremez.
+Anlaşma: hook hatayı `AuthError`a çevirip fırlatır, ekran `mesaj` alanını
+gösterir. `AuthError` sınıfı da sözleşme dosyasında.
+
+---
+
 ## Sahiplik — kim neye dokunuyor
 
 Görev bölüşümündeki katman kuralı geçerli. Roadmap'in klasör listesinde
@@ -214,6 +275,7 @@ olmayan, sonradan doğan dosyalar:
 | `.env.example`      | Selim (Faz 0) | Ortak            | Yeni anahtar ekleyen, örneği de günceller                                                                                                                                                                                                                       |
 | `src/theme/`        | Selim (Faz 1) | **Selim**        | Renk/tipografi/boşluk belirteçleri. Bileşen değil, o yüzden `src/components/` altına konmadı. UI katmanı olduğu için Selim'de. **Ekran dosyalarına doğrudan hex renk yazılmaz**, renk buradan gelir.                                                            |
 | `firestore.rules`   | Mirza (Faz 2) | **Mirza**        | Firestore güvenlik kuralları. Kod değil ama davranışı belirliyor: istemci doğrudan veritabanına yazdığı için "kim neyi yazabilir" sorusunun tek cevabı burası. Yeni koleksiyon ekleyen, kuralını da ekler ve Firebase Console → Firestore → Rules'a yapıştırır. |
+| `src/gecici/`       | Selim (Faz 2) | **SİLİNECEK**    | Mirza'nın hook'ları gelene kadar ekranların çalışmasını sağlayan geçici sahte katman. Yukarıdaki sözleşme bölümüne bak.                                                                                                                                         |
 
 Hatırlatma: `src/types/` tiplerini **Mirza tanımlar**, Selim sadece kullanır.
 
@@ -230,6 +292,67 @@ taşındı, o yüzden liste S3'ten başlıyor.
 Google Maps Platform aylık ücretsiz kredi veriyor, sonrası ücretli. Faz 3'e
 geçmeden önce faturalandırma hesabının kimin adına açılacağı ve kota uyarısının
 kurulup kurulmayacağı netleşmeli.
+
+### S5 — Uygulama girişsiz kullanılamasın mı? (ikimize)
+
+Roadmap Faz 2 adım 6 "giriş yapılmamışsa login ekranına at" diyor ve UI da
+öyle yazıldı: oturum yoksa harita bile görünmüyor.
+
+Bunun bir bedeli var. Şarj istasyonu arayan biri, uygulamayı ilk kez açtığında
+haritayı göremeden kayıt formuyla karşılaşıyor. Bu tür uygulamalarda en sık
+terk edilen nokta burasıdır — insan aracıyla yolda, şarj arıyor, üye olmak
+istemiyor.
+
+Alternatif: harita ve istasyon listesi girişsiz açık olsun; giriş yalnızca
+araç profili, puanlama ve kişisel tercihler için istensin. Teknik olarak fark
+küçük (RootNavigator'da sekmeler her zaman görünür, korumalı ekranlar giriş
+ister), ama ürün açısından fark büyük.
+
+Şu an roadmap'e uyuldu. **Değiştirmek isterseniz Faz 3'ten önce karar verin** —
+sonra değiştirmek daha fazla ekranı etkiler.
+
+### S6 — Sözleşme ile gerçekleşen imzalar tutmuyor (ikimize)
+
+Faz 2'de ikimiz paralel çalıştık: Selim ekranları
+[`src/gecici/sozlesme.ts`](src/gecici/sozlesme.ts) içindeki **öneriye** göre
+yazdı, Mirza servisleri kendi tasarımına göre. İkisi büyük ölçüde örtüşüyor
+ama birebir değil. Bağlantı kurulmadan önce hangi tarafın uyacağına karar
+verilmeli.
+
+| Konu               | Sözleşme (ekranlar buna göre yazıldı)                                             | Gerçekleşen (`src/hooks/`, `src/types/`)                                                      |
+| ------------------ | --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Kullanıcı tipi     | `AppUser { id, email, displayName }`                                              | `AuthUser { uid, email, displayName, emailVerified }` + ayrı `UserProfile`                    |
+| Yükleniyor bayrağı | `initializing`                                                                    | `isLoading` (`status === 'loading'`)                                                          |
+| Kayıt              | `signUp(email, sifre, displayName)`                                               | `register(email, password, displayName)`                                                      |
+| Hata taşıma        | hook `AuthError` **fırlatır**, ekran `try/catch` ile yakalar                      | hook fırlatmaz; çağrı `false` döner, mesaj `error` alanına düşer                              |
+| Araç alanları      | `marka`, `model`, `bataryaKwh`, `soketTipleri`, `maksSarjGucuKw`, sahibi `userId` | `make`, `model`, `batteryCapacityKwh`, `connectorTypes`, `maxChargePowerKw`, sahibi `ownerId` |
+| Soket değerleri    | `'Type 2'`, `'CCS'`, `'CHAdeMO'`, `'Type 1'`                                      | `'Type2'`, `'CCS2'`, `'CHAdeMO'`, `'Tesla'`, `'Type1'`                                        |
+| Araç işlemleri     | `add` / `update` / `remove` → `Promise<void>`                                     | `addVehicle` / `updateVehicle` / `removeVehicle` → `Promise<boolean>`                         |
+| Firestore yolu     | `userId` alanı kök `vehicles` koleksiyonunu ima ediyor                            | `users/{uid}/vehicles/{id}` alt koleksiyonu                                                   |
+
+**Mirza'nın önerisi — ikisi arasında bölüştürelim:**
+
+1. **Veri modeli servis tarafında kalsın** (alan adları, soket değerleri,
+   Firestore yolu). Sebep: bu adlar Firestore belgelerinin İÇİNE yazılıyor ve
+   `firestore.rules` onlara göre doğruluyor. Sonradan değiştirmek, kayıtlı
+   veriyi taşımak demek. Ayrıca kod tabanının geri kalanı İngilizce
+   tanımlayıcı + Türkçe yorum düzeninde (`colors.ink`, `spacing`,
+   `RootStackParamList`, `ChipSelect`); `bataryaKwh` bu düzenden sapıyor.
+   `'CCS'` yerine `'CCS2'` de bilinçli: Faz 4'te Open Charge Map verisi
+   eşlenirken CCS1/CCS2 ayrımı gerekiyor.
+2. **Hook yüzeyi sözleşmeye yaklaşsın.** `initializing` ve `signUp` adlarını
+   servis tarafına takma ad olarak eklemek bedava; ekranların o satırları
+   değişmez.
+3. **Hata modeli servis tarafında kalsın.** `error` alanını okumak, her çağrıyı
+   `try/catch`e sarmaktan az kod. Ekranlarda birkaç satır değişir.
+
+Net etki: ekranlarda alan adları ve hata yakalama değişir, hook çağrılarının
+adları değişmez.
+
+**Kim düzeltecek:** sözleşme dosyası "import'ları Mirza çevirsin" diyor, ama
+görev bölüşümü "kimse diğerinin klasörüne dokunmasın" diyor. İkisi çelişiyor —
+bu fazda istisna yapıp Mirza'nın ekranlara dokunmasına izin verilecek mi,
+yoksa Mirza hook'ları hazırlayıp Selim mi bağlayacak? Karar verin.
 
 ### S4 — Faz 0 sürecinde oluşan yan etki (bilgi)
 
@@ -260,18 +383,24 @@ npm run ios         # ⚡ E-Route / "Hoş geldin!" ekranı açılıyor
 
 ## Sonraki Adım
 
-**Faz 2'nin servis tarafı bitti.** Sırada iki iş var:
+**Faz 2'nin iki tarafı da yazıldı ama henüz birbirine bağlanmadı.**
 
-1. **Mirza (kurulum):** Firebase Console'da Web uygulaması ekleyip `.env`
-   dosyasını doldurmak ve `firestore.rules`'u konsola yapıştırmak. Adımlar
-   README → "Firebase kurulumu (Faz 2)" başlığında.
-2. **Selim (UI):** Giriş/kayıt ekranları, Profil ekranı, araç formu ve
-   navigasyonun oturum kapısı. Kullanacağı sözleşme yukarıda,
-   "Faz 2'de kurulan servis katmanı" başlığında — Firebase'i hiç görmeden
-   `useAuth()` ve `useVehicles()` ile çalışabilir.
+- **Selim (UI) — bitti.** Giriş/kayıt ekranları, Profil, araç formu ve
+  navigasyonun oturum kapısı. Şu an `src/gecici/` altındaki sahte katmanı
+  çağırıyor, gerçek Firebase'i değil.
+- **Mirza (servis) — bitti.** Firebase kurulumu, Auth, Firestore şeması,
+  `firestore.rules` ve hook'lar. Firebase Console tarafı da hazır: web
+  uygulaması eklendi, e-posta/şifre girişi açıldı, veritabanı kuruldu,
+  kurallar yayınlandı.
 
-İkisi bittiğinde Faz 2'nin kabul kriteri denenebilir: yeni kullanıcı kayıt
+**Kalan tek iş: bağlama.** Ekranlardaki `@/gecici/...` import'ları
+`@/hooks/...` olacak, `App.tsx`'teki `GeciciAuthProvider` kalkacak,
+`src/gecici/` silinecek. Ama önce **S6** kapanmalı — sözleşme ile gerçekleşen
+imzalar birebir aynı değil, hangi tarafın uyacağına karar verilmeli.
+
+Bağlantı kurulunca Faz 2'nin kabul kriteri denenebilir: yeni kullanıcı kayıt
 olabiliyor, giriş yapabiliyor, en az bir araç profili ekleyip Profil ekranında
 görebiliyor.
 
-**Faz 3'e geçmeden S3 (Google Maps maliyeti) kapanmalı.**
+**Faz 3'e geçmeden S3 (Google Maps maliyeti) ve S5 (girişsiz kullanım)
+kapanmalı.**
