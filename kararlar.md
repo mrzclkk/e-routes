@@ -17,11 +17,27 @@ Kararlar"a taşınır ve gerekçesi yazılır. Karar değişirse eski satır sil
 
 ## Durum
 
-| Faz                                      | Durum                             | Sorumlu                     |
-| ---------------------------------------- | --------------------------------- | --------------------------- |
-| **0 — Ortam kurulumu ve proje iskeleti** | ✅ Tamamlandı (2026-09-04, Selim) | Ortak                       |
-| 1 — Navigasyon iskeleti                  | Sırada                            | Selim                       |
-| 2 — Firebase, Auth, Profil               | Bekliyor                          | Selim (UI) + Mirza (servis) |
+| Faz                                      | Durum                                                           | Sorumlu                     |
+| ---------------------------------------- | --------------------------------------------------------------- | --------------------------- |
+| **0 — Ortam kurulumu ve proje iskeleti** | ✅ Tamamlandı (2026-09-04, Selim)                               | Ortak                       |
+| **1 — Navigasyon iskeleti**              | ✅ Tamamlandı (2026-09-04, Selim)                               | Selim                       |
+| **2 — Firebase, Auth, Profil**           | 🟡 Servis tarafı bitti (2026-09-04, Mirza) — UI tarafı Selim'de | Selim (UI) + Mirza (servis) |
+| 3 — Harita + konum izni                  | Bekliyor                                                        | Selim (UI) + Mirza (servis) |
+
+---
+
+## Alınan Kararlar — Proje yönü (eski S1 & S2, 2026-09-04 Mirza cevapladı)
+
+| Konu                         | Karar                                                                                      | Gerekçe                                                                                                                                                                                                                                  |
+| ---------------------------- | ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Eski kod tabanının silinmesi | **Bilinçli sıfırlama.** `ffb287f` (62 dosya, 16893 satır) geri alınmayacak                 | Yeni roadmap farklı bir yığın tarif ediyor; eski Supabase monorepo'su o yığına taşınamazdı. Kod kaybolmadı, git geçmişinde duruyor: `git show 341ef19` (silinmeden önceki son commit), `git show 341ef19:kararlar.md` (eski karar kaydı) |
+| Backend                      | **Firebase** (Auth + Firestore) — Supabase değil                                           | Roadmap tek doğru kaynak. Eski Supabase kararı geçersiz sayıldı                                                                                                                                                                          |
+| Harita & rota                | **Google Maps Platform** (react-native-maps + Directions API) — OSM/OpenRouteService değil | Eski kayıttaki gerekçe ("Google'ın şartları, Directions çıktısının Google olmayan bir haritada gösterilmesini yasaklıyor") **yeni yığında geçerli değil**: hem harita hem rota Google. Lisans sorunu ortadan kalkıyor                    |
+| Navigasyon                   | React Navigation — expo-router değil                                                       | Faz 0'da zaten böyle kuruldu; eski expo-router kararı geçersiz                                                                                                                                                                           |
+
+**Açık kalan tek risk:** Google Maps ücretsiz kotayı aştığında ücretli. Eski
+karar tam da bunu ücretsiz tutmak için alınmıştı; artık maliyeti **S3** takip
+ediyor ve Faz 3'e geçmeden kapanmalı.
 
 ---
 
@@ -107,17 +123,97 @@ değil, ayrı bir kanaldan (mesaj / parola yöneticisi) iletiriz.
 
 ---
 
+## Alınan Kararlar — Faz 2 (servis tarafı, Mirza)
+
+| Konu                             | Karar                                                                           | Gerekçe                                                                                                                                                                                                                                                          |
+| -------------------------------- | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Firebase SDK                     | `firebase` JS SDK v12, **`@react-native-firebase` değil**                       | Expo'nun SDK 57 belgesi managed projeler için JS SDK diyor. Native modül gerektirmediği için Expo Go'da çalışıyor; RN Firebase şimdiden development build zorunlu kılardı                                                                                        |
+| Auth oturum kalıcılığı           | `initializeAuth(app, { persistence: getReactNativePersistence(AsyncStorage) })` | Firebase'in varsayılan kalıcılığı tarayıcı için yazılmış. React Native'de yazacak yer bulamayıp oturumu **yalnızca bellekte** tutuyor — yani uygulama kapanınca kullanıcı çıkış yapmış oluyor. Kalıcılığı elle vermek zorunlu                                    |
+| `getReactNativePersistence` tipi | Tek bir `as unknown as` dönüşümü, `src/services/firebase.ts` içinde             | Fonksiyon RN derlemesinde **var**, tipinde **yok**: `@firebase/auth`ın `package.json`ında `"types"` anahtarı `"react-native"` koşulundan önce geliyor, TypeScript her koşulda web tiplerini okuyor. Metro doğru derlemeyi seçiyor (üretilen paketten doğrulandı) |
+| Firestore ayarı                  | Ek ayar yok — düz `getFirestore(app)`                                           | SDK, React Native'de bağlantı yöntemini (long polling) kendisi seçiyor; `experimentalAutoDetectLongPolling` varsayılan olarak açık                                                                                                                               |
+| Araç koleksiyonu                 | `users/{uid}/vehicles/{id}` **alt koleksiyonu**, kök `vehicles` değil           | Bir araç her zaman tek kişinin. Yol sahipliği söylediği için güvenlik kuralı tek satıra iniyor ve "bana ait araçlar" sorgusu bileşik dizin (composite index) istemiyor                                                                                           |
+| Varsayılan araç nerede tutuluyor | `UserProfile.defaultVehicleId` — araç belgesinde `isDefault` alanı **yok**      | Araçta tutulsaydı varsayılanı değiştirmek iki belgeyi birden yazmak olurdu (eskisini kapat, yenisini aç) ve ikisi arasında tutarsızlık penceresi doğardı                                                                                                         |
+| Zaman damgaları                  | Firestore'a `serverTimestamp()`, uygulamada `number` (epoch ms)                 | Zamanı sunucu koyunca telefonun saati yanlış olsa da kayıtlar bozulmuyor. Sınırda sayıya çevirmek de ekranları Firebase'e özgü `Timestamp` tipinden kurtarıyor                                                                                                   |
+| State yönetimi                   | Zustand (`src/store/authStore.ts`), React Context değil                         | Context, uygulamanın tepesine `<AuthProvider>` sarmayı gerektirirdi; o dosyalar (`App.tsx`, `RootNavigator`) Selim'in. Zustand sarmalayıcı istemediği için servis katmanı UI dosyalarına hiç dokunmadan oturum durumu verebiliyor                                |
+| Hata mesajları                   | Firebase kodları → Türkçe sözlük (`src/services/auth.ts`)                       | `auth/invalid-credential` kullanıcıya gösterilecek bir cümle değil. Sözlükte olmayan kod genel mesaja düşüyor. "Kullanıcı yok" ile "şifre yanlış" bilerek ayrılmıyor — ayırmak bir e-postanın kayıtlı olduğunu sızdırır                                          |
+| Hook adı                         | `useVehicles` (çoğul) + tekil seçici `useVehicle(id)`                           | Görev bölüşümü belgesinde `useVehicle` yazıyor ama hook bir **liste** ve üzerindeki işlemleri döndürüyor; çoğul ad doğrusu. Tekil biçim de var, ayrı sorgu atmadan listeden seçiyor                                                                              |
+| Güvenlik kuralları               | `firestore.rules` repoda, Firebase Console'a elle yapıştırılıyor                | Firestore'a istemciden doğrudan yazılıyor; "kim neyi yazabilir" sorusunun tek cevabı bu dosya. Konsola yapıştırma yolu, ekibin Firebase CLI kurmasını beklemeden kuralların yürürlüğe girmesini sağlıyor                                                         |
+| Hook'ların hata biçimi           | Yazma işlemleri `Promise<boolean>` döndürüyor, hata fırlatmıyor                 | Form ekranları her çağrıyı `try/catch` ile sarmak zorunda kalmasın: `if (await signIn(...)) navigate(...)`. Hata mesajı `error` alanına düşüyor, ekranın işi onu göstermek                                                                                       |
+
+### Faz 2'de kurulan servis katmanı — Selim'in kullanacağı sözleşme
+
+Ekranlar Firebase'i hiç görmez; her şey iki hook'tan geçer.
+
+```tsx
+import { useAuth, useVehicles } from '@/hooks';
+```
+
+**`useAuth()`**
+
+| Alan                                                                 | Ne işe yarar                                                                            |
+| -------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `status`                                                             | `'loading'` \| `'signedIn'` \| `'signedOut'`                                            |
+| `isLoading`                                                          | Oturum daha bilinmiyor — **giriş ekranı yerine bekleme göster**                         |
+| `isSignedIn`                                                         | Navigasyon kapısı bunu okur (roadmap Faz 2, madde 6)                                    |
+| `user`                                                               | `{ uid, email, displayName, emailVerified }` — Auth'un bildiği kadarı                   |
+| `profile`                                                            | `UserProfile` — ad, `preferredSort`, `defaultVehicleId`. Girişten kısa süre sonra dolar |
+| `error`                                                              | Gösterilebilir **Türkçe** mesaj; yoksa `null`                                           |
+| `busy`                                                               | Bir işlem sürüyor — butonu kilitle                                                      |
+| `register(email, password, displayName)`                             | `Promise<boolean>`                                                                      |
+| `signIn(email, password)`                                            | `Promise<boolean>`                                                                      |
+| `signOut()`                                                          | `Promise<void>`                                                                         |
+| `sendPasswordReset(email)`                                           | `Promise<boolean>`                                                                      |
+| `updateProfile({ displayName?, preferredSort?, defaultVehicleId? })` | `Promise<boolean>`                                                                      |
+| `clearError()`                                                       | Ekran değişince mesajı temizlemek için                                                  |
+
+**`useVehicles()`**
+
+| Alan                            | Ne işe yarar                                                     |
+| ------------------------------- | ---------------------------------------------------------------- |
+| `vehicles`                      | `Vehicle[]` — canlı liste, eklenince kendiliğinden güncelleniyor |
+| `loading` / `busy` / `error`    | `useAuth` ile aynı anlamda                                       |
+| `defaultVehicle`                | Profildeki varsayılana karşılık gelen araç, yoksa `null`         |
+| `addVehicle(input)`             | `VehicleInput` alır; **ilk araç kendiliğinden varsayılan olur**  |
+| `updateVehicle(id, patch)`      | Kısmi güncelleme                                                 |
+| `removeVehicle(id)`             | Silinen araç varsayılansa işaret kalanlardan birine geçer        |
+| `setDefaultVehicle(id \| null)` | Profili günceller                                                |
+
+Ayrıca `useVehicle(id)` tek aracı listeden seçer — düzenleme ekranı için, ek sorgu atmadan.
+
+**Form doğrulaması `src/types/vehicle.ts` içinde:** `validateVehicle(input)` alan
+adına karşılık Türkçe hata mesajı döndürüyor. Aynı fonksiyonu servis de yazmadan
+önce çağırıyor — kuralın iki ayrı yerde iki farklı hâli olmasın diye. Soket
+listesi `CONNECTOR_TYPES`, etiketleri ve AC/DC bilgisi `CONNECTOR_INFO` içinde;
+`Badge`'in `dc` varyantı (turuncu) yalnızca yüksek gerilim demek, dekorasyon değil.
+
+**Sıralama tercihi** `SORT_PREFERENCES` + `SORT_PREFERENCE_LABELS` ile geliyor;
+ekranlarda Türkçe etiketleri elle yazma.
+
+### Selim'in Faz 2'de yapması gerekenler
+
+1. `LoginScreen` / `RegisterScreen` — `useAuth().signIn` ve `.register` çağırır.
+2. `ProfileScreen` — `profile` + `vehicles` listesi, araç ekle/düzenle/sil.
+3. Araç formu — `CONNECTOR_TYPES` ve `validateVehicle` kullanır.
+4. **Oturum kapısı** — `RootNavigator` içinde: `isLoading` iken bekleme,
+   `isSignedIn` değilken giriş yığını, girişliyken `Tabs`.
+
+Hook'ları çağırmak için hiçbir sarmalayıcı (provider) eklemek gerekmiyor;
+`useAuth()` ilk çağrıldığında oturum dinleyicisini kendisi başlatıyor.
+
+---
+
 ## Sahiplik — kim neye dokunuyor
 
 Görev bölüşümündeki katman kuralı geçerli. Roadmap'in klasör listesinde
 olmayan, sonradan doğan dosyalar:
 
-| Dosya               | Kim kurdu     | Kim sahiplenecek | Not                                                                                                                                                                                                          |
-| ------------------- | ------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `src/config/env.ts` | Selim (Faz 0) | **Mirza**        | Görev bölüşümünde "API key yönetimi" Mirza'da, ama roadmap'te Faz 0 adımı olduğu için kurulumla birlikte yazıldı. **Mirza: Faz 2'de Firebase'i bağlarken bunu ikinci kez yazma, var olanı kullan/genişlet.** |
-| `app.config.ts`     | Selim (Faz 0) | Ortak            | Yeni bir native anahtar gerektiğinde (ör. Faz 3 harita) buraya eklenir                                                                                                                                       |
-| `.env.example`      | Selim (Faz 0) | Ortak            | Yeni anahtar ekleyen, örneği de günceller                                                                                                                                                                    |
-| `src/theme/`        | Selim (Faz 1) | **Selim**        | Renk/tipografi/boşluk belirteçleri. Bileşen değil, o yüzden `src/components/` altına konmadı. UI katmanı olduğu için Selim'de. **Ekran dosyalarına doğrudan hex renk yazılmaz**, renk buradan gelir.         |
+| Dosya               | Kim kurdu     | Kim sahiplenecek | Not                                                                                                                                                                                                                                                             |
+| ------------------- | ------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/config/env.ts` | Selim (Faz 0) | **Mirza**        | Görev bölüşümünde "API key yönetimi" Mirza'da, ama roadmap'te Faz 0 adımı olduğu için kurulumla birlikte yazıldı. **Mirza: Faz 2'de Firebase'i bağlarken bunu ikinci kez yazma, var olanı kullan/genişlet.**                                                    |
+| `app.config.ts`     | Selim (Faz 0) | Ortak            | Yeni bir native anahtar gerektiğinde (ör. Faz 3 harita) buraya eklenir                                                                                                                                                                                          |
+| `.env.example`      | Selim (Faz 0) | Ortak            | Yeni anahtar ekleyen, örneği de günceller                                                                                                                                                                                                                       |
+| `src/theme/`        | Selim (Faz 1) | **Selim**        | Renk/tipografi/boşluk belirteçleri. Bileşen değil, o yüzden `src/components/` altına konmadı. UI katmanı olduğu için Selim'de. **Ekran dosyalarına doğrudan hex renk yazılmaz**, renk buradan gelir.                                                            |
+| `firestore.rules`   | Mirza (Faz 2) | **Mirza**        | Firestore güvenlik kuralları. Kod değil ama davranışı belirliyor: istemci doğrudan veritabanına yazdığı için "kim neyi yazabilir" sorusunun tek cevabı burası. Yeni koleksiyon ekleyen, kuralını da ekler ve Firebase Console → Firestore → Rules'a yapıştırır. |
 
 Hatırlatma: `src/types/` tiplerini **Mirza tanımlar**, Selim sadece kullanır.
 
@@ -125,50 +221,9 @@ Hatırlatma: `src/types/` tiplerini **Mirza tanımlar**, Selim sadece kullanır.
 
 ## Açık Sorular
 
-Sırayla numaralı; cevaplanan soru "Alınan Kararlar"a taşınır.
-
-### S1 — Önceki kod tabanı neden silindi? (Mirza'ya)
-
-`ffb287f` commit'i ("." mesajlı, Melik Mirza Çelik, 2026-09-04) önceki kod
-tabanını tamamen sildi: **62 dosya, 16893 satır**. Silinenler arasında çalışan
-bir Supabase monorepo'su (`shared/` + `backend/` + `mobile/`), Edge Function'lar,
-testler, CI iş akışı ve iki mimari belgesi vardı.
-
-Yeni roadmap **farklı bir yığın** tarif ettiği için (aşağıdaki S2) bunu bilinçli
-bir sıfırlama varsayıp Faz 0'ı sıfırdan kurduk. Eski kod kaybolmadı, geçmişte
-duruyor:
-
-```bash
-git show 341ef19              # silinmeden önceki son commit
-git show 341ef19:kararlar.md  # eski karar kaydı
-```
-
-**Mirza: bu sıfırlama bilinçliyse onayla, değilse haber ver.**
-
-### S2 — Eski mimari kararları geçerli mi? (Mirza'ya)
-
-Silinen `kararlar.md`, yeni roadmap ile **çelişen** kararlar içeriyordu:
-
-| Konu            | Eski karar                                            | Yeni roadmap                |
-| --------------- | ----------------------------------------------------- | --------------------------- |
-| Backend         | Supabase (Postgres + Edge Functions + RLS)            | Firebase (Auth + Firestore) |
-| Harita          | Platformun kendi haritası (iOS Apple, Android Google) | Google Maps Platform        |
-| Rota            | OSM tabanlı (OpenRouteService), lisans gerekçesiyle   | Google Directions API       |
-| Navigasyon      | expo-router                                           | React Navigation            |
-| Platform sırası | iOS önce, Android sonra                               | Belirtilmemiş               |
-
-Faz 0 boyunca **yeni roadmap'i tek doğru kaynak** kabul ettik. Ama eski kayıtta
-ciddi bir gerekçe vardı ve şu an geçersiz sayılıyor:
-
-> Google'ın kullanım şartları, Routes/Directions API çıktısının Google olmayan
-> bir haritada gösterilmesini yasaklıyor.
-
-Yeni yığında hem harita hem rota Google olduğu için bu sorun **yok** — ama
-bilinçli seçildiğini teyit etmekte fayda var, çünkü Google Maps ücretsiz kotayı
-aştığında ücretlidir; eski karar tam da bunu ücretsiz tutmak için alınmıştı.
-
-**Mirza: Firebase + Google Maps yönü kesin mi? Kesinse bu tabloyu "Alınan
-Kararlar"a taşıyalım.**
+Sırayla numaralı; cevaplanan soru "Alınan Kararlar"a taşınır. Numaralar
+sabit kalıyor — S1 ve S2 cevaplandı ve yukarıdaki "Proje yönü" tablosuna
+taşındı, o yüzden liste S3'ten başlıyor.
 
 ### S3 — Ücretsiz kota ve maliyet (ikimize)
 
@@ -205,15 +260,18 @@ npm run ios         # ⚡ E-Route / "Hoş geldin!" ekranı açılıyor
 
 ## Sonraki Adım
 
-**Faz 2 — Firebase, Auth, Profil.** İlk paylaşımlı faz; ikimizin de işi var.
+**Faz 2'nin servis tarafı bitti.** Sırada iki iş var:
 
-- **Selim (UI):** Giriş / kayıt ekranları, Profil ekranı, araç profili formu.
-- **Mirza (servis):** Firebase projesi, Auth fonksiyonları, Firestore şeması
-  (`users`, `vehicles`), `useAuth` / `useVehicle` hook'ları.
+1. **Mirza (kurulum):** Firebase Console'da Web uygulaması ekleyip `.env`
+   dosyasını doldurmak ve `firestore.rules`'u konsola yapıştırmak. Adımlar
+   README → "Firebase kurulumu (Faz 2)" başlığında.
+2. **Selim (UI):** Giriş/kayıt ekranları, Profil ekranı, araç formu ve
+   navigasyonun oturum kapısı. Kullanacağı sözleşme yukarıda,
+   "Faz 2'de kurulan servis katmanı" başlığında — Firebase'i hiç görmeden
+   `useAuth()` ve `useVehicles()` ile çalışabilir.
 
-Selim'in formları Mirza'nın hook'larını çağıracak, yani bu fazda arayüzle
-sözleşmenin (hook imzaları, `Vehicle` tipinin alanları) baştan konuşulması
-gerekiyor — kod yazmaya başlamadan önce kısa bir mesajlaşma iş görür.
+İkisi bittiğinde Faz 2'nin kabul kriteri denenebilir: yeni kullanıcı kayıt
+olabiliyor, giriş yapabiliyor, en az bir araç profili ekleyip Profil ekranında
+görebiliyor.
 
-**Başlamadan önce S1 ve S2 cevaplanmalı.** Faz 2 doğrudan Firebase'e bağlı;
-yön teyit edilmeden yazılan kod boşa gidebilir.
+**Faz 3'e geçmeden S3 (Google Maps maliyeti) kapanmalı.**
