@@ -9,6 +9,7 @@ import {
   useFonts,
 } from '@expo-google-fonts/barlow-semi-condensed';
 import RootNavigator from '@/navigation/RootNavigator';
+import { GeciciAuthProvider } from '@/gecici/GeciciAuthProvider';
 import { colors } from '@/theme';
 
 // Yazı tipleri yüklenmeden ekranı göstermeyelim: aksi hâlde uygulama önce
@@ -39,7 +40,10 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <View style={{ flex: 1, backgroundColor: colors.paper }} onLayout={onLayoutRootView}>
-        <RootNavigator />
+        {/* GEÇİCİ: Mirza'nın Firebase hook'ları gelince bu sarmalayıcı kalkacak. */}
+        <GeciciAuthProvider>
+          <RootNavigator />
+        </GeciciAuthProvider>
         <StatusBar style="dark" />
       </View>
     </SafeAreaProvider>
