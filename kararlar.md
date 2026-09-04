@@ -109,13 +109,15 @@ değil, ayrı bir kanaldan (mesaj / parola yöneticisi) iletiriz.
 
 ## Sahiplik — kim neye dokunuyor
 
-Görev bölüşümündeki katman kuralı geçerli. Faz 0'da **tek istisna** doğdu:
+Görev bölüşümündeki katman kuralı geçerli. Roadmap'in klasör listesinde
+olmayan, sonradan doğan dosyalar:
 
 | Dosya               | Kim kurdu     | Kim sahiplenecek | Not                                                                                                                                                                                                          |
 | ------------------- | ------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `src/config/env.ts` | Selim (Faz 0) | **Mirza**        | Görev bölüşümünde "API key yönetimi" Mirza'da, ama roadmap'te Faz 0 adımı olduğu için kurulumla birlikte yazıldı. **Mirza: Faz 2'de Firebase'i bağlarken bunu ikinci kez yazma, var olanı kullan/genişlet.** |
 | `app.config.ts`     | Selim (Faz 0) | Ortak            | Yeni bir native anahtar gerektiğinde (ör. Faz 3 harita) buraya eklenir                                                                                                                                       |
 | `.env.example`      | Selim (Faz 0) | Ortak            | Yeni anahtar ekleyen, örneği de günceller                                                                                                                                                                    |
+| `src/theme/`        | Selim (Faz 1) | **Selim**        | Renk/tipografi/boşluk belirteçleri. Bileşen değil, o yüzden `src/components/` altına konmadı. UI katmanı olduğu için Selim'de. **Ekran dosyalarına doğrudan hex renk yazılmaz**, renk buradan gelir.         |
 
 Hatırlatma: `src/types/` tiplerini **Mirza tanımlar**, Selim sadece kullanır.
 
