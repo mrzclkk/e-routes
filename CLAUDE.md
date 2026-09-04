@@ -68,6 +68,10 @@ temiz geçmeli.
 - **`docs/` Prettier kapsamı dışında** — ortak belgeler, biçim farkı gereksiz
   çakışma üretiyor.
 - **`@/` takma adı** `src/`'ye işaret eder: `import X from '@/components/X'`.
+- **`src/gecici/` geçicidir ve silinecektir.** Mirza'nın Firebase hook'ları
+  gelene kadar ekranların çalışmasını sağlayan sahte kimlik/araç katmanı.
+  Buraya kalıcı kod yazma; beklenen hook imzaları `src/gecici/sozlesme.ts`
+  içinde ve `kararlar.md` → "Faz 2 Arayüz/Servis Sözleşmesi" bölümünde.
 - **Ekran dosyalarına doğrudan hex renk yazma.** Renk, boşluk, tipografi
   `src/theme/index.ts` içinden gelir. Turuncu (`colors.dc`) bu uygulamada
   "yüksek gerilim / DC şarj" demektir — dekorasyon olarak kullanma.
