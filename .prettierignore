@@ -1,0 +1,11 @@
+node_modules/
+.expo/
+dist/
+web-build/
+ios/
+android/
+package-lock.json
+assets/
+# Ortak koordinasyon belgeleri: Mirza'yla paylaşıldığı için biçimlendirmeye
+# dokunmuyoruz -- gereksiz diff/çakışma çıkmasın.
+docs/
