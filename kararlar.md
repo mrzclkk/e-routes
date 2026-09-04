@@ -107,6 +107,62 @@ değil, ayrı bir kanaldan (mesaj / parola yöneticisi) iletiriz.
 
 ---
 
+## Faz 2 Arayüz/Servis Sözleşmesi
+
+Faz 2'de Selim ekranları, Mirza da Firebase tarafını yazıyor. Ekranların
+hook'ları BEKLEMEDEN yazılabilmesi için beklenen şekil önceden tanımlandı ve
+ekranlar ona göre kuruldu. Tanımın kendisi kodda:
+[`src/gecici/sozlesme.ts`](src/gecici/sozlesme.ts).
+
+`src/gecici/` klasörünün tamamı **geçicidir ve silinecektir.** İçinde ayrıca
+bellekte çalışan sahte bir kimlik/araç katmanı var — kayıt, giriş, çıkış ve
+araç ekleme akışının tamamı bugün tıklanabiliyor. Kalıcılık taklit
+EDİLMİYOR: uygulama kapanınca veri siliniyor. Bu kasıtlı, yoksa gerçek
+Firestore bağlanmadan "çalışıyor" sanıp eksik işi gözden kaçırabiliriz.
+
+### Mirza'nın yapacağı üç şey
+
+1. **Tipleri taşı.** `AppUser`, `Vehicle`, `VehicleInput`, `SoketTipi`
+   `src/gecici/sozlesme.ts` içinde duruyor; `src/types/` altına taşı (orası
+   senin). Alanları değiştirmek istersen değiştir, ama **önce haber ver** —
+   formlar bu alanlara göre yazıldı.
+2. **Hook'ları yaz.** `src/hooks/` altında, aşağıdaki imzalarla:
+
+   ```ts
+   useAuth(): {
+     user: AppUser | null;
+     initializing: boolean;   // Firebase ilk cevabı verene kadar true
+     signIn(email, sifre): Promise<void>;
+     signUp(email, sifre, displayName): Promise<void>;
+     signOut(): Promise<void>;
+   }
+
+   useVehicles(): {
+     vehicles: Vehicle[];
+     loading: boolean;
+     add(input: VehicleInput): Promise<void>;
+     update(id, input: VehicleInput): Promise<void>;
+     remove(id): Promise<void>;
+   }
+   ```
+
+3. **Geçici katmanı sil.** Ekranlardaki `@/gecici/...` import'larını
+   `@/hooks/...` yap, `App.tsx`'teki `GeciciAuthProvider` sarmalayıcısını
+   kaldır, `src/gecici/` klasörünü sil.
+
+### Anlaşmaya varılması gereken iki nokta
+
+**`initializing` neden ayrı bir alan:** uygulama açılırken "bu cihazda kayıtlı
+oturum var mı" sorusu cevaplanana kadar bekliyoruz. Bu ayrım olmasa uygulama
+her açılışta bir an login ekranını gösterip sonra ana ekrana atlardı.
+
+**Hatalar nasıl taşınacak:** Firebase kendi kodlarını fırlatıyor
+(`auth/wrong-password` gibi); ekran bunu kullanıcıya olduğu gibi gösteremez.
+Anlaşma: hook hatayı `AuthError`a çevirip fırlatır, ekran `mesaj` alanını
+gösterir. `AuthError` sınıfı da sözleşme dosyasında.
+
+---
+
 ## Sahiplik — kim neye dokunuyor
 
 Görev bölüşümündeki katman kuralı geçerli. Roadmap'in klasör listesinde
@@ -118,6 +174,7 @@ olmayan, sonradan doğan dosyalar:
 | `app.config.ts`     | Selim (Faz 0) | Ortak            | Yeni bir native anahtar gerektiğinde (ör. Faz 3 harita) buraya eklenir                                                                                                                                       |
 | `.env.example`      | Selim (Faz 0) | Ortak            | Yeni anahtar ekleyen, örneği de günceller                                                                                                                                                                    |
 | `src/theme/`        | Selim (Faz 1) | **Selim**        | Renk/tipografi/boşluk belirteçleri. Bileşen değil, o yüzden `src/components/` altına konmadı. UI katmanı olduğu için Selim'de. **Ekran dosyalarına doğrudan hex renk yazılmaz**, renk buradan gelir.         |
+| `src/gecici/`       | Selim (Faz 2) | **SİLİNECEK**    | Mirza'nın hook'ları gelene kadar ekranların çalışmasını sağlayan geçici sahte katman. Yukarıdaki sözleşme bölümüne bak.                                                                                      |
 
 Hatırlatma: `src/types/` tiplerini **Mirza tanımlar**, Selim sadece kullanır.
 
@@ -176,6 +233,24 @@ Google Maps Platform aylık ücretsiz kredi veriyor, sonrası ücretli. Faz 3'e
 geçmeden önce faturalandırma hesabının kimin adına açılacağı ve kota uyarısının
 kurulup kurulmayacağı netleşmeli.
 
+### S5 — Uygulama girişsiz kullanılamasın mı? (ikimize)
+
+Roadmap Faz 2 adım 6 "giriş yapılmamışsa login ekranına at" diyor ve UI da
+öyle yazıldı: oturum yoksa harita bile görünmüyor.
+
+Bunun bir bedeli var. Şarj istasyonu arayan biri, uygulamayı ilk kez açtığında
+haritayı göremeden kayıt formuyla karşılaşıyor. Bu tür uygulamalarda en sık
+terk edilen nokta burasıdır — insan aracıyla yolda, şarj arıyor, üye olmak
+istemiyor.
+
+Alternatif: harita ve istasyon listesi girişsiz açık olsun; giriş yalnızca
+araç profili, puanlama ve kişisel tercihler için istensin. Teknik olarak fark
+küçük (RootNavigator'da sekmeler her zaman görünür, korumalı ekranlar giriş
+ister), ama ürün açısından fark büyük.
+
+Şu an roadmap'e uyuldu. **Değiştirmek isterseniz Faz 3'ten önce karar verin** —
+sonra değiştirmek daha fazla ekranı etkiler.
+
 ### S4 — Faz 0 sürecinde oluşan yan etki (bilgi)
 
 Prettier, ilk çalıştırmada `docs/*.md` dosyalarını bir kez yeniden biçimlendirdi
@@ -205,15 +280,10 @@ npm run ios         # ⚡ E-Route / "Hoş geldin!" ekranı açılıyor
 
 ## Sonraki Adım
 
-**Faz 2 — Firebase, Auth, Profil.** İlk paylaşımlı faz; ikimizin de işi var.
+**Faz 2'nin servis tarafı — Mirza.** Firebase projesi, Auth, Firestore şeması
+(`users`, `vehicles`) ve yukarıdaki sözleşmedeki iki hook. Ekranlar hazır ve
+bekliyor; hook'lar gelince `src/gecici/` silinip import'lar çevrilecek.
 
-- **Selim (UI):** Giriş / kayıt ekranları, Profil ekranı, araç profili formu.
-- **Mirza (servis):** Firebase projesi, Auth fonksiyonları, Firestore şeması
-  (`users`, `vehicles`), `useAuth` / `useVehicle` hook'ları.
+Faz 3'e (harita + konum izni) ikisi birden bittikten sonra geçilecek.
 
-Selim'in formları Mirza'nın hook'larını çağıracak, yani bu fazda arayüzle
-sözleşmenin (hook imzaları, `Vehicle` tipinin alanları) baştan konuşulması
-gerekiyor — kod yazmaya başlamadan önce kısa bir mesajlaşma iş görür.
-
-**Başlamadan önce S1 ve S2 cevaplanmalı.** Faz 2 doğrudan Firebase'e bağlı;
-yön teyit edilmeden yazılan kod boşa gidebilir.
+**Hâlâ cevapsız:** S1, S2 (Mirza'ya), S3 ve S5 (ikimize).

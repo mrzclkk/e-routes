@@ -1,9 +1,14 @@
+import { ActivityIndicator, View, StyleSheet } from 'react-native';
 import { NavigationContainer, type Theme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import LoginScreen from '@/screens/auth/LoginScreen';
+import RegisterScreen from '@/screens/auth/RegisterScreen';
 import RouteSelectScreen from '@/screens/RouteSelectScreen';
 import StationDetailScreen from '@/screens/StationDetailScreen';
+import VehicleFormScreen from '@/screens/VehicleFormScreen';
 import TabNavigator from '@/navigation/TabNavigator';
 import type { RootStackParamList } from '@/navigation/types';
+import { useAuth } from '@/gecici/GeciciAuthProvider';
 import { colors, fonts } from '@/theme';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -31,18 +36,38 @@ const navigationTheme: Theme = {
 };
 
 /**
- * İki katmanlı navigasyon:
+ * Üç katmanlı navigasyon:
  *
- *   RootStack
- *   ├── Tabs  (Harita | İstasyonlar | Rota | Profil)
- *   ├── StationDetail   — sekmelerin üstüne açılır
- *   └── RouteSelect     — sekmelerin üstüne açılır
+ *   oturum yok  →  Login | Register
+ *   oturum var  →  RootStack
+ *                  ├── Tabs (Harita | İstasyonlar | Rota | Profil)
+ *                  ├── StationDetail
+ *                  ├── RouteSelect
+ *                  └── VehicleForm
  *
- * Alt sayfalar neden sekmelerin İÇİNDE değil de ÜSTÜNDE: istasyon detayına
- * hem haritadan hem listeden hem de rotadan gidilecek. Tek bir yerde durup
- * sekmelerin üstüne açılırsa üç sekmede üç kez tanımlanması gerekmiyor.
+ * Yönlendirmeyi `navigate` çağrılarıyla DEĞİL, ekran kümesini değiştirerek
+ * yapıyoruz: oturum açılınca giriş ekranları ağaçtan tamamen çıkıyor. Böylece
+ * kullanıcı geri tuşuyla login ekranına dönemiyor ve "giriş yaptıktan sonra
+ * nereye gidilecek" mantığını her ekranda tekrarlamak gerekmiyor.
+ *
+ * Alt sayfalar neden sekmelerin İÇİNDE değil ÜSTÜNDE: istasyon detayına hem
+ * haritadan hem listeden hem de rotadan gidilecek. Sekmelerin üstünde tek
+ * tanım yetiyor.
  */
 export default function RootNavigator() {
+  const { user, initializing } = useAuth();
+
+  // Uygulama açılırken "bu cihazda kayıtlı oturum var mı" sorusu cevaplanana
+  // kadar bekliyoruz. Bu ayrım olmasa uygulama her açılışta bir an login
+  // ekranını gösterip sonra ana ekrana atlardı.
+  if (initializing) {
+    return (
+      <View style={styles.yukleniyor}>
+        <ActivityIndicator color={colors.ink} />
+      </View>
+    );
+  }
+
   return (
     <NavigationContainer theme={navigationTheme}>
       <Stack.Navigator
@@ -56,18 +81,42 @@ export default function RootNavigator() {
           contentStyle: { backgroundColor: colors.paper },
         }}
       >
-        <Stack.Screen name="Tabs" component={TabNavigator} options={{ headerShown: false }} />
-        <Stack.Screen
-          name="StationDetail"
-          component={StationDetailScreen}
-          options={{ title: 'İstasyon' }}
-        />
-        <Stack.Screen
-          name="RouteSelect"
-          component={RouteSelectScreen}
-          options={{ title: 'Rota seçimi' }}
-        />
+        {user ? (
+          <Stack.Group>
+            <Stack.Screen name="Tabs" component={TabNavigator} options={{ headerShown: false }} />
+            <Stack.Screen
+              name="StationDetail"
+              component={StationDetailScreen}
+              options={{ title: 'İstasyon' }}
+            />
+            <Stack.Screen
+              name="RouteSelect"
+              component={RouteSelectScreen}
+              options={{ title: 'Rota seçimi' }}
+            />
+            <Stack.Screen
+              name="VehicleForm"
+              component={VehicleFormScreen}
+              // Başlık ekranın kendisi tarafından ayarlanıyor (ekleme/düzenleme).
+              options={{ title: 'Araç' }}
+            />
+          </Stack.Group>
+        ) : (
+          <Stack.Group screenOptions={{ headerShown: false }}>
+            <Stack.Screen name="Login" component={LoginScreen} />
+            <Stack.Screen name="Register" component={RegisterScreen} />
+          </Stack.Group>
+        )}
       </Stack.Navigator>
     </NavigationContainer>
   );
 }
+
+const styles = StyleSheet.create({
+  yukleniyor: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.paper,
+  },
+});

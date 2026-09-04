@@ -22,11 +22,18 @@ export type TabParamList = {
 };
 
 export type RootStackParamList = {
+  /** Oturum açılmamışken gösterilen ekranlar. */
+  Login: undefined;
+  Register: undefined;
+
+  /** Oturum açıldıktan sonraki ekranlar. */
   Tabs: NavigatorScreenParams<TabParamList>;
   /** İstasyon detayı — Faz 6'da dolacak. */
   StationDetail: { stationId: string };
   /** Alternatif rotalardan seçim — Faz 7'de dolacak. */
   RouteSelect: undefined;
+  /** Araç ekleme/düzenleme. `vehicleId` varsa düzenleme, yoksa ekleme. */
+  VehicleForm: { vehicleId?: string };
 };
 
 declare global {
