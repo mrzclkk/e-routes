@@ -2,6 +2,7 @@ import type { Unsubscribe } from 'firebase/firestore';
 import { create } from 'zustand';
 import { observeAuthState, toAuthError, type AuthUser } from '@/services/auth';
 import { ensureUserProfile, subscribeToUserProfile } from '@/services/users';
+import { startVehiclesListener, stopVehiclesListener } from '@/store/vehicleStore';
 import type { UserProfile } from '@/types';
 
 /**
@@ -115,11 +116,15 @@ export function startAuthListener(): void {
       (user) => {
         if (!user) {
           stopWatchingProfile();
+          stopVehiclesListener();
           useAuthStore.setState({ status: 'signedOut', user: null, profile: null });
           return;
         }
 
         useAuthStore.setState({ status: 'signedIn', user, error: null });
+        // Araç dinleyicisi de oturumla birlikte başlıyor: ekranlar açıldığında
+        // liste hazır olsun diye (bkz. vehicleStore'daki açıklama).
+        startVehiclesListener(user.uid);
         void watchProfile(user);
       },
       (error) => useAuthStore.setState({ status: 'signedOut', error: error.message }),
@@ -138,5 +143,6 @@ export function resetAuthStore(): void {
   stopAuthListener?.();
   stopAuthListener = null;
   stopWatchingProfile();
+  stopVehiclesListener();
   useAuthStore.setState({ status: 'loading', user: null, profile: null, error: null });
 }
