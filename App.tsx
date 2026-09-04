@@ -9,7 +9,6 @@ import {
   useFonts,
 } from '@expo-google-fonts/barlow-semi-condensed';
 import RootNavigator from '@/navigation/RootNavigator';
-import { GeciciAuthProvider } from '@/gecici/GeciciAuthProvider';
 import { colors } from '@/theme';
 
 // Yazı tipleri yüklenmeden ekranı göstermeyelim: aksi hâlde uygulama önce
@@ -40,10 +39,9 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <View style={{ flex: 1, backgroundColor: colors.paper }} onLayout={onLayoutRootView}>
-        {/* GEÇİCİ: Mirza'nın Firebase hook'ları gelince bu sarmalayıcı kalkacak. */}
-        <GeciciAuthProvider>
-          <RootNavigator />
-        </GeciciAuthProvider>
+        {/* Oturum için sarmalayıcı yok: durum Zustand mağazasında, `useAuth()`
+            ilk çağrıldığında Firebase dinleyicisini kendisi başlatıyor. */}
+        <RootNavigator />
         <StatusBar style="dark" />
       </View>
     </SafeAreaProvider>

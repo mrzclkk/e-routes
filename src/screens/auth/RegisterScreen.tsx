@@ -3,8 +3,7 @@ import { useNavigation } from '@react-navigation/native';
 import { StyleSheet, Text, View } from 'react-native';
 import AuthLayout from '@/screens/auth/AuthLayout';
 import { Button, Input } from '@/components';
-import { useAuth } from '@/gecici/GeciciAuthProvider';
-import { AuthError } from '@/gecici/sozlesme';
+import { useAuth } from '@/hooks';
 import { colors, spacing, type as typeScale } from '@/theme';
 
 /** Firebase'in alt sınırı 6; kullanıcıya da bu söyleniyor. */
@@ -12,14 +11,15 @@ const MIN_SIFRE = 6;
 
 export default function RegisterScreen() {
   const navigation = useNavigation();
-  const { signUp } = useAuth();
+  const { signUp, error, busy, clearError } = useAuth();
 
   const [ad, setAd] = useState('');
   const [email, setEmail] = useState('');
   const [sifre, setSifre] = useState('');
   const [alanHatalari, setAlanHatalari] = useState<Record<string, string>>({});
-  const [hata, setHata] = useState<string | null>(null);
-  const [gonderiliyor, setGonderiliyor] = useState(false);
+  // Alan bazlı hatalar yukarıda; bu ise formun tamamına ait tek mesaj.
+  // Firebase'den geleni hook `error` alanına koyuyor.
+  const hata = error;
 
   const dogrula = () => {
     const h: Record<string, string> = {};
@@ -32,16 +32,11 @@ export default function RegisterScreen() {
   };
 
   const gonder = async () => {
-    setHata(null);
+    clearError();
     if (!dogrula()) return;
-    setGonderiliyor(true);
-    try {
-      await signUp(email, sifre, ad);
-    } catch (e) {
-      setHata(e instanceof AuthError ? e.mesaj : 'Hesap oluşturulamadı. Tekrar dene.');
-    } finally {
-      setGonderiliyor(false);
-    }
+    // Başarılıysa RootNavigator oturumu görüp uygulama ekranlarına geçiyor;
+    // başarısızsa mesaj `error` alanına düşüyor.
+    await signUp(email, sifre, ad);
   };
 
   return (
@@ -63,7 +58,7 @@ export default function RegisterScreen() {
         autoComplete="name"
         textContentType="name"
         error={alanHatalari.ad}
-        editable={!gonderiliyor}
+        editable={!busy}
       />
       <Input
         label="E-posta"
@@ -75,7 +70,7 @@ export default function RegisterScreen() {
         autoComplete="email"
         textContentType="emailAddress"
         error={alanHatalari.email}
-        editable={!gonderiliyor}
+        editable={!busy}
       />
       <Input
         label="Şifre"
@@ -87,12 +82,12 @@ export default function RegisterScreen() {
         textContentType="newPassword"
         hint={`En az ${MIN_SIFRE} karakter.`}
         error={alanHatalari.sifre}
-        editable={!gonderiliyor}
+        editable={!busy}
         onSubmitEditing={gonder}
         returnKeyType="go"
       />
       {hata ? <Text style={styles.hata}>{hata}</Text> : null}
-      <Button label="Hesap oluştur" size="lg" block loading={gonderiliyor} onPress={gonder} />
+      <Button label="Hesap oluştur" size="lg" block loading={busy} onPress={gonder} />
     </AuthLayout>
   );
 }

@@ -34,13 +34,19 @@ export interface UseAuthResult {
   profile: UserProfile | null;
   /** Gösterilebilir Türkçe hata mesajı. */
   error: string | null;
-  /** Oturum durumu henüz bilinmiyor — giriş ekranı yerine bekleme göster. */
-  isLoading: boolean;
+  /**
+   * Uygulama açılırken Firebase'in "bu cihazda kayıtlı oturum var mı"
+   * sorusuna cevabı henüz gelmedi. `busy` ile karıştırma: bu, oturumun ilk
+   * kez çözülmesi; `busy` ise kullanıcının başlattığı bir işlem. Ayrı
+   * olmalılar, yoksa uygulama her açılışta bir an giriş ekranını gösterip
+   * sonra ana ekrana atlıyor.
+   */
+  initializing: boolean;
   isSignedIn: boolean;
   /** Bir işlem sürüyor: butonu kilitle, göstergeyi çevir. */
   busy: boolean;
 
-  register: (email: string, password: string, displayName: string) => Promise<boolean>;
+  signUp: (email: string, password: string, displayName: string) => Promise<boolean>;
   signIn: (email: string, password: string) => Promise<boolean>;
   signOut: () => Promise<void>;
   sendPasswordReset: (email: string) => Promise<boolean>;
@@ -88,7 +94,7 @@ export function useAuth(): UseAuthResult {
     [setError],
   );
 
-  const register = useCallback(
+  const signUp = useCallback(
     (email: string, password: string, displayName: string) =>
       run(async () => {
         const created = await authRegister(email, password, displayName);
@@ -152,10 +158,10 @@ export function useAuth(): UseAuthResult {
     user,
     profile,
     error,
-    isLoading: status === 'loading',
+    initializing: status === 'loading',
     isSignedIn: status === 'signedIn',
     busy,
-    register,
+    signUp,
     signIn,
     signOut,
     sendPasswordReset,

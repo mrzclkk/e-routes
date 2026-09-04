@@ -8,7 +8,7 @@ import StationDetailScreen from '@/screens/StationDetailScreen';
 import VehicleFormScreen from '@/screens/VehicleFormScreen';
 import TabNavigator from '@/navigation/TabNavigator';
 import type { RootStackParamList } from '@/navigation/types';
-import { useAuth } from '@/gecici/GeciciAuthProvider';
+import { useAuth } from '@/hooks';
 import { colors, fonts } from '@/theme';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
