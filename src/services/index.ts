@@ -1,0 +1,38 @@
+/**
+ * Servis katmanının dış kapısı: `import { signIn } from '@/services'`.
+ *
+ * Ekranlar buradan yukarısını (Firebase SDK'sını) tanımak zorunda değil —
+ * araya bir katman koymanın amacı da bu. İleride Firebase değişirse
+ * değişen yer bu klasörün İÇİ olur, ekranlar değil.
+ */
+export { getDb, getFirebaseApp, getFirebaseAuth, isFirebaseConfigured } from '@/services/firebase';
+
+export {
+  AuthError,
+  observeAuthState,
+  register,
+  sendPasswordReset,
+  signIn,
+  signOut,
+  toAuthError,
+  toAuthUser,
+  updateAuthDisplayName,
+  type AuthUser,
+} from '@/services/auth';
+
+export {
+  USERS_COLLECTION,
+  ensureUserProfile,
+  getUserProfile,
+  subscribeToUserProfile,
+  updateUserProfile,
+} from '@/services/users';
+
+export {
+  VEHICLES_COLLECTION,
+  addVehicle,
+  deleteVehicle,
+  listVehicles,
+  subscribeToVehicles,
+  updateVehicle,
+} from '@/services/vehicles';

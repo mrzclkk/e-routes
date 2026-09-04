@@ -1,0 +1,165 @@
+import { useCallback, useEffect, useState } from 'react';
+import {
+  register as authRegister,
+  signIn as authSignIn,
+  signOut as authSignOut,
+  sendPasswordReset as authSendPasswordReset,
+  toAuthError,
+  updateAuthDisplayName,
+  type AuthUser,
+} from '@/services/auth';
+import { ensureUserProfile, updateUserProfile } from '@/services/users';
+import { startAuthListener, useAuthStore, type AuthStatus } from '@/store/authStore';
+import type { UserProfile, UserProfilePatch } from '@/types';
+
+/**
+ * Oturum için tek arayüz. Ekranlar Firebase'i hiç görmez, bunu çağırır.
+ *
+ * Yazma işlemleri `true`/`false` döndürüyor — hata fırlatmıyor. Böylece form
+ * ekranları `try/catch` kurmadan şunu yazabiliyor:
+ *
+ * ```tsx
+ * const { signIn, busy, error } = useAuth();
+ * const onSubmit = async () => {
+ *   if (await signIn(email, password)) navigation.replace('Tabs');
+ * };
+ * ```
+ *
+ * Başarısızlıkta hata mesajı `error` alanına düşüyor; ekranın yapması gereken
+ * tek şey onu göstermek.
+ */
+export interface UseAuthResult {
+  status: AuthStatus;
+  user: AuthUser | null;
+  profile: UserProfile | null;
+  /** Gösterilebilir Türkçe hata mesajı. */
+  error: string | null;
+  /** Oturum durumu henüz bilinmiyor — giriş ekranı yerine bekleme göster. */
+  isLoading: boolean;
+  isSignedIn: boolean;
+  /** Bir işlem sürüyor: butonu kilitle, göstergeyi çevir. */
+  busy: boolean;
+
+  register: (email: string, password: string, displayName: string) => Promise<boolean>;
+  signIn: (email: string, password: string) => Promise<boolean>;
+  signOut: () => Promise<void>;
+  sendPasswordReset: (email: string) => Promise<boolean>;
+  updateProfile: (patch: UserProfilePatch) => Promise<boolean>;
+  clearError: () => void;
+}
+
+export function useAuth(): UseAuthResult {
+  // Alanları tek tek seçiyoruz. Tek seferde nesne döndüren bir seçici
+  // (`(s) => ({ user, profile })`) her render'da yeni nesne üretir ve Zustand
+  // bunu "değişti" sayıp sonsuz render'a girer.
+  const status = useAuthStore((state) => state.status);
+  const user = useAuthStore((state) => state.user);
+  const profile = useAuthStore((state) => state.profile);
+  const error = useAuthStore((state) => state.error);
+  const setError = useAuthStore((state) => state.setError);
+  const clearError = useAuthStore((state) => state.clearError);
+
+  const [busy, setBusy] = useState(false);
+
+  // Dinleyici bir kez kuruluyor; sonraki çağrılar hemen dönüyor.
+  useEffect(() => {
+    startAuthListener();
+  }, []);
+
+  /**
+   * Ortak sarmalayıcı: meşgul bayrağını çevirir, hatayı yakalayıp Türkçeye
+   * çevirir, sonucu `true`/`false` olarak döndürür. Her işlemde aynı beş satırı
+   * tekrar yazmamak için.
+   */
+  const run = useCallback(
+    async (operation: () => Promise<void>): Promise<boolean> => {
+      setBusy(true);
+      setError(null);
+      try {
+        await operation();
+        return true;
+      } catch (caught) {
+        setError(toAuthError(caught).message);
+        return false;
+      } finally {
+        setBusy(false);
+      }
+    },
+    [setError],
+  );
+
+  const register = useCallback(
+    (email: string, password: string, displayName: string) =>
+      run(async () => {
+        const created = await authRegister(email, password, displayName);
+        const name = displayName.trim();
+
+        // Kayıt iki adım: önce Auth hesabı, sonra Firestore profili.
+        // Oturum dinleyicisi hesap açılır açılmaz tetiklenip profili KENDİSİ
+        // oluşturmuş olabilir — ama o an görünen ad henüz yazılmamıştı, yani
+        // profil isimsiz kalmış olabilir. Aşağıdaki kontrol o boşluğu kapatıyor.
+        const profileAfterCreate = await ensureUserProfile(created.uid, {
+          email: created.email,
+          displayName: name,
+        });
+        if (profileAfterCreate.displayName !== name) {
+          await updateUserProfile(created.uid, { displayName: name });
+        }
+      }),
+    [run],
+  );
+
+  const signIn = useCallback(
+    (email: string, password: string) =>
+      run(async () => {
+        await authSignIn(email, password);
+      }),
+    [run],
+  );
+
+  const signOut = useCallback(async () => {
+    await run(async () => {
+      await authSignOut();
+    });
+  }, [run]);
+
+  const sendPasswordReset = useCallback(
+    (email: string) =>
+      run(async () => {
+        await authSendPasswordReset(email);
+      }),
+    [run],
+  );
+
+  const updateProfile = useCallback(
+    (patch: UserProfilePatch) =>
+      run(async () => {
+        const uid = useAuthStore.getState().user?.uid;
+        if (!uid) throw new Error('Bu işlem için giriş yapmış olman gerekiyor.');
+
+        await updateUserProfile(uid, patch);
+        // Ad iki yerde duruyor (Auth + Firestore); ikisini birlikte güncelliyoruz
+        // ki çevrimdışı açılışta gösterilen ad eskimiş olmasın.
+        if (patch.displayName !== undefined) {
+          await updateAuthDisplayName(patch.displayName);
+        }
+      }),
+    [run],
+  );
+
+  return {
+    status,
+    user,
+    profile,
+    error,
+    isLoading: status === 'loading',
+    isSignedIn: status === 'signedIn',
+    busy,
+    register,
+    signIn,
+    signOut,
+    sendPasswordReset,
+    updateProfile,
+    clearError,
+  };
+}
