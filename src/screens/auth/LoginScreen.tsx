@@ -3,37 +3,32 @@ import { useNavigation } from '@react-navigation/native';
 import { StyleSheet, Text, View } from 'react-native';
 import AuthLayout from '@/screens/auth/AuthLayout';
 import { Button, Input } from '@/components';
-import { useAuth } from '@/gecici/GeciciAuthProvider';
-import { AuthError } from '@/gecici/sozlesme';
+import { useAuth } from '@/hooks';
 import { colors, spacing, type as typeScale } from '@/theme';
 
 export default function LoginScreen() {
   const navigation = useNavigation();
-  const { signIn } = useAuth();
+  const { signIn, error, busy, clearError } = useAuth();
 
   const [email, setEmail] = useState('');
   const [sifre, setSifre] = useState('');
-  const [hata, setHata] = useState<string | null>(null);
-  const [gonderiliyor, setGonderiliyor] = useState(false);
+  // İki ayrı hata kaynağı var: formun kendi kontrolü (boş alan) ve hook'tan
+  // gelen Firebase hatası. Ekranda tek yer gösteriyoruz; yerel olan önce
+  // geliyor, çünkü kullanıcı daha isteği göndermeden görmeli.
+  const [yerelHata, setYerelHata] = useState<string | null>(null);
+  const hata = yerelHata ?? error;
 
   const gonder = async () => {
-    setHata(null);
+    setYerelHata(null);
+    clearError();
     if (!email.trim() || !sifre) {
-      setHata('E-posta ve şifre gerekli.');
+      setYerelHata('E-posta ve şifre gerekli.');
       return;
     }
-    setGonderiliyor(true);
-    try {
-      await signIn(email, sifre);
-      // Başarılıysa yönlendirme yapmıyoruz: oturum açılınca RootNavigator
-      // kendisi uygulama ekranlarına geçiyor.
-    } catch (e) {
-      setHata(
-        e instanceof AuthError ? e.mesaj : 'Giriş yapılamadı. İnternet bağlantını kontrol et.',
-      );
-    } finally {
-      setGonderiliyor(false);
-    }
+    // Hook hata fırlatmıyor: başarısızsa `false` dönüyor ve mesajı `error`
+    // alanına koyuyor. Başarılıysa yönlendirme de yapmıyoruz — oturum
+    // açılınca RootNavigator kendisi uygulama ekranlarına geçiyor.
+    await signIn(email, sifre);
   };
 
   return (
@@ -60,7 +55,7 @@ export default function LoginScreen() {
         autoCapitalize="none"
         autoComplete="email"
         textContentType="emailAddress"
-        editable={!gonderiliyor}
+        editable={!busy}
       />
       <Input
         label="Şifre"
@@ -70,12 +65,12 @@ export default function LoginScreen() {
         secureTextEntry
         autoComplete="current-password"
         textContentType="password"
-        editable={!gonderiliyor}
+        editable={!busy}
         onSubmitEditing={gonder}
         returnKeyType="go"
       />
       {hata ? <Text style={styles.hata}>{hata}</Text> : null}
-      <Button label="Giriş yap" size="lg" block loading={gonderiliyor} onPress={gonder} />
+      <Button label="Giriş yap" size="lg" block loading={busy} onPress={gonder} />
     </AuthLayout>
   );
 }

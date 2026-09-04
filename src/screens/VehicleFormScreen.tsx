@@ -10,8 +10,8 @@ import {
   View,
 } from 'react-native';
 import { Button, ChipSelect, Input } from '@/components';
-import { useVehicles } from '@/gecici/GeciciAuthProvider';
-import { SOKET_TIPLERI, type SoketTipi } from '@/gecici/sozlesme';
+import { useVehicles } from '@/hooks';
+import { CONNECTOR_TYPES, type ConnectorType } from '@/types';
 import type { RootStackParamList } from '@/navigation/types';
 import { colors, spacing, type as typeScale } from '@/theme';
 
@@ -23,16 +23,16 @@ import { colors, spacing, type as typeScale } from '@/theme';
 export default function VehicleFormScreen() {
   const navigation = useNavigation();
   const route = useRoute<RouteProp<RootStackParamList, 'VehicleForm'>>();
-  const { vehicles, add, update, remove, loading } = useVehicles();
+  const { vehicles, addVehicle, updateVehicle, removeVehicle, busy, error } = useVehicles();
 
   const duzenlenen = vehicles.find((v) => v.id === route.params?.vehicleId);
   const duzenlemeMi = Boolean(duzenlenen);
 
-  const [marka, setMarka] = useState(duzenlenen?.marka ?? '');
+  const [marka, setMarka] = useState(duzenlenen?.make ?? '');
   const [model, setModel] = useState(duzenlenen?.model ?? '');
-  const [batarya, setBatarya] = useState(duzenlenen ? String(duzenlenen.bataryaKwh) : '');
-  const [maksGuc, setMaksGuc] = useState(duzenlenen ? String(duzenlenen.maksSarjGucuKw) : '');
-  const [soketler, setSoketler] = useState<SoketTipi[]>(duzenlenen?.soketTipleri ?? []);
+  const [batarya, setBatarya] = useState(duzenlenen ? String(duzenlenen.batteryCapacityKwh) : '');
+  const [maksGuc, setMaksGuc] = useState(duzenlenen ? String(duzenlenen.maxChargePowerKw) : '');
+  const [soketler, setSoketler] = useState<ConnectorType[]>(duzenlenen?.connectorTypes ?? []);
   const [hatalar, setHatalar] = useState<Record<string, string>>({});
 
   useLayoutEffect(() => {
@@ -65,30 +65,27 @@ export default function VehicleFormScreen() {
   const kaydet = async () => {
     if (!dogrula()) return;
     const veri = {
-      marka: marka.trim(),
+      make: marka.trim(),
       model: model.trim(),
-      bataryaKwh: sayiOku(batarya),
-      maksSarjGucuKw: sayiOku(maksGuc),
-      soketTipleri: soketler,
+      batteryCapacityKwh: sayiOku(batarya),
+      maxChargePowerKw: sayiOku(maksGuc),
+      connectorTypes: soketler,
     };
-    if (duzenlenen) {
-      await update(duzenlenen.id, veri);
-    } else {
-      await add(veri);
-    }
-    navigation.goBack();
+    // Hook hata fırlatmıyor, `false` dönüyor. Başarısızsa ekranda kalıyoruz ki
+    // kullanıcı `error` mesajını görsün ve girdiği veriyi kaybetmesin.
+    const oldu = duzenlenen ? await updateVehicle(duzenlenen.id, veri) : await addVehicle(veri);
+    if (oldu) navigation.goBack();
   };
 
   const sil = () => {
     if (!duzenlenen) return;
-    Alert.alert('Aracı sil', `${duzenlenen.marka} ${duzenlenen.model} silinsin mi?`, [
+    Alert.alert('Aracı sil', `${duzenlenen.make} ${duzenlenen.model} silinsin mi?`, [
       { text: 'Vazgeç', style: 'cancel' },
       {
         text: 'Sil',
         style: 'destructive',
         onPress: async () => {
-          await remove(duzenlenen.id);
-          navigation.goBack();
+          if (await removeVehicle(duzenlenen.id)) navigation.goBack();
         },
       },
     ]);
@@ -146,17 +143,19 @@ export default function VehicleFormScreen() {
 
         <ChipSelect
           label="Soket tipleri"
-          options={SOKET_TIPLERI}
+          options={CONNECTOR_TYPES}
           selected={soketler}
           onChange={setSoketler}
           error={hatalar.soketler}
         />
 
+        {error ? <Text style={styles.hata}>{error}</Text> : null}
+
         <Button
           label={duzenlemeMi ? 'Değişiklikleri kaydet' : 'Aracı kaydet'}
           size="lg"
           block
-          loading={loading}
+          loading={busy}
           onPress={kaydet}
         />
 
@@ -176,6 +175,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
   },
   giris: { ...typeScale.bodySoft, maxWidth: 340 },
+  hata: { ...typeScale.small, color: colors.danger },
   ikili: { flexDirection: 'row', gap: spacing.md },
   yarim: { flex: 1 },
   sil: { marginTop: spacing.xs },

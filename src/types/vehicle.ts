@@ -11,30 +11,39 @@
  * Soket tipleri. Türkiye'de yaygın olanlarla sınırlı tutuldu; Faz 4'te Open
  * Charge Map verisi bu kümeye eşlenecek (OCM'in kendi sayısal kodları var).
  */
-export type ConnectorType = 'Type1' | 'Type2' | 'CCS2' | 'CHAdeMO' | 'Tesla';
+export type ConnectorType = 'Type 1' | 'Type 2' | 'CCS2' | 'CHAdeMO' | 'Tesla';
 
+/**
+ * Sıra ekranda göründüğü sıra: en yaygın olan başta.
+ *
+ * Değerler boşluklu ("Type 2"), çünkü hem Firestore'a yazılan veri hem de
+ * kullanıcının çipte/rozette gördüğü metin bunlar. Ayrı bir etiket sözlüğü
+ * tutmak, `ChipSelect` gibi seçeneği doğrudan basan bileşenlere fazladan
+ * eşleme parametresi eklemeyi gerektirirdi.
+ */
 export const CONNECTOR_TYPES: readonly ConnectorType[] = [
-  'Type2',
+  'Type 2',
   'CCS2',
   'CHAdeMO',
   'Tesla',
-  'Type1',
+  'Type 1',
 ] as const;
 
 /**
- * Ekranda gösterilecek adlar ve akım tipi.
+ * Soketin uzun açıklaması ve akım tipi. Kısa ad zaten değerin kendisi.
  *
  * `current` alanı tema ile birlikte çalışıyor: `Badge` bileşeninin `dc`
  * varyantı (turuncu) yalnızca yüksek gerilim anlamına geliyor, dekorasyon
  * değil — bkz. kararlar.md.
  */
-export const CONNECTOR_INFO: Record<ConnectorType, { label: string; current: 'ac' | 'dc' }> = {
-  Type1: { label: 'Type 1 (J1772)', current: 'ac' },
-  Type2: { label: 'Type 2 (Mennekes)', current: 'ac' },
-  CCS2: { label: 'CCS Combo 2', current: 'dc' },
-  CHAdeMO: { label: 'CHAdeMO', current: 'dc' },
-  Tesla: { label: 'Tesla', current: 'dc' },
-};
+export const CONNECTOR_INFO: Record<ConnectorType, { description: string; current: 'ac' | 'dc' }> =
+  {
+    'Type 1': { description: 'Type 1 (J1772) — tek fazlı AC', current: 'ac' },
+    'Type 2': { description: 'Type 2 (Mennekes) — Avrupa AC standardı', current: 'ac' },
+    CCS2: { description: 'CCS Combo 2 — Türkiye’deki yaygın DC soketi', current: 'dc' },
+    CHAdeMO: { description: 'CHAdeMO — çoğunlukla Japon üreticiler', current: 'dc' },
+    Tesla: { description: 'Tesla Supercharger', current: 'dc' },
+  };
 
 export interface Vehicle {
   /** Firestore'un ürettiği belge kimliği. */

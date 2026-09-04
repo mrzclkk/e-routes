@@ -1,26 +1,28 @@
 import { useNavigation } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Badge, Button, Card } from '@/components';
-import { useAuth, useVehicles } from '@/gecici/GeciciAuthProvider';
-import type { Vehicle } from '@/gecici/sozlesme';
+import { useAuth, useVehicles } from '@/hooks';
+import { CONNECTOR_INFO, type Vehicle } from '@/types';
 import { colors, spacing, type as typeScale } from '@/theme';
 
 function AracKarti({ vehicle, onPress }: { vehicle: Vehicle; onPress: () => void }) {
   return (
-    <Card onPress={onPress} accessibilityLabel={`${vehicle.marka} ${vehicle.model}, düzenle`}>
+    <Card onPress={onPress} accessibilityLabel={`${vehicle.make} ${vehicle.model}, düzenle`}>
       <View style={styles.aracUst}>
         <View style={styles.aracAd}>
           <Text style={typeScale.subtitle}>
-            {vehicle.marka} {vehicle.model}
+            {vehicle.make} {vehicle.model}
           </Text>
-          <Text style={typeScale.small}>{vehicle.bataryaKwh} kWh batarya</Text>
+          <Text style={typeScale.small}>{vehicle.batteryCapacityKwh} kWh batarya</Text>
         </View>
-        <Text style={typeScale.data}>{vehicle.maksSarjGucuKw} kW</Text>
+        <Text style={typeScale.data}>{vehicle.maxChargePowerKw} kW</Text>
       </View>
       <View style={styles.soketler}>
-        {vehicle.soketTipleri.map((soket) => (
-          <Badge key={soket} label={soket} />
+        {/* Turuncu rozet DC demek, süs değil — soketin akım tipi renge karar
+            veriyor (bkz. kararlar.md, "DC / AC renk kodu"). */}
+        {vehicle.connectorTypes.map((soket) => (
+          <Badge key={soket} label={soket} tone={CONNECTOR_INFO[soket].current} />
         ))}
       </View>
     </Card>
@@ -29,20 +31,30 @@ function AracKarti({ vehicle, onPress }: { vehicle: Vehicle; onPress: () => void
 
 export default function ProfileScreen() {
   const navigation = useNavigation();
-  const { user, signOut } = useAuth();
-  const { vehicles } = useVehicles();
+  const { user, profile, signOut } = useAuth();
+  const { vehicles, loading, error } = useVehicles();
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.baslik}>
-          <Text style={typeScale.display}>{user?.displayName ?? 'Profil'}</Text>
+          {/* Ad iki yerde duruyor: Firestore profili (asıl) ve Auth kaydı
+              (çevrimdışı açılışta elimizde olan). Profil birkaç yüz ms sonra
+              geldiği için ikisi de yoksa nötr bir başlık gösteriyoruz. */}
+          <Text style={typeScale.display}>
+            {profile?.displayName || user?.displayName || 'Profil'}
+          </Text>
           <Text style={typeScale.bodySoft}>{user?.email}</Text>
         </View>
 
         <View style={styles.bolum}>
           <Text style={typeScale.title}>Araçların</Text>
-          {vehicles.length === 0 ? (
+          {loading ? (
+            // Sahte katmanda liste anında hazırdı; Firestore'da değil. Bu
+            // olmadan kullanıcı, araçları varken bir an "hiç araç yok"
+            // yazısını görüyor.
+            <ActivityIndicator color={colors.inkSoft} style={styles.yukleniyor} />
+          ) : vehicles.length === 0 ? (
             <Card>
               <Text style={typeScale.body}>Henüz araç eklemedin.</Text>
               <Text style={styles.bosAciklama}>
@@ -59,6 +71,7 @@ export default function ProfileScreen() {
               />
             ))
           )}
+          {error ? <Text style={styles.hata}>{error}</Text> : null}
           <Button
             label={vehicles.length === 0 ? 'İlk aracını ekle' : 'Araç ekle'}
             block
@@ -93,5 +106,7 @@ const styles = StyleSheet.create({
   aracAd: { flex: 1, gap: 2 },
   soketler: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.md },
   bosAciklama: { ...typeScale.small, marginTop: spacing.xs },
+  yukleniyor: { alignSelf: 'flex-start', paddingVertical: spacing.lg },
+  hata: { ...typeScale.small, color: colors.danger },
   cikis: { marginTop: 'auto' },
 });
