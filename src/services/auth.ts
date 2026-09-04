@@ -1,0 +1,178 @@
+import {
+  createUserWithEmailAndPassword,
+  onAuthStateChanged,
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
+  signOut as firebaseSignOut,
+  updateProfile as firebaseUpdateAuthProfile,
+  type User,
+} from 'firebase/auth';
+import { getFirebaseAuth } from '@/services/firebase';
+
+/**
+ * Kimlik doğrulama işlemleri.
+ *
+ * Bu dosya SADECE Firebase Auth ile konuşuyor — kullanıcının adı, tercihleri,
+ * araçları burada değil, Firestore'da (`users.ts`). Ayrı durmalarının nedeni:
+ * Auth'un bildiği tek şey "bu e-posta/şifre bu uid'ye ait". Profil bilgisi
+ * bizim kendi verimiz ve şekli zamanla değişecek; kimlik katmanını her
+ * seferinde ellememek için ayrıldı.
+ */
+
+/** Auth'un bildiği kadarıyla kullanıcı. Profil için `UserProfile`'a bak. */
+export interface AuthUser {
+  uid: string;
+  email: string;
+  displayName: string | null;
+  emailVerified: boolean;
+}
+
+/**
+ * Firebase hataları koda göre ayırt edilsin diye kendi hata tipimiz.
+ *
+ * `message` doğrudan kullanıcıya gösterilebilir (Türkçe ve suçlayıcı değil);
+ * `code` günlüğe/hata ayıklamaya bakan bizim içindir.
+ */
+export class AuthError extends Error {
+  readonly code: string;
+
+  constructor(code: string, message: string) {
+    super(message);
+    this.name = 'AuthError';
+    this.code = code;
+  }
+}
+
+/**
+ * Firebase'in hata kodları → Türkçe, ne yapılacağını söyleyen mesajlar.
+ *
+ * Firebase varsayılan olarak İngilizce ve teknik konuşuyor
+ * ("auth/invalid-credential"). Kullanıcıya bunu göstermek yerine burada
+ * çeviriyoruz; listede olmayan bir kod gelirse genel bir mesaja düşüyoruz.
+ *
+ * Not: `auth/invalid-credential`, Firebase'in yeni davranışı gereği hem
+ * "kullanıcı yok" hem "şifre yanlış" durumunu kapsıyor — hangisi olduğunu
+ * söylemiyor, çünkü söylemek bir e-postanın kayıtlı olup olmadığını sızdırır.
+ */
+const AUTH_ERROR_MESSAGES: Record<string, string> = {
+  'auth/invalid-email': 'E-posta adresi geçerli görünmüyor.',
+  'auth/missing-password': 'Şifre alanı boş.',
+  'auth/email-already-in-use': 'Bu e-posta ile zaten bir hesap var. Giriş yapmayı dene.',
+  'auth/weak-password': 'Şifre en az 6 karakter olmalı.',
+  'auth/invalid-credential': 'E-posta veya şifre hatalı.',
+  'auth/user-not-found': 'E-posta veya şifre hatalı.',
+  'auth/wrong-password': 'E-posta veya şifre hatalı.',
+  'auth/user-disabled': 'Bu hesap devre dışı bırakılmış.',
+  'auth/too-many-requests': 'Çok fazla deneme yapıldı. Bir süre bekleyip tekrar dene.',
+  'auth/network-request-failed': 'İnternet bağlantısı kurulamadı. Bağlantını kontrol et.',
+  'auth/operation-not-allowed':
+    'E-posta/şifre girişi Firebase konsolunda açık değil. Authentication → Sign-in method bölümünden etkinleştir.',
+};
+
+/**
+ * Yakalanan her şeyi gösterilebilir bir `AuthError`'a çevirir.
+ *
+ * `.env` eksikse `requireEnv` düz bir `Error` fırlatıyor; onun mesajı zaten
+ * anlaşılır olduğu için olduğu gibi geçiriliyor.
+ */
+export function toAuthError(error: unknown): AuthError {
+  if (error instanceof AuthError) return error;
+
+  const code = (error as { code?: string })?.code;
+  if (typeof code === 'string') {
+    return new AuthError(code, AUTH_ERROR_MESSAGES[code] ?? 'Bir şeyler ters gitti. Tekrar dene.');
+  }
+
+  const message = error instanceof Error ? error.message : 'Bir şeyler ters gitti. Tekrar dene.';
+  return new AuthError('auth/unknown', message);
+}
+
+/** Firebase'in `User` nesnesinden yalnızca ihtiyacımız olan alanları alır. */
+export function toAuthUser(user: User): AuthUser {
+  return {
+    uid: user.uid,
+    // E-posta/şifre ile açılmış her hesapta e-posta dolu; tip yine de
+    // null'a izin verdiği için (anonim/telefon girişleri) boşa düşürüyoruz.
+    email: user.email ?? '',
+    displayName: user.displayName,
+    emailVerified: user.emailVerified,
+  };
+}
+
+export async function register(
+  email: string,
+  password: string,
+  displayName: string,
+): Promise<AuthUser> {
+  try {
+    const auth = getFirebaseAuth();
+    const { user } = await createUserWithEmailAndPassword(auth, email.trim(), password);
+    // Adı Auth tarafına da yazıyoruz: Firestore'a ulaşamadığımız anlarda bile
+    // (ör. çevrimdışı ilk açılış) kullanıcıya ismiyle hitap edebilelim.
+    await firebaseUpdateAuthProfile(user, { displayName: displayName.trim() });
+    return toAuthUser(user);
+  } catch (error) {
+    throw toAuthError(error);
+  }
+}
+
+export async function signIn(email: string, password: string): Promise<AuthUser> {
+  try {
+    const { user } = await signInWithEmailAndPassword(getFirebaseAuth(), email.trim(), password);
+    return toAuthUser(user);
+  } catch (error) {
+    throw toAuthError(error);
+  }
+}
+
+export async function signOut(): Promise<void> {
+  try {
+    await firebaseSignOut(getFirebaseAuth());
+  } catch (error) {
+    throw toAuthError(error);
+  }
+}
+
+/**
+ * Şifre sıfırlama e-postası gönderir.
+ *
+ * Adres kayıtlı değilse Firebase yine de başarı döndürüyor (kimin kayıtlı
+ * olduğunu sızdırmamak için). Ekranda "eğer bu adres kayıtlıysa e-posta
+ * gönderildi" demek doğru olur.
+ */
+export async function sendPasswordReset(email: string): Promise<void> {
+  try {
+    await sendPasswordResetEmail(getFirebaseAuth(), email.trim());
+  } catch (error) {
+    throw toAuthError(error);
+  }
+}
+
+/** Auth tarafındaki görünen adı günceller (Firestore profili ayrı yazılır). */
+export async function updateAuthDisplayName(displayName: string): Promise<void> {
+  const user = getFirebaseAuth().currentUser;
+  if (!user) return;
+  try {
+    await firebaseUpdateAuthProfile(user, { displayName: displayName.trim() });
+  } catch (error) {
+    throw toAuthError(error);
+  }
+}
+
+/**
+ * Oturum durumunu dinler. Geriye aboneliği kapatan fonksiyon döner.
+ *
+ * Uygulama açıldığında Firebase, AsyncStorage'daki oturumu geri yüklemeye
+ * çalışıyor ve bu bir tık sürüyor. Bu yüzden ilk çağrı hemen gelmeyebilir —
+ * çağıran taraf o aralıkta "yükleniyor" göstermeli (bkz. `authStore`).
+ */
+export function observeAuthState(
+  onChange: (user: AuthUser | null) => void,
+  onError?: (error: AuthError) => void,
+): () => void {
+  return onAuthStateChanged(
+    getFirebaseAuth(),
+    (user) => onChange(user ? toAuthUser(user) : null),
+    (error) => onError?.(toAuthError(error)),
+  );
+}

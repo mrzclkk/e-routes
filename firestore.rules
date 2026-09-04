@@ -1,0 +1,87 @@
+rules_version = '2';
+
+// E-Route — Firestore güvenlik kuralları (Faz 2)
+//
+// NEDEN ÖNEMLİ: Firestore'a istemciden doğrudan yazılıyor, arada bizim
+// sunucumuz yok. Yani "kim neyi okuyabilir/yazabilir" sorusunun tek cevabı bu
+// dosya. Varsayılan olarak HER ŞEY YASAK; aşağıda yalnızca izin verilenler var.
+//
+// NASIL YÜKLENİR (Firebase CLI kurmadan):
+//   Firebase Console → Firestore Database → Rules sekmesi → bu dosyanın
+//   içeriğini yapıştır → Publish.
+//
+// Test veritabanı "30 gün herkese açık" kuralıyla geliyor; onu bununla
+// değiştirmeden gerçek veriyle çalışma.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Giriş yapmış ve tam da bu kullanıcı mı?
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function isNonEmptyString(value, maxLength) {
+      return value is string && value.size() > 0 && value.size() <= maxLength;
+    }
+
+    // Sunucu zaman damgası veya (istemci önbelleğinde henüz beklerken) boş.
+    function isTimestamp(value) {
+      return value is timestamp;
+    }
+
+    function isValidUser(data) {
+      return isNonEmptyString(data.email, 320)
+        && data.displayName is string && data.displayName.size() <= 80
+        && data.preferredSort in ['distance', 'price', 'power']
+        && (data.defaultVehicleId == null || data.defaultVehicleId is string)
+        && isTimestamp(data.createdAt)
+        && isTimestamp(data.updatedAt);
+    }
+
+    function isValidVehicle(data, uid) {
+      return data.ownerId == uid
+        && isNonEmptyString(data.make, 60)
+        && isNonEmptyString(data.model, 60)
+        // Sınırlar src/types/vehicle.ts içindeki VEHICLE_LIMITS ile aynı olmalı.
+        && data.batteryCapacityKwh is number
+        && data.batteryCapacityKwh >= 5 && data.batteryCapacityKwh <= 250
+        && data.maxChargePowerKw is number
+        && data.maxChargePowerKw >= 1 && data.maxChargePowerKw <= 400
+        && data.connectorTypes is list
+        && data.connectorTypes.size() > 0
+        && data.connectorTypes.size() <= 5
+        && isTimestamp(data.createdAt)
+        && isTimestamp(data.updatedAt);
+    }
+
+    // users/{uid} — profil. Belge kimliği Auth uid'si, o yüzden sahiplik
+    // kontrolü yolun kendisinden çıkıyor, ayrı bir alan okumaya gerek yok.
+    match /users/{uid} {
+      allow get: if isOwner(uid);
+      // Liste okuması kapalı: kimse "tüm kullanıcılar"ı çekemesin.
+      allow list: if false;
+
+      allow create: if isOwner(uid) && isValidUser(request.resource.data);
+      // updateDoc kısmi gönderse de request.resource.data BİRLEŞMİŞ belgeyi
+      // taşıyor, bu yüzden aynı doğrulama güncellemede de çalışıyor.
+      allow update: if isOwner(uid)
+        && isValidUser(request.resource.data)
+        && request.resource.data.email == resource.data.email;
+
+      // Hesap silme akışı Faz 2'de yok; açıldığında burası da açılır.
+      allow delete: if false;
+
+      // users/{uid}/vehicles/{vehicleId} — araç profilleri.
+      match /vehicles/{vehicleId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidVehicle(request.resource.data, uid);
+        allow update: if isOwner(uid)
+          && isValidVehicle(request.resource.data, uid)
+          // Sahip devredilemez.
+          && request.resource.data.ownerId == resource.data.ownerId;
+        allow delete: if isOwner(uid);
+      }
+    }
+  }
+}

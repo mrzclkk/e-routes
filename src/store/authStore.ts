@@ -1,0 +1,142 @@
+import type { Unsubscribe } from 'firebase/firestore';
+import { create } from 'zustand';
+import { observeAuthState, toAuthError, type AuthUser } from '@/services/auth';
+import { ensureUserProfile, subscribeToUserProfile } from '@/services/users';
+import type { UserProfile } from '@/types';
+
+/**
+ * Oturum durumu — uygulamanın tek kaynağı.
+ *
+ * Neden Zustand da React Context değil: oturumu neredeyse her ekran okuyacak.
+ * Context ile bunun için uygulamanın en tepesine bir `<AuthProvider>` sarmak
+ * gerekirdi; o dosya (`App.tsx`, `RootNavigator`) arayüz tarafına ait ve
+ * servis katmanının oraya dokunması bölüşümü bozardı. Zustand'ın sarmalayıcıya
+ * ihtiyacı yok: mağaza modülün kendisi, `useAuthStore()` diyen her bileşen
+ * doğrudan bağlanıyor.
+ *
+ * Durumun üç hâli var ve üçü de gerçek:
+ *
+ * - `loading`  — Firebase, AsyncStorage'daki oturumu geri yüklüyor. Kısa ama
+ *                sıfır değil; bu aralıkta giriş ekranını göstermek, zaten
+ *                girmiş kullanıcıya bir anlığına login ekranı çaktırmak olur.
+ * - `signedIn` — oturum açık. `user` dolu, `profile` birkaç yüz ms sonra dolar.
+ * - `signedOut`— oturum yok (ya da hiç kurulamadı, `.env` boşsa `error` dolu).
+ */
+export type AuthStatus = 'loading' | 'signedIn' | 'signedOut';
+
+interface AuthState {
+  status: AuthStatus;
+  user: AuthUser | null;
+  profile: UserProfile | null;
+  /** Gösterilebilir Türkçe hata. Oturum dinleyicisi veya bir işlem doldurur. */
+  error: string | null;
+
+  setProfile: (profile: UserProfile | null) => void;
+  setError: (error: string | null) => void;
+  clearError: () => void;
+}
+
+export const useAuthStore = create<AuthState>((set) => ({
+  status: 'loading',
+  user: null,
+  profile: null,
+  error: null,
+
+  setProfile: (profile) => set({ profile }),
+  setError: (error) => set({ error }),
+  clearError: () => set({ error: null }),
+}));
+
+/**
+ * Dinleyiciler modül seviyesinde, mağazanın dışında tutuluyor: bunlar durum
+ * değil, kaynak. Durumun içine koyulsaydı her render'da yeniden okunacak bir
+ * fonksiyon referansı olurlardı.
+ */
+let stopAuthListener: (() => void) | null = null;
+let stopProfileListener: Unsubscribe | null = null;
+
+function stopWatchingProfile() {
+  stopProfileListener?.();
+  stopProfileListener = null;
+}
+
+/**
+ * Oturum açan kullanıcının profilini hazırlar ve canlı dinlemeye alır.
+ *
+ * `ensureUserProfile` güvenlik ağı: kayıt sırasında Auth kaydı oluşup Firestore
+ * yazması yarıda kaldıysa (bağlantı koptu, uygulama kapandı) kullanıcı
+ * profilsiz kalırdı. Burada bir sonraki açılışta eksik profil tamamlanıyor.
+ *
+ * `uid` karşılaştırması yarış durumu (race condition) içindir: profil
+ * hazırlanırken kullanıcı çıkış yapıp başka bir hesapla girerse, geciken bu
+ * cevabın yeni kullanıcının profilinin üstüne yazmasını istemiyoruz.
+ */
+async function watchProfile(user: AuthUser) {
+  stopWatchingProfile();
+
+  try {
+    const profile = await ensureUserProfile(user.uid, {
+      email: user.email,
+      displayName: user.displayName ?? '',
+    });
+
+    if (useAuthStore.getState().user?.uid !== user.uid) return;
+    useAuthStore.setState({ profile });
+
+    stopProfileListener = subscribeToUserProfile(
+      user.uid,
+      (next) => {
+        if (useAuthStore.getState().user?.uid !== user.uid) return;
+        useAuthStore.setState({ profile: next });
+      },
+      (error) => useAuthStore.setState({ error: toAuthError(error).message }),
+    );
+  } catch (error) {
+    if (useAuthStore.getState().user?.uid !== user.uid) return;
+    // Profil okunamadı ama oturum açık. Kullanıcıyı dışarı atmıyoruz; ekran
+    // adı olmadan da çalışabilir, hatayı görüp tekrar deneyebilir.
+    useAuthStore.setState({ error: toAuthError(error).message });
+  }
+}
+
+/**
+ * Oturum dinleyicisini bir kez başlatır.
+ *
+ * `useAuth()` her çağrıldığında buraya uğruyor ama iş yalnızca ilk seferinde
+ * yapılıyor. Dinleyici bilerek hiç kapatılmıyor: ömrü uygulamanın ömrü kadar.
+ * Ekran bazlı açıp kapatmak, sekme değiştirdikçe oturumu yeniden çözmek
+ * anlamına gelirdi.
+ */
+export function startAuthListener(): void {
+  if (stopAuthListener) return;
+
+  try {
+    stopAuthListener = observeAuthState(
+      (user) => {
+        if (!user) {
+          stopWatchingProfile();
+          useAuthStore.setState({ status: 'signedOut', user: null, profile: null });
+          return;
+        }
+
+        useAuthStore.setState({ status: 'signedIn', user, error: null });
+        void watchProfile(user);
+      },
+      (error) => useAuthStore.setState({ status: 'signedOut', error: error.message }),
+    );
+  } catch (error) {
+    // Buraya en çok `.env` boşken düşülüyor: Firebase hiç kurulamıyor.
+    // Uygulamayı çökertmek yerine "oturum yok + açıklayıcı hata" diyoruz,
+    // giriş ekranı mesajı gösterebilsin.
+    stopAuthListener = null;
+    useAuthStore.setState({ status: 'signedOut', error: toAuthError(error).message });
+  }
+}
+
+/** Testler ve hata ayıklama için: dinleyicileri kapatıp durumu sıfırlar. */
+export function resetAuthStore(): void {
+  stopAuthListener?.();
+  stopAuthListener = null;
+  stopWatchingProfile();
+  useAuthStore.setState({ status: 'loading', user: null, profile: null, error: null });
+}
