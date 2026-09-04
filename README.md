@@ -52,6 +52,85 @@ Faz 4, Directions → Faz 7).
 > `.env` dosyasını her değiştirdiğinde Expo'yu önbelleği temizleyerek yeniden başlat:
 > `npm start -- --clear`
 
+### Firebase kurulumu (Faz 2)
+
+Firebase projesi bir kez kurulur, ikiniz de **aynı** projeyi kullanırsınız.
+
+**1. Web uygulaması ekle ve anahtarları al**
+
+Firebase Console → projeni aç → sol üstteki ⚙ → **Project settings** →
+sayfanın altındaki **Your apps** → **`</>`** (Web) simgesi.
+
+- Takma ad: `E-Route`
+- "Also set up Firebase Hosting" **işaretleme** — mobil uygulama için gerekmiyor.
+- Kaydedince ekranda bir `firebaseConfig` nesnesi çıkar. Zaten eklediysen aynı
+  yerde **SDK setup and configuration → Config** ile tekrar görebilirsin.
+
+Oradaki değerleri `.env` dosyasına şöyle taşı:
+
+| `firebaseConfig` alanı | `.env` değişkeni                           |
+| ---------------------- | ------------------------------------------ |
+| `apiKey`               | `EXPO_PUBLIC_FIREBASE_API_KEY`             |
+| `authDomain`           | `EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN`         |
+| `projectId`            | `EXPO_PUBLIC_FIREBASE_PROJECT_ID`          |
+| `storageBucket`        | `EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET`      |
+| `messagingSenderId`    | `EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID` |
+| `appId`                | `EXPO_PUBLIC_FIREBASE_APP_ID`              |
+
+> **Bu anahtarlar gizli değil.** Firebase'in web anahtarı bir parola değil, bir
+> adres: hangi projeyle konuşulacağını söylüyor ve uygulamanın paketinden zaten
+> okunabiliyor. Veriyi koruyan şey anahtar değil, aşağıdaki **güvenlik
+> kuralları**. Yine de `.env` git'e girmiyor — anahtarların kotanı harcaması
+> için başkasının eline geçmesine gerek yok.
+>
+> Google Maps anahtarları (Faz 3) bunun tersi: onları Google Cloud Console'da
+> paket adına (`com.eroute.app`) kısıtlamak gerekiyor.
+
+**2. E-posta/şifre girişini aç**
+
+Authentication → **Get started** → **Sign-in method** sekmesi →
+**Email/Password** → Enable → Save. (İkinci satırdaki "Email link" kapalı kalsın.)
+
+Bu adım atlanırsa kayıt ekranı `auth/operation-not-allowed` hatası verir —
+uygulama bunu Türkçe olarak "Firebase konsolunda açık değil" diye söyler.
+
+**3. Firestore veritabanını oluştur**
+
+Firestore Database → **Create database**
+
+- Mod: **Production mode** (test modu 30 gün sonra her şeyi kapatır ve o güne
+  kadar herkese açıktır).
+- Konum: `eur3` ya da `europe-west3` — Türkiye'ye en yakın olanlar. **Konum
+  sonradan değiştirilemez.**
+
+**4. Güvenlik kurallarını yükle**
+
+Firestore Database → **Rules** sekmesi → repodaki
+[`firestore.rules`](firestore.rules) dosyasının içeriğini yapıştır → **Publish**.
+
+Bu dosya "kim neyi okuyabilir/yazabilir"i tanımlıyor: herkes yalnızca kendi
+profilini ve kendi araçlarını görebiliyor. Yüklemeden gerçek veriyle çalışma.
+
+**5. Uygulamayı önbelleği temizleyerek başlat**
+
+```bash
+npm start -- --clear
+```
+
+`.env` her değiştiğinde bu gerekiyor: Expo, `EXPO_PUBLIC_` değişkenlerini
+derleme sırasında koda gömüyor, eski paket eski değerleri taşır.
+
+### Firestore'da ne duruyor
+
+```
+users/{uid}                        profil: ad, e-posta, sıralama tercihi, varsayılan araç
+users/{uid}/vehicles/{vehicleId}   araçlar: marka, model, kWh, soketler, maks. güç
+```
+
+Araçlar kullanıcının **altında** duruyor (alt koleksiyon), ayrı bir kök
+koleksiyonda değil — bir araç her zaman tek bir kişinin. Gerekçe:
+[`kararlar.md`](kararlar.md) → "Alınan Kararlar — Faz 2".
+
 ## Çalıştırma
 
 ```bash
