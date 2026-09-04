@@ -1,0 +1,70 @@
+@AGENTS.md
+
+# E-Route
+
+Elektrikli araç kullanıcıları için şarj istasyonu bulma ve rota planlama
+uygulaması. React Native + Expo (SDK 57, TypeScript).
+
+## Önce bunları oku
+
+| Dosya                                                              | İçerik                                                                                                                     |
+| ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| [`kararlar.md`](kararlar.md)                                       | **Alınan kararlar ve açık sorular.** Bir şeyin neden böyle olduğunu buradan öğren; yeni bir karar alındığında buraya işle. |
+| [`docs/e-route-roadmap.md`](docs/e-route-roadmap.md)               | Faz faz **ne** yapılacak                                                                                                   |
+| [`docs/e-route-gorev-bolusumu.md`](docs/e-route-gorev-bolusumu.md) | **Kim** yapacak + git düzeni                                                                                               |
+
+## İki kişilik ekip — dosya sahipliği
+
+Bu repoda iki kişi paralel çalışıyor ve bölüşüm **katmana göre**. Sana ait
+olmayan klasörlere dokunma; çakışmayı önleyen tek şey bu.
+
+|              | Selim — Arayüz (UI)                                  | Mirza — Servis/Entegrasyon                                 |
+| ------------ | ---------------------------------------------------- | ---------------------------------------------------------- |
+| Klasörler    | `src/screens/`, `src/components/`, `src/navigation/` | `src/services/`, `src/hooks/`, `src/store/`, `src/config/` |
+| `src/types/` | Sadece **kullanır**                                  | **Tanımlar**                                               |
+
+Ortak dosyalar (`app.config.ts`, `.env.example`, `kararlar.md`, `package.json`):
+değiştirmen gerekiyorsa küçük ve tek amaçlı bir commit at, fazın ortasına yayma.
+
+## Çalışma biçimi
+
+- **Fazlar arasında dur.** Bir fazı bitirince özetle, nasıl test edileceğini
+  söyle, onay bekle. Onaysız sonraki faza geçme.
+- **Branch:** faz başına bir tane — `selim/faz-2`, `mirza/faz-2`.
+- Karmaşık kısımları (state yönetimi, API entegrasyonu, harita mantığı) kod
+  dışında kısaca açıkla — ekip yeni öğreniyor.
+
+## Komutlar
+
+```bash
+npm install           # bağımlılıklar
+cp .env.example .env  # sonra anahtarları doldur
+
+npm start             # Expo geliştirme sunucusu
+npm run ios           # iOS Simulator'da aç
+npm run android       # Android emülatöründe aç
+
+npm run typecheck     # tsc --noEmit
+npm run lint          # ESLint
+npm run format        # Prettier
+npm run format:check  # biçim kontrolü (düzeltmez)
+```
+
+Bir fazı bitmiş saymadan önce `typecheck`, `lint` ve `format:check` üçü de
+temiz geçmeli.
+
+## Bu projeye özgü tuzaklar
+
+- **Sürümleri elle yükseltme.** RN / React / TypeScript sürümleri Expo SDK 57'nin
+  test ettiği matristen geliyor. Sapınca Expo'nun native Swift glue kodu
+  derlenmiyor (daha önce 28 Swift hatasıyla yaşandı). Sürüm değişikliği
+  gerekiyorsa `npx expo install --fix`, `npm install <paket>@latest` değil.
+- **Ortam değişkenleri `process.env.EXPO_PUBLIC_X` biçiminde, birebir
+  okunmalı.** Dinamik erişim (`process.env[ad]`) derlemede gömülmez. Tüm
+  okumalar [`src/config/env.ts`](src/config/env.ts) içinde toplu; yeni anahtar
+  oraya eklenir. Ayrıntı: `kararlar.md` → "API anahtarı yönetimi nasıl çalışıyor".
+- **`.env` asla commit'lenmez.** Yeni bir anahtar eklendiğinde `.env.example`
+  güncellenir, değer değil.
+- **`docs/` Prettier kapsamı dışında** — ortak belgeler, biçim farkı gereksiz
+  çakışma üretiyor.
+- **`@/` takma adı** `src/`'ye işaret eder: `import X from '@/components/X'`.
