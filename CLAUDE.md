@@ -18,10 +18,10 @@ uygulaması. React Native + Expo (SDK 57, TypeScript).
 Bu repoda iki kişi paralel çalışıyor ve bölüşüm **katmana göre**. Sana ait
 olmayan klasörlere dokunma; çakışmayı önleyen tek şey bu.
 
-|              | Selim — Arayüz (UI)                                  | Mirza — Servis/Entegrasyon                                 |
-| ------------ | ---------------------------------------------------- | ---------------------------------------------------------- |
-| Klasörler    | `src/screens/`, `src/components/`, `src/navigation/` | `src/services/`, `src/hooks/`, `src/store/`, `src/config/` |
-| `src/types/` | Sadece **kullanır**                                  | **Tanımlar**                                               |
+|              | Selim — Arayüz (UI)                                                | Mirza — Servis/Entegrasyon                                 |
+| ------------ | ------------------------------------------------------------------ | ---------------------------------------------------------- |
+| Klasörler    | `src/screens/`, `src/components/`, `src/navigation/`, `src/theme/` | `src/services/`, `src/hooks/`, `src/store/`, `src/config/` |
+| `src/types/` | Sadece **kullanır**                                                | **Tanımlar**                                               |
 
 Ortak dosyalar (`app.config.ts`, `.env.example`, `kararlar.md`, `package.json`):
 değiştirmen gerekiyorsa küçük ve tek amaçlı bir commit at, fazın ortasına yayma.
@@ -68,3 +68,6 @@ temiz geçmeli.
 - **`docs/` Prettier kapsamı dışında** — ortak belgeler, biçim farkı gereksiz
   çakışma üretiyor.
 - **`@/` takma adı** `src/`'ye işaret eder: `import X from '@/components/X'`.
+- **Ekran dosyalarına doğrudan hex renk yazma.** Renk, boşluk, tipografi
+  `src/theme/index.ts` içinden gelir. Turuncu (`colors.dc`) bu uygulamada
+  "yüksek gerilim / DC şarj" demektir — dekorasyon olarak kullanma.

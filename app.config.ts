@@ -17,6 +17,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: config.name ?? 'E-Route',
   slug: config.slug ?? 'e-route',
+  // expo-font: özel yazı tiplerini native derlemeye gömer.
+  // expo-splash-screen: yazı tipleri yüklenene kadar açılış ekranını açık tutar.
+  plugins: [...(config.plugins ?? []), 'expo-font', 'expo-splash-screen'],
   ios: {
     ...config.ios,
     bundleIdentifier: 'com.eroute.app',

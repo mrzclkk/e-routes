@@ -63,7 +63,9 @@ npm run android    # doğrudan Android emülatöründe aç
 `npm start` çalışırken terminalde `i` (iOS), `a` (Android), `r` (yeniden yükle),
 `shift+m` (menü) tuşları kullanılabilir.
 
-**Beklenen sonuç (Faz 0):** ⚡ E-Route logosu ve "Hoş geldin!" yazan bir ekran.
+**Beklenen sonuç:** Alt sekmeli bir uygulama — Harita, İstasyonlar, Rota, Profil.
+Her sekme o ekranın ne yapacağını ve hangi fazda dolacağını anlatan bir
+placeholder gösteriyor.
 
 ## Kod kalitesi
 
@@ -92,6 +94,7 @@ src/
   screens/           Ekranlar                                [Selim]
   services/          API entegrasyonları (Firebase, OCM…)    [Mirza]
   store/             Zustand state yönetimi                  [Mirza]
+  theme/             Renk, tipografi, boşluk belirteçleri     [Selim]
   types/             Ortak TypeScript tipleri                [Mirza tanımlar]
 ```
 

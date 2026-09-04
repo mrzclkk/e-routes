@@ -75,6 +75,38 @@ değil, ayrı bir kanaldan (mesaj / parola yöneticisi) iletiriz.
 
 ---
 
+## Alınan Kararlar — Faz 1
+
+| Konu                 | Karar                                                                                         | Gerekçe                                                                                                                                                                                                                                           |
+| -------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Navigasyon yapısı    | İki katman: `RootStack` içinde `Tabs` + alt sayfalar                                          | İstasyon detayına haritadan, listeden ve rotadan gidilecek. Alt sayfa sekmelerin İÇİNDE olsaydı üç sekmede üç kez tanımlanması gerekirdi; ÜSTÜNDE olunca tek tanım yetiyor                                                                        |
+| Sekme kütüphanesi    | `@react-navigation/bottom-tabs` + `native-stack`                                              | Roadmap'in yığın tablosu React Navigation diyor. `native-stack` platformun kendi geçiş animasyonunu kullanıyor, JS ile taklit etmiyor                                                                                                             |
+| Navigasyon tipleri   | `src/navigation/types.ts` + global `RootParamList` bildirimi                                  | `navigate('StationDetail', { stationId })` çağrısında ekran adı ve parametreler derlemede denetleniyor. Global bildirim sayesinde her dosyada tip parametresi tekrarlamak gerekmiyor                                                              |
+| Tema konumu          | Yeni klasör: `src/theme/` — **Selim'in**                                                      | Renk/tipografi/boşluk belirteçleri bileşen değil; `src/components/` altına koymak yanlış olurdu. UI katmanı olduğu için sahipliği net                                                                                                             |
+| Yazı tipi            | **Barlow Semi Condensed** (başlık, sekme etiketi, sayı) + sistem yazı tipi (gövde)            | Barlow, Kaliforniya trafik tabelalarının grotesk harflerinden türetildi — bir yol uygulaması için doğrudan akrabalık. Dar oluşu "İstasyonlar" gibi uzun Türkçe kelimeleri dört sekmeli çubuğa kırpılmadan sığdırıyor                              |
+| Ana renk             | Otoyol tabelası lacivert-siyahı `#0D2233`                                                     | Birincil eylemler ve metin. Güneşte yüksek kontrast                                                                                                                                                                                               |
+| DC / AC renk kodu    | DC `#E4570D` (turuncu), AC `#0E7490` (teal)                                                   | **Turuncu uydurulmadı:** elektrikli araçlarda yüksek gerilim kabloları ISO/SAE standardı gereği turuncudur. Renk, aracın kendi malzeme dünyasından geliyor. Bu yüzden turuncu SADECE yüksek güç/DC anlamına gelir — dekorasyon olarak kullanılmaz |
+| Gölge kullanımı      | Kartlarda gölge yok, saç teli kenarlık var. Tek gölge sekme çubuğunda                         | Gölgeli kart yığını her arayüzü birbirine benzetiyor. Sekme çubuğu haritanın üstünde gerçekten yüzdüğü için gölgeyi hak ediyor                                                                                                                    |
+| Sayısal veri         | `tabular-nums` + Barlow                                                                       | Faz 5'te istasyonlar fiyata/güce göre sıralanacak; eşit genişlikli rakamlar alt alta hizalanıyor                                                                                                                                                  |
+| Dokunma hedefi       | En az 44pt (`HIT_SLOP_MIN`)                                                                   | Uygulama araçta, tek elle, bazen hareket hâlinde kullanılıyor                                                                                                                                                                                     |
+| Placeholder ekranlar | Ortak `ScreenPlaceholder` bileşeni; her ekran adını, işini ve hangi fazda dolacağını söylüyor | Boş ekran özür değil, ne geleceğinin habercisi. İçerik sola hizalı ve yukarıdan başlıyor — gerçek ekranlar da öyle olacak                                                                                                                         |
+
+### Faz 1'de kurulan bileşenler
+
+`src/components/` altında, hepsi `@/components` üzerinden dışa açık:
+
+| Bileşen             | Not                                                                                           |
+| ------------------- | --------------------------------------------------------------------------------------------- |
+| `Button`            | `primary` / `secondary` / `quiet`, `md` / `lg`, `block`, `loading`, `disabled`                |
+| `Card`              | `onPress` verilirse dokunulabilir olur                                                        |
+| `Input`             | Etiket her zaman görünür, `error` ve `hint` durumları var                                     |
+| `Badge`             | `dc` / `ac` / `neutral` — turuncu yalnızca DC demek                                           |
+| `ScreenPlaceholder` | Faz 1 iskeletindeki ekranların ortak gövdesi; sonraki fazlarda ekranlar doldukça kaldırılacak |
+
+**Ekran dosyalarına doğrudan hex renk yazma.** Yeni renk gerekiyorsa `src/theme/index.ts` içine ekle, yoksa tema tek merkez olmaktan çıkar.
+
+---
+
 ## Sahiplik — kim neye dokunuyor
 
 Görev bölüşümündeki katman kuralı geçerli. Faz 0'da **tek istisna** doğdu:
@@ -171,13 +203,15 @@ npm run ios         # ⚡ E-Route / "Hoş geldin!" ekranı açılıyor
 
 ## Sonraki Adım
 
-**Faz 1 — Navigasyon iskeleti (Selim).** React Navigation ile alt sekmeler
-(Harita, İstasyonlar, Rota, Profil), her sekme için placeholder ekran, alt
-sayfalar için stack navigator, ve `src/components/` altında temel UI bileşenleri
+**Faz 2 — Firebase, Auth, Profil.** İlk paylaşımlı faz; ikimizin de işi var.
 
-- renk paleti.
+- **Selim (UI):** Giriş / kayıt ekranları, Profil ekranı, araç profili formu.
+- **Mirza (servis):** Firebase projesi, Auth fonksiyonları, Firestore şeması
+  (`users`, `vehicles`), `useAuth` / `useVehicle` hook'ları.
 
-Faz 1 tamamen Selim'de; Mirza'nın bu fazda beklenen bir işi yok. Mirza
-paralel ilerlemek isterse Faz 2'nin servis tarafına (Firebase projesi,
-`users` / `vehicles` şeması) başlayabilir — ama önce yukarıdaki **S1 ve S2**
-cevaplanmalı.
+Selim'in formları Mirza'nın hook'larını çağıracak, yani bu fazda arayüzle
+sözleşmenin (hook imzaları, `Vehicle` tipinin alanları) baştan konuşulması
+gerekiyor — kod yazmaya başlamadan önce kısa bir mesajlaşma iş görür.
+
+**Başlamadan önce S1 ve S2 cevaplanmalı.** Faz 2 doğrudan Firebase'e bağlı;
+yön teyit edilmeden yazılan kod boşa gidebilir.
