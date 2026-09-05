@@ -1,0 +1,226 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
+import {
+  getCurrentCoords,
+  getLastKnownCoords,
+  getPermission,
+  locationErrorMessage,
+  requestPermission,
+  servicesEnabled,
+  watchCoords,
+} from '@/services/location';
+import type { Coords } from '@/types';
+
+/**
+ * Canlı cihaz konumu ve izin akışı.
+ *
+ * Ekran Firebase'i nasıl görmüyorsa `expo-location`ı da görmüyor; her şey
+ * buradan geçiyor.
+ *
+ * Akışın sırası bilinçli: uygulama açılır açılmaz izin İSTEMİYORUZ, yalnızca
+ * daha önce verilmiş mi diye bakıyoruz. Hemen sormak, kullanıcının neden
+ * sorulduğunu anlamadan reddetmesine yol açıyor — ve iOS aynı pencereyi bir
+ * daha açmıyor, yani tek bir aceleci "İzin Verme" kalıcı oluyor. Önce ekran
+ * nedenini anlatıyor, sonra kullanıcı butona basıyor, sonra soruyoruz.
+ */
+export type LocationStatus =
+  /** İzin durumu henüz okunmadı. */
+  | 'checking'
+  /** İzin var, konum akıyor. */
+  | 'granted'
+  /** Konum alınamıyor: izin yok ya da cihazın konum servisi kapalı. */
+  | 'denied';
+
+export interface UseLocationResult {
+  status: LocationStatus;
+  /** Son bilinen konum. İzin verilse bile ilk sabit gelene kadar `null`. */
+  coords: Coords | null;
+  /** Gösterilebilir Türkçe hata; yoksa `null`. */
+  error: string | null;
+  /**
+   * Sistem izin penceresi bir daha açılabilir mi?
+   *
+   * `false` ise `request()` çağırmanın hiçbir etkisi olmaz — ekran "İzin ver"
+   * yerine "Ayarları aç" göstermeli.
+   */
+  canAskAgain: boolean;
+  /** İzni iste. Ekrandaki "Konum iznini ver" butonu bunu çağırıyor. */
+  request: () => Promise<void>;
+  /** Taze, tek seferlik okuma. Dinleyici zaten güncelliyor; bu elle tazeleme. */
+  refresh: () => Promise<void>;
+}
+
+interface State {
+  status: LocationStatus;
+  coords: Coords | null;
+  error: string | null;
+  canAskAgain: boolean;
+}
+
+const INITIAL: State = { status: 'checking', coords: null, error: null, canAskAgain: true };
+
+const SERVICES_OFF =
+  'Cihazının konum servisi kapalı. Ayarlar → Gizlilik ve Güvenlik → Konum Servisleri’nden açman gerekiyor.';
+
+export function useLocation(): UseLocationResult {
+  const [state, setState] = useState<State>(INITIAL);
+
+  // Bileşen ekrandan kalktıktan sonra gelen geç cevapların durumu
+  // güncellemesini engelliyor. Konum çağrıları saniyeler sürebiliyor, bu
+  // aralıkta kullanıcı sekme değiştirmiş olabilir.
+  const canlıRef = useRef(true);
+  const durdurRef = useRef<(() => void) | null>(null);
+
+  /**
+   * Abonelik kuşağı. `watchCoords` bir söz döndürüyor ve çözülmesi zaman
+   * alıyor; bu arada ikinci bir `dinlemeyeBasla()` çağrısı gelebiliyor
+   * (uygulama öne geldiğinde `AppState` bunu tetikliyor). Sayaç olmadan
+   * ikinci çağrı `durdurRef`i henüz boşken görüp bir şey kapatmıyor, sonra
+   * iki abonelik de kuruluyor ve birincisi ortada kalıyor — yani GPS iki kat
+   * çalışıyor. Her çağrı kendi kuşak numarasını alıyor; çözüldüğünde numara
+   * eskimişse aboneliği hemen kapatıyor.
+   */
+  const kusakRef = useRef(0);
+
+  const dinlemeyiDurdur = useCallback(() => {
+    durdurRef.current?.();
+    durdurRef.current = null;
+  }, []);
+
+  const dinlemeyeBasla = useCallback(async () => {
+    dinlemeyiDurdur();
+    const kusak = ++kusakRef.current;
+
+    // Önce cihazın önbelleğindeki son konum: anında geliyor ve haritayı
+    // doğru yere alıyor. Gerçek sabit birkaç saniye sürebiliyor, o süre
+    // boyunca harita Türkiye genelinde durmasın diye.
+    const sonBilinen = await getLastKnownCoords().catch(() => null);
+    if (canlıRef.current && kusak === kusakRef.current && sonBilinen) {
+      setState((önceki) => (önceki.coords ? önceki : { ...önceki, coords: sonBilinen }));
+    }
+
+    const durdur = await watchCoords(
+      (coords) => {
+        if (canlıRef.current) setState((önceki) => ({ ...önceki, coords, error: null }));
+      },
+      (hata) => {
+        if (canlıRef.current) {
+          setState((önceki) => ({ ...önceki, error: locationErrorMessage(hata) }));
+        }
+      },
+    );
+
+    // Abonelik kurulurken bileşen kalkmış ya da daha yeni bir çağrı başlamış
+    // olabilir; ikisinde de bu aboneliği hemen kapatıyoruz, yoksa GPS arkada
+    // çalışmaya devam eder.
+    if (!canlıRef.current || kusak !== kusakRef.current) {
+      durdur();
+      return;
+    }
+    durdurRef.current = durdur;
+  }, [dinlemeyiDurdur]);
+
+  /**
+   * İzin ve konum servisi durumunu değerlendirip duruma yansıtır.
+   *
+   * `sor` true ise sistem penceresi açılır; false ise yalnızca mevcut durum
+   * okunur. Aynı fonksiyonun iki modu olmasının sebebi, iki yolun da tam
+   * olarak aynı sonrasını çalıştırması gerekmesi.
+   */
+  const degerlendir = useCallback(
+    async (sor: boolean) => {
+      try {
+        const izin = sor ? await requestPermission() : await getPermission();
+
+        if (!izin.granted) {
+          dinlemeyiDurdur();
+          if (canlıRef.current) {
+            setState({
+              status: 'denied',
+              coords: null,
+              error: null,
+              canAskAgain: izin.canAskAgain,
+            });
+          }
+          return;
+        }
+
+        // İzin ayrı, cihazın konum servisi ayrı: izin verilmiş olsa bile
+        // servis kapalıysa hiçbir sabit gelmez ve ekran sonsuza kadar bekler.
+        if (!(await servicesEnabled())) {
+          dinlemeyiDurdur();
+          if (canlıRef.current) {
+            setState({
+              status: 'denied',
+              coords: null,
+              error: SERVICES_OFF,
+              // İzin zaten var; tekrar sormak bu durumu düzeltmez.
+              canAskAgain: false,
+            });
+          }
+          return;
+        }
+
+        if (!canlıRef.current) return;
+        setState((önceki) => ({ ...önceki, status: 'granted', error: null, canAskAgain: true }));
+        await dinlemeyeBasla();
+      } catch (hata) {
+        if (canlıRef.current) {
+          setState((önceki) => ({ ...önceki, error: locationErrorMessage(hata) }));
+        }
+      }
+    },
+    [dinlemeyeBasla, dinlemeyiDurdur],
+  );
+
+  useEffect(() => {
+    canlıRef.current = true;
+
+    // Effect gövdesinde senkron `setState` yok: ilk okuma asenkron başlıyor,
+    // durum ancak cevap gelince değişiyor.
+    void degerlendir(false);
+
+    // Kullanıcı Ayarlar'a gidip izni ya da konum servisini açabilir. Geri
+    // döndüğünde yeniden okumazsak ekran "izin gerekli"de takılı kalır.
+    const abone = AppState.addEventListener('change', (durum) => {
+      if (durum === 'active') void degerlendir(false);
+    });
+
+    return () => {
+      canlıRef.current = false;
+      abone.remove();
+      durdurRef.current?.();
+      durdurRef.current = null;
+    };
+  }, [degerlendir]);
+
+  const request = useCallback(() => degerlendir(true), [degerlendir]);
+
+  /**
+   * Tek seferlik taze okuma.
+   *
+   * Aboneliği yeniden kurmuyoruz — o, GPS'i baştan başlatmak demek olurdu.
+   * İzin yoksa çağrı zaten hata veriyor ve mesajı kullanıcıya gösteriyoruz,
+   * bu yüzden ayrıca durum kontrolü yapmaya gerek yok (kontrol koysaydık
+   * `refresh` her durum değişiminde yeniden üretilirdi).
+   */
+  const refresh = useCallback(async () => {
+    try {
+      const coords = await getCurrentCoords();
+      if (canlıRef.current) setState((önceki) => ({ ...önceki, coords, error: null }));
+    } catch (hata) {
+      if (canlıRef.current) {
+        setState((önceki) => ({ ...önceki, error: locationErrorMessage(hata) }));
+      }
+    }
+  }, []);
+
+  return {
+    status: state.status,
+    coords: state.coords,
+    error: state.error,
+    canAskAgain: state.canAskAgain,
+    request,
+    refresh,
+  };
+}
