@@ -35,8 +35,20 @@ cp .env.example .env    # sonra .env içindeki anahtarları doldur
 ### API anahtarları
 
 Anahtarlar repoya **girmez**. `.env` dosyası `.gitignore`'da; hangi değişkenlerin
-gerektiğini `.env.example` gösterir. Anahtarları birbirinize git üzerinden değil,
-ayrı bir kanaldan (mesaj / parola yöneticisi) iletin.
+gerektiğini `.env.example` gösterir.
+
+**Hangi anahtar paylaşılır, hangisi kişisel:**
+
+| Anahtar                               | Kim alır                 | Neden                                                                                                                         |
+| ------------------------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| `EXPO_PUBLIC_FIREBASE_*`              | **Paylaşımlı** (zorunlu) | Aynı Firebase projesi = aynı veri. Farklı proje kullanırsanız birbirinizin kullanıcılarını ve araçlarını göremezsiniz         |
+| `GOOGLE_MAPS_API_KEY_*`               | **Paylaşımlı**           | Tek Cloud projesi, tek faturalandırma hesabı. Anahtar paket adına (`com.eroute.app`) kısıtlı olduğu için paylaşmak güvenli    |
+| `EXPO_PUBLIC_TOMTOM_API_KEY`          | **Herkes kendi**         | Ücretsiz, self-servis, faturalandırma yok. Kota **kişi başı günde 2500** — ayrı anahtarla test ederken birbirinizi yemezsiniz |
+| `EXPO_PUBLIC_OPEN_CHARGE_MAP_API_KEY` | **Herkes kendi**         | Aynı gerekçe. OCM zaten "uygulamanı kaydet" diyor                                                                             |
+
+Paylaşımlı olanları birbirinize **git üzerinden değil**, ayrı bir kanaldan
+(mesaj / parola yöneticisi) iletin. Kişisel olanları kimseye vermeyin — zaten
+iki dakikada ücretsiz alınıyor.
 
 Faz 0'da `.env` boş olabilir — karşılama ekranı anahtarsız da açılır. Anahtarlar
 ilgili fazlarda gerekecek (Firebase → Faz 2, Google Maps → Faz 3, Open Charge Map →
