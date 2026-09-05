@@ -361,6 +361,24 @@ Firebase projesi). Sırayla denenen ve geçen adımlar:
 Test hesabı: `sim.test@e-route.dev`. Firebase Console → Authentication'dan
 silinebilir.
 
+Faz 3 kabul kriteri (doğrulandı, 2026-09-05, iPhone 17 simülatörü, **native
+derleme** — `npx expo run:ios`). Sırayla denenen ve geçen adımlar:
+
+1. Açılışta izin penceresi **çıkmadı** — önce nedeni anlatan ekran geldi
+2. "Konum iznini ver" → iOS penceresi **bizim Türkçe metnimizle** açıldı
+   (`app.config.ts` → `locationWhenInUsePermission` doğru bağlanmış)
+3. İzin verildi → **Google Maps** çizildi (sol altta Google logosu; Apple
+   Maps'e düşmedi) ve simüle edilen İstanbul konumu merkeze alındı
+4. `simctl location` ile konum Kadıköy'e taşındı → mavi nokta takip etti
+   (`watchCoords` aboneliği çalışıyor)
+5. "Beni bul" butonu haritayı yeni konuma getirdi
+6. İzin `simctl privacy revoke` ile **dışarıdan** geri alındı → uygulama öne
+   gelince fark etti (`AppState`) ve `canAskAgain: false` olduğu için ölü
+   "İzin ver" butonu yerine "Ayarları aç" gösterdi
+
+Bu son madde, geçici katmana göre asıl kazanım: önce iki buton birden
+gösteriliyordu ve reddedilmiş durumda "İzin ver" hiçbir şey yapmıyordu.
+
 ---
 
 ## Sonraki Adım
