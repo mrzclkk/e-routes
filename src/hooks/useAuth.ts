@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   register as authRegister,
   signIn as authSignIn,
+  signInAsGuest as authSignInAsGuest,
   signOut as authSignOut,
   sendPasswordReset as authSendPasswordReset,
   toAuthError,
@@ -43,11 +44,18 @@ export interface UseAuthResult {
    */
   initializing: boolean;
   isSignedIn: boolean;
+  /**
+   * Misafir oturumu mu? Misafirin profili ve aracı yok; arayüz yalnızca
+   * haritayı gösteriyor.
+   */
+  isGuest: boolean;
   /** Bir işlem sürüyor: butonu kilitle, göstergeyi çevir. */
   busy: boolean;
 
   signUp: (email: string, password: string, displayName: string) => Promise<boolean>;
   signIn: (email: string, password: string) => Promise<boolean>;
+  /** Hesap açmadan, yalnızca harita için giriş. */
+  signInAsGuest: () => Promise<boolean>;
   signOut: () => Promise<void>;
   sendPasswordReset: (email: string) => Promise<boolean>;
   updateProfile: (patch: UserProfilePatch) => Promise<boolean>;
@@ -123,6 +131,14 @@ export function useAuth(): UseAuthResult {
     [run],
   );
 
+  const signInAsGuest = useCallback(
+    () =>
+      run(async () => {
+        await authSignInAsGuest();
+      }),
+    [run],
+  );
+
   const signOut = useCallback(async () => {
     await run(async () => {
       await authSignOut();
@@ -160,9 +176,11 @@ export function useAuth(): UseAuthResult {
     error,
     initializing: status === 'loading',
     isSignedIn: status === 'signedIn',
+    isGuest: user?.isAnonymous === true,
     busy,
     signUp,
     signIn,
+    signInAsGuest,
     signOut,
     sendPasswordReset,
     updateProfile,
