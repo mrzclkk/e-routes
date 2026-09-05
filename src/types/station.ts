@@ -1,0 +1,87 @@
+import type { ConnectorType } from '@/types/vehicle';
+import type { Coords } from '@/types/location';
+
+/**
+ * Şarj istasyonu — sağlayıcıdan bağımsız.
+ *
+ * TomTom ve Open Charge Map çok farklı şekillerde veri döndürüyor; ikisi de
+ * sınırda bu tipe çevriliyor (`src/services/providers/`). Ekranlar hangi
+ * kaynaktan geldiğini bilmek zorunda değil.
+ */
+
+/** Veriyi hangi sağlayıcı verdi. Kimlikte ve hata ayıklamada kullanılıyor. */
+export type StationSource = 'tomtom' | 'ocm';
+
+/** Akım tipi. Turuncu (DC) / teal (AC) renk kodu buna bakıyor. */
+export type CurrentType = 'ac' | 'dc' | 'unknown';
+
+/**
+ * Müsaitlik. Roadmap bunu ileri bir faza bırakıyordu ama TomTom ücretsiz
+ * katmanda veriyor, o yüzden alan şimdiden burada. Arama sonucunda daima
+ * `unknown` geliyor; ayrı bir çağrıyla doldurulacak (bkz. `stationAvailability`).
+ */
+export type StationAvailability = 'available' | 'occupied' | 'unknown';
+
+export interface StationConnector {
+  /** Aracın soket tipiyle eşleşen değer; tanınmayanlar `other`. */
+  type: ConnectorType | 'other';
+  /** Anma gücü, kW. Bilinmiyorsa `null`. */
+  powerKw: number | null;
+  count: number;
+}
+
+export interface Station {
+  /**
+   * Bizim kimliğimiz: `"tomtom:abc123"` gibi.
+   *
+   * Sağlayıcının ham kimliğini doğrudan kullanmıyoruz çünkü Faz 6'daki
+   * puanlamalar bu kimliğe bağlanacak. Kaynak değişirse ya da ikinci bir
+   * kaynak eklenirse, ham kimlikler çakışmasın ve eski puanlar hangi
+   * istasyona ait olduğunu kaybetmesin.
+   */
+  id: string;
+  source: StationSource;
+  /** Sağlayıcının kendi kimliği — canlı müsaitlik sorgusu bunu istiyor. */
+  sourceId: string;
+
+  name: string;
+  coords: Coords;
+
+  connectors: StationConnector[];
+  /** Toplam soket sayısı. */
+  connectorCount: number;
+  /** En yüksek anma gücü, kW. Hiçbir sokette bilgi yoksa `null`. */
+  maxPowerKw: number | null;
+  /** Soketlerden herhangi biri DC ise `dc`; hepsi AC ise `ac`; bilgi yoksa `unknown`. */
+  currentType: CurrentType;
+
+  operator: string | null;
+  /**
+   * Fiyat. İki sağlayıcı da bunu güvenilir vermiyor; roadmap "varsa göster,
+   * yoksa bilinmiyor de" diyor, o yüzden serbest metin ve çoğunlukla `null`.
+   */
+  price: string | null;
+
+  town: string | null;
+  province: string | null;
+
+  availability: StationAvailability;
+  /**
+   * Canlı müsaitlik sorgusu için sağlayıcının ayrı kimliği.
+   *
+   * TomTom'da istasyon kimliğinden FARKLI bir alan (`chargingAvailability.id`)
+   * ve her istasyonda bulunmuyor. Sağlayıcıya özgü bir ayrıntı ama burada
+   * duruyor: alternatifi, hangi istasyonun hangi kimliğe karşılık geldiğini
+   * servis içinde ayrı bir sözlükte tutmaktı — o da kaynak listesi
+   * yenilendiğinde bayatlardı.
+   */
+  availabilityId: string | null;
+}
+
+/** Canlı müsaitlik sorgusunun sonucu (soket tipi bazında). */
+export interface StationAvailabilitySummary {
+  available: number;
+  occupied: number;
+  unknown: number;
+  total: number;
+}

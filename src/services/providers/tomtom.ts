@@ -1,0 +1,178 @@
+import { env, requireEnv } from '@/config/env';
+import type {
+  ConnectorType,
+  Coords,
+  CurrentType,
+  Station,
+  StationAvailabilitySummary,
+  StationConnector,
+} from '@/types';
+
+/**
+ * TomTom Search API — birincil istasyon kaynağı.
+ *
+ * Neden TomTom, roadmap "Open Charge Map" dediği hâlde: ölçtük. Aynı yarıçapta
+ * Sakarya'da OCM 6, TomTom 90 istasyon gösteriyor; İstanbul 3 km'de 7'ye karşı
+ * 36. Türkiye kapsaması 5–15 kat daha iyi. Gerekçe ve rakamlar kararlar.md'de.
+ */
+
+const BASE = 'https://api.tomtom.com/search/2';
+
+/** TomTom'un "electric vehicle station" POI kategorisi. */
+const EV_CATEGORY = 7309;
+
+/**
+ * TomTom istek başına en fazla 100 sonuç veriyor ve sayfalama YOK —
+ * `ofs=100` boş dönüyor (denendi). Bu yüzden geniş alanlar tek sorguyla
+ * çekilemiyor; çağıran taraf alanı hücrelere bölmeli (bkz. chargingStations.ts).
+ */
+export const TOMTOM_MAX_RESULTS = 100;
+
+/**
+ * TomTom soket adları → bizim tiplerimiz.
+ *
+ * Değerler tahmin değil: beş şehirde 1403 soket kaydı örneklenip sayıldı.
+ * Türkiye'de pratikte dört tanesi görülüyor; gerisi eksiksizlik için.
+ */
+const CONNECTOR_MAP: Record<string, ConnectorType | 'other'> = {
+  IEC62196Type2Outlet: 'Type 2',
+  IEC62196Type2CableAttached: 'Type 2',
+  IEC62196Type2CCS: 'CCS2',
+  Chademo: 'CHAdeMO',
+  IEC62196Type1: 'Type 1',
+  IEC62196Type1CCS: 'other',
+  Tesla: 'Tesla',
+};
+
+/** DC olduğunu bildiğimiz soketler; gerisi AC sayılıyor. */
+const DC_TYPES = new Set<ConnectorType | 'other'>(['CCS2', 'CHAdeMO', 'Tesla']);
+
+interface TomTomConnector {
+  connectorType?: string;
+  ratedPowerKW?: number;
+  currentA?: number;
+  currentType?: string;
+  voltageV?: number;
+}
+
+interface TomTomResult {
+  id?: string;
+  poi?: { name?: string; brands?: { name?: string }[] };
+  address?: { municipality?: string; countrySubdivision?: string; freeformAddress?: string };
+  position?: { lat?: number; lon?: number };
+  chargingPark?: { connectors?: TomTomConnector[] };
+  dataSources?: { chargingAvailability?: { id?: string } };
+}
+
+function toConnectors(raw: TomTomConnector[]): StationConnector[] {
+  // Aynı tip + güç birleşiyor: TomTom her fiziksel soketi ayrı satır olarak
+  // veriyor, ekranda "Type 2 22 kW ×3" göstermek istiyoruz.
+  const groups = new Map<string, StationConnector>();
+
+  for (const item of raw) {
+    const type = CONNECTOR_MAP[item.connectorType ?? ''] ?? 'other';
+    const powerKw = typeof item.ratedPowerKW === 'number' ? item.ratedPowerKW : null;
+    const key = `${type}|${powerKw ?? '?'}`;
+    const existing = groups.get(key);
+    if (existing) existing.count += 1;
+    else groups.set(key, { type, powerKw, count: 1 });
+  }
+
+  return [...groups.values()].sort((a, b) => (b.powerKw ?? 0) - (a.powerKw ?? 0));
+}
+
+function toCurrentType(connectors: StationConnector[]): CurrentType {
+  if (connectors.length === 0) return 'unknown';
+  return connectors.some((c) => DC_TYPES.has(c.type)) ? 'dc' : 'ac';
+}
+
+function toStation(result: TomTomResult): Station | null {
+  const lat = result.position?.lat;
+  const lon = result.position?.lon;
+  const sourceId = result.id;
+  // Konumu olmayan bir istasyon haritada işe yaramaz; sessizce atlıyoruz.
+  if (typeof lat !== 'number' || typeof lon !== 'number' || !sourceId) return null;
+
+  const connectors = toConnectors(result.chargingPark?.connectors ?? []);
+  const powers = connectors.map((c) => c.powerKw).filter((p): p is number => p !== null);
+
+  return {
+    id: `tomtom:${sourceId}`,
+    source: 'tomtom',
+    sourceId,
+    name: result.poi?.name?.trim() || 'Şarj istasyonu',
+    coords: { latitude: lat, longitude: lon },
+    connectors,
+    connectorCount: connectors.reduce((sum, c) => sum + c.count, 0),
+    maxPowerKw: powers.length > 0 ? Math.max(...powers) : null,
+    currentType: toCurrentType(connectors),
+    operator: result.poi?.brands?.[0]?.name ?? null,
+    // TomTom arama sonucunda fiyat vermiyor.
+    price: null,
+    town: result.address?.municipality ?? null,
+    province: result.address?.countrySubdivision ?? null,
+    availability: 'unknown',
+    availabilityId: result.dataSources?.chargingAvailability?.id ?? null,
+  };
+}
+
+/**
+ * Bir noktanın çevresindeki istasyonları arar.
+ *
+ * `radiusMeters` büyüdükçe 100 sonuç sınırına çarpma ihtimali artıyor; çağıran
+ * taraf bunu hücrelere bölerek yönetiyor.
+ */
+export async function searchStations(center: Coords, radiusMeters: number): Promise<Station[]> {
+  const key = requireEnv(env.tomtomApiKey, 'EXPO_PUBLIC_TOMTOM_API_KEY');
+  const url =
+    `${BASE}/nearbySearch/.json?key=${encodeURIComponent(key)}` +
+    `&lat=${center.latitude}&lon=${center.longitude}` +
+    `&radius=${Math.round(radiusMeters)}` +
+    `&categorySet=${EV_CATEGORY}&limit=${TOMTOM_MAX_RESULTS}`;
+
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`TomTom isteği başarısız (HTTP ${response.status})`);
+  }
+
+  const body = (await response.json()) as { results?: TomTomResult[] };
+  return (body.results ?? []).map(toStation).filter((s): s is Station => s !== null);
+}
+
+/**
+ * Canlı müsaitlik. Veri TomTom tarafında 3 dakikada bir tazeleniyor, daha sık
+ * sormanın anlamı yok.
+ *
+ * `availabilityId` arama sonucundaki `dataSources.chargingAvailability.id`;
+ * istasyonun kendi kimliği DEĞİL. Her istasyonda bulunmuyor.
+ */
+export async function fetchAvailability(
+  availabilityId: string,
+): Promise<StationAvailabilitySummary | null> {
+  const key = requireEnv(env.tomtomApiKey, 'EXPO_PUBLIC_TOMTOM_API_KEY');
+  const url =
+    `${BASE}/chargingAvailability.json?key=${encodeURIComponent(key)}` +
+    `&chargingAvailability=${encodeURIComponent(availabilityId)}`;
+
+  const response = await fetch(url);
+  if (!response.ok) return null;
+
+  const body = (await response.json()) as {
+    connectors?: { total?: number; availability?: { current?: Record<string, number> } }[];
+  };
+
+  const summary: StationAvailabilitySummary = {
+    available: 0,
+    occupied: 0,
+    unknown: 0,
+    total: 0,
+  };
+  for (const connector of body.connectors ?? []) {
+    const current = connector.availability?.current ?? {};
+    summary.available += current.available ?? 0;
+    summary.occupied += current.occupied ?? 0;
+    summary.unknown += current.unknown ?? 0;
+    summary.total += connector.total ?? 0;
+  }
+  return summary.total > 0 ? summary : null;
+}

@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useNavigation } from '@react-navigation/native';
 import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import MapView, { PROVIDER_GOOGLE, type Region } from 'react-native-maps';
-import { Button, Card } from '@/components';
-import { useAuth, useLocation } from '@/hooks';
-import type { Coords } from '@/types';
+import MapView, { Marker, PROVIDER_GOOGLE, type Region } from 'react-native-maps';
+import { Badge, Button, Card } from '@/components';
+import { useAuth, useLocation, useStations } from '@/hooks';
+import type { Coords, Station } from '@/types';
 import { env } from '@/config/env';
 import { colors, elevation, HIT_SLOP_MIN, radius, spacing, type as typeScale } from '@/theme';
 
@@ -31,12 +32,83 @@ function bolge(coords: Coords): Region {
   };
 }
 
+/** DC soketler turuncu, AC'ler teal — tema kuralı burada da geçerli. */
+const DC_SOKETLER = new Set(['CCS2', 'CHAdeMO', 'Tesla']);
+
+/**
+ * Pin'e dokununca açılan kart.
+ *
+ * Ayrı bir dosyaya çıkarmadım: yalnızca bu ekran kullanıyor ve haritanın
+ * durumuna sıkı bağlı. Faz 5'te istasyon listesi gelince ortak bir bileşene
+ * dönüşmesi gerekirse o zaman taşınır.
+ */
+function IstasyonKarti({ station, onClose }: { station: Station; onClose: () => void }) {
+  const navigation = useNavigation();
+
+  return (
+    <View style={styles.kartSarmal} pointerEvents="box-none">
+      <Card>
+        <View style={styles.kartUst}>
+          <View style={styles.kartAd}>
+            <Text style={typeScale.subtitle}>{station.name}</Text>
+            <Text style={typeScale.small}>
+              {[station.operator, station.town].filter(Boolean).join(' · ') ||
+                'Operatör bilinmiyor'}
+            </Text>
+          </View>
+          {station.maxPowerKw !== null ? (
+            <Text style={typeScale.data}>{station.maxPowerKw} kW</Text>
+          ) : null}
+        </View>
+
+        <View style={styles.soketler}>
+          {station.connectors.length > 0 ? (
+            station.connectors.map((soket, i) => (
+              <Badge
+                key={`${soket.type}-${soket.powerKw}-${i}`}
+                label={`${soket.type}${soket.powerKw ? ` ${soket.powerKw} kW` : ''}${soket.count > 1 ? ` ×${soket.count}` : ''}`}
+                tone={DC_SOKETLER.has(soket.type) ? 'dc' : 'ac'}
+              />
+            ))
+          ) : (
+            <Text style={typeScale.small}>Soket bilgisi yok</Text>
+          )}
+        </View>
+
+        <Text style={styles.fiyat}>
+          {/* Roadmap: fiyat varsa göster, yoksa "bilinmiyor" de. İki
+              sağlayıcı da bunu güvenilir vermiyor, o yüzden çoğunlukla boş. */}
+          {station.price ? `Fiyat: ${station.price}` : 'Fiyat bilgisi yok'}
+        </Text>
+
+        <View style={styles.kartButonlar}>
+          <Button
+            label="Detay"
+            onPress={() => navigation.navigate('StationDetail', { stationId: station.id })}
+          />
+          <Button label="Kapat" variant="quiet" onPress={onClose} />
+        </View>
+      </Card>
+    </View>
+  );
+}
+
 export default function MapScreen() {
   const { status, coords, error, canAskAgain, request } = useLocation();
   const { isGuest, signOut } = useAuth();
   const mapRef = useRef<MapView>(null);
   const ilkOdaklandi = useRef(false);
   const [haritaHazir, setHaritaHazir] = useState(false);
+
+  // Haritanın görünen çerçevesi. İstasyonlar buna göre çekiliyor: kullanıcı
+  // nereye bakıyorsa orayı soruyoruz, tüm Türkiye'yi değil.
+  const [cerceve, setCerceve] = useState<Region | null>(null);
+  const [secili, setSecili] = useState<Station | null>(null);
+
+  // 1 derece enlem ≈ 111 km; çerçevenin yarısı yarıçap ediyor.
+  const yaricapM = cerceve ? (cerceve.latitudeDelta * 111_000) / 2 : null;
+  const merkez = cerceve ? { latitude: cerceve.latitude, longitude: cerceve.longitude } : null;
+  const { stations, loading: istasyonlarYukleniyor, tooWide } = useStations(merkez, yaricapM);
 
   const konumaGit = useCallback((hedef: Coords, animasyonlu = true) => {
     mapRef.current?.animateToRegion(bolge(hedef), animasyonlu ? 500 : 0);
@@ -145,13 +217,32 @@ export default function MapScreen() {
         style={StyleSheet.absoluteFill}
         initialRegion={TURKIYE}
         onMapReady={() => setHaritaHazir(true)}
+        // Kaydırma bitince tetikleniyor (her karede değil); istasyon çağrısı
+        // ayrıca hook içinde geciktiriliyor.
+        onRegionChangeComplete={setCerceve}
+        // Haritanın boşluğuna dokununca seçili kart kapanıyor.
+        onPress={() => setSecili(null)}
         showsUserLocation
         // Google'ın kendi konum butonunu kapatıyoruz; kendi butonumuz var,
         // ikisi birden görünürse hangisi hangisi belli olmuyor.
         showsMyLocationButton={false}
         showsCompass={false}
         toolbarEnabled={false}
-      />
+      >
+        {stations.map((istasyon) => (
+          <Marker
+            key={istasyon.id}
+            coordinate={istasyon.coords}
+            // Turuncu DC, teal AC — tema kuralı haritada da geçerli.
+            pinColor={istasyon.currentType === 'dc' ? colors.dc : colors.ac}
+            onPress={(olay) => {
+              // Aksi hâlde MapView'in onPress'i de tetiklenip kartı hemen kapatıyor.
+              olay.stopPropagation();
+              setSecili(istasyon);
+            }}
+          />
+        ))}
+      </MapView>
 
       <SafeAreaView style={styles.katman} edges={['top', 'left', 'right']} pointerEvents="box-none">
         {/* Misafirde sekme çubuğu gizli olduğu için hesaba geçişin tek yolu
@@ -182,6 +273,27 @@ export default function MapScreen() {
           <MaterialCommunityIcons name="crosshairs-gps" size={22} color={colors.ink} />
         </Pressable>
       </SafeAreaView>
+
+      {/* Alan çok genişken arama yapmıyoruz (kota + okunabilirlik); kullanıcıya
+          nedenini söylüyoruz, sessizce boş harita göstermiyoruz. */}
+      {tooWide && !secili ? (
+        <SafeAreaView style={styles.bilgiSarmal} edges={['bottom']} pointerEvents="none">
+          <View style={styles.bilgiHap}>
+            <Text style={typeScale.caption}>İstasyonları görmek için yakınlaş</Text>
+          </View>
+        </SafeAreaView>
+      ) : null}
+
+      {istasyonlarYukleniyor && !secili ? (
+        <SafeAreaView style={styles.bilgiSarmal} edges={['bottom']} pointerEvents="none">
+          <View style={styles.bilgiHap}>
+            <ActivityIndicator size="small" color={colors.inkSoft} />
+            <Text style={typeScale.caption}>İstasyonlar yükleniyor</Text>
+          </View>
+        </SafeAreaView>
+      ) : null}
+
+      {secili ? <IstasyonKarti station={secili} onClose={() => setSecili(null)} /> : null}
     </View>
   );
 }
@@ -236,5 +348,33 @@ const styles = StyleSheet.create({
     ...elevation.floating,
   },
   beniBulBasili: { backgroundColor: colors.surfaceSunken },
+
+  kartSarmal: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    padding: spacing.lg,
+  },
+  kartUst: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
+  kartAd: { flex: 1, gap: 2 },
+  soketler: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.md },
+  fiyat: { ...typeScale.small, marginTop: spacing.md },
+  kartButonlar: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.lg },
+
+  bilgiSarmal: { position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center' },
+  bilgiHap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginBottom: spacing.lg,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.line,
+    ...elevation.floating,
+  },
   beniBulPasif: { opacity: 0.5 },
 });

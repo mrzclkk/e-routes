@@ -4,3 +4,4 @@
 export { useAuth, type UseAuthResult } from '@/hooks/useAuth';
 export { useVehicle, useVehicles, type UseVehiclesResult } from '@/hooks/useVehicles';
 export { useLocation, type LocationStatus, type UseLocationResult } from '@/hooks/useLocation';
+export { useStations, type UseStationsResult } from '@/hooks/useStations';
