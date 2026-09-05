@@ -17,12 +17,12 @@ Kararlar"a taşınır ve gerekçesi yazılır. Karar değişirse eski satır sil
 
 ## Durum
 
-| Faz                                      | Durum                                     | Sorumlu                     |
-| ---------------------------------------- | ----------------------------------------- | --------------------------- |
-| **0 — Ortam kurulumu ve proje iskeleti** | ✅ Tamamlandı (2026-09-04, Selim)         | Ortak                       |
-| **1 — Navigasyon iskeleti**              | ✅ Tamamlandı (2026-09-04, Selim)         | Selim                       |
-| **2 — Firebase, Auth, Profil**           | ✅ Tamamlandı (2026-09-04, Selim + Mirza) | Selim (UI) + Mirza (servis) |
-| 3 — Harita + konum izni                  | Bekliyor                                  | Selim (UI) + Mirza (servis) |
+| Faz                                      | Durum                                                             | Sorumlu                     |
+| ---------------------------------------- | ----------------------------------------------------------------- | --------------------------- |
+| **0 — Ortam kurulumu ve proje iskeleti** | ✅ Tamamlandı (2026-09-04, Selim)                                 | Ortak                       |
+| **1 — Navigasyon iskeleti**              | ✅ Tamamlandı (2026-09-04, Selim)                                 | Selim                       |
+| **2 — Firebase, Auth, Profil**           | ✅ Tamamlandı (2026-09-04, Selim + Mirza)                         | Selim (UI) + Mirza (servis) |
+| **3 — Harita + konum izni**              | 🟡 UI tarafı bitti (Selim). `useLocation` hook'u bekliyor (Mirza) | Selim (UI) + Mirza (servis) |
 
 ---
 
@@ -225,19 +225,58 @@ Ayrıca gerçek Firestore'un getirdiği iki durum eklendi: profil ekranında ara
 listesi yüklenirken gösterge, form ekranında başarısız kaydetmede ekranda
 kalma.
 
+## Alınan Kararlar — Faz 3
+
+| Konu                                   | Karar                                                                | Gerekçe                                                                                                                                                                                                                           |
+| -------------------------------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Harita sağlayıcı                       | `PROVIDER_GOOGLE`, iOS'ta da Google                                  | Roadmap'in yığın tablosu Google Maps Platform diyor. Android'de zaten Google; iOS'u da Google yapmak iki platformu aynı hale getiriyor                                                                                            |
+| **Expo Go dönemi bitti**               | Faz 3'ten itibaren native derleme (`npm run ios`)                    | Google Maps SDK'sı Expo Go'nun binary'sinde yok. Expo Go'da harita **sessizce boş** görünür, hata bile vermez — saat kaybettirecek bir tuzak                                                                                      |
+| Anahtar nasıl bağlanıyor               | `app.config.ts` → `react-native-maps` plugin → `iosGoogleMapsApiKey` | Plugin `useGoogleMaps` bayrağını anahtarın VARLIĞINA göre kuruyor. Anahtar boşken derleme Apple Maps'e düşer ve `PROVIDER_GOOGLE` çalışma anında çöker. Yani anahtar derleme zamanında dolu olmak zorunda                         |
+| İzin ne zaman isteniyor                | Açılışta **değil**, kullanıcı butona basınca                         | Açılır açılmaz izin penceresi çıkarmak, kullanıcının neden sorulduğunu anlamadan reddetmesine yol açıyor — ve iOS aynı pencereyi bir daha göstermiyor                                                                             |
+| `checking` durumunda harita çizilmiyor | İzin durumu okunana kadar yükleniyor göstergesi                      | `MapView`'in `showsUserLocation` özelliği, çizildiği anda iOS izin penceresini kendiliğinden açıyor. Haritayı bir an bile çizersek yukarıdaki karar boşa gidiyor — test sırasında tam olarak bu yaşandı                           |
+| Ayarlar'dan dönüş                      | `AppState` dinleniyor, uygulama öne gelince izin yeniden okunuyor    | Yoksa "Ayarları aç" butonu çıkmaz sokak: kullanıcı izni Ayarlar'dan verip dönse bile ekran "izin gerekli"de takılı kalıyordu                                                                                                      |
+| Kamera davranışı                       | İlk konumda bir kez otomatik odaklanır, sonrası "beni bul" butonunda | Kullanıcı haritayı elle kaydırmışken altından çekmek sinir bozucu                                                                                                                                                                 |
+| Konum izni metni                       | `app.config.ts` → `locationWhenInUsePermission`                      | iOS ön plan izni penceresinde **`NSLocationWhenInUseUsageDescription`** gösteriliyor. Yalnızca `locationAlwaysAndWhenInUsePermission` verilirse pencerede Expo'nun İngilizce varsayılanı çıkıyor — bu da test sırasında yakalandı |
+
+### Bu fazda öğrenilen ortam tuzağı
+
+macOS'ta `pod install` şu hatayı verebiliyor:
+
+```
+Unicode Normalization not appropriate for ASCII-8BIT (Encoding::CompatibilityError)
+```
+
+Sebep: kabukta `LANG` tanımlı değil, CocoaPods UTF-8 istiyor. Çözüm:
+
+```bash
+export LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8
+```
+
+Kalıcı olması için `~/.zshrc`'ye eklenebilir. Bizim kodumuzla ilgisi yok, makine
+ayarı — ama ilk native derlemeyi tamamen durdurdu.
+
+### `ios/` klasörü
+
+`expo prebuild` çıktısı, kaynak kod değil, `.gitignore`'da. Elle düzenlenmez.
+Native yapılandırma `app.config.ts` üzerinden değişir, sonra
+`npx expo prebuild -p ios` ile yeniden üretilir.
+
+---
+
 ## Sahiplik — kim neye dokunuyor
 
 Görev bölüşümündeki katman kuralı geçerli. Roadmap'in klasör listesinde
 olmayan, sonradan doğan dosyalar:
 
-| Dosya               | Kim kurdu     | Kim sahiplenecek | Not                                                                                                                                                                                                                                                             |
-| ------------------- | ------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/config/env.ts` | Selim (Faz 0) | **Mirza**        | Görev bölüşümünde "API key yönetimi" Mirza'da, ama roadmap'te Faz 0 adımı olduğu için kurulumla birlikte yazıldı. **Mirza: Faz 2'de Firebase'i bağlarken bunu ikinci kez yazma, var olanı kullan/genişlet.**                                                    |
-| `app.config.ts`     | Selim (Faz 0) | Ortak            | Yeni bir native anahtar gerektiğinde (ör. Faz 3 harita) buraya eklenir                                                                                                                                                                                          |
-| `.env.example`      | Selim (Faz 0) | Ortak            | Yeni anahtar ekleyen, örneği de günceller                                                                                                                                                                                                                       |
-| `src/theme/`        | Selim (Faz 1) | **Selim**        | Renk/tipografi/boşluk belirteçleri. Bileşen değil, o yüzden `src/components/` altına konmadı. UI katmanı olduğu için Selim'de. **Ekran dosyalarına doğrudan hex renk yazılmaz**, renk buradan gelir.                                                            |
-| `firestore.rules`   | Mirza (Faz 2) | **Mirza**        | Firestore güvenlik kuralları. Kod değil ama davranışı belirliyor: istemci doğrudan veritabanına yazdığı için "kim neyi yazabilir" sorusunun tek cevabı burası. Yeni koleksiyon ekleyen, kuralını da ekler ve Firebase Console → Firestore → Rules'a yapıştırır. |
-| `src/gecici/`       | Selim (Faz 2) | **Silindi**      | Mirza'nın hook'ları gelene kadar ekranları ayakta tutan geçici sahte katmandı. 2026-09-04'te gerçek hook'lara bağlanıp kaldırıldı; hikâyesi yukarıda "Faz 2 nasıl bağlandı" bölümünde.                                                                          |
+| Dosya                       | Kim kurdu     | Kim sahiplenecek | Not                                                                                                                                                                                                                                                             |
+| --------------------------- | ------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/config/env.ts`         | Selim (Faz 0) | **Mirza**        | Görev bölüşümünde "API key yönetimi" Mirza'da, ama roadmap'te Faz 0 adımı olduğu için kurulumla birlikte yazıldı. **Mirza: Faz 2'de Firebase'i bağlarken bunu ikinci kez yazma, var olanı kullan/genişlet.**                                                    |
+| `app.config.ts`             | Selim (Faz 0) | Ortak            | Yeni bir native anahtar gerektiğinde (ör. Faz 3 harita) buraya eklenir                                                                                                                                                                                          |
+| `.env.example`              | Selim (Faz 0) | Ortak            | Yeni anahtar ekleyen, örneği de günceller                                                                                                                                                                                                                       |
+| `src/theme/`                | Selim (Faz 1) | **Selim**        | Renk/tipografi/boşluk belirteçleri. Bileşen değil, o yüzden `src/components/` altına konmadı. UI katmanı olduğu için Selim'de. **Ekran dosyalarına doğrudan hex renk yazılmaz**, renk buradan gelir.                                                            |
+| `src/gecici/useLocation.ts` | Selim (Faz 3) | **SİLİNECEK**    | Mirza'nın `src/hooks/useLocation.ts` hook'u gelene kadar harita ekranının çalışmasını sağlayan geçici katman. Beklenen imza dosyanın içinde.                                                                                                                    |
+| `firestore.rules`           | Mirza (Faz 2) | **Mirza**        | Firestore güvenlik kuralları. Kod değil ama davranışı belirliyor: istemci doğrudan veritabanına yazdığı için "kim neyi yazabilir" sorusunun tek cevabı burası. Yeni koleksiyon ekleyen, kuralını da ekler ve Firebase Console → Firestore → Rules'a yapıştırır. |
+| `src/gecici/`               | Selim (Faz 2) | **Silindi**      | Mirza'nın hook'ları gelene kadar ekranları ayakta tutan geçici sahte katmandı. 2026-09-04'te gerçek hook'lara bağlanıp kaldırıldı; hikâyesi yukarıda "Faz 2 nasıl bağlandı" bölümünde.                                                                          |
 
 Hatırlatma: `src/types/` tiplerini **Mirza tanımlar**, Selim sadece kullanır.
 

@@ -40,9 +40,9 @@ değiştirmen gerekiyorsa küçük ve tek amaçlı bir commit at, fazın ortası
 npm install           # bağımlılıklar
 cp .env.example .env  # sonra anahtarları doldur
 
-npm start             # Expo geliştirme sunucusu
-npm run ios           # iOS Simulator'da aç
-npm run android       # Android emülatöründe aç
+npm run ios           # iOS Simulator'da DERLE ve aç (native build)
+npm run android       # Android emülatöründe derle ve aç
+npm start             # derlenmiş uygulama için sunucu (Expo Go DEĞİL)
 
 npm run typecheck     # tsc --noEmit
 npm run lint          # ESLint

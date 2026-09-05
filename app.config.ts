@@ -17,16 +17,41 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: config.name ?? 'E-Route',
   slug: config.slug ?? 'e-route',
-  // expo-font: özel yazı tiplerini native derlemeye gömer.
-  // expo-splash-screen: yazı tipleri yüklenene kadar açılış ekranını açık tutar.
-  plugins: [...(config.plugins ?? []), 'expo-font', 'expo-splash-screen'],
+  plugins: [
+    ...(config.plugins ?? []),
+    // Özel yazı tiplerini native derlemeye gömer.
+    'expo-font',
+    // Yazı tipleri yüklenene kadar açılış ekranını açık tutar.
+    'expo-splash-screen',
+    // Konum izni metni burada tanımlanıyor: iOS izin penceresinde kullanıcıya
+    // BU cümle gösteriliyor. Boş bırakılırsa Apple uygulamayı reddediyor.
+    [
+      'expo-location',
+      {
+        // iOS ön plan izni penceresinde gösterilen cümle bu:
+        // NSLocationWhenInUseUsageDescription. Uygulama yalnızca ön planda
+        // konum kullandığı için asıl gösterilen anahtar budur -- yalnızca
+        // `locationAlwaysAndWhenInUsePermission` verilirse pencerede Expo'nun
+        // İngilizce varsayılanı çıkıyor.
+        locationWhenInUsePermission:
+          'E-Route, sana en yakın şarj istasyonlarını gösterebilmek için konumunu kullanır.',
+        locationAlwaysAndWhenInUsePermission:
+          'E-Route, sana en yakın şarj istasyonlarını gösterebilmek için konumunu kullanır.',
+      },
+    ],
+    // Haritalar. iOS'ta Google Maps SDK'sı derlemeye YALNIZCA burada bir
+    // anahtar verilirse bağlanıyor -- anahtar yoksa uygulama sessizce Apple
+    // Maps'e düşer. Bu yüzden anahtar build zamanında dolu olmak zorunda.
+    [
+      'react-native-maps',
+      {
+        iosGoogleMapsApiKey: process.env.GOOGLE_MAPS_API_KEY_IOS,
+      },
+    ],
+  ],
   ios: {
     ...config.ios,
     bundleIdentifier: 'com.eroute.app',
-    config: {
-      // react-native-maps'in iOS'ta Google Maps kullanabilmesi için (Faz 3).
-      googleMapsApiKey: process.env.GOOGLE_MAPS_API_KEY_IOS,
-    },
   },
   android: {
     ...config.android,
