@@ -15,6 +15,9 @@ import type { Coords, Station } from '@/types';
 /** Hareket durduktan kaç ms sonra sorulacak. */
 const DEBOUNCE_MS = 600;
 
+/** Sabit boş liste: her render'da yeni dizi üretmek gereksiz render tetikler. */
+const NO_STATIONS: Station[] = [];
+
 export interface UseStationsResult {
   stations: Station[];
   loading: boolean;
@@ -75,5 +78,14 @@ export function useStations(center: Coords | null, radiusMeters: number | null):
     };
   }, [lat, lon, radiusMeters, tooWide]);
 
-  return { stations, loading, error, tooWide };
+  return {
+    // Alan çok genişken eski sonuçları GÖSTERMİYORUZ. Bırakırsak ekranda
+    // "yakınlaş ki istasyonları göresin" yazarken istasyonlar görünüyor —
+    // kullanıcıya çelişkili bir şey söylemiş oluyoruz. Boş harita + neden,
+    // dolu harita + yanlış açıklamadan iyi.
+    stations: tooWide ? NO_STATIONS : stations,
+    loading,
+    error,
+    tooWide,
+  };
 }

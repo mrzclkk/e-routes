@@ -424,6 +424,13 @@ simüle konum Kadıköy):
    `CCS2 120 kW ×2` (turuncu) + `Type 2 11 kW ×5` (teal), `Fiyat bilgisi yok`
 4. Soket gruplama çalışıyor (TomTom her soketi ayrı satır veriyor, biz
    tip + güce göre birleştirip `×2`, `×5` gösteriyoruz)
+5. Serdivan/Sakarya (Mirza'nın bölgesi) denendi: **5 km'de TomTom 62, OCM 4**
+   istasyon. Haritada Serdivan–Adapazarı hattı pin dolu; Trugo, ZES, Eşarj,
+   Sharz, Voltrun, U-ŞARJ, Aksa Şarj, Q Charge gibi gerçek operatörler
+   görünüyor. Kaynak değiştirme kararının somut karşılığı bu
+6. Çok uzaklaşınca (>25 km) "İstasyonları görmek için yakınlaş" uyarısı çıkıyor
+   ve **pinler temizleniyor** — ilk denemede eski pinler ekranda kalıyordu,
+   yani kullanıcıya "yakınlaş ki göresin" derken istasyonlar görünüyordu
 
 Misafir girişi (doğrulandı, 2026-09-05, aynı native derlemede — Firebase
 konsolunda Anonymous açıldıktan ve kurallar yayınlandıktan sonra):
