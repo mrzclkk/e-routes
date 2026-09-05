@@ -17,12 +17,13 @@ Kararlar"a taşınır ve gerekçesi yazılır. Karar değişirse eski satır sil
 
 ## Durum
 
-| Faz                                      | Durum                                                                       | Sorumlu                     |
-| ---------------------------------------- | --------------------------------------------------------------------------- | --------------------------- |
-| **0 — Ortam kurulumu ve proje iskeleti** | ✅ Tamamlandı (2026-09-04, Selim)                                           | Ortak                       |
-| **1 — Navigasyon iskeleti**              | ✅ Tamamlandı (2026-09-04, Selim)                                           | Selim                       |
-| **2 — Firebase, Auth, Profil**           | ✅ Tamamlandı (2026-09-04, Selim + Mirza)                                   | Selim (UI) + Mirza (servis) |
-| **3 — Harita + konum izni**              | 🟡 İki taraf da yazıldı (2026-09-05). Kabul kriteri native derleme bekliyor | Selim (UI) + Mirza (servis) |
+| Faz                                      | Durum                                     | Sorumlu                     |
+| ---------------------------------------- | ----------------------------------------- | --------------------------- |
+| **0 — Ortam kurulumu ve proje iskeleti** | ✅ Tamamlandı (2026-09-04, Selim)         | Ortak                       |
+| **1 — Navigasyon iskeleti**              | ✅ Tamamlandı (2026-09-04, Selim)         | Selim                       |
+| **2 — Firebase, Auth, Profil**           | ✅ Tamamlandı (2026-09-04, Selim + Mirza) | Selim (UI) + Mirza (servis) |
+| **3 — Harita + konum izni**              | ✅ Tamamlandı (2026-09-05, Selim + Mirza) | Selim (UI) + Mirza (servis) |
+| **4 — Şarj istasyonu verisi**            | ✅ Tamamlandı (2026-09-05, Mirza)         | Mirza                       |
 
 ---
 
@@ -288,6 +289,32 @@ sayı artarsa açılmalı.
 
 ---
 
+## Alınan Kararlar — Faz 4 (istasyon verisi, Mirza)
+
+| Konu                 | Karar                                                                      | Gerekçe                                                                                                                                                                                                                                                            |
+| -------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Birincil kaynak**  | **TomTom Search API** — roadmap "Open Charge Map" diyordu, bilinçli sapma  | Ölçüldü. Aynı yarıçapta Sakarya 5 km: OCM **6**, TomTom **90**. İstanbul 3 km: **7**'ye **36**. EPDK Temmuz 2026'da Türkiye'de 46.665 soket bildiriyor; OCM'de 3.139 var (**%7**). Uygulamanın vaadi "en yakın istasyon" olduğu için kapsama pazarlık konusu değil |
+| Yedek kaynak         | Open Charge Map korunuyor                                                  | Sınırsız ve saklanabilir. TomTom'un günlük kotası dolarsa ya da servis hata verirse uygulama boş harita göstermek yerine az sayıda istasyon gösteriyor                                                                                                             |
+| Neden Google değil   | Places API (EV verisi) **$40 / 1000 istek**, aylık yalnızca 1.000 ücretsiz | TomTom'un ücretsiz kotası **2.500/gün** — kabaca 75 katı. Üstelik canlı doluluk TomTom'da da var ve ücretsiz katmanda çalıştığı doğrulandı. Bildirim özelliği (rota üzerinde yakınlık) kota-yoğun olduğu için Google orada daha da kötü kalıyor                    |
+| 100 sonuç sınırı     | Alan dört çeyreğe bölünüyor, bir kez                                       | TomTom istek başına en fazla 100 sonuç veriyor ve **sayfalama yok** — `ofs=100` boş dönüyor (denendi). Tek çare aynı alanı daha küçük parçalar hâlinde sormak. Bir kez bölünüyor: dört istek, sekiz değil                                                          |
+| Çok geniş alan       | 25 km'den geniş çerçevede arama yapılmıyor                                 | Hem kota hem okunabilirlik. Yüzlerce pin haritayı okunmaz yapıyor ve 100 sınırı yüzünden liste zaten eksik olacaktı. Kullanıcıya "yakınlaş" demek daha dürüst                                                                                                      |
+| Günlük bütçe         | Bellekte sayaç, 2000 istek; aşılınca TomTom kapanıp OCM'e düşülüyor        | Amaç faturayı garanti etmek değil (sayaç uygulama yeniden başlayınca sıfırlanıyor), hatalı bir döngünün kotayı bir günde yakmasını engellemek                                                                                                                      |
+| Önbellek             | Merkez ~1 km ızgaraya yuvarlanıyor, 10 dakika                              | Yuvarlamadan her piksel kaymasında yeni anahtar çıkar ve önbellek hiç tutmazdı. İstasyon listesi hızlı değişen bir veri değil                                                                                                                                      |
+| **İstasyon kimliği** | Kendi kimliğimiz: `"tomtom:abc"` / `"ocm:xyz"`                             | Faz 6'daki puanlamalar bu kimliğe bağlanacak. Sağlayıcının ham kimliğini kullansaydık, kaynak değiştiğinde ya da ikinci kaynak eklendiğinde kimlikler çakışır ve eski puanlar hangi istasyona ait olduğunu kaybederdi                                              |
+| Soket eşlemesi       | Tablolar gerçek veriden çıkarıldı, tahminle değil                          | TomTom: beş şehirde 1403 soket örneklendi (`IEC62196Type2Outlet` 791, `IEC62196Type2CCS` 563, `CableAttached` 45, `Chademo` 4). OCM: Türkiye'nin tamamı sayıldı (`CCS (Type 2)` 1598, `Type 2 (Socket Only)` 1242, ...)                                            |
+| `availability` alanı | Şimdiden tipte var, arama sonucunda daima `unknown`                        | Roadmap bunu Faz 6'ya bırakıyordu ama TomTom ücretsiz katmanda veriyor (3 dakikada bir tazeleniyor, anahtarımızla doğrulandı). Alanı sonradan eklemek tüm normalize katmanını ellemek olurdu                                                                       |
+| Fiyat                | `string \| null`, çoğunlukla `null`                                        | İki sağlayıcı da güvenilir fiyat vermiyor. Roadmap "varsa göster, yoksa bilinmiyor de" diyor; ekranda "Fiyat bilgisi yok" yazıyor                                                                                                                                  |
+
+### Açık kalan: saklama şartları
+
+Bildirim özelliği (Faz 8/9) rota istasyonlarını cihazda tutmayı gerektirecek.
+TomTom'un kullanım şartlarındaki önbelleğe alma/saklama sınırı **okunmadı**.
+Faz 8'e geçmeden önce cevaplanması gereken soru: bu veriyi kaç gün
+saklayabiliriz? Puanlamayı kendi kimliğimize bağlamak bu riski kısmen
+azaltıyor ama tamamen kaldırmıyor.
+
+---
+
 ## Alınan Kararlar — Çalışma akışı (2026-09-05, Mirza)
 
 | Konu     | Karar                                                               | Gerekçe                                                                                                                                                                                           |
@@ -387,6 +414,16 @@ derleme** — `npx expo run:ios`). Sırayla denenen ve geçen adımlar:
 
 Bu son madde, geçici katmana göre asıl kazanım: önce iki buton birden
 gösteriliyordu ve reddedilmiş durumda "İzin ver" hiçbir şey yapmıyordu.
+
+Faz 4 kabul kriteri (doğrulandı, 2026-09-05, iPhone 17 native derleme,
+simüle konum Kadıköy):
+
+1. Haritada **gerçek istasyon pinleri** göründü — TomTom canlı verisi
+2. Renk kodu doğru: **turuncu DC**, **teal AC**
+3. Bir pine dokununca kart açıldı: `WAT Mobilite`, `120 kW`,
+   `CCS2 120 kW ×2` (turuncu) + `Type 2 11 kW ×5` (teal), `Fiyat bilgisi yok`
+4. Soket gruplama çalışıyor (TomTom her soketi ayrı satır veriyor, biz
+   tip + güce göre birleştirip `×2`, `×5` gösteriyoruz)
 
 Misafir girişi (doğrulandı, 2026-09-05, aynı native derlemede — Firebase
 konsolunda Anonymous açıldıktan ve kurallar yayınlandıktan sonra):

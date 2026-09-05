@@ -47,3 +47,10 @@ export {
   servicesEnabled,
   watchCoords,
 } from '@/services/location';
+
+export {
+  MAX_SEARCH_RADIUS_M,
+  fetchAvailability,
+  requestsUsedToday,
+  searchStations,
+} from '@/services/chargingStations';

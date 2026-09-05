@@ -30,6 +30,11 @@ export const env = {
    */
   googleMapsIosConfigured: extra.googleMapsIosConfigured === true,
   googleDirectionsApiKey: process.env.EXPO_PUBLIC_GOOGLE_DIRECTIONS_API_KEY,
+  /**
+   * Şarj istasyonu verisinin birincil kaynağı (Faz 4).
+   * Neden Open Charge Map değil: kararlar.md → "Faz 4 — veri kaynağı".
+   */
+  tomtomApiKey: process.env.EXPO_PUBLIC_TOMTOM_API_KEY,
   openChargeMapApiKey: process.env.EXPO_PUBLIC_OPEN_CHARGE_MAP_API_KEY,
   firebase: {
     apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY,

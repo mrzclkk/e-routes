@@ -12,3 +12,12 @@ export type { ConnectorType, Vehicle, VehicleInput, VehiclePatch } from '@/types
 export { CONNECTOR_INFO, CONNECTOR_TYPES, VEHICLE_LIMITS, validateVehicle } from '@/types/vehicle';
 
 export type { Coords, LocationPermission, LocationPermissionState } from '@/types/location';
+
+export type {
+  CurrentType,
+  Station,
+  StationAvailability,
+  StationAvailabilitySummary,
+  StationConnector,
+  StationSource,
+} from '@/types/station';
