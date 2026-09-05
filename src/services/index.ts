@@ -13,6 +13,7 @@ export {
   register,
   sendPasswordReset,
   signIn,
+  signInAsGuest,
   signOut,
   toAuthError,
   toAuthUser,

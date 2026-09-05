@@ -269,6 +269,25 @@ Native yapılandırma `app.config.ts` üzerinden değişir, sonra
 
 ---
 
+## Alınan Kararlar — Maliyet ve misafir girişi (eski S3 & S5, 2026-09-05 Mirza cevapladı)
+
+| Konu                         | Karar                                                                            | Gerekçe                                                                                                                                                                                                                                                                   |
+| ---------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Harita gösteriminin maliyeti | **Ücretsiz ve kotasız.** Endişe edilecek yer burası değil                        | Google'ın kendi belgesi: _"All mobile usage of the Maps SDK for iOS is unlimited"_. Native mobil harita (Maps SDK for iOS/Android) istek başına ücretlendirilmiyor. Faz 3 boyunca kota yakma riski yok                                                                    |
+| Asıl maliyet nerede          | **Faz 7 — Directions API.** Rota isteği başına ücretli                           | Kota tartışması Faz 7'ye ertelendi. O faza gelindiğinde önce fiyatlandırma tekrar okunacak, sonra istek sayısını azaltacak önlemler (önbellek, kullanıcı başına sınır) tasarlanacak                                                                                       |
+| Anahtar güvenliği            | Google Cloud Console'da **paket adına kısıtlama** + **bütçe uyarısı** zorunlu    | Kısıtlanmamış bir anahtar repoya sızarsa ya da paketten çıkarılırsa başkası senin faturana istek atabilir. Harita ücretsiz olsa da Directions açıldığında bu gerçek para demek. Adımlar README'de                                                                         |
+| Girişsiz kullanım            | **Yok.** Yerine **misafir girişi** (Firebase anonim kimlik doğrulama)            | Veri katmanının tamamı "her isteğin bir uid'si var" varsayımına dayanıyor; güvenlik kuralları `request.auth.uid` ile çalışıyor. Girişsiz bir mod o varsayımı her yerde delmek olurdu. Anonim oturum gerçek bir uid veriyor, kullanıcıdan hiçbir bilgi istemeden           |
+| Misafir ne görüyor           | **Yalnızca harita.** Diğer sekmeler ağaçtan çıkarılıyor, sekme çubuğu gizleniyor | Gizli ama var olan bir sekmeye `navigate` ile yine gidilebilirdi. Tek elemanlı sekme çubuğu da yer kaplamaktan başka iş görmüyor; misafir tam ekran harita görüyor                                                                                                        |
+| Misafirin Firestore erişimi  | **Yazamıyor.** `firestore.rules` içinde `isGuest()` ile açıkça engelleniyor      | İsimsiz, e-postasız profil belgeleri birikmesin. E-posta zorunluluğu bunu zaten dolaylı engelliyordu; niyeti açık yazmak, ileride e-posta kuralı gevşetilirse kapının açılmasını önlüyor. Misafirde profil ve araç dinleyicileri hiç kurulmuyor — boşuna okuma yapılmıyor |
+| Misafirin çıkış yolu         | Harita üstünde "Giriş yap" hapı + izin ekranında aynı buton                      | Sekme çubuğu gizli olduğu için hesaba geçmenin başka yolu kalmıyordu. `signOut()` anonim oturumu bırakıp giriş ekranına döndürüyor                                                                                                                                        |
+
+**Bakılacak:** anonim hesaplar Firebase'de birikiyor. Kullanıcı misafirken
+çıkış yapınca o uid ortada kalıyor. Firebase Console → Authentication →
+Settings bölümünde "anonim hesapları 30 gün sonra otomatik sil" seçeneği var;
+sayı artarsa açılmalı.
+
+---
+
 ## Sahiplik — kim neye dokunuyor
 
 Görev bölüşümündeki katman kuralı geçerli. Roadmap'in klasör listesinde
@@ -291,32 +310,9 @@ Hatırlatma: `src/types/` tiplerini **Mirza tanımlar**, Selim sadece kullanır.
 ## Açık Sorular
 
 Sırayla numaralı; cevaplanan soru "Alınan Kararlar"a taşınır. Numaralar
-sabit kalıyor: S1 ve S2 yukarıdaki "Proje yönü" tablosuna, S6 ise "Faz 2
-nasıl bağlandı" bölümüne taşındı. Açık kalanlar S3 ve S5.
-
-### S3 — Ücretsiz kota ve maliyet (ikimize)
-
-Google Maps Platform aylık ücretsiz kredi veriyor, sonrası ücretli. Faz 3'e
-geçmeden önce faturalandırma hesabının kimin adına açılacağı ve kota uyarısının
-kurulup kurulmayacağı netleşmeli.
-
-### S5 — Uygulama girişsiz kullanılamasın mı? (ikimize)
-
-Roadmap Faz 2 adım 6 "giriş yapılmamışsa login ekranına at" diyor ve UI da
-öyle yazıldı: oturum yoksa harita bile görünmüyor.
-
-Bunun bir bedeli var. Şarj istasyonu arayan biri, uygulamayı ilk kez açtığında
-haritayı göremeden kayıt formuyla karşılaşıyor. Bu tür uygulamalarda en sık
-terk edilen nokta burasıdır — insan aracıyla yolda, şarj arıyor, üye olmak
-istemiyor.
-
-Alternatif: harita ve istasyon listesi girişsiz açık olsun; giriş yalnızca
-araç profili, puanlama ve kişisel tercihler için istensin. Teknik olarak fark
-küçük (RootNavigator'da sekmeler her zaman görünür, korumalı ekranlar giriş
-ister), ama ürün açısından fark büyük.
-
-Şu an roadmap'e uyuldu. **Değiştirmek isterseniz Faz 3'ten önce karar verin** —
-sonra değiştirmek daha fazla ekranı etkiler.
+sabit kalıyor: S1 ve S2 "Proje yönü" tablosuna, S6 "Faz 2 nasıl bağlandı"
+bölümüne, S3 ve S5 ise "Maliyet ve misafir girişi" tablosuna taşındı. Bilgi
+notu olan S4 dışında açık soru kalmadı.
 
 ### S4 — Faz 0 sürecinde oluşan yan etki (bilgi)
 

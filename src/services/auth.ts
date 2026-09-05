@@ -1,5 +1,6 @@
 import {
   createUserWithEmailAndPassword,
+  signInAnonymously,
   onAuthStateChanged,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
@@ -25,6 +26,16 @@ export interface AuthUser {
   email: string;
   displayName: string | null;
   emailVerified: boolean;
+  /**
+   * Misafir oturumu mu?
+   *
+   * Firebase'in anonim girişiyle açılan oturumların da gerçek bir uid'si var
+   * — yani kural katmanı açısından "giriş yapmış" sayılıyorlar. Ama
+   * e-postaları yok, profil belgeleri yok ve araç kaydedemiyorlar. Ayrımı
+   * burada taşımazsak bu farkı her yerde `email === ''` gibi dolaylı
+   * işaretlerden çıkarmak gerekirdi.
+   */
+  isAnonymous: boolean;
 }
 
 /**
@@ -66,7 +77,9 @@ const AUTH_ERROR_MESSAGES: Record<string, string> = {
   'auth/too-many-requests': 'Çok fazla deneme yapıldı. Bir süre bekleyip tekrar dene.',
   'auth/network-request-failed': 'İnternet bağlantısı kurulamadı. Bağlantını kontrol et.',
   'auth/operation-not-allowed':
-    'E-posta/şifre girişi Firebase konsolunda açık değil. Authentication → Sign-in method bölümünden etkinleştir.',
+    'Bu giriş yöntemi Firebase konsolunda açık değil. Authentication → Sign-in method bölümünden etkinleştir (e-posta/şifre ve misafir girişi için Anonymous).',
+  'auth/admin-restricted-operation':
+    'Misafir girişi Firebase konsolunda kapalı. Authentication → Sign-in method → Anonymous bölümünden aç.',
 };
 
 /**
@@ -96,6 +109,7 @@ export function toAuthUser(user: User): AuthUser {
     email: user.email ?? '',
     displayName: user.displayName,
     emailVerified: user.emailVerified,
+    isAnonymous: user.isAnonymous,
   };
 }
 
@@ -119,6 +133,28 @@ export async function register(
 export async function signIn(email: string, password: string): Promise<AuthUser> {
   try {
     const { user } = await signInWithEmailAndPassword(getFirebaseAuth(), email.trim(), password);
+    return toAuthUser(user);
+  } catch (error) {
+    throw toAuthError(error);
+  }
+}
+
+/**
+ * Misafir olarak giriş yapar (Firebase anonim kimlik doğrulama).
+ *
+ * Neden hesapsız kullanmak yerine misafir OTURUMU: uygulamanın veri katmanı
+ * "her isteğin bir uid'si var" varsayımı üzerine kurulu — güvenlik kuralları
+ * `request.auth.uid` ile çalışıyor. Girişsiz bir mod, o varsayımı her yerde
+ * delmek demekti. Anonim oturum gerçek bir uid veriyor, böylece harita
+ * çalışıyor ama kullanıcıdan hiçbir bilgi istenmiyor.
+ *
+ * Misafirin Firestore'da profili YOK: `firestore.rules` anonim oturumların
+ * `users/` altına yazmasını engelliyor. Bu bilinçli — isimsiz, e-postasız
+ * belgeler birikmesin.
+ */
+export async function signInAsGuest(): Promise<AuthUser> {
+  try {
+    const { user } = await signInAnonymously(getFirebaseAuth());
     return toAuthUser(user);
   } catch (error) {
     throw toAuthError(error);
