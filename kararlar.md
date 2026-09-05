@@ -447,20 +447,49 @@ konsolunda Anonymous açıldıktan ve kurallar yayınlandıktan sonra):
 
 ## Sonraki Adım
 
-**Faz 2 bitti ve gerçek Firebase'e bağlı.** Kabul kriteri artık denenebilir:
+**Faz 0–4 bitti**, hepsi `main`'de ve simülatörde doğrulandı. Ek olarak
+misafir girişi eklendi (eski S5).
 
-1. Uygulamayı aç → **Hesap oluştur** → ad, e-posta, şifre (en az 6 karakter).
-2. Otomatik giriş yapılıp sekmeler açılmalı.
-3. **Profil** sekmesi → **İlk aracını ekle** → marka, model, kWh, kW, soket.
-4. Araç kartı listede görünmeli; **uygulamayı tamamen kapatıp yeniden aç** —
-   hem oturum hem araç yerinde olmalı. (Sahte katmanda kapanınca siliniyordu;
-   asıl fark bu.)
-5. Firebase Console → Firestore → Data: `users/{uid}` ve altında
-   `vehicles/{id}` belgeleri görünmeli.
+### Selim — Faz 5: istasyon listesi ekranı
 
-**Faz 3'e (harita + konum izni) geçmeden önce iki soru kapanmalı:**
+Görev bölüşümüne göre **tamamı Selim'de**. Liste UI'ı, il/ilçe filtresi,
+sıralama (mesafe/fiyat/güç), arama kutusu.
 
-- **S3** — Google Maps ücretsiz kotası ve faturalandırma hesabı. Faz 3 doğrudan
-  buna bağlı.
-- **S5** — Uygulama girişsiz kullanılabilsin mi? Şu an kullanılamıyor; sonra
-  değiştirmek daha fazla ekranı etkiler.
+Kullanacağın hazır parçalar:
+
+```ts
+import { searchStations } from '@/services'; // (merkez, yarıçapMetre) => Station[]
+import { useStations } from '@/hooks'; // geciktirmeli, önbellekli
+import type { Station } from '@/types';
+```
+
+`Station` alanları: `name`, `coords`, `connectors[]`, `connectorCount`,
+`maxPowerKw`, `currentType` (`'ac' | 'dc'`), `operator`, `price`, `town`,
+`province`. Sıralama için `maxPowerKw` ve `price` hazır; mesafeyi
+`useLocation().coords` ile kendin hesaplarsın.
+
+**Başlamadan üç şey:**
+
+1. `main`'i çek ve `npm install` çalıştır.
+2. Kendi **TomTom anahtarını** al ([developer.tomtom.com](https://developer.tomtom.com),
+   ücretsiz). Mirza'nınkini kullanma — kota kişi başı. Hangi anahtarın
+   paylaşımlı hangisinin kişisel olduğu README'de.
+3. Firebase ve Google Maps anahtarlarını Mirza'dan al (paylaşımlı olanlar).
+
+### Mirza — Faz 6: puanlama servisi
+
+Firestore `ratings` koleksiyonu, ortalama puan hesaplama, güvenlik kuralları.
+Ayrıca TomTom'un **canlı doluluk** verisi bağlanabilir: altyapı hazır
+(`fetchAvailability`), ekrana çıkmıyor. Roadmap müsaitliği "ileride" diye
+erteliyordu ama veri ücretsiz katmanda geliyor.
+
+### Faz 8'e girmeden yapılacak ödev
+
+**TomTom'un veri saklama şartları okunmadı.** Bildirim özelliği rota
+istasyonlarını cihazda tutmayı gerektirecek; "bu veriyi kaç gün
+saklayabiliriz" sorusu cevapsız. Puanlamayı kendi istasyon kimliğimize
+bağlamak riski azaltıyor ama kaldırmıyor.
+
+### Açık soru
+
+Yalnızca **S4** kaldı, o da bilgi notu. S1, S2, S3, S5, S6 karara bağlandı.
