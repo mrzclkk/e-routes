@@ -1,3 +1,5 @@
+import Constants from 'expo-constants';
+
 /**
  * JS tarafından okunan ortam değişkenleri, tek yerde ve tipli.
  *
@@ -10,7 +12,23 @@
  * herkes görebilir. Gerçekten gizli kalması gereken şeyler (ör. sunucu tarafı
  * anahtarlar) buraya değil, ileride bir backend'e konur.
  */
+/**
+ * `app.config.ts` içindeki `extra` bloğundan gelen değerler. Bunlar
+ * `EXPO_PUBLIC_` değişkenlerinden farklı: JS paketine gömülmüyor, uygulamanın
+ * manifestinden okunuyor. Derleme zamanına ait bilgileri (ör. bir native
+ * anahtarın verilip verilmediğini) JS'e taşımanın yolu bu.
+ */
+const extra = (Constants.expoConfig?.extra ?? {}) as {
+  googleMapsIosConfigured?: boolean;
+};
+
 export const env = {
+  /**
+   * iOS derlemesine Google Maps SDK'sı bağlandı mı? `false` ise harita
+   * `PROVIDER_GOOGLE` ile ÇİZİLMEMELİ — o durumda uygulama çöker.
+   * Sebep: `.env` içindeki `GOOGLE_MAPS_API_KEY_IOS` boş bırakılmış demektir.
+   */
+  googleMapsIosConfigured: extra.googleMapsIosConfigured === true,
   googleDirectionsApiKey: process.env.EXPO_PUBLIC_GOOGLE_DIRECTIONS_API_KEY,
   openChargeMapApiKey: process.env.EXPO_PUBLIC_OPEN_CHARGE_MAP_API_KEY,
   firebase: {

@@ -5,6 +5,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import MapView, { PROVIDER_GOOGLE, type Region } from 'react-native-maps';
 import { Button, Card } from '@/components';
 import { useLocation, type Coords } from '@/gecici/useLocation';
+import { env } from '@/config/env';
 import { colors, elevation, HIT_SLOP_MIN, radius, spacing, type as typeScale } from '@/theme';
 
 /**
@@ -47,6 +48,32 @@ export default function MapScreen() {
     ilkOdaklandi.current = true;
     konumaGit(coords, false);
   }, [haritaHazir, coords, konumaGit]);
+
+  // Anahtar olmadan derlenmişse Google Maps SDK'sı binary'de yok; haritayı
+  // yine de çizersek uygulama çöker. Çökmek yerine ne yapılacağını söylüyoruz.
+  // Bu, `.env` dosyası olmayan bir makinede (yeni klon, ekip arkadaşı) en sık
+  // karşılaşılacak durum.
+  if (!env.googleMapsIosConfigured) {
+    return (
+      <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+        <View style={styles.izinGovde}>
+          <MaterialCommunityIcons name="map-outline" size={34} color={colors.inkSoft} />
+          <Text style={typeScale.display}>Harita yapılandırılmamış</Text>
+          <Text style={styles.izinAciklama}>
+            Google Maps anahtarı olmadan derlendiği için harita gösterilemiyor.
+          </Text>
+          <Card>
+            <Text style={typeScale.small}>
+              1. `.env.example` dosyasını `.env` olarak kopyala{'\n'}
+              2. `GOOGLE_MAPS_API_KEY_IOS` satırını doldur{'\n'}
+              3. `npm run ios` ile yeniden derle{'\n\n'}
+              Anahtar derleme zamanında okunuyor; sunucuyu yeniden başlatmak yetmez.
+            </Text>
+          </Card>
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   // İzin durumu okunana kadar haritayı ÇİZMİYORUZ. Çizseydik, MapView'in
   // `showsUserLocation` özelliği iOS'un izin penceresini kendiliğinden

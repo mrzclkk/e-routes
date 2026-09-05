@@ -53,6 +53,15 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ...config.ios,
     bundleIdentifier: 'com.eroute.app',
   },
+  extra: {
+    ...config.extra,
+    // Harita ekranının, derlemede Google Maps SDK'sının BAĞLI OLUP OLMADIĞINI
+    // öğrenebilmesi için. Anahtarın kendisini JS'e taşımıyoruz, sadece "var mı"
+    // bilgisini. Anahtar boşken `PROVIDER_GOOGLE` çalışma anında uygulamayı
+    // çökertiyor; bu bayrak sayesinde ekran çökmek yerine ne yapılacağını
+    // anlatan bir mesaj gösterebiliyor.
+    googleMapsIosConfigured: Boolean(process.env.GOOGLE_MAPS_API_KEY_IOS),
+  },
   android: {
     ...config.android,
     package: 'com.eroute.app',
