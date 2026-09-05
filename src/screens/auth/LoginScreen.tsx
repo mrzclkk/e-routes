@@ -8,7 +8,7 @@ import { colors, spacing, type as typeScale } from '@/theme';
 
 export default function LoginScreen() {
   const navigation = useNavigation();
-  const { signIn, error, busy, clearError } = useAuth();
+  const { signIn, signInAsGuest, error, busy, clearError } = useAuth();
 
   const [email, setEmail] = useState('');
   const [sifre, setSifre] = useState('');
@@ -71,11 +71,28 @@ export default function LoginScreen() {
       />
       {hata ? <Text style={styles.hata}>{hata}</Text> : null}
       <Button label="Giriş yap" size="lg" block loading={busy} onPress={gonder} />
+
+      {/* Misafir girişi hesapsız kullanım DEĞİL: Firebase'in anonim
+          oturumuyla gerçek bir uid alınıyor, çünkü veri katmanının tamamı
+          "her isteğin bir uid'si var" varsayımına dayanıyor. Misafire
+          yalnızca harita açılıyor. */}
+      <Button
+        label="Misafir olarak devam et"
+        variant="quiet"
+        block
+        disabled={busy}
+        onPress={signInAsGuest}
+      />
+      <Text style={styles.misafirNot}>
+        Misafirken yalnızca haritayı görebilirsin. Araç profili ve kayıtlı tercihler hesap
+        gerektiriyor.
+      </Text>
     </AuthLayout>
   );
 }
 
 const styles = StyleSheet.create({
   hata: { ...typeScale.small, color: colors.danger },
+  misafirNot: { ...typeScale.caption, textAlign: 'center', marginTop: -spacing.sm },
   footerRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
 });

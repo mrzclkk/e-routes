@@ -21,6 +21,16 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid == uid;
     }
 
+    // Misafir (anonim) oturum mu? Anonim kullanıcının da gerçek bir uid'si
+    // var, yani `isOwner` ondan geçiyor. Ama misafir profil ve araç
+    // kaydedemesin istiyoruz: isimsiz, e-postasız belgeler birikmesin.
+    // E-posta zorunluluğu bunu zaten dolaylı engelliyordu; niyeti açık
+    // yazmak, ileride e-posta kuralı gevşetilirse kapının açılmasını önler.
+    function isGuest() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider == 'anonymous';
+    }
+
     function isNonEmptyString(value, maxLength) {
       return value is string && value.size() > 0 && value.size() <= maxLength;
     }
@@ -62,10 +72,11 @@ service cloud.firestore {
       // Liste okuması kapalı: kimse "tüm kullanıcılar"ı çekemesin.
       allow list: if false;
 
-      allow create: if isOwner(uid) && isValidUser(request.resource.data);
+      allow create: if isOwner(uid) && !isGuest() && isValidUser(request.resource.data);
       // updateDoc kısmi gönderse de request.resource.data BİRLEŞMİŞ belgeyi
       // taşıyor, bu yüzden aynı doğrulama güncellemede de çalışıyor.
       allow update: if isOwner(uid)
+        && !isGuest()
         && isValidUser(request.resource.data)
         && request.resource.data.email == resource.data.email;
 
@@ -75,8 +86,9 @@ service cloud.firestore {
       // users/{uid}/vehicles/{vehicleId} — araç profilleri.
       match /vehicles/{vehicleId} {
         allow read: if isOwner(uid);
-        allow create: if isOwner(uid) && isValidVehicle(request.resource.data, uid);
+        allow create: if isOwner(uid) && !isGuest() && isValidVehicle(request.resource.data, uid);
         allow update: if isOwner(uid)
+          && !isGuest()
           && isValidVehicle(request.resource.data, uid)
           // Sahip devredilemez.
           && request.resource.data.ownerId == resource.data.ownerId;

@@ -94,6 +94,19 @@ Authentication → **Get started** → **Sign-in method** sekmesi →
 Bu adım atlanırsa kayıt ekranı `auth/operation-not-allowed` hatası verir —
 uygulama bunu Türkçe olarak "Firebase konsolunda açık değil" diye söyler.
 
+**2b. Misafir girişini aç**
+
+Aynı sayfada **Anonymous** satırı → Enable → Save.
+
+Misafir girişi hesapsız kullanım değil: Firebase'in anonim oturumuyla gerçek
+bir uid alınıyor, çünkü güvenlik kurallarının tamamı `request.auth.uid`
+üzerine kurulu. Misafire yalnızca harita açılıyor; profil ve araç
+kaydedemiyor. Kapalıysa uygulama "Misafir girişi Firebase konsolunda kapalı"
+diyor.
+
+> Anonim hesaplar birikir. Authentication → Settings altında "30 gün sonra
+> otomatik sil" seçeneği var; sayı artarsa aç.
+
 **3. Firestore veritabanını oluştur**
 
 Firestore Database → **Create database**
@@ -119,6 +132,32 @@ npm start -- --clear
 
 `.env` her değiştiğinde bu gerekiyor: Expo, `EXPO_PUBLIC_` değişkenlerini
 derleme sırasında koda gömüyor, eski paket eski değerleri taşır.
+
+### Google Maps anahtarı ve maliyet (Faz 3)
+
+**Harita gösterimi ücretsiz.** Google'ın belgesi net: _"All mobile usage of the
+Maps SDK for iOS is unlimited"_ — native mobil haritada istek başına ücret
+yok. Faz 3'te kota yakma riskimiz yok.
+
+**Asıl maliyet Faz 7'de**, Directions API ile geliyor: rota isteği başına
+ücretli. O faza gelmeden önce fiyatlandırma tekrar okunacak.
+
+Buna rağmen anahtarı **şimdi kısıtla** — kısıtlanmamış bir anahtar paketten
+çıkarılıp başkasının senin faturana istek atmasına yol açar:
+
+1. [Google Cloud Console](https://console.cloud.google.com/apis/credentials) →
+   projeni seç → **Credentials** → anahtarına tıkla.
+2. **Application restrictions** → **iOS apps** → Bundle ID olarak
+   `com.eroute.app` ekle. (Android anahtarı için **Android apps** → paket adı
+   `com.eroute.app` + SHA-1 parmak izi.)
+3. **API restrictions** → **Restrict key** → yalnızca **Maps SDK for iOS**
+   (Android anahtarında **Maps SDK for Android**). Faz 7'de Directions API
+   eklenecek; o zaman buraya eklenir.
+4. **Save.**
+
+**Bütçe uyarısı kur** — Billing → Budgets & alerts → Create budget. Küçük bir
+tutar (ör. 5 USD) ve %50/%90/%100 eşikleri yeter; amaç fatura kesmek değil,
+beklenmedik kullanımı erken görmek.
 
 ### Firestore'da ne duruyor
 

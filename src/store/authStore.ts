@@ -121,7 +121,18 @@ export function startAuthListener(): void {
           return;
         }
 
-        useAuthStore.setState({ status: 'signedIn', user, error: null });
+        useAuthStore.setState({ status: 'signedIn', user, profile: null, error: null });
+
+        // Misafir oturumunda Firestore'a hiç dokunmuyoruz: profil belgesi
+        // yaratmak `firestore.rules` tarafından zaten engelleniyor (e-postası
+        // yok), araç listesi de her zaman boş dönecekti. Dinleyicileri boşuna
+        // kurmak kota harcamaktan başka bir işe yaramazdı.
+        if (user.isAnonymous) {
+          stopWatchingProfile();
+          stopVehiclesListener();
+          return;
+        }
+
         // Araç dinleyicisi de oturumla birlikte başlıyor: ekranlar açıldığında
         // liste hazır olsun diye (bkz. vehicleStore'daki açıklama).
         startVehiclesListener(user.uid);

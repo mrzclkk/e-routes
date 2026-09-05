@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import MapView, { PROVIDER_GOOGLE, type Region } from 'react-native-maps';
 import { Button, Card } from '@/components';
-import { useLocation } from '@/hooks';
+import { useAuth, useLocation } from '@/hooks';
 import type { Coords } from '@/types';
 import { env } from '@/config/env';
 import { colors, elevation, HIT_SLOP_MIN, radius, spacing, type as typeScale } from '@/theme';
@@ -33,6 +33,7 @@ function bolge(coords: Coords): Region {
 
 export default function MapScreen() {
   const { status, coords, error, canAskAgain, request } = useLocation();
+  const { isGuest, signOut } = useAuth();
   const mapRef = useRef<MapView>(null);
   const ilkOdaklandi = useRef(false);
   const [haritaHazir, setHaritaHazir] = useState(false);
@@ -120,6 +121,15 @@ export default function MapScreen() {
               </View>
             </>
           )}
+
+          {/* Misafirin sekmesi yok; bu ekranda takılı kalırsa hesaba geçecek
+              başka bir yolu kalmıyor. `signOut` anonim oturumu bırakıp giriş
+              ekranına döndürüyor. */}
+          {isGuest ? (
+            <View style={styles.izinButonlar}>
+              <Button label="Giriş yap veya hesap oluştur" variant="quiet" onPress={signOut} />
+            </View>
+          ) : null}
         </View>
       </SafeAreaView>
     );
@@ -144,6 +154,20 @@ export default function MapScreen() {
       />
 
       <SafeAreaView style={styles.katman} edges={['top', 'left', 'right']} pointerEvents="box-none">
+        {/* Misafirde sekme çubuğu gizli olduğu için hesaba geçişin tek yolu
+            bu. `signOut` anonim oturumu bırakıyor, RootNavigator giriş
+            ekranına düşüyor. */}
+        {isGuest ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Giriş yap veya hesap oluştur"
+            onPress={signOut}
+            style={({ pressed }) => [styles.misafirHap, pressed && styles.beniBulBasili]}
+          >
+            <Text style={styles.misafirHapYazi}>Giriş yap</Text>
+          </Pressable>
+        ) : null}
+
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Konumuma git"
@@ -184,6 +208,21 @@ const styles = StyleSheet.create({
 
   // Harita tam ekran; kontroller onun üstünde ayrı bir katmanda duruyor.
   katman: { flex: 1, alignItems: 'flex-end', justifyContent: 'flex-end' },
+  // `marginBottom: 'auto'` bu hapı yukarı itiyor, "beni bul" aşağıda kalıyor.
+  misafirHap: {
+    marginBottom: 'auto',
+    marginTop: spacing.lg,
+    marginRight: spacing.lg,
+    paddingHorizontal: spacing.lg,
+    height: 36,
+    justifyContent: 'center',
+    borderRadius: radius.pill,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.line,
+    ...elevation.floating,
+  },
+  misafirHapYazi: { ...typeScale.small, color: colors.ink, fontWeight: '600' },
   beniBul: {
     width: HIT_SLOP_MIN,
     height: HIT_SLOP_MIN,
