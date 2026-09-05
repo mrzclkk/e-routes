@@ -134,17 +134,43 @@ koleksiyonda değil — bir araç her zaman tek bir kişinin. Gerekçe:
 ## Çalıştırma
 
 ```bash
-npm start          # Expo geliştirme sunucusu (QR kod / tuş kısayolları)
-npm run ios        # doğrudan iOS Simulator'da aç
-npm run android    # doğrudan Android emülatöründe aç
+npm run ios        # iOS Simulator'da derle ve aç
+npm run android    # Android emülatöründe derle ve aç
+npm start          # sunucu zaten derlenmiş uygulama için (Expo Go DEĞİL)
 ```
 
-`npm start` çalışırken terminalde `i` (iOS), `a` (Android), `r` (yeniden yükle),
-`shift+m` (menü) tuşları kullanılabilir.
+**Expo Go artık yeterli değil.** Faz 3'ten itibaren uygulama Google Maps SDK'sını
+kullanıyor ve bu SDK Expo Go'nun içinde yok — Expo Go'da harita boş görünür, hata
+da vermez. `npm run ios` artık native derleme yapıyor (`expo run:ios`).
 
-**Beklenen sonuç:** Alt sekmeli bir uygulama — Harita, İstasyonlar, Rota, Profil.
-Her sekme o ekranın ne yapacağını ve hangi fazda dolacağını anlatan bir
-placeholder gösteriyor.
+İlk derleme birkaç dakika sürer. Sonrasında Fast Refresh normal çalışıyor; sadece
+**native bağımlılık eklendiğinde** yeniden derlemek gerekir.
+
+### macOS'ta CocoaPods hatası alırsan
+
+`pod install` şuna benzer bir hata verirse:
+
+```
+Unicode Normalization not appropriate for ASCII-8BIT
+```
+
+Kabuğunun UTF-8 olmaması yüzünden. Derlemeden önce:
+
+```bash
+export LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8
+```
+
+Kalıcı olsun istersen `~/.zshrc` dosyana ekle.
+
+### `ios/` ve `android/` klasörleri
+
+Bunlar `expo prebuild` çıktısı, **kaynak kod değil** ve `.gitignore`'da. Elle
+düzenleme; native yapılandırma değişikliği [`app.config.ts`](app.config.ts)
+üzerinden yapılır, sonra `npx expo prebuild -p ios` ile yeniden üretilir.
+
+**Beklenen sonuç:** Giriş yaptıktan sonra alt sekmeli bir uygulama — Harita,
+İstasyonlar, Rota, Profil. Harita sekmesi konum izni isteyip Google Maps üzerinde
+konumunu gösteriyor; diğer sekmeler henüz placeholder.
 
 ## Kod kalitesi
 

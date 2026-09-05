@@ -1,12 +1,165 @@
-import { ScreenPlaceholder } from '@/components';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import MapView, { PROVIDER_GOOGLE, type Region } from 'react-native-maps';
+import { Button, Card } from '@/components';
+import { useLocation, type Coords } from '@/gecici/useLocation';
+import { colors, elevation, HIT_SLOP_MIN, radius, spacing, type as typeScale } from '@/theme';
+
+/**
+ * Konum yokken haritanın açılacağı yer: Türkiye'yi bütün olarak gösteren
+ * bir çerçeve. Boş griye değil, tanıdık bir şeye açılıyor.
+ */
+const TURKIYE: Region = {
+  latitude: 39.0,
+  longitude: 35.0,
+  latitudeDelta: 12,
+  longitudeDelta: 12,
+};
+
+/** "Beni bul" sonrası yakınlaşma seviyesi — sokak değil, mahalle ölçeği. */
+const YAKIN_DELTA = 0.02;
+
+function bolge(coords: Coords): Region {
+  return {
+    ...coords,
+    latitudeDelta: YAKIN_DELTA,
+    longitudeDelta: YAKIN_DELTA,
+  };
+}
 
 export default function MapScreen() {
+  const { status, coords, error, request } = useLocation();
+  const mapRef = useRef<MapView>(null);
+  const ilkOdaklandi = useRef(false);
+  const [haritaHazir, setHaritaHazir] = useState(false);
+
+  const konumaGit = useCallback((hedef: Coords, animasyonlu = true) => {
+    mapRef.current?.animateToRegion(bolge(hedef), animasyonlu ? 500 : 0);
+  }, []);
+
+  // İlk konum geldiğinde bir kez otomatik odaklan. Sonrakilerde odaklamıyoruz:
+  // kullanıcı haritayı elle kaydırmışken altından çekmek sinir bozucu olur --
+  // ondan sonrası "beni bul" butonunun işi.
+  useEffect(() => {
+    if (!haritaHazir || !coords || ilkOdaklandi.current) return;
+    ilkOdaklandi.current = true;
+    konumaGit(coords, false);
+  }, [haritaHazir, coords, konumaGit]);
+
+  // İzin durumu okunana kadar haritayı ÇİZMİYORUZ. Çizseydik, MapView'in
+  // `showsUserLocation` özelliği iOS'un izin penceresini kendiliğinden
+  // açardı -- kullanıcı daha aşağıdaki açıklamayı görmeden. İstediğimiz sıra:
+  // önce neden sorduğumuzu anlat, sonra kullanıcı butona bassın, sonra sor.
+  if (status === 'checking') {
+    return (
+      <View style={styles.yukleniyor}>
+        <ActivityIndicator color={colors.ink} />
+      </View>
+    );
+  }
+
+  if (status === 'denied') {
+    return (
+      <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+        <View style={styles.izinGovde}>
+          <MaterialCommunityIcons name="map-marker-off-outline" size={34} color={colors.inkSoft} />
+          <Text style={typeScale.display}>Konum izni gerekli</Text>
+          <Text style={styles.izinAciklama}>
+            Sana en yakın şarj istasyonlarını gösterebilmek için konumunu bilmemiz gerekiyor.
+            Konumun cihazından çıkmıyor.
+          </Text>
+          {error ? <Text style={styles.hata}>{error}</Text> : null}
+          <Card>
+            <Text style={typeScale.small}>
+              İzni daha önce reddettiysen uygulama bir daha soramaz; Ayarlar&apos;dan açman gerekir.
+            </Text>
+          </Card>
+          <View style={styles.izinButonlar}>
+            <Button label="Konum iznini ver" onPress={request} />
+            <Button
+              label="Ayarları aç"
+              variant="secondary"
+              onPress={() => Linking.openSettings()}
+            />
+          </View>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
   return (
-    <ScreenPlaceholder
-      icon="map-outline"
-      title="Harita"
-      description="Çevrendeki şarj istasyonlarını haritada göreceksin. Bir istasyona dokununca gücü, tipi ve fiyatı açılır."
-      phase="Faz 3–4"
-    />
+    <View style={styles.dolu}>
+      <MapView
+        ref={mapRef}
+        // Provider'ı burada sabitliyoruz: Android'de zaten Google, iOS'ta ise
+        // app.config.ts'teki anahtar sayesinde Google SDK'sı derlemeye bağlı.
+        provider={PROVIDER_GOOGLE}
+        style={StyleSheet.absoluteFill}
+        initialRegion={TURKIYE}
+        onMapReady={() => setHaritaHazir(true)}
+        showsUserLocation
+        // Google'ın kendi konum butonunu kapatıyoruz; kendi butonumuz var,
+        // ikisi birden görünürse hangisi hangisi belli olmuyor.
+        showsMyLocationButton={false}
+        showsCompass={false}
+        toolbarEnabled={false}
+      />
+
+      <SafeAreaView style={styles.katman} edges={['top', 'left', 'right']} pointerEvents="box-none">
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Konumuma git"
+          disabled={!coords}
+          onPress={() => coords && konumaGit(coords)}
+          style={({ pressed }) => [
+            styles.beniBul,
+            pressed && styles.beniBulBasili,
+            !coords && styles.beniBulPasif,
+          ]}
+        >
+          <MaterialCommunityIcons name="crosshairs-gps" size={22} color={colors.ink} />
+        </Pressable>
+      </SafeAreaView>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  dolu: { flex: 1, backgroundColor: colors.paper },
+  yukleniyor: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.paper,
+  },
+  safe: { flex: 1, backgroundColor: colors.paper },
+
+  izinGovde: {
+    flex: 1,
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.xxl,
+    gap: spacing.lg,
+  },
+  izinAciklama: { ...typeScale.bodySoft, maxWidth: 340 },
+  hata: { ...typeScale.small, color: colors.danger },
+  izinButonlar: { gap: spacing.md, marginTop: spacing.xs },
+
+  // Harita tam ekran; kontroller onun üstünde ayrı bir katmanda duruyor.
+  katman: { flex: 1, alignItems: 'flex-end', justifyContent: 'flex-end' },
+  beniBul: {
+    width: HIT_SLOP_MIN,
+    height: HIT_SLOP_MIN,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.line,
+    margin: spacing.lg,
+    ...elevation.floating,
+  },
+  beniBulBasili: { backgroundColor: colors.surfaceSunken },
+  beniBulPasif: { opacity: 0.5 },
+});
