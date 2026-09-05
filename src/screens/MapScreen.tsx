@@ -4,7 +4,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import MapView, { PROVIDER_GOOGLE, type Region } from 'react-native-maps';
 import { Button, Card } from '@/components';
-import { useLocation, type Coords } from '@/gecici/useLocation';
+import { useLocation } from '@/hooks';
+import type { Coords } from '@/types';
 import { env } from '@/config/env';
 import { colors, elevation, HIT_SLOP_MIN, radius, spacing, type as typeScale } from '@/theme';
 
@@ -31,7 +32,7 @@ function bolge(coords: Coords): Region {
 }
 
 export default function MapScreen() {
-  const { status, coords, error, request } = useLocation();
+  const { status, coords, error, canAskAgain, request } = useLocation();
   const mapRef = useRef<MapView>(null);
   const ilkOdaklandi = useRef(false);
   const [haritaHazir, setHaritaHazir] = useState(false);
@@ -98,19 +99,27 @@ export default function MapScreen() {
             Konumun cihazından çıkmıyor.
           </Text>
           {error ? <Text style={styles.hata}>{error}</Text> : null}
-          <Card>
-            <Text style={typeScale.small}>
-              İzni daha önce reddettiysen uygulama bir daha soramaz; Ayarlar&apos;dan açman gerekir.
-            </Text>
-          </Card>
-          <View style={styles.izinButonlar}>
-            <Button label="Konum iznini ver" onPress={request} />
-            <Button
-              label="Ayarları aç"
-              variant="secondary"
-              onPress={() => Linking.openSettings()}
-            />
-          </View>
+          {/* Hook artık "izin bir daha istenebilir mi"yi söylüyor, o yüzden iki
+              buton birden göstermek yerine doğru olanı gösteriyoruz. iOS bir
+              kez reddedildikten sonra pencereyi bir daha açmıyor; o durumda
+              "Konum iznini ver" hiçbir şey yapmayan bir butona dönüşüyordu. */}
+          {canAskAgain ? (
+            <View style={styles.izinButonlar}>
+              <Button label="Konum iznini ver" onPress={request} />
+            </View>
+          ) : (
+            <>
+              <Card>
+                <Text style={typeScale.small}>
+                  Uygulama izni bir daha soramıyor. Ayarlar&apos;dan E-Route&apos;a konum erişimi
+                  vermen gerekiyor.
+                </Text>
+              </Card>
+              <View style={styles.izinButonlar}>
+                <Button label="Ayarları aç" onPress={() => Linking.openSettings()} />
+              </View>
+            </>
+          )}
         </View>
       </SafeAreaView>
     );
