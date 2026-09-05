@@ -288,6 +288,19 @@ sayı artarsa açılmalı.
 
 ---
 
+## Alınan Kararlar — Çalışma akışı (2026-09-05, Mirza)
+
+| Konu     | Karar                                                               | Gerekçe                                                                                                                                                                                           |
+| -------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PR akışı | Mirza'nın dalları **PR açılmadan doğrudan `main`'e** merge ediliyor | Görev bölüşümü belgesi PR + karşılıklı gözden geçirme diyordu; Faz 4 tamamen Mirza'nın (Selim'in bu fazda işi yok) ve ara adım hızı kesiyordu. **Bedeli:** Selim'in gözden geçirme adımı kalkıyor |
+| Dal adı  | Faz başına `mirza/faz-N` — değişmedi                                | Kısa süre `mirza/misafir-girisi` gibi işe göre adlandırma denendi ve kafa karıştırdı; faz numarası tek düzen                                                                                      |
+
+> Selim: senin tarafın için akış değişmedi. Ortak dosyalara (`kararlar.md`,
+> `app.config.ts`, `firestore.rules`, `src/config/env.ts`) dokunan bir
+> değişiklik gelirse haber verilecek.
+
+---
+
 ## Sahiplik — kim neye dokunuyor
 
 Görev bölüşümündeki katman kuralı geçerli. Roadmap'in klasör listesinde
