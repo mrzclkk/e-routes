@@ -36,3 +36,13 @@ export {
   subscribeToVehicles,
   updateVehicle,
 } from '@/services/vehicles';
+
+export {
+  getCurrentCoords,
+  getLastKnownCoords,
+  getPermission,
+  locationErrorMessage,
+  requestPermission,
+  servicesEnabled,
+  watchCoords,
+} from '@/services/location';

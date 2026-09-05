@@ -17,12 +17,12 @@ Kararlar"a taşınır ve gerekçesi yazılır. Karar değişirse eski satır sil
 
 ## Durum
 
-| Faz                                      | Durum                                                             | Sorumlu                     |
-| ---------------------------------------- | ----------------------------------------------------------------- | --------------------------- |
-| **0 — Ortam kurulumu ve proje iskeleti** | ✅ Tamamlandı (2026-09-04, Selim)                                 | Ortak                       |
-| **1 — Navigasyon iskeleti**              | ✅ Tamamlandı (2026-09-04, Selim)                                 | Selim                       |
-| **2 — Firebase, Auth, Profil**           | ✅ Tamamlandı (2026-09-04, Selim + Mirza)                         | Selim (UI) + Mirza (servis) |
-| **3 — Harita + konum izni**              | 🟡 UI tarafı bitti (Selim). `useLocation` hook'u bekliyor (Mirza) | Selim (UI) + Mirza (servis) |
+| Faz                                      | Durum                                                                       | Sorumlu                     |
+| ---------------------------------------- | --------------------------------------------------------------------------- | --------------------------- |
+| **0 — Ortam kurulumu ve proje iskeleti** | ✅ Tamamlandı (2026-09-04, Selim)                                           | Ortak                       |
+| **1 — Navigasyon iskeleti**              | ✅ Tamamlandı (2026-09-04, Selim)                                           | Selim                       |
+| **2 — Firebase, Auth, Profil**           | ✅ Tamamlandı (2026-09-04, Selim + Mirza)                                   | Selim (UI) + Mirza (servis) |
+| **3 — Harita + konum izni**              | 🟡 İki taraf da yazıldı (2026-09-05). Kabul kriteri native derleme bekliyor | Selim (UI) + Mirza (servis) |
 
 ---
 
@@ -227,16 +227,22 @@ kalma.
 
 ## Alınan Kararlar — Faz 3
 
-| Konu                                   | Karar                                                                | Gerekçe                                                                                                                                                                                                                           |
-| -------------------------------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Harita sağlayıcı                       | `PROVIDER_GOOGLE`, iOS'ta da Google                                  | Roadmap'in yığın tablosu Google Maps Platform diyor. Android'de zaten Google; iOS'u da Google yapmak iki platformu aynı hale getiriyor                                                                                            |
-| **Expo Go dönemi bitti**               | Faz 3'ten itibaren native derleme (`npm run ios`)                    | Google Maps SDK'sı Expo Go'nun binary'sinde yok. Expo Go'da harita **sessizce boş** görünür, hata bile vermez — saat kaybettirecek bir tuzak                                                                                      |
-| Anahtar nasıl bağlanıyor               | `app.config.ts` → `react-native-maps` plugin → `iosGoogleMapsApiKey` | Plugin `useGoogleMaps` bayrağını anahtarın VARLIĞINA göre kuruyor. Anahtar boşken derleme Apple Maps'e düşer ve `PROVIDER_GOOGLE` çalışma anında çöker. Yani anahtar derleme zamanında dolu olmak zorunda                         |
-| İzin ne zaman isteniyor                | Açılışta **değil**, kullanıcı butona basınca                         | Açılır açılmaz izin penceresi çıkarmak, kullanıcının neden sorulduğunu anlamadan reddetmesine yol açıyor — ve iOS aynı pencereyi bir daha göstermiyor                                                                             |
-| `checking` durumunda harita çizilmiyor | İzin durumu okunana kadar yükleniyor göstergesi                      | `MapView`'in `showsUserLocation` özelliği, çizildiği anda iOS izin penceresini kendiliğinden açıyor. Haritayı bir an bile çizersek yukarıdaki karar boşa gidiyor — test sırasında tam olarak bu yaşandı                           |
-| Ayarlar'dan dönüş                      | `AppState` dinleniyor, uygulama öne gelince izin yeniden okunuyor    | Yoksa "Ayarları aç" butonu çıkmaz sokak: kullanıcı izni Ayarlar'dan verip dönse bile ekran "izin gerekli"de takılı kalıyordu                                                                                                      |
-| Kamera davranışı                       | İlk konumda bir kez otomatik odaklanır, sonrası "beni bul" butonunda | Kullanıcı haritayı elle kaydırmışken altından çekmek sinir bozucu                                                                                                                                                                 |
-| Konum izni metni                       | `app.config.ts` → `locationWhenInUsePermission`                      | iOS ön plan izni penceresinde **`NSLocationWhenInUseUsageDescription`** gösteriliyor. Yalnızca `locationAlwaysAndWhenInUsePermission` verilirse pencerede Expo'nun İngilizce varsayılanı çıkıyor — bu da test sırasında yakalandı |
+| Konu                                   | Karar                                                                | Gerekçe                                                                                                                                                                                                                                                 |
+| -------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Harita sağlayıcı                       | `PROVIDER_GOOGLE`, iOS'ta da Google                                  | Roadmap'in yığın tablosu Google Maps Platform diyor. Android'de zaten Google; iOS'u da Google yapmak iki platformu aynı hale getiriyor                                                                                                                  |
+| **Expo Go dönemi bitti**               | Faz 3'ten itibaren native derleme (`npm run ios`)                    | Google Maps SDK'sı Expo Go'nun binary'sinde yok. Expo Go'da harita **sessizce boş** görünür, hata bile vermez — saat kaybettirecek bir tuzak                                                                                                            |
+| Anahtar nasıl bağlanıyor               | `app.config.ts` → `react-native-maps` plugin → `iosGoogleMapsApiKey` | Plugin `useGoogleMaps` bayrağını anahtarın VARLIĞINA göre kuruyor. Anahtar boşken derleme Apple Maps'e düşer ve `PROVIDER_GOOGLE` çalışma anında çöker. Yani anahtar derleme zamanında dolu olmak zorunda                                               |
+| İzin ne zaman isteniyor                | Açılışta **değil**, kullanıcı butona basınca                         | Açılır açılmaz izin penceresi çıkarmak, kullanıcının neden sorulduğunu anlamadan reddetmesine yol açıyor — ve iOS aynı pencereyi bir daha göstermiyor                                                                                                   |
+| `checking` durumunda harita çizilmiyor | İzin durumu okunana kadar yükleniyor göstergesi                      | `MapView`'in `showsUserLocation` özelliği, çizildiği anda iOS izin penceresini kendiliğinden açıyor. Haritayı bir an bile çizersek yukarıdaki karar boşa gidiyor — test sırasında tam olarak bu yaşandı                                                 |
+| Ayarlar'dan dönüş                      | `AppState` dinleniyor, uygulama öne gelince izin yeniden okunuyor    | Yoksa "Ayarları aç" butonu çıkmaz sokak: kullanıcı izni Ayarlar'dan verip dönse bile ekran "izin gerekli"de takılı kalıyordu                                                                                                                            |
+| Kamera davranışı                       | İlk konumda bir kez otomatik odaklanır, sonrası "beni bul" butonunda | Kullanıcı haritayı elle kaydırmışken altından çekmek sinir bozucu                                                                                                                                                                                       |
+| Konum izni metni                       | `app.config.ts` → `locationWhenInUsePermission`                      | iOS ön plan izni penceresinde **`NSLocationWhenInUseUsageDescription`** gösteriliyor. Yalnızca `locationAlwaysAndWhenInUsePermission` verilirse pencerede Expo'nun İngilizce varsayılanı çıkıyor — bu da test sırasında yakalandı                       |
+| `expo-location` nerede çağrılıyor      | Yalnızca `src/services/location.ts`                                  | Firebase'deki kuralın aynısı: ekranlar ve hook'lar kütüphaneyi görmüyor. Sınırda `LocationObject` → kendi `Coords` tipimize çevriliyor, böylece hız/irtifa/yön gibi hiç kullanmadığımız alanlar uygulamaya sızmıyor                                     |
+| `canAskAgain` dışa veriliyor           | Hook, iznin tekrar istenip istenemeyeceğini söylüyor                 | Ekran önce iki buton birden gösteriyordu ("İzin ver" + "Ayarları aç") çünkü ayrımı bilemiyordu. iOS bir kez reddedildikten sonra pencereyi bir daha açmıyor; o durumda "İzin ver" hiçbir şey yapmayan bir butondu                                       |
+| Konum servisi ayrı kontrol ediliyor    | `hasServicesEnabledAsync()`                                          | İzin ayrı, cihazın konum servisi ayrı. Servis kapalıyken izin verilmiş olsa bile hiçbir sabit gelmiyor ve ekran sonsuza kadar "bekleniyor"da kalıyordu. Artık nedenini söyleyen bir mesaj çıkıyor                                                       |
+| Doğruluk                               | `Accuracy.High` + 10 m mesafe eşiği                                  | `Balanced` (~100 m) mavi noktayı şehir içinde bir sokak öteye koyabiliyor; "en yakın istasyon" iddiasında bulunan bir uygulamada yanlış görünüyor. 10 m eşiği olmadan GPS gürültüsü yüzünden kullanıcı dururken bile saniyede birkaç güncelleme geliyor |
+| İlk konum                              | `getLastKnownPositionAsync()` ile anında, sonra gerçek sabit         | Gerçek sabit birkaç saniye sürüyor; o sürede harita Türkiye genelinde duruyordu. Önbellekteki son konum taze olmayabilir ama haritayı doğru şehre alıyor                                                                                                |
+| Konum akışının hatası                  | `watchPositionAsync`'e hata geri çağrısı veriliyor                   | Verilmezse akış sessizce ölüyor ve ekran boşuna bekliyor. Kütüphane buraya `Error` değil düz metin veriyor; diğer servislerle aynı biçimde taşınsın diye sarmalanıyor                                                                                   |
 
 ### Bu fazda öğrenilen ortam tuzağı
 
@@ -274,7 +280,7 @@ olmayan, sonradan doğan dosyalar:
 | `app.config.ts`             | Selim (Faz 0) | Ortak            | Yeni bir native anahtar gerektiğinde (ör. Faz 3 harita) buraya eklenir                                                                                                                                                                                          |
 | `.env.example`              | Selim (Faz 0) | Ortak            | Yeni anahtar ekleyen, örneği de günceller                                                                                                                                                                                                                       |
 | `src/theme/`                | Selim (Faz 1) | **Selim**        | Renk/tipografi/boşluk belirteçleri. Bileşen değil, o yüzden `src/components/` altına konmadı. UI katmanı olduğu için Selim'de. **Ekran dosyalarına doğrudan hex renk yazılmaz**, renk buradan gelir.                                                            |
-| `src/gecici/useLocation.ts` | Selim (Faz 3) | **SİLİNECEK**    | Mirza'nın `src/hooks/useLocation.ts` hook'u gelene kadar harita ekranının çalışmasını sağlayan geçici katman. Beklenen imza dosyanın içinde.                                                                                                                    |
+| `src/gecici/useLocation.ts` | Selim (Faz 3) | **Silindi**      | Mirza'nın hook'u gelene kadar harita ekranını ayakta tutan geçici katmandı. 2026-09-05'te `src/services/location.ts` + `src/hooks/useLocation.ts` ile değiştirilip kaldırıldı.                                                                                  |
 | `firestore.rules`           | Mirza (Faz 2) | **Mirza**        | Firestore güvenlik kuralları. Kod değil ama davranışı belirliyor: istemci doğrudan veritabanına yazdığı için "kim neyi yazabilir" sorusunun tek cevabı burası. Yeni koleksiyon ekleyen, kuralını da ekler ve Firebase Console → Firestore → Rules'a yapıştırır. |
 | `src/gecici/`               | Selim (Faz 2) | **Silindi**      | Mirza'nın hook'ları gelene kadar ekranları ayakta tutan geçici sahte katmandı. 2026-09-04'te gerçek hook'lara bağlanıp kaldırıldı; hikâyesi yukarıda "Faz 2 nasıl bağlandı" bölümünde.                                                                          |
 
@@ -354,6 +360,24 @@ Firebase projesi). Sırayla denenen ve geçen adımlar:
 
 Test hesabı: `sim.test@e-route.dev`. Firebase Console → Authentication'dan
 silinebilir.
+
+Faz 3 kabul kriteri (doğrulandı, 2026-09-05, iPhone 17 simülatörü, **native
+derleme** — `npx expo run:ios`). Sırayla denenen ve geçen adımlar:
+
+1. Açılışta izin penceresi **çıkmadı** — önce nedeni anlatan ekran geldi
+2. "Konum iznini ver" → iOS penceresi **bizim Türkçe metnimizle** açıldı
+   (`app.config.ts` → `locationWhenInUsePermission` doğru bağlanmış)
+3. İzin verildi → **Google Maps** çizildi (sol altta Google logosu; Apple
+   Maps'e düşmedi) ve simüle edilen İstanbul konumu merkeze alındı
+4. `simctl location` ile konum Kadıköy'e taşındı → mavi nokta takip etti
+   (`watchCoords` aboneliği çalışıyor)
+5. "Beni bul" butonu haritayı yeni konuma getirdi
+6. İzin `simctl privacy revoke` ile **dışarıdan** geri alındı → uygulama öne
+   gelince fark etti (`AppState`) ve `canAskAgain: false` olduğu için ölü
+   "İzin ver" butonu yerine "Ayarları aç" gösterdi
+
+Bu son madde, geçici katmana göre asıl kazanım: önce iki buton birden
+gösteriliyordu ve reddedilmiş durumda "İzin ver" hiçbir şey yapmıyordu.
 
 ---
 
