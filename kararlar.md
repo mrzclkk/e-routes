@@ -375,6 +375,17 @@ derleme** — `npx expo run:ios`). Sırayla denenen ve geçen adımlar:
 Bu son madde, geçici katmana göre asıl kazanım: önce iki buton birden
 gösteriliyordu ve reddedilmiş durumda "İzin ver" hiçbir şey yapmıyordu.
 
+Misafir girişi (doğrulandı, 2026-09-05, aynı native derlemede — Firebase
+konsolunda Anonymous açıldıktan ve kurallar yayınlandıktan sonra):
+
+1. Giriş ekranında "Misafir olarak devam et" → doğrudan haritaya geçildi
+2. **Sekme çubuğu görünmüyor**, misafir tam ekran harita görüyor
+3. Konum ve "beni bul" misafirde de çalışıyor
+4. Sağ üstteki "Giriş yap" hapı anonim oturumu bırakıp giriş ekranına döndürdü
+5. Oturum boyunca **hiçbir Firestore izin hatası oluşmadı** — yani misafirde
+   profil ve araç dinleyicileri gerçekten hiç kurulmuyor, kurallara takılan
+   bir istek de gönderilmiyor
+
 ---
 
 ## Sonraki Adım
