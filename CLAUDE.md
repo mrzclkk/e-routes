@@ -72,6 +72,20 @@ temiz geçmeli.
   `useVehicles`) ve tipler `@/types` üzerinden gelir; `firebase/*` import'u
   yalnızca `src/services/` içinde bulunur. Yeni bir koleksiyon eklerken
   `firestore.rules` dosyasına kuralını da ekle ve Firebase Console'a yapıştır.
+- **İstasyon verisi TomTom'dan geliyor, Open Charge Map'ten değil.** Roadmap
+  OCM diyor ama Türkiye kapsaması %7 çıktı (ölçüm `kararlar.md`'de); TomTom
+  birincil, OCM yedek. Yeni bir alan gerekiyorsa **iki** sağlayıcıda da
+  eşlenmeli — `src/services/providers/`.
+- **Ekranlar dış servisleri doğrudan çağırmaz.** `firebase/*`, `expo-location`
+  ve tüm API istekleri yalnızca `src/services/` içinde. Veri `@/hooks`,
+  tipler `@/types` üzerinden gelir.
+- **Asenkron veriyle form kurarken `useState(veri?.alan ?? '')` yazma.** Bu
+  yalnızca ilk render'da çalışır; Firestore/TomTom cevabı sonra geldiği için
+  form boş açılır. Bu hata projede **iki kez** yaşandı (araç formu, puan
+  formu). Çözüm: formu ayrı bileşene alıp `key={veri?.id ?? 'yeni'}` vermek.
+- **`src/gecici/` görürsen o klasör geçicidir.** Selim, Mirza'nın servisi
+  hazır olmadan ekran yazabilmek için oraya sahte bir katman koyuyor. Gerçek
+  servis gelince import'lar `@/hooks`'a çevrilip klasör silinir.
 - **Ekran dosyalarına doğrudan hex renk yazma.** Renk, boşluk, tipografi
   `src/theme/index.ts` içinden gelir. Turuncu (`colors.dc`) bu uygulamada
   "yüksek gerilim / DC şarj" demektir — dekorasyon olarak kullanma.

@@ -39,12 +39,13 @@ gerektiğini `.env.example` gösterir.
 
 **Hangi anahtar paylaşılır, hangisi kişisel:**
 
-| Anahtar                               | Kim alır                 | Neden                                                                                                                         |
-| ------------------------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| `EXPO_PUBLIC_FIREBASE_*`              | **Paylaşımlı** (zorunlu) | Aynı Firebase projesi = aynı veri. Farklı proje kullanırsanız birbirinizin kullanıcılarını ve araçlarını göremezsiniz         |
-| `GOOGLE_MAPS_API_KEY_*`               | **Paylaşımlı**           | Tek Cloud projesi, tek faturalandırma hesabı. Anahtar paket adına (`com.eroute.app`) kısıtlı olduğu için paylaşmak güvenli    |
-| `EXPO_PUBLIC_TOMTOM_API_KEY`          | **Herkes kendi**         | Ücretsiz, self-servis, faturalandırma yok. Kota **kişi başı günde 2500** — ayrı anahtarla test ederken birbirinizi yemezsiniz |
-| `EXPO_PUBLIC_OPEN_CHARGE_MAP_API_KEY` | **Herkes kendi**         | Aynı gerekçe. OCM zaten "uygulamanı kaydet" diyor                                                                             |
+| Anahtar                                 | Kim alır                 | Neden                                                                                                                         |
+| --------------------------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| `EXPO_PUBLIC_FIREBASE_*`                | **Paylaşımlı** (zorunlu) | Aynı Firebase projesi = aynı veri. Farklı proje kullanırsanız birbirinizin kullanıcılarını ve araçlarını göremezsiniz         |
+| `GOOGLE_MAPS_API_KEY_*`                 | **Paylaşımlı**           | Tek Cloud projesi, tek faturalandırma hesabı. Anahtar paket adına (`com.eroute.app`) kısıtlı olduğu için paylaşmak güvenli    |
+| `EXPO_PUBLIC_TOMTOM_API_KEY`            | **Herkes kendi**         | Ücretsiz, self-servis, faturalandırma yok. Kota **kişi başı günde 2500** — ayrı anahtarla test ederken birbirinizi yemezsiniz |
+| `EXPO_PUBLIC_OPEN_CHARGE_MAP_API_KEY`   | **Herkes kendi**         | Aynı gerekçe. OCM zaten "uygulamanı kaydet" diyor                                                                             |
+| `EXPO_PUBLIC_GOOGLE_DIRECTIONS_API_KEY` | **Paylaşımlı**           | Google Maps ile aynı Cloud projesi ve aynı faturalandırma hesabı. Aylık 10.000 istek ücretsiz                                 |
 
 Paylaşımlı olanları birbirinize **git üzerinden değil**, ayrı bir kanaldan
 (mesaj / parola yöneticisi) iletin. Kişisel olanları kimseye vermeyin — zaten
@@ -171,11 +172,36 @@ Buna rağmen anahtarı **şimdi kısıtla** — kısıtlanmamış bir anahtar pa
 tutar (ör. 5 USD) ve %50/%90/%100 eşikleri yeter; amaç fatura kesmek değil,
 beklenmedik kullanımı erken görmek.
 
+### Routes API anahtarı (Faz 7 — rota)
+
+Harita anahtarı burada **işe yaramaz**: o iOS uygulamasına ve Maps SDK'sına
+kısıtlı. Rota hesabı bir web servisi çağrısı, ayrı bir anahtar istiyor.
+
+1. [Cloud Console → API Library](https://console.cloud.google.com/apis/library)
+   → **Routes API** → **Enable**. (Eski **Directions API** değil — Google onu
+   eski sürüm ilan etti ve yeni projelere açmıyor.)
+2. **Credentials** → **Create credentials** → **API key**.
+3. Yeni anahtar → **API restrictions** → **Restrict key** → yalnızca
+   **Routes API**.
+4. **Application restrictions** → **None** bırak.
+5. `.env` içine: `EXPO_PUBLIC_GOOGLE_DIRECTIONS_API_KEY=...`
+
+> **4. madde bilinçli bir taviz.** Mobil uygulamadan yapılan web servisi
+> çağrısı paket adına kısıtlanamıyor; anahtar uygulama paketinden çıkarılıp
+> başkası tarafından kullanılabilir. Tek savunma anahtarı **yalnızca Routes
+> API'ye** kısıtlamak ve **bütçe uyarısı** kurmak. Okul projesi ölçeğinde
+> kabul edilebilir; gerçek yayında bu çağrı bir sunucu üzerinden geçmeli.
+
+**Maliyet:** aylık **10.000 istek ücretsiz**, sonrası 1000 istek başına 5 USD.
+Rota isteği yalnızca kullanıcı rota planlarken atılıyor, ekran açılışında
+değil — bu ölçekte ücretsiz sınırın yanına yaklaşmıyoruz.
+
 ### Firestore'da ne duruyor
 
 ```
 users/{uid}                        profil: ad, e-posta, sıralama tercihi, varsayılan araç
 users/{uid}/vehicles/{vehicleId}   araçlar: marka, model, kWh, soketler, maks. güç
+stations/{stationId}/ratings/{uid} puanlar: 1-5 yıldız, yorum, puanı verenin adı
 ```
 
 Araçlar kullanıcının **altında** duruyor (alt koleksiyon), ayrı bir kök
