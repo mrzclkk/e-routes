@@ -190,3 +190,67 @@ export async function fetchAvailability(
   }
   return summary.total > 0 ? summary : null;
 }
+
+/**
+ * Adres/yer araması — varış noktası seçimi için (Faz 7).
+ *
+ * Google'ın Geocoding API'si ayrı bir ücretli kalem olurdu; TomTom'un
+ * araması elimizdeki ücretsiz kotanın içinde ve Türkiye'de iyi sonuç
+ * veriyor. Burada dönen tek şey bir koordinat ve okunabilir bir ad — rota
+ * geometrisi yine Google'dan geliyor.
+ *
+ * `countrySet=TR` ile sonuçlar Türkiye'ye sınırlanıyor: uygulama Türkiye
+ * odaklı ve dünya genelinde arama kullanıcıya "Sakarya, Ukrayna" gibi
+ * sonuçlar döndürürdü.
+ */
+export interface PlaceResult {
+  id: string;
+  /** Kısa ad: "Sakarya Üniversitesi" ya da sokak adı. */
+  name: string;
+  /** Tam adres satırı. */
+  address: string;
+  coords: Coords;
+}
+
+export async function searchPlaces(query: string, near?: Coords): Promise<PlaceResult[]> {
+  const trimmed = query.trim();
+  if (trimmed.length < 3) return [];
+
+  const key = requireEnv(env.tomtomApiKey, 'EXPO_PUBLIC_TOMTOM_API_KEY');
+  // `near` verilirse sonuçlar kullanıcının çevresine göre sıralanıyor —
+  // "Migros" araması İstanbul'daki kullanıcıya İstanbul'dakini önce gösteriyor.
+  const yakinlik = near ? `&lat=${near.latitude}&lon=${near.longitude}` : '';
+  const url =
+    `${BASE}/search/${encodeURIComponent(trimmed)}.json?key=${encodeURIComponent(key)}` +
+    `&countrySet=TR&limit=8&typeahead=true${yakinlik}`;
+
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`Arama başarısız (HTTP ${response.status})`);
+  }
+
+  const body = (await response.json()) as {
+    results?: {
+      id?: string;
+      poi?: { name?: string };
+      address?: { freeformAddress?: string };
+      position?: { lat?: number; lon?: number };
+    }[];
+  };
+
+  return (body.results ?? [])
+    .map((item): PlaceResult | null => {
+      const lat = item.position?.lat;
+      const lon = item.position?.lon;
+      if (typeof lat !== 'number' || typeof lon !== 'number' || !item.id) return null;
+      const adres = item.address?.freeformAddress ?? '';
+      return {
+        id: item.id,
+        // POI'nin adı varsa onu, yoksa adresin ilk parçasını başlık yapıyoruz.
+        name: item.poi?.name?.trim() || adres.split(',')[0] || 'Konum',
+        address: adres,
+        coords: { latitude: lat, longitude: lon },
+      };
+    })
+    .filter((r): r is PlaceResult => r !== null);
+}
