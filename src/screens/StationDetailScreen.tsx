@@ -4,8 +4,7 @@ import { Linking, Platform, ScrollView, StyleSheet, Text, View } from 'react-nat
 import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Badge, Button, Card, Input, StarRating } from '@/components';
-import { useAuth, useLocation } from '@/hooks';
-import { useStationRatings } from '@/gecici/useStationRatings';
+import { useAuth, useLocation, useStationRatings } from '@/hooks';
 import type { RootStackParamList } from '@/navigation/types';
 import type { Station, StationConnector } from '@/types';
 import { distanceMeters, formatDistance } from '@/utils/geo';
