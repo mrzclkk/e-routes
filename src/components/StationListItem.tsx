@@ -1,0 +1,184 @@
+import { memo } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import Badge from '@/components/Badge';
+import Button from '@/components/Button';
+import { formatDistance } from '@/utils/geo';
+import type { Station, StationConnector } from '@/types';
+import { colors, radius, spacing, type as typeScale } from '@/theme';
+
+type Props = {
+  station: Station;
+  /** Kullanıcıya uzaklık, metre. Konum yoksa `null` — satır mesafesiz çizilir. */
+  distanceM: number | null;
+  expanded: boolean;
+  onToggle: (station: Station) => void;
+  /** Genişlemiş kartta "Detay ve puanlar" butonuna basılınca. */
+  onOpenDetail: (station: Station) => void;
+};
+
+/** Güç etiketi: bilgi yoksa uydurmuyoruz, "—" diyoruz. */
+function powerLabel(maxPowerKw: number | null): string {
+  return maxPowerKw === null ? '—' : `${Math.round(maxPowerKw)} kW`;
+}
+
+/** İl · ilçe satırı. İkisi de yoksa operatör adına düşüyoruz. */
+function placeLabel(station: Station): string | null {
+  const yer = [station.province, station.town].filter(Boolean).join(' · ');
+  return yer || station.operator || null;
+}
+
+/** `Type 2 · 22 kW · 2 adet` biçiminde tek soket satırı. */
+function connectorLabel(c: StationConnector): string {
+  const parcalar = [c.type === 'other' ? 'Diğer' : c.type];
+  if (c.powerKw !== null) parcalar.push(`${Math.round(c.powerKw)} kW`);
+  parcalar.push(`${c.count} adet`);
+  return parcalar.join(' · ');
+}
+
+const AVAILABILITY_LABEL: Record<Station['availability'], string> = {
+  available: 'Müsait',
+  occupied: 'Dolu',
+  unknown: 'Bilinmiyor',
+};
+
+/** Genişlemiş kartta bilgi satırı. Değer yoksa satır hiç çizilmiyor. */
+function Detay({ etiket, deger }: { etiket: string; deger: string | null }) {
+  if (!deger) return null;
+  return (
+    <View style={styles.detaySatiri}>
+      <Text style={styles.detayEtiket}>{etiket}</Text>
+      <Text style={styles.detayDeger}>{deger}</Text>
+    </View>
+  );
+}
+
+/**
+ * İstasyon listesi satırı.
+ *
+ * Dokununca ayrı bir ekrana GİTMİYOR, kartın kendisi açılıyor: kullanıcı
+ * listedeki yerini kaybetmiyor, iki istasyonu arka arkaya açıp
+ * karşılaştırabiliyor. Aynı anda yalnızca bir kart açık kalıyor (hangisinin
+ * açık olduğunu ekran tutuyor), yoksa liste hızla okunmaz hâle geliyor.
+ *
+ * `memo` ile sarılı: liste yüzlerce satır ve arama kutusuna her harf
+ * yazıldığında yeniden çiziliyor. Değişmeyen satırların atlanması, yazarken
+ * hissedilen takılmayı ortadan kaldırıyor.
+ */
+function StationListItem({ station, distanceM, expanded, onToggle, onOpenDetail }: Props) {
+  const yer = placeLabel(station);
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ expanded }}
+      accessibilityLabel={`${station.name}${yer ? `, ${yer}` : ''}, ${powerLabel(station.maxPowerKw)}`}
+      accessibilityHint={expanded ? 'Kartı kapatır' : 'Ayrıntıları açar'}
+      onPress={() => onToggle(station)}
+      style={({ pressed }) => [
+        styles.kart,
+        expanded && styles.kartAcik,
+        pressed && !expanded && styles.kartBasili,
+      ]}
+    >
+      <View style={styles.ustSatir}>
+        <View style={styles.main}>
+          <Text style={typeScale.subtitle} numberOfLines={expanded ? undefined : 1}>
+            {station.name}
+          </Text>
+          {yer ? (
+            <Text style={typeScale.small} numberOfLines={1}>
+              {yer}
+            </Text>
+          ) : null}
+          <View style={styles.rozetler}>
+            {station.currentType !== 'unknown' ? (
+              <Badge
+                label={station.currentType.toUpperCase()}
+                tone={station.currentType === 'dc' ? 'dc' : 'ac'}
+              />
+            ) : null}
+            <Badge label={`${station.connectorCount} soket`} />
+            {station.price ? <Badge label={station.price} /> : null}
+          </View>
+        </View>
+
+        <View style={styles.meta}>
+          <Text style={typeScale.data}>{powerLabel(station.maxPowerKw)}</Text>
+          {distanceM !== null ? (
+            <Text style={styles.mesafe}>{formatDistance(distanceM)}</Text>
+          ) : null}
+          <MaterialCommunityIcons
+            name={expanded ? 'chevron-up' : 'chevron-down'}
+            size={20}
+            color={colors.inkMuted}
+          />
+        </View>
+      </View>
+
+      {expanded ? (
+        <View style={styles.detaylar}>
+          <View style={styles.ayirac} />
+
+          <Detay etiket="İşletmeci" deger={station.operator} />
+          <Detay etiket="Fiyat" deger={station.price ?? 'Bilinmiyor'} />
+          <Detay etiket="Durum" deger={AVAILABILITY_LABEL[station.availability]} />
+          <Detay
+            etiket="Uzaklık"
+            deger={distanceM === null ? null : `${formatDistance(distanceM)} (kuş uçuşu)`}
+          />
+
+          {station.connectors.length > 0 ? (
+            <View style={styles.soketler}>
+              <Text style={styles.detayEtiket}>Soketler</Text>
+              {station.connectors.map((c, i) => (
+                <Text key={`${c.type}-${i}`} style={styles.soketSatiri}>
+                  {connectorLabel(c)}
+                </Text>
+              ))}
+            </View>
+          ) : null}
+
+          <Button
+            label="Detay ve puanlar"
+            variant="secondary"
+            block
+            onPress={() => onOpenDetail(station)}
+            style={styles.detayButonu}
+          />
+        </View>
+      ) : null}
+    </Pressable>
+  );
+}
+
+export default memo(StationListItem);
+
+const styles = StyleSheet.create({
+  kart: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.line,
+    padding: spacing.lg,
+  },
+  // Açık kart kenarlığıyla belli oluyor: gölge eklemek, tasarım kuralımızdaki
+  // "kartlarda gölge yok" ilkesini bozardı.
+  kartAcik: { borderColor: colors.ink, borderWidth: 2 },
+  kartBasili: { backgroundColor: colors.surfaceSunken },
+
+  ustSatir: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
+  main: { flex: 1, gap: 2 },
+  rozetler: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.sm },
+  meta: { alignItems: 'flex-end', gap: 2 },
+  mesafe: { ...typeScale.caption, color: colors.inkSoft },
+
+  detaylar: { marginTop: spacing.lg, gap: spacing.sm },
+  ayirac: { height: 1, backgroundColor: colors.line, marginBottom: spacing.sm },
+  detaySatiri: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.md },
+  detayEtiket: { ...typeScale.small, color: colors.inkSoft },
+  detayDeger: { ...typeScale.small, color: colors.ink, flexShrink: 1, textAlign: 'right' },
+  soketler: { gap: 2, marginTop: spacing.xs },
+  soketSatiri: { ...typeScale.small, color: colors.ink },
+  detayButonu: { marginTop: spacing.md },
+});

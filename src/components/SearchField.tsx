@@ -1,0 +1,69 @@
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { colors, HIT_SLOP_MIN, radius, spacing, type as typeScale } from '@/theme';
+
+type Props = {
+  value: string;
+  onChangeText: (next: string) => void;
+  placeholder: string;
+  /** Ekran okuyucuya okunacak ad — görünür etiket olmadığı için gerekli. */
+  accessibilityLabel: string;
+};
+
+/**
+ * Arama kutusu.
+ *
+ * `Input` bileşenini kullanmıyoruz çünkü o etiketi HER ZAMAN gösteriyor;
+ * form alanında doğru olan bu davranış arama kutusunda bir satır boşa
+ * harcıyor. Buradaki karşılığı `accessibilityLabel` — görünmüyor ama ekran
+ * okuyucu için etiket yine var.
+ */
+export default function SearchField({
+  value,
+  onChangeText,
+  placeholder,
+  accessibilityLabel,
+}: Props) {
+  return (
+    <View style={styles.kutu}>
+      <MaterialCommunityIcons name="magnify" size={20} color={colors.inkMuted} />
+      <TextInput
+        accessibilityLabel={accessibilityLabel}
+        value={value}
+        onChangeText={onChangeText}
+        placeholder={placeholder}
+        placeholderTextColor={colors.inkMuted}
+        autoCorrect={false}
+        autoCapitalize="none"
+        returnKeyType="search"
+        clearButtonMode="never"
+        style={styles.girdi}
+      />
+      {value.length > 0 ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Aramayı temizle"
+          onPress={() => onChangeText('')}
+          hitSlop={8}
+        >
+          <MaterialCommunityIcons name="close-circle" size={18} color={colors.inkMuted} />
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  kutu: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    minHeight: HIT_SLOP_MIN,
+    paddingHorizontal: spacing.md,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: radius.md,
+  },
+  girdi: { ...typeScale.body, flex: 1, paddingVertical: spacing.sm },
+});
