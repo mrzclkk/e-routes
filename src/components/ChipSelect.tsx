@@ -8,6 +8,13 @@ type Props<T extends string> = {
   onChange: (next: T[]) => void;
   /** Tek seçim mi, çoklu mu. Varsayılan çoklu. */
   single?: boolean;
+  /**
+   * Çipte gösterilecek metin. Verilmezse değerin kendisi yazılır.
+   *
+   * Değerler İngilizce tanımlayıcı, gösterim Türkçe olduğu için gerekli:
+   * `'distance'` seçeneği ekranda "Mesafeye göre" görünmeli.
+   */
+  labels?: Partial<Record<T, string>>;
   error?: string;
 };
 
@@ -22,6 +29,7 @@ export default function ChipSelect<T extends string>({
   selected,
   onChange,
   single = false,
+  labels,
   error,
 }: Props<T>) {
   const toggle = (option: T) => {
@@ -45,7 +53,7 @@ export default function ChipSelect<T extends string>({
               key={option}
               accessibilityRole={single ? 'radio' : 'checkbox'}
               accessibilityState={{ checked: active }}
-              accessibilityLabel={option}
+              accessibilityLabel={labels?.[option] ?? option}
               onPress={() => toggle(option)}
               style={({ pressed }) => [
                 styles.chip,
@@ -53,7 +61,9 @@ export default function ChipSelect<T extends string>({
                 pressed && !active && styles.chipPressed,
               ]}
             >
-              <Text style={[styles.chipText, active && styles.chipTextActive]}>{option}</Text>
+              <Text style={[styles.chipText, active && styles.chipTextActive]}>
+                {labels?.[option] ?? option}
+              </Text>
             </Pressable>
           );
         })}

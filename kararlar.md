@@ -23,6 +23,7 @@ Kararlar"a taşınır ve gerekçesi yazılır. Karar değişirse eski satır sil
 | **1 — Navigasyon iskeleti**              | ✅ Tamamlandı (2026-09-04, Selim)         | Selim                       |
 | **2 — Firebase, Auth, Profil**           | ✅ Tamamlandı (2026-09-04, Selim + Mirza) | Selim (UI) + Mirza (servis) |
 | **3 — Harita + konum izni**              | ✅ Tamamlandı (2026-09-05, Selim + Mirza) | Selim (UI) + Mirza (servis) |
+| **5 — İstasyon listesi ekranı**          | ✅ Tamamlandı (2026-09-06, Selim)         | Selim                       |
 | **4 — Şarj istasyonu verisi**            | ✅ Tamamlandı (2026-09-05, Mirza)         | Mirza                       |
 
 ---
@@ -328,6 +329,54 @@ azaltıyor ama tamamen kaldırmıyor.
 
 ---
 
+## Alınan Kararlar — Faz 5 (istasyon listesi, Selim)
+
+| Konu                    | Karar                                                        | Gerekçe                                                                                                                                                                                             |
+| ----------------------- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Veri kaynağı            | `useStations(coords, MAX_SEARCH_RADIUS_M)`                   | Liste haritadan bağımsız ama sağlayıcı yine merkez+yarıçap istiyor; merkez kullanıcının konumu, yarıçap izin verilen en geniş değer                                                                 |
+| Mesafe hesabı           | `src/utils/geo.ts` — Haversine                               | Servis katmanı mesafe döndürmüyor, Mirza da "kendin hesapla" dedi. Kuş uçuşu mesafe; sürüş mesafesi değil, liste sıralaması için yeterli                                                            |
+| Filtre ve sıralama      | Ayrı panellerde (alışveriş uygulaması düzeni), ekranda değil | Çipleri ekrana yaymak 6 satır yer kaplayıp listeyi aşağı itiyordu. Panelde hepsi bir arada, liste tam ekran kalıyor                                                                                 |
+| Sıralama yönü           | Ölçüt + yön tek satırda, 6 seçenek                           | Ölçüt ve yön ayrı kontrol olsaydı "fiyata göre artan mı azalan mı" iki dokunuş ederdi. `SortPreference` tipi Mirza'nın, yön (`asc`/`desc`) arayüz tarafında tutuluyor                               |
+| Filtrelerin uygulanması | Anında; panel açıkken liste arkada güncelleniyor             | "Uygula"ya basana kadar hiçbir şey olmayan panellerde kullanıcı seçimin işe yarayıp yaramadığını göremiyor. Alttaki buton kaç sonuç kaldığını söylüyor                                              |
+| İstasyona dokunma       | Kart YERİNDE genişliyor, ayrı ekrana gitmiyor                | Kullanıcı listedeki yerini kaybetmiyor, iki istasyonu arka arkaya açıp karşılaştırabiliyor. Aynı anda tek kart açık; genişlemiş kartta "Detay ve puanlar" butonu Faz 6'nın detay ekranına götürüyor |
+| Filtre seçenekleri      | İl/ilçe listesi **veriden türetiliyor**, sabit liste yok     | Listede olmayan bir il gösterilmiyor; "seçtim ama sonuç yok" durumu baştan imkânsız. Tek il varsa filtre hiç çizilmiyor                                                                             |
+| Fiyata göre sıralama    | Serbest metinden sayı çıkarmayı dener, çıkaramazsa sona atar | `Station.price` yapılandırılmış değil. Hiçbir istasyonda fiyat yoksa ekran bunu açıkça söylüyor, sessizce hiçbir şey yapmıyor                                                                       |
+| Bilinmeyen değerler     | Hangi yönde sıralanırsa sıralansın **sona** gider            | "Bilinmiyor"u en ucuz ya da en yakın gibi göstermek yanıltıcı olurdu                                                                                                                                |
+
+### Faz 5'te kurulan bileşenler
+
+| Bileşen           | Not                                                                                                                                 |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `SearchField`     | Arama kutusu. `Input` etiketi hep gösterdiği için ayrı; karşılığı `accessibilityLabel`                                              |
+| `Sheet`           | Alttan açılan panel. React Native'in kendi `Modal`'ı — sürüklenebilir panel için gereken üç native paket filtre paneline değmiyordu |
+| `OptionRow`       | Tek seçimli satır (sıralama panelinde). Çipe sığmayan uzun etiketler için                                                           |
+| `StationListItem` | Genişleyebilir istasyon kartı. **Faz 8 bunu yeniden kullanacak**                                                                    |
+| `ChipSelect`      | `labels` desteği eklendi: değer `'distance'`, ekranda "Mesafeye göre"                                                               |
+
+### Mirza'ya: TomTom il/ilçe eşlemesi düzeltildi
+
+`src/services/providers/tomtom.ts` senin dosyan ama Faz 5'i tamamen kilitlediği
+için düzelttim; ayrı ve tek amaçlı bir commit.
+
+TomTom'un Türkiye verisinde alan adları sezgisel değil. Canlı API ile
+doğrulandı (Bodrum, Çeşme, Gebze):
+
+| Alan                 | Gerçekte ne                             | Eski eşleme                  |
+| -------------------- | --------------------------------------- | ---------------------------- |
+| `municipality`       | **İl** ("Istanbul", "Mugla", "Kocaeli") | `town` olarak alınıyordu     |
+| `localName`          | **İlçe** ("Fatih", "Bodrum", "Gebze")   | hiç okunmuyordu              |
+| `countrySubdivision` | Türkiye'de **her zaman boş**            | `province` olarak alınıyordu |
+
+Sonuç: her istasyonun ili boş, ilçesi "Istanbul" oluyordu — il/ilçe filtresi
+çizilmiyordu bile. OCM sağlayıcısının eşlemesi doğruydu, ona dokunmadım.
+
+**Kalan veri sorunu (senin tarafın):** TomTom il adlarını Türkçe karaktersiz
+veriyor ("Istanbul", "Mugla", "Izmir") ama ilçelerde veriyor ("Çeşme",
+"Beyoğlu"). Tutarsız. Düzeltmek istersen sağlayıcı sınırında bir eşleme
+gerekir; ekranda şimdilik geldiği gibi gösteriliyor.
+
+---
+
 ## Sahiplik — kim neye dokunuyor
 
 Görev bölüşümündeki katman kuralı geçerli. Roadmap'in klasör listesinde
@@ -339,6 +388,7 @@ olmayan, sonradan doğan dosyalar:
 | `app.config.ts`             | Selim (Faz 0) | Ortak            | Yeni bir native anahtar gerektiğinde (ör. Faz 3 harita) buraya eklenir                                                                                                                                                                                          |
 | `.env.example`              | Selim (Faz 0) | Ortak            | Yeni anahtar ekleyen, örneği de günceller                                                                                                                                                                                                                       |
 | `src/theme/`                | Selim (Faz 1) | **Selim**        | Renk/tipografi/boşluk belirteçleri. Bileşen değil, o yüzden `src/components/` altına konmadı. UI katmanı olduğu için Selim'de. **Ekran dosyalarına doğrudan hex renk yazılmaz**, renk buradan gelir.                                                            |
+| `src/utils/`                | Selim (Faz 5) | **Selim**        | Saf hesaplama yardımcıları (şimdilik sadece `geo.ts`: iki nokta arası mesafe ve Türkçe biçimleme). I/O yok, bu yüzden `src/services/` değil. Faz 8'de rota mesafesi gerekirse Mirza bunu temel alabilir.                                                        |
 | `src/gecici/useLocation.ts` | Selim (Faz 3) | **Silindi**      | Mirza'nın hook'u gelene kadar harita ekranını ayakta tutan geçici katmandı. 2026-09-05'te `src/services/location.ts` + `src/hooks/useLocation.ts` ile değiştirilip kaldırıldı.                                                                                  |
 | `firestore.rules`           | Mirza (Faz 2) | **Mirza**        | Firestore güvenlik kuralları. Kod değil ama davranışı belirliyor: istemci doğrudan veritabanına yazdığı için "kim neyi yazabilir" sorusunun tek cevabı burası. Yeni koleksiyon ekleyen, kuralını da ekler ve Firebase Console → Firestore → Rules'a yapıştırır. |
 | `src/gecici/`               | Selim (Faz 2) | **Silindi**      | Mirza'nın hook'ları gelene kadar ekranları ayakta tutan geçici sahte katmandı. 2026-09-04'te gerçek hook'lara bağlanıp kaldırıldı; hikâyesi yukarıda "Faz 2 nasıl bağlandı" bölümünde.                                                                          |
@@ -447,49 +497,30 @@ konsolunda Anonymous açıldıktan ve kurallar yayınlandıktan sonra):
 
 ## Sonraki Adım
 
-**Faz 0–4 bitti**, hepsi `main`'de ve simülatörde doğrulandı. Ek olarak
-misafir girişi eklendi (eski S5).
-
-### Selim — Faz 5: istasyon listesi ekranı
-
-Görev bölüşümüne göre **tamamı Selim'de**. Liste UI'ı, il/ilçe filtresi,
-sıralama (mesafe/fiyat/güç), arama kutusu.
-
-Kullanacağın hazır parçalar:
-
-```ts
-import { searchStations } from '@/services'; // (merkez, yarıçapMetre) => Station[]
-import { useStations } from '@/hooks'; // geciktirmeli, önbellekli
-import type { Station } from '@/types';
-```
-
-`Station` alanları: `name`, `coords`, `connectors[]`, `connectorCount`,
-`maxPowerKw`, `currentType` (`'ac' | 'dc'`), `operator`, `price`, `town`,
-`province`. Sıralama için `maxPowerKw` ve `price` hazır; mesafeyi
-`useLocation().coords` ile kendin hesaplarsın.
-
-**Başlamadan üç şey:**
-
-1. `main`'i çek ve `npm install` çalıştır.
-2. Kendi **TomTom anahtarını** al ([developer.tomtom.com](https://developer.tomtom.com),
-   ücretsiz). Mirza'nınkini kullanma — kota kişi başı. Hangi anahtarın
-   paylaşımlı hangisinin kişisel olduğu README'de.
-3. Firebase ve Google Maps anahtarlarını Mirza'dan al (paylaşımlı olanlar).
+**Faz 0–5 bitti**, hepsi simülatörde gerçek veriyle doğrulandı.
 
 ### Mirza — Faz 6: puanlama servisi
 
 Firestore `ratings` koleksiyonu, ortalama puan hesaplama, güvenlik kuralları.
 Ayrıca TomTom'un **canlı doluluk** verisi bağlanabilir: altyapı hazır
-(`fetchAvailability`), ekrana çıkmıyor. Roadmap müsaitliği "ileride" diye
-erteliyordu ama veri ücretsiz katmanda geliyor.
+(`fetchAvailability`), ekrana çıkmıyor — istasyon kartında "Durum: Bilinmiyor"
+satırı onu bekliyor.
+
+Faz 5'te senin tarafını ilgilendiren iki not yukarıda: TomTom il/ilçe eşleme
+düzeltmesi ve il adlarındaki Türkçe karakter tutarsızlığı.
+
+### Selim — Faz 6 arayüzü
+
+Detay ekranı ve puan verme arayüzü. İstasyon kartındaki "Detay ve puanlar"
+butonu şu an `StationDetail` ekranına gidiyor, o ekran hâlâ Faz 1
+placeholder'ı.
 
 ### Faz 8'e girmeden yapılacak ödev
 
 **TomTom'un veri saklama şartları okunmadı.** Bildirim özelliği rota
 istasyonlarını cihazda tutmayı gerektirecek; "bu veriyi kaç gün
-saklayabiliriz" sorusu cevapsız. Puanlamayı kendi istasyon kimliğimize
-bağlamak riski azaltıyor ama kaldırmıyor.
+saklayabiliriz" sorusu cevapsız.
 
 ### Açık soru
 
-Yalnızca **S4** kaldı, o da bilgi notu. S1, S2, S3, S5, S6 karara bağlandı.
+Yalnızca **S4** kaldı, o da bilgi notu.
