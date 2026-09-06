@@ -25,6 +25,8 @@ Kararlar"a taşınır ve gerekçesi yazılır. Karar değişirse eski satır sil
 | **3 — Harita + konum izni**              | ✅ Tamamlandı (2026-09-05, Selim + Mirza) | Selim (UI) + Mirza (servis) |
 | **5 — İstasyon listesi ekranı**          | ✅ Tamamlandı (2026-09-06, Selim)         | Selim                       |
 | **4 — Şarj istasyonu verisi**            | ✅ Tamamlandı (2026-09-05, Mirza)         | Mirza                       |
+| **5 — İstasyon listesi**                 | ✅ Tamamlandı (2026-09-06, Selim)         | Selim                       |
+| **6 — İstasyon detay + puanlama**        | ✅ Tamamlandı (2026-09-06, Selim + Mirza) | Selim (UI) + Mirza (servis) |
 
 ---
 
@@ -316,6 +318,38 @@ azaltıyor ama tamamen kaldırmıyor.
 
 ---
 
+## Alınan Kararlar — Faz 6 (puanlama servisi, Mirza)
+
+| Konu                         | Karar                                                                 | Gerekçe                                                                                                                                                                                                                                               |
+| ---------------------------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Veri modeli                  | `stations/{stationId}/ratings/{userId}`                               | Belge kimliği puanı verenin uid'si. "Kişi başı istasyon başına tek puan" kuralı **sorguyla değil yolun kendisiyle** garanti ediliyor: ikinci puan yeni belge açmıyor, üstüne yazıyor. "Önce ara, sonra yaz" gibi yarışa açık bir akışa gerek kalmıyor |
+| Üst belge                    | `stations/{stationId}` **yok** ve olmayacak                           | İstasyon verisi bizde değil, TomTom/OCM'de. Firestore var olmayan bir belgenin altında alt koleksiyona izin veriyor. Burada tuttuğumuz tek şey kullanıcının ürettiği puanlar                                                                          |
+| Ekleme/güncelleme            | Tek çağrı: `setDoc` (`addDoc` değil)                                  | Kimlik zaten uid olduğu için aynı çağrı hem ilk puanı yazıyor hem sonrakileri güncelliyor. "Var mı yok mu" diye önce okumaya gerek yok                                                                                                                |
+| Ortalama nerede hesaplanıyor | İstemcide, gelen listeden                                             | Firestore'un `average()` toplama sorgusu var ama tek seferlik; yorumları zaten okuduğumuz için ikinci çağrıya değmiyor. **Bir istasyon binlerce puana ulaşırsa gözden geçirilmeli** — o zaman istasyon başına özet belgesi (toplam + sayı) gerekir    |
+| Listede ne görünüyor         | Ortalama TÜM puanlardan, liste yalnızca **yorumu olanlardan**         | Yıldız verip yorum yazmayan kullanıcı sayıya katılmalı ama boş bir kart üretmemeli                                                                                                                                                                    |
+| `authorName` kopyalanıyor    | Puan belgesine yazılıyor, profilden okunmuyor                         | Firestore'da JOIN yok. Alternatifi her yorum için ayrı profil okumasıydı. Bedeli: kullanıcı adını değiştirirse eski yorumlarda eski ad kalıyor — kabul edilebilir                                                                                     |
+| Dinleyici nerede             | Hook'un içinde, mağazada değil                                        | Araç listesinin aksine detay ekranı aynı anda tek istasyon gösteriyor ve ekran kapanınca abonelik de kapanmalı. Uygulama ömrü boyunca açık kalması gereken bir veri değil                                                                             |
+| Güvenlik kuralları           | `score` **tam sayı** ve 1–5; yazma yalnızca sahibine; misafir yazamaz | `is int` şart: kesirli bir puan ortalamayı bozardı. Kod tarafında da aynı kontroller var ama kod kullanıcının telefonunda çalışıyor, değiştirilebilir; kurallar sunucuda                                                                              |
+
+### Faz 6'da bulunan hata: form boş açılıyordu
+
+Selim'in detay ekranı puan formunu `useState(myRating?.score ?? 0)` ile
+kuruyordu. Bu **yalnızca ilk render'da** çalışıyor; puanlar Firestore'dan
+asenkron geldiği için o an `myRating` henüz `null` oluyor ve daha önce puan
+vermiş kullanıcı formu **boş** görüyordu.
+
+Selim'in sahte katmanında liste bellekte ve senkron olduğu için sorun
+görünmüyordu — gerçek servise geçince ortaya çıktı. **Faz 2'deki araç
+düzenleme formuyla aynı hata sınıfı.**
+
+Çözüm: form ayrı bir bileşene (`KendiPuanin`) çıkarıldı ve
+`key={myRating?.id ?? 'yeni'}` verildi. Puan geldiğinde bileşen yeniden
+kuruluyor, alanlar dolu başlıyor. Anahtar kullanıcının uid'si olduğu için
+sonraki güncellemelerde yeniden kurulum olmuyor — yani kullanıcı yazarken
+form sıfırlanmıyor. Ayrıca puanlar yüklenirken form hiç çizilmiyor.
+
+---
+
 ## Alınan Kararlar — Çalışma akışı (2026-09-05, Mirza)
 
 | Konu     | Karar                                                               | Gerekçe                                                                                                                                                                                           |
@@ -505,6 +539,22 @@ Firebase projesi). Sırayla denenen ve geçen adımlar:
 
 Test hesabı: `sim.test@e-route.dev`. Firebase Console → Authentication'dan
 silinebilir.
+
+Faz 6 kabul kriteri (doğrulandı, 2026-09-06, iPhone 17 native derleme, gerçek
+Firestore, Serdivan/Oncharge istasyonu):
+
+1. Puanı olmayan istasyon "Bu istasyona henüz puan verilmemiş" gösterdi —
+   yani dinleyici bağlandı, izin hatası almadı
+2. 4 yıldız + yorum gönderildi → ortalama **4.0**, "1 değerlendirme",
+   "Senin puanın" kartı anında belirdi (canlı dinleyici)
+3. Uygulama tamamen kapatılıp açıldı → puan yerinde. Firestore'da, yerel
+   durumda değil
+4. Düzenleme formu **dolu** açıldı (yukarıdaki hata düzeltildikten sonra)
+5. Puan silindi → boş duruma döndü
+
+Denenmeyen: mevcut puanı güncelleyip **yazma** (giriş noktası doğrulandı,
+yazma yolu ekleme ile birebir aynı `setDoc`) ve misafir engeli (hem hook'ta
+hem kurallarda var, misafir bu ekrana zaten ulaşamıyor).
 
 Faz 3 kabul kriteri (doğrulandı, 2026-09-05, iPhone 17 simülatörü, **native
 derleme** — `npx expo run:ios`). Sırayla denenen ve geçen adımlar:
