@@ -1,12 +1,20 @@
 import { useLayoutEffect, useState } from 'react';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
-import { Linking, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Linking,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Badge, Button, Card, Input, StarRating } from '@/components';
 import { useAuth, useLocation, useStationRatings } from '@/hooks';
 import type { RootStackParamList } from '@/navigation/types';
-import type { Station, StationConnector } from '@/types';
+import type { Station, StationConnector, StationRating } from '@/types';
 import { distanceMeters, formatDistance } from '@/utils/geo';
 import { env } from '@/config/env';
 import { colors, radius, spacing, type as typeScale } from '@/theme';
@@ -35,18 +43,122 @@ function Satir({ etiket, deger }: { etiket: string; deger: string | null }) {
   );
 }
 
+/**
+ * Kullanıcının kendi puanı: gösterim ve düzenleme.
+ *
+ * Ayrı bir bileşen olmasının sebebi durum başlatma: form alanları
+ * `useState(myRating?.score ?? 0)` ile kuruluyor ve bu YALNIZCA ilk render'da
+ * çalışıyor. Puanlar Firestore'dan asenkron geldiği için ilk render'da
+ * `myRating` henüz `null`; aynı bileşende kalsaydı form boş açılır ve veri
+ * gelince kendini düzeltmezdi. Üstte `key={myRating?.id ?? 'yeni'}` verilerek
+ * puan geldiğinde bileşen yeniden kuruluyor ve alanlar dolu başlıyor.
+ *
+ * (Faz 2'de araç düzenleme formunda aynı hata yaşanmıştı; oradaki çözüm
+ * listeyi mağazaya taşımaktı, burada tek belge olduğu için anahtar yetiyor.)
+ */
+function KendiPuanin({
+  myRating,
+  busy,
+  error,
+  onSubmit,
+  onDelete,
+}: {
+  myRating: StationRating | null;
+  busy: boolean;
+  error: string | null;
+  onSubmit: (score: number, comment: string | null) => Promise<boolean>;
+  onDelete: () => Promise<boolean>;
+}) {
+  const [puan, setPuan] = useState(myRating?.score ?? 0);
+  const [yorum, setYorum] = useState(myRating?.comment ?? '');
+  const [duzenleniyor, setDuzenleniyor] = useState(myRating === null);
+
+  const puaniGonder = async () => {
+    if (puan < 1) return;
+    if (await onSubmit(puan, yorum.trim() || null)) setDuzenleniyor(false);
+  };
+
+  const puaniSil = async () => {
+    if (await onDelete()) {
+      setPuan(0);
+      setYorum('');
+      setDuzenleniyor(true);
+    }
+  };
+
+  if (!duzenleniyor) {
+    return (
+      <Card>
+        <View style={styles.kendiPuanBasligi}>
+          <Text style={typeScale.subtitle}>Senin puanın</Text>
+          <StarRating value={myRating?.score ?? 0} size={18} />
+        </View>
+        {myRating?.comment ? <Text style={styles.kendiYorum}>{myRating.comment}</Text> : null}
+        {error ? <Text style={styles.hata}>{error}</Text> : null}
+        <View style={styles.butonlar}>
+          <Button label="Düzenle" variant="secondary" onPress={() => setDuzenleniyor(true)} />
+          <Button label="Puanı sil" variant="quiet" loading={busy} onPress={puaniSil} />
+        </View>
+      </Card>
+    );
+  }
+
+  return (
+    <Card>
+      <Text style={typeScale.subtitle}>
+        {myRating ? 'Puanını güncelle' : 'Bu istasyonu değerlendir'}
+      </Text>
+      <View style={styles.puanGiris}>
+        <StarRating
+          value={puan}
+          onChange={setPuan}
+          size={32}
+          disabled={busy}
+          accessibilityLabel="Puanın"
+        />
+      </View>
+      <Input
+        label="Yorum"
+        value={yorum}
+        onChangeText={setYorum}
+        placeholder="İstediğin gibi çalıştı mı? (isteğe bağlı)"
+        multiline
+        editable={!busy}
+        containerStyle={styles.yorumAlani}
+      />
+      {error ? <Text style={styles.hata}>{error}</Text> : null}
+      <View style={styles.butonlar}>
+        <Button
+          label={myRating ? 'Güncelle' : 'Puanı gönder'}
+          block
+          loading={busy}
+          disabled={puan < 1}
+          onPress={puaniGonder}
+        />
+        {myRating ? (
+          <Button
+            label="Vazgeç"
+            variant="quiet"
+            block
+            onPress={() => {
+              setPuan(myRating.score);
+              setYorum(myRating.comment ?? '');
+              setDuzenleniyor(false);
+            }}
+          />
+        ) : null}
+      </View>
+    </Card>
+  );
+}
+
 export default function StationDetailScreen() {
   const navigation = useNavigation();
   const { station } = useRoute<RouteProp<RootStackParamList, 'StationDetail'>>().params;
   const { coords } = useLocation();
   const { isGuest } = useAuth();
-  const { summary, ratings, myRating, error, busy, submitRating, removeRating } = useStationRatings(
-    station.id,
-  );
-
-  const [puan, setPuan] = useState(myRating?.score ?? 0);
-  const [yorum, setYorum] = useState(myRating?.comment ?? '');
-  const [duzenleniyor, setDuzenleniyor] = useState(myRating === null);
+  const { summary, ratings, myRating, loading, error, busy, submitRating, removeRating } =
+    useStationRatings(station.id);
 
   useLayoutEffect(() => {
     navigation.setOptions({ title: station.name });
@@ -67,21 +179,6 @@ export default function StationDetailScreen() {
       default: `geo:${latitude},${longitude}?q=${latitude},${longitude}(${etiket})`,
     });
     void Linking.openURL(url);
-  };
-
-  const puaniGonder = async () => {
-    if (puan < 1) return;
-    const oldu = await submitRating(puan, yorum);
-    if (oldu) setDuzenleniyor(false);
-  };
-
-  const puaniSil = async () => {
-    const oldu = await removeRating();
-    if (oldu) {
-      setPuan(0);
-      setYorum('');
-      setDuzenleniyor(true);
-    }
   };
 
   return (
@@ -180,71 +277,32 @@ export default function StationDetailScreen() {
           )}
         </Card>
 
-        {isGuest ? (
+        {loading ? (
+          /* Puanlar gelmeden formu çizmiyoruz: daha önce puan vermiş bir
+             kullanıcıya bir an "bu istasyonu değerlendir" formu çakıyordu. */
+          <Card>
+            <ActivityIndicator color={colors.inkSoft} />
+          </Card>
+        ) : isGuest ? (
           <Card>
             <Text style={typeScale.body}>Puan vermek için hesap gerekiyor.</Text>
             <Text style={styles.misafirAciklama}>
               Misafir olarak geziyorsun. Hesap açarsan puanların ve araç profilin kaydedilir.
             </Text>
           </Card>
-        ) : duzenleniyor ? (
-          <Card>
-            <Text style={typeScale.subtitle}>
-              {myRating ? 'Puanını güncelle' : 'Bu istasyonu değerlendir'}
-            </Text>
-            <View style={styles.puanGiris}>
-              <StarRating
-                value={puan}
-                onChange={setPuan}
-                size={32}
-                disabled={busy}
-                accessibilityLabel="Puanın"
-              />
-            </View>
-            <Input
-              label="Yorum"
-              value={yorum}
-              onChangeText={setYorum}
-              placeholder="İstediğin gibi çalıştı mı? (isteğe bağlı)"
-              multiline
-              editable={!busy}
-              containerStyle={styles.yorumAlani}
-            />
-            {error ? <Text style={styles.hata}>{error}</Text> : null}
-            <View style={styles.butonlar}>
-              <Button
-                label={myRating ? 'Güncelle' : 'Puanı gönder'}
-                block
-                loading={busy}
-                disabled={puan < 1}
-                onPress={puaniGonder}
-              />
-              {myRating ? (
-                <Button
-                  label="Vazgeç"
-                  variant="quiet"
-                  block
-                  onPress={() => {
-                    setPuan(myRating.score);
-                    setYorum(myRating.comment ?? '');
-                    setDuzenleniyor(false);
-                  }}
-                />
-              ) : null}
-            </View>
-          </Card>
         ) : (
-          <Card>
-            <View style={styles.kendiPuanBasligi}>
-              <Text style={typeScale.subtitle}>Senin puanın</Text>
-              <StarRating value={myRating?.score ?? 0} size={18} />
-            </View>
-            {myRating?.comment ? <Text style={styles.kendiYorum}>{myRating.comment}</Text> : null}
-            <View style={styles.butonlar}>
-              <Button label="Düzenle" variant="secondary" onPress={() => setDuzenleniyor(true)} />
-              <Button label="Puanı sil" variant="quiet" loading={busy} onPress={puaniSil} />
-            </View>
-          </Card>
+          /* `key` kritik: puan Firestore'dan asenkron geliyor, geldiğinde
+             bileşen yeniden kurulup form alanlarını dolu başlatıyor.
+             Anahtar kullanıcının uid'si olduğu için sonraki güncellemelerde
+             yeniden kurulum OLMUYOR — yani yazarken form sıfırlanmıyor. */
+          <KendiPuanin
+            key={myRating?.id ?? 'yeni'}
+            myRating={myRating}
+            busy={busy}
+            error={error}
+            onSubmit={submitRating}
+            onDelete={removeRating}
+          />
         )}
 
         {ratings.filter((r) => r.userId !== myRating?.userId).length > 0 ? (
