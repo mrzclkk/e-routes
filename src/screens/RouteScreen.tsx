@@ -12,9 +12,11 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import MapView, { Marker, Polyline, PROVIDER_GOOGLE } from 'react-native-maps';
-import { Button, Card, RouteCard, SearchField } from '@/components';
-import { useLocation, useRoutes } from '@/hooks';
+import { useNavigation } from '@react-navigation/native';
+import { Button, Card, RouteCard, RouteStationList, SearchField } from '@/components';
+import { useLocation, useRouteStations, useRoutes } from '@/hooks';
 import { searchPlaces, type PlaceResult } from '@/services';
+import type { Station } from '@/types';
 import { env } from '@/config/env';
 import { colors, radius, spacing, type as typeScale } from '@/theme';
 
@@ -24,9 +26,20 @@ const ARAMA_GECIKMESI_MS = 350;
 /** Rota haritaya sığdırılırken kenarlarda bırakılan boşluk. */
 const HARITA_KENARI = { top: 60, right: 60, bottom: 60, left: 60 };
 
+type Gorunum = 'harita' | 'liste';
+
 export default function RouteScreen() {
+  const navigation = useNavigation();
   const { coords, status } = useLocation();
   const { routes, selected, loading, error, search, select, clear } = useRoutes();
+  // Rota seçilmeden istek atılmıyor; koridor taraması tek çağrıda onlarca arama.
+  const {
+    stations: rotaIstasyonlari,
+    loading: istasyonlarYukleniyor,
+    error: istasyonHatasi,
+  } = useRouteStations(selected);
+
+  const [gorunum, setGorunum] = useState<Gorunum>('harita');
 
   const mapRef = useRef<MapView>(null);
   const [sorgu, setSorgu] = useState('');
@@ -96,8 +109,14 @@ export default function RouteScreen() {
     setSorgu('');
     setSonuclar([]);
     setAramaHatasi(null);
+    setGorunum('harita');
     clear();
   }, [clear]);
+
+  const detayaGit = useCallback(
+    (station: Station) => navigation.navigate('StationDetail', { station }),
+    [navigation],
+  );
 
   const konumYok = status === 'denied' || !coords;
 
@@ -155,6 +174,31 @@ export default function RouteScreen() {
             <Button label="Temizle" variant="quiet" onPress={sifirla} />
           </View>
         ) : null}
+
+        {/* Rota bulunduğunda harita ile liste arasında geçiş. Roadmap ikisini
+            de istiyor; aynı anda göstermek ikisini de dar bırakırdı. */}
+        {selected ? (
+          <View style={styles.sekmeler}>
+            {(['harita', 'liste'] as const).map((secenek) => {
+              const etkin = gorunum === secenek;
+              return (
+                <Pressable
+                  key={secenek}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: etkin }}
+                  onPress={() => setGorunum(secenek)}
+                  style={[styles.sekme, etkin && styles.sekmeEtkin]}
+                >
+                  <Text style={[styles.sekmeMetni, etkin && styles.sekmeMetniEtkin]}>
+                    {secenek === 'harita'
+                      ? 'Harita'
+                      : `İstasyonlar${rotaIstasyonlari.length > 0 ? ` (${rotaIstasyonlari.length})` : ''}`}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        ) : null}
       </View>
 
       {konumYok ? (
@@ -208,6 +252,13 @@ export default function RouteScreen() {
             />
           )}
         </View>
+      ) : selected && gorunum === 'liste' ? (
+        <RouteStationList
+          stations={rotaIstasyonlari}
+          loading={istasyonlarYukleniyor}
+          error={istasyonHatasi}
+          onOpenDetail={detayaGit}
+        />
       ) : (
         <View style={styles.haritaAlani}>
           <MapView
@@ -235,6 +286,21 @@ export default function RouteScreen() {
             {selected ? (
               <Polyline coordinates={selected.points} strokeColor={colors.ink} strokeWidth={6} />
             ) : null}
+
+            {/* Koridordaki istasyonlar. Renk kodu uygulamanın geri kalanıyla
+                aynı: turuncu DC, teal AC. */}
+            {rotaIstasyonlari.map(({ station }) => (
+              <Marker
+                key={station.id}
+                coordinate={station.coords}
+                title={station.name}
+                description={
+                  station.maxPowerKw ? `${Math.round(station.maxPowerKw)} kW` : undefined
+                }
+                pinColor={station.currentType === 'dc' ? colors.dc : colors.ac}
+                onCalloutPress={() => detayaGit(station)}
+              />
+            ))}
 
             {varis ? <Marker coordinate={varis.coords} title={varis.name} /> : null}
           </MapView>
@@ -295,6 +361,23 @@ const styles = StyleSheet.create({
   baslangic: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   varisSatiri: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   varisAdres: { ...typeScale.caption, flex: 1 },
+  sekmeler: {
+    flexDirection: 'row',
+    gap: spacing.xs,
+    padding: spacing.xs,
+    backgroundColor: colors.surfaceSunken,
+    borderRadius: radius.md,
+  },
+  sekme: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: spacing.md,
+    borderRadius: radius.sm,
+  },
+  sekmeEtkin: { backgroundColor: colors.surface },
+  sekmeMetni: { ...typeScale.small, color: colors.inkSoft },
+  sekmeMetniEtkin: { color: colors.ink, fontWeight: '600' },
 
   sonucAlani: { flex: 1, paddingHorizontal: spacing.xl, paddingTop: spacing.lg },
   sonucListesi: { gap: spacing.sm, paddingBottom: spacing.xl },

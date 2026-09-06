@@ -5,6 +5,7 @@ export { default as ChipSelect } from '@/components/ChipSelect';
 export { default as Input } from '@/components/Input';
 export { default as OptionRow } from '@/components/OptionRow';
 export { default as RouteCard } from '@/components/RouteCard';
+export { default as RouteStationList } from '@/components/RouteStationList';
 export { default as SearchField } from '@/components/SearchField';
 export { default as Sheet } from '@/components/Sheet';
 export { default as ScreenPlaceholder } from '@/components/ScreenPlaceholder';
