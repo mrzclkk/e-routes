@@ -660,29 +660,36 @@ konsolunda Anonymous açıldıktan ve kurallar yayınlandıktan sonra):
 
 ## Sonraki Adım
 
-### Mirza — Faz 6 servis tarafı
+**Faz 0–6 bitti**, hepsi `main`'de ve simülatörde doğrulandı. Faz 7'nin servis
+tarafı yazıldı ama **denenmedi** — anahtar yok.
 
-Firestore `ratings` koleksiyonu ve `useStationRatings` hook'u (imza yukarıda),
-güvenlik kuralları. Ayrıca TomTom'un canlı doluluk verisi bağlanabilir:
-altyapı hazır (`fetchAvailability`), detay ekranındaki "Durum: Bilinmiyor"
-satırı onu bekliyor.
+### Mirza — bekleyen
 
-İki küçük iş daha: `Station`'a `address` alanı (yukarıda), ve TomTom il
-adlarındaki Türkçe karakter tutarsızlığı ("Istanbul" ama "Çeşme").
+1. **Routes API anahtarı** alınacak (adımlar README'de), sonra rota akışı
+   simülatörde uçtan uca denenecek.
+2. **S7 okunacak:** TomTom'un şartlarında (a) verisinin başka bir sağlayıcının
+   haritasında gösterilmesi ve (b) cihazda saklama süresi. **Faz 8'e girmeden**
+   ikisi de cevaplanmalı.
 
-### Sonra — Faz 7: rota oluşturma
+### Selim — Faz 7 arayüzü
 
-Google Directions API (Mirza) + rota seçim ekranı (Selim). **Buraya girmeden
-önce iki şey:** `EXPO_PUBLIC_GOOGLE_DIRECTIONS_API_KEY` hâlâ boş, ve ücretli
-ilk kalem burada başlıyor (10.000 rota/ay ücretsiz, sonrası $5/1000). Konsolda
-Routes API'ye günlük kota sınırı koymak, fatura sürprizine karşı tek gerçek
-koruma.
+Rota seçim ekranı ve alternatif rota kartları. Hazır parçalar:
 
-### Faz 8'e girmeden yapılacak ödev
+```ts
+import { useRoutes } from '@/hooks'; // search / select / routes / selected
+import { searchPlaces } from '@/services'; // varış noktası araması (TomTom, ücretsiz)
+import { formatDistance, formatDuration } from '@/types';
+```
 
-**TomTom'un veri saklama şartları okunmadı.** Bildirim özelliği rota
-istasyonlarını cihazda tutmayı gerektirecek.
+`Route` alanları: `id`, `distanceMeters`, `durationSeconds`, `points`
+(haritaya çizmek için hazır koordinat dizisi), `encodedPolyline` (Faz 8'de
+koridor hesabı için).
 
-### Açık soru
+**Not:** Google birden fazla alternatif "istenebilir" diyor ama garanti
+etmiyor; kısa mesafelerde tek rota dönebiliyor. Ekran tek sonuca hazır olmalı.
 
-Yalnızca **S4** kaldı, o da bilgi notu.
+### Açık sorular
+
+**S3** (Google Maps kotası — harita ücretsiz çıktı, anahtar kısıtlama ve
+bütçe uyarısı hâlâ yapılacak), **S7** (TomTom şartları). Bilgi notu olan S4
+dışında başka açık madde yok.
