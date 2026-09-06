@@ -114,6 +114,8 @@ function toStation(result: TomTomResult): Station | null {
     operator: result.poi?.brands?.[0]?.name ?? null,
     // TomTom arama sonucunda fiyat vermiyor.
     price: null,
+    // "İstiklal, 347. Sokak, 54050, Serdivan, Sakarya" gibi tam adres.
+    address: result.address?.freeformAddress ?? null,
     // TomTom'un Türkiye verisinde alan adları sezgisel DEĞİL; canlı API ile
     // doğrulandı (Bodrum, Çeşme, Gebze örnekleriyle):
     //   municipality       -> İL     ("Istanbul", "Mugla", "Kocaeli")

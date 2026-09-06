@@ -12,7 +12,7 @@ import {
 import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Badge, Button, Card, Input, StarRating } from '@/components';
-import { useAuth, useLocation, useStationRatings } from '@/hooks';
+import { useAuth, useLocation, useStationAvailability, useStationRatings } from '@/hooks';
 import type { RootStackParamList } from '@/navigation/types';
 import type { Station, StationConnector, StationRating } from '@/types';
 import { distanceMeters, formatDistance } from '@/utils/geo';
@@ -159,6 +159,7 @@ export default function StationDetailScreen() {
   const { isGuest } = useAuth();
   const { summary, ratings, myRating, loading, error, busy, submitRating, removeRating } =
     useStationRatings(station.id);
+  const { summary: doluluk, supported: dolulukVar } = useStationAvailability(station);
 
   useLayoutEffect(() => {
     navigation.setOptions({ title: station.name });
@@ -227,6 +228,7 @@ export default function StationDetailScreen() {
 
       <Card>
         <Satir etiket="İşletmeci" deger={station.operator} />
+        <Satir etiket="Adres" deger={station.address} />
         <Satir
           etiket="Konum"
           deger={[station.province, station.town].filter(Boolean).join(' · ') || null}
@@ -236,7 +238,17 @@ export default function StationDetailScreen() {
           deger={uzaklik === null ? null : `${formatDistance(uzaklik)} (kuş uçuşu)`}
         />
         <Satir etiket="Fiyat" deger={station.price ?? 'Bilinmiyor'} />
-        <Satir etiket="Durum" deger={AVAILABILITY_LABEL[station.availability]} />
+        {/* Canlı doluluk TomTom'dan geliyor ve 3 dakikada bir tazeleniyor.
+            Her istasyonda yok; olmayanlarda eski "Bilinmiyor" metni kalıyor,
+            boş bir gösterge çizmiyoruz. */}
+        <Satir
+          etiket="Durum"
+          deger={
+            dolulukVar && doluluk
+              ? `${doluluk.available} müsait · ${doluluk.occupied} dolu (${doluluk.total} soket)`
+              : AVAILABILITY_LABEL[station.availability]
+          }
+        />
 
         {station.connectors.length > 0 ? (
           <View style={styles.soketler}>

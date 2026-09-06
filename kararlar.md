@@ -331,6 +331,30 @@ azaltıyor ama tamamen kaldırmıyor.
 | Dinleyici nerede             | Hook'un içinde, mağazada değil                                        | Araç listesinin aksine detay ekranı aynı anda tek istasyon gösteriyor ve ekran kapanınca abonelik de kapanmalı. Uygulama ömrü boyunca açık kalması gereken bir veri değil                                                                             |
 | Güvenlik kuralları           | `score` **tam sayı** ve 1–5; yazma yalnızca sahibine; misafir yazamaz | `is int` şart: kesirli bir puan ortalamayı bozardı. Kod tarafında da aynı kontroller var ama kod kullanıcının telefonunda çalışıyor, değiştirilebilir; kurallar sunucuda                                                                              |
 
+### Faz 6 eki: adres ve canlı doluluk
+
+Selim'in tarafından gelen iki eksik kapatıldı.
+
+**`Station.address`** — roadmap detay ekranında adres istiyordu ama tipte alan
+yoktu. İki sağlayıcı da veriyor: TomTom `address.freeformAddress`
+("Kemalpaşa, Üniversite Caddesi 31AC, 54050, Serdivan, Sakarya"), OCM
+`AddressInfo.AddressLine1` + `AddressLine2`. `town`/`province` ayrı duruyor:
+Faz 5'teki il/ilçe filtresi onlara göre çalışıyor, adres serbest metin ve
+filtrelemeye uygun değil.
+
+**Canlı doluluk** — `useStationAvailability` hook'u yazıldı, detay ekranındaki
+"Durum" satırı artık `2 müsait · 2 dolu (4 soket)` gösteriyor.
+
+| Konu              | Karar                                               | Gerekçe                                                                                                                                               |
+| ----------------- | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tazeleme aralığı  | 3 dakika, yalnızca ekran açıkken                    | TomTom veriyi zaten 3 dakikada bir güncelliyor; daha sık sormak yalnızca kota harcar                                                                  |
+| Nerede çekiliyor  | Sadece **detay ekranında**, liste ve haritada değil | Liste 200+ istasyon gösteriyor; her biri için ayrı çağrı günlük kotayı tek ekranda bitirirdi. Listedeki "Durum" satırı bu yüzden "Bilinmiyor" kalıyor |
+| Veri yoksa        | Eski "Bilinmiyor" metni kalıyor                     | Her istasyonda yok — Serdivan'da 79 istasyonun **28'inde** var (Trugo, ZES gibi büyük operatörler). Boş bir gösterge çizmek yanıltıcı olurdu          |
+| `loading` bayrağı | Yok                                                 | İlk cevap gelene kadar `summary` zaten `null` ve ekran "Bilinmiyor" gösteriyor. Bayrak eklemek effect gövdesinde senkron `setState` demekti           |
+
+Doğrulandı: Trugo/Serdivan istasyonunda `2 müsait · 2 dolu (4 soket)`,
+Oncharge'da (kimliği olmayan) "Bilinmiyor" kalıyor.
+
 ### Faz 6'da bulunan hata: form boş açılıyordu
 
 Selim'in detay ekranı puan formunu `useState(myRating?.score ?? 0)` ile

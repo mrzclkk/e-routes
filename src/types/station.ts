@@ -62,6 +62,13 @@ export interface Station {
    */
   price: string | null;
 
+  /**
+   * Açık adres (sokak/mahalle dahil). Detay ekranı bunu gösteriyor.
+   *
+   * `town`/`province` ayrı duruyor çünkü Faz 5'teki il/ilçe filtresi onlara
+   * göre çalışıyor; adres serbest metin ve filtrelemeye uygun değil.
+   */
+  address: string | null;
   town: string | null;
   province: string | null;
 

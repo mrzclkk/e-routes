@@ -47,6 +47,8 @@ interface OcmPoi {
   UUID?: string;
   AddressInfo?: {
     Title?: string;
+    AddressLine1?: string | null;
+    AddressLine2?: string | null;
     Town?: string | null;
     StateOrProvince?: string | null;
     Latitude?: number;
@@ -93,6 +95,12 @@ function toStation(poi: OcmPoi): Station | null {
     operator: poi.OperatorInfo?.Title ?? null,
     // OCM'de bazen serbest metin fiyat var ("Ücretsiz", "2.5 TL/kWh" gibi).
     price: poi.UsageCost?.trim() || null,
+    // OCM adresi iki satıra bölüyor; ikisi de doluysa birleştiriyoruz.
+    address:
+      [poi.AddressInfo?.AddressLine1, poi.AddressInfo?.AddressLine2]
+        .map((line) => line?.trim())
+        .filter(Boolean)
+        .join(', ') || null,
     town: poi.AddressInfo?.Town ?? null,
     province: poi.AddressInfo?.StateOrProvince ?? null,
     availability: 'unknown',
