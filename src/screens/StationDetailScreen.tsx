@@ -1,27 +1,277 @@
-import { useRoute, type RouteProp } from '@react-navigation/native';
-import { ScrollView, StyleSheet, Text } from 'react-native';
-import { Badge, Card } from '@/components';
+import { useLayoutEffect, useState } from 'react';
+import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
+import { Linking, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { Badge, Button, Card, Input, StarRating } from '@/components';
+import { useAuth, useLocation } from '@/hooks';
+import { useStationRatings } from '@/gecici/useStationRatings';
 import type { RootStackParamList } from '@/navigation/types';
-import { colors, spacing, type as typeScale } from '@/theme';
+import type { Station, StationConnector } from '@/types';
+import { distanceMeters, formatDistance } from '@/utils/geo';
+import { env } from '@/config/env';
+import { colors, radius, spacing, type as typeScale } from '@/theme';
 
-/**
- * Sekmelerin üstüne açılan alt sayfa. İçeriği Faz 6'da dolacak; şu an sadece
- * stack navigasyonunun çalıştığını ve parametrenin geldiğini gösteriyor.
- */
+const AVAILABILITY_LABEL: Record<Station['availability'], string> = {
+  available: 'Müsait',
+  occupied: 'Dolu',
+  unknown: 'Bilinmiyor',
+};
+
+function connectorLabel(c: StationConnector): string {
+  const parcalar = [c.type === 'other' ? 'Diğer' : c.type];
+  if (c.powerKw !== null) parcalar.push(`${Math.round(c.powerKw)} kW`);
+  parcalar.push(`${c.count} adet`);
+  return parcalar.join(' · ');
+}
+
+/** Bilgi satırı. Değer yoksa satır hiç çizilmiyor. */
+function Satir({ etiket, deger }: { etiket: string; deger: string | null }) {
+  if (!deger) return null;
+  return (
+    <View style={styles.bilgiSatiri}>
+      <Text style={styles.bilgiEtiket}>{etiket}</Text>
+      <Text style={styles.bilgiDeger}>{deger}</Text>
+    </View>
+  );
+}
+
 export default function StationDetailScreen() {
-  const route = useRoute<RouteProp<RootStackParamList, 'StationDetail'>>();
+  const navigation = useNavigation();
+  const { station } = useRoute<RouteProp<RootStackParamList, 'StationDetail'>>().params;
+  const { coords } = useLocation();
+  const { isGuest } = useAuth();
+  const { summary, ratings, myRating, error, busy, submitRating, removeRating } = useStationRatings(
+    station.id,
+  );
+
+  const [puan, setPuan] = useState(myRating?.score ?? 0);
+  const [yorum, setYorum] = useState(myRating?.comment ?? '');
+  const [duzenleniyor, setDuzenleniyor] = useState(myRating === null);
+
+  useLayoutEffect(() => {
+    navigation.setOptions({ title: station.name });
+  }, [navigation, station.name]);
+
+  const uzaklik = coords ? distanceMeters(coords, station.coords) : null;
+
+  /**
+   * Cihazın kendi harita uygulamasında aç. Yol tarifi Faz 7'de uygulamanın
+   * içine gelecek; o zamana kadar kullanıcıyı çıkmaza sokmamak için dışarı
+   * yönlendiriyoruz.
+   */
+  const haritadaAc = () => {
+    const { latitude, longitude } = station.coords;
+    const etiket = encodeURIComponent(station.name);
+    const url = Platform.select({
+      ios: `maps://?q=${etiket}&ll=${latitude},${longitude}`,
+      default: `geo:${latitude},${longitude}?q=${latitude},${longitude}(${etiket})`,
+    });
+    void Linking.openURL(url);
+  };
+
+  const puaniGonder = async () => {
+    if (puan < 1) return;
+    const oldu = await submitRating(puan, yorum);
+    if (oldu) setDuzenleniyor(false);
+  };
+
+  const puaniSil = async () => {
+    const oldu = await removeRating();
+    if (oldu) {
+      setPuan(0);
+      setYorum('');
+      setDuzenleniyor(true);
+    }
+  };
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
-      <Text style={styles.description}>
-        Güç, fiyat, soket tipi ve sayısı, adres, haritada önizleme, canlı konuma uzaklık ve
-        kullanıcı puanları burada olacak.
-      </Text>
-      <Badge label="Faz 6" />
+      {/* Küçük harita önizlemesi. Dokunma kapalı: burada harita gezilmiyor,
+          sadece "neresi" sorusu cevaplanıyor. */}
+      {env.googleMapsIosConfigured ? (
+        <View style={styles.haritaKutusu}>
+          <MapView
+            provider={PROVIDER_GOOGLE}
+            style={StyleSheet.absoluteFill}
+            initialRegion={{
+              ...station.coords,
+              latitudeDelta: 0.008,
+              longitudeDelta: 0.008,
+            }}
+            scrollEnabled={false}
+            zoomEnabled={false}
+            rotateEnabled={false}
+            pitchEnabled={false}
+            toolbarEnabled={false}
+          >
+            <Marker
+              coordinate={station.coords}
+              pinColor={station.currentType === 'dc' ? colors.dc : colors.ac}
+            />
+          </MapView>
+        </View>
+      ) : null}
+
+      <View style={styles.baslik}>
+        <Text style={typeScale.display}>{station.name}</Text>
+        <View style={styles.rozetler}>
+          {station.currentType !== 'unknown' ? (
+            <Badge
+              label={station.currentType.toUpperCase()}
+              tone={station.currentType === 'dc' ? 'dc' : 'ac'}
+            />
+          ) : null}
+          <Badge label={`${station.connectorCount} soket`} />
+          {station.maxPowerKw !== null ? (
+            <Badge label={`${Math.round(station.maxPowerKw)} kW`} />
+          ) : null}
+        </View>
+      </View>
+
       <Card>
-        <Text style={typeScale.small}>Bu ekrana gelen parametre</Text>
-        <Text style={styles.param}>stationId: {route.params.stationId}</Text>
+        <Satir etiket="İşletmeci" deger={station.operator} />
+        <Satir
+          etiket="Konum"
+          deger={[station.province, station.town].filter(Boolean).join(' · ') || null}
+        />
+        <Satir
+          etiket="Uzaklık"
+          deger={uzaklik === null ? null : `${formatDistance(uzaklik)} (kuş uçuşu)`}
+        />
+        <Satir etiket="Fiyat" deger={station.price ?? 'Bilinmiyor'} />
+        <Satir etiket="Durum" deger={AVAILABILITY_LABEL[station.availability]} />
+
+        {station.connectors.length > 0 ? (
+          <View style={styles.soketler}>
+            <Text style={styles.bilgiEtiket}>Soketler</Text>
+            {station.connectors.map((c, i) => (
+              <Text key={`${c.type}-${i}`} style={styles.soketSatiri}>
+                {connectorLabel(c)}
+              </Text>
+            ))}
+          </View>
+        ) : null}
+
+        <Button
+          label="Harita uygulamasında aç"
+          variant="secondary"
+          block
+          onPress={haritadaAc}
+          style={styles.haritaButonu}
+        />
       </Card>
+
+      {/* ---------------- Puanlar ---------------- */}
+
+      <View style={styles.bolum}>
+        <Text style={typeScale.title}>Puanlar</Text>
+
+        <Card>
+          {summary.average === null ? (
+            <Text style={typeScale.bodySoft}>Bu istasyona henüz puan verilmemiş. İlk sen ol.</Text>
+          ) : (
+            <View style={styles.ozet}>
+              <Text style={styles.ortalama}>{summary.average.toFixed(1)}</Text>
+              <View style={styles.ozetSag}>
+                <StarRating value={summary.average} size={18} />
+                <Text style={typeScale.small}>{summary.count} değerlendirme</Text>
+              </View>
+            </View>
+          )}
+        </Card>
+
+        {isGuest ? (
+          <Card>
+            <Text style={typeScale.body}>Puan vermek için hesap gerekiyor.</Text>
+            <Text style={styles.misafirAciklama}>
+              Misafir olarak geziyorsun. Hesap açarsan puanların ve araç profilin kaydedilir.
+            </Text>
+          </Card>
+        ) : duzenleniyor ? (
+          <Card>
+            <Text style={typeScale.subtitle}>
+              {myRating ? 'Puanını güncelle' : 'Bu istasyonu değerlendir'}
+            </Text>
+            <View style={styles.puanGiris}>
+              <StarRating
+                value={puan}
+                onChange={setPuan}
+                size={32}
+                disabled={busy}
+                accessibilityLabel="Puanın"
+              />
+            </View>
+            <Input
+              label="Yorum"
+              value={yorum}
+              onChangeText={setYorum}
+              placeholder="İstediğin gibi çalıştı mı? (isteğe bağlı)"
+              multiline
+              editable={!busy}
+              containerStyle={styles.yorumAlani}
+            />
+            {error ? <Text style={styles.hata}>{error}</Text> : null}
+            <View style={styles.butonlar}>
+              <Button
+                label={myRating ? 'Güncelle' : 'Puanı gönder'}
+                block
+                loading={busy}
+                disabled={puan < 1}
+                onPress={puaniGonder}
+              />
+              {myRating ? (
+                <Button
+                  label="Vazgeç"
+                  variant="quiet"
+                  block
+                  onPress={() => {
+                    setPuan(myRating.score);
+                    setYorum(myRating.comment ?? '');
+                    setDuzenleniyor(false);
+                  }}
+                />
+              ) : null}
+            </View>
+          </Card>
+        ) : (
+          <Card>
+            <View style={styles.kendiPuanBasligi}>
+              <Text style={typeScale.subtitle}>Senin puanın</Text>
+              <StarRating value={myRating?.score ?? 0} size={18} />
+            </View>
+            {myRating?.comment ? <Text style={styles.kendiYorum}>{myRating.comment}</Text> : null}
+            <View style={styles.butonlar}>
+              <Button label="Düzenle" variant="secondary" onPress={() => setDuzenleniyor(true)} />
+              <Button label="Puanı sil" variant="quiet" loading={busy} onPress={puaniSil} />
+            </View>
+          </Card>
+        )}
+
+        {ratings.filter((r) => r.userId !== myRating?.userId).length > 0 ? (
+          <View style={styles.yorumlar}>
+            {ratings
+              .filter((r) => r.userId !== myRating?.userId)
+              .map((r) => (
+                <Card key={r.id}>
+                  <View style={styles.yorumBasligi}>
+                    <Text style={typeScale.subtitle}>{r.authorName ?? 'Bir kullanıcı'}</Text>
+                    <StarRating value={r.score} size={14} />
+                  </View>
+                  <Text style={styles.yorumMetni}>{r.comment}</Text>
+                </Card>
+              ))}
+          </View>
+        ) : null}
+      </View>
+
+      <View style={styles.dipnot}>
+        <MaterialCommunityIcons name="information-outline" size={16} color={colors.inkMuted} />
+        <Text style={styles.dipnotMetni}>
+          İstasyon bilgileri {station.source === 'tomtom' ? 'TomTom' : 'Open Charge Map'}
+          &apos;ten geliyor.
+        </Text>
+      </View>
     </ScrollView>
   );
 }
@@ -29,10 +279,55 @@ export default function StationDetailScreen() {
 const styles = StyleSheet.create({
   content: {
     padding: spacing.xl,
-    gap: spacing.lg,
+    gap: spacing.xl,
     backgroundColor: colors.paper,
     flexGrow: 1,
   },
-  description: { ...typeScale.bodySoft, maxWidth: 340 },
-  param: { ...typeScale.data, marginTop: spacing.xs },
+  haritaKutusu: {
+    height: 160,
+    borderRadius: radius.lg,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: colors.line,
+  },
+  baslik: { gap: spacing.md },
+  rozetler: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+
+  bilgiSatiri: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+    paddingVertical: 3,
+  },
+  bilgiEtiket: { ...typeScale.small, color: colors.inkSoft },
+  bilgiDeger: { ...typeScale.small, color: colors.ink, flexShrink: 1, textAlign: 'right' },
+  soketler: { gap: 2, marginTop: spacing.sm },
+  soketSatiri: { ...typeScale.small, color: colors.ink },
+  haritaButonu: { marginTop: spacing.lg },
+
+  bolum: { gap: spacing.md },
+  ozet: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
+  ortalama: { ...typeScale.display, fontSize: 40, lineHeight: 44 },
+  ozetSag: { gap: spacing.xs },
+
+  puanGiris: { marginTop: spacing.md, marginBottom: spacing.lg },
+  yorumAlani: { marginBottom: spacing.md },
+  butonlar: { gap: spacing.sm, marginTop: spacing.md },
+  hata: { ...typeScale.small, color: colors.danger, marginBottom: spacing.sm },
+
+  kendiPuanBasligi: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  kendiYorum: { ...typeScale.body, marginTop: spacing.sm },
+  misafirAciklama: { ...typeScale.small, marginTop: spacing.xs },
+
+  yorumlar: { gap: spacing.md },
+  yorumBasligi: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+  },
+  yorumMetni: { ...typeScale.body, marginTop: spacing.sm },
+
+  dipnot: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  dipnotMetni: { ...typeScale.caption },
 });

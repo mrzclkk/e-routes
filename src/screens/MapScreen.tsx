@@ -82,10 +82,7 @@ function IstasyonKarti({ station, onClose }: { station: Station; onClose: () => 
         </Text>
 
         <View style={styles.kartButonlar}>
-          <Button
-            label="Detay"
-            onPress={() => navigation.navigate('StationDetail', { stationId: station.id })}
-          />
+          <Button label="Detay" onPress={() => navigation.navigate('StationDetail', { station })} />
           <Button label="Kapat" variant="quiet" onPress={onClose} />
         </View>
       </Card>
