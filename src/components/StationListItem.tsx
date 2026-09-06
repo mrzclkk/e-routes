@@ -9,8 +9,16 @@ import { colors, radius, spacing, type as typeScale } from '@/theme';
 
 type Props = {
   station: Station;
-  /** Kullanıcıya uzaklık, metre. Konum yoksa `null` — satır mesafesiz çizilir. */
+  /** Gösterilecek mesafe, metre. `null` ise satır mesafesiz çizilir. */
   distanceM: number | null;
+  /**
+   * Mesafenin ne anlama geldiği.
+   *
+   * `straight` (varsayılan): kullanıcıya kuş uçuşu uzaklık — istasyon listesi.
+   * `detour`: istasyonun rotadan sapması — rota ekranı. İkisi farklı şeyler,
+   * aynı sayıyı iki anlamda göstermek kullanıcıyı yanıltırdı.
+   */
+  distanceKind?: 'straight' | 'detour';
   expanded: boolean;
   onToggle: (station: Station) => void;
   /** Genişlemiş kartta "Detay ve puanlar" butonuna basılınca. */
@@ -65,8 +73,16 @@ function Detay({ etiket, deger }: { etiket: string; deger: string | null }) {
  * yazıldığında yeniden çiziliyor. Değişmeyen satırların atlanması, yazarken
  * hissedilen takılmayı ortadan kaldırıyor.
  */
-function StationListItem({ station, distanceM, expanded, onToggle, onOpenDetail }: Props) {
+function StationListItem({
+  station,
+  distanceM,
+  distanceKind = 'straight',
+  expanded,
+  onToggle,
+  onOpenDetail,
+}: Props) {
   const yer = placeLabel(station);
+  const sapma = distanceKind === 'detour';
 
   return (
     <Pressable
@@ -106,7 +122,9 @@ function StationListItem({ station, distanceM, expanded, onToggle, onOpenDetail 
         <View style={styles.meta}>
           <Text style={typeScale.data}>{powerLabel(station.maxPowerKw)}</Text>
           {distanceM !== null ? (
-            <Text style={styles.mesafe}>{formatDistance(distanceM)}</Text>
+            <Text style={styles.mesafe}>
+              {sapma ? `+${formatDistance(distanceM)}` : formatDistance(distanceM)}
+            </Text>
           ) : null}
           <MaterialCommunityIcons
             name={expanded ? 'chevron-up' : 'chevron-down'}
@@ -124,8 +142,14 @@ function StationListItem({ station, distanceM, expanded, onToggle, onOpenDetail 
           <Detay etiket="Fiyat" deger={station.price ?? 'Bilinmiyor'} />
           <Detay etiket="Durum" deger={AVAILABILITY_LABEL[station.availability]} />
           <Detay
-            etiket="Uzaklık"
-            deger={distanceM === null ? null : `${formatDistance(distanceM)} (kuş uçuşu)`}
+            etiket={sapma ? 'Rotadan sapma' : 'Uzaklık'}
+            deger={
+              distanceM === null
+                ? null
+                : sapma
+                  ? formatDistance(distanceM)
+                  : `${formatDistance(distanceM)} (kuş uçuşu)`
+            }
           />
 
           {station.connectors.length > 0 ? (

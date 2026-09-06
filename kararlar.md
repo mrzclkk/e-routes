@@ -494,6 +494,26 @@ gerekir; ekranda şimdilik geldiği gibi gösteriliyor.
 
 ---
 
+## Alınan Kararlar — Faz 8 arayüzü (rota üzerindeki istasyonlar, Selim)
+
+| Konu                | Karar                                                                | Gerekçe                                                                                                                                                                     |
+| ------------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Harita ve liste     | Aynı ekranda **sekme** ile geçiş                                     | Roadmap ikisini de istiyor. Aynı anda göstermek ikisini de dar bırakırdı; sekme her ikisine de tam yükseklik veriyor                                                        |
+| Varsayılan sıralama | **Yol boyunca** (`progressMeters`)                                   | Sürücü istasyonları karşılaşacağı sırayla görmeli. Kuş uçuşu yakınlığa göre sıralamak 100 km ilerideki istasyonu hemen yanındakinin üstüne çıkarırdı                        |
+| Mesafe anlamı       | Rota ekranında **sapma**, liste ekranında kuş uçuşu uzaklık          | İkisi farklı şeyler. `StationListItem` artık `distanceKind` alıyor: `detour` ise `+300 m` yazıyor ve ayrıntıda "Rotadan sapma" diyor                                        |
+| Filtreler           | Arama + sıralama + şarj tipi + en düşük güç, tek panelde             | Faz 5'te sıralama ve filtre ayrı panellerdeydi; burada tek panel yetti, çünkü seçenek sayısı az. İl/ilçe filtresi yok: rota zaten illeri kesiyor, koridorda anlamı kalmıyor |
+| Yeniden kullanım    | `StationListItem`, `SearchField`, `Sheet`, `ChipSelect`, `OptionRow` | Roadmap "Faz 5'teki liste bileşenini yeniden kullanarak" diyor; yeni yazılan tek şey `RouteStationList` kabuğu                                                              |
+| Harita pinleri      | Turuncu DC, teal AC — uygulamanın geri kalanıyla aynı                | Pine dokununca açılan baloncuktan detay ekranına gidiliyor                                                                                                                  |
+
+### Faz 8 doğrulaması (2026-09-06, simülatör, gerçek API'ler)
+
+Sultanahmet → Sakarya Üniversitesi Serdivan Kapısı (149 km): koridorda **214
+istasyon** bulundu, haritada pin olarak çizildi, listede yol boyunca sıralandı
+(Fatih → Üsküdar → ... → Sakarya). Sapma mesafeleri `+164 m`, `+156 m`,
+`+57 m` biçiminde göründü. DC + 150 kW+ filtresi 214'ü **61**'e düşürdü.
+
+---
+
 ## Alınan Kararlar — Faz 7 arayüzü (rota seçimi, Selim)
 
 | Konu              | Karar                                                  | Gerekçe                                                                                                                                                                   |
@@ -751,26 +771,23 @@ konsolunda Anonymous açıldıktan ve kurallar yayınlandıktan sonra):
 
 ## Sonraki Adım
 
-**Faz 0–7 bitti.** Faz 7'nin iki tarafı da (servis + arayüz) simülatörde
-gerçek API'lerle doğrulandı. Faz 8'in servis tarafı da hazır.
+**Faz 0–8 bitti.** Faz 7 ve 8'in her iki tarafı da simülatörde gerçek
+API'lerle doğrulandı.
 
-### Selim — Faz 8 arayüzü
+### Faz 9 — canlı konum takibi
 
-Seçilen rotanın koridorundaki istasyonları liste + harita olarak göstermek.
-Hazır parçalar:
+Roadmap'e göre paylaşımlı:
 
-```ts
-import { useRouteStations } from '@/hooks'; // (route, corridorMeters?) => RouteStation[]
-import { StationListItem } from '@/components'; // Faz 5'in kartı, yeniden kullanılacak
-```
+- **Mirza:** `useLiveLocation` hook'u, debounce/throttle mantığı. `useLocation`
+  zaten konumu dinliyor; Faz 9'un istediği, konum değiştikçe istasyon
+  listesini makul bir gecikmeyle yeniden hesaplamak.
+- **Selim:** Harita ekranında "en yakın 5 istasyon" hızlı erişim bileşeni
+  (alt kaydırmalı kart listesi).
 
-`RouteStation` alanları: `station`, `detourMeters` (rotaya en kısa mesafe),
-`progressMeters` (rota başından itibaren kaçıncı metre — **liste bu alana
-göre sıralanmalı**, kuş uçuşu yakınlığa göre değil; sürücü istasyonları yol
-boyunca karşılaşacağı sırayla görmeli).
-
-Roadmap aynı arama/sıralama filtrelerinin burada da olmasını istiyor; Faz
-5'teki `Sheet` + `ChipSelect` düzeni yeniden kullanılabilir.
+**Not:** "en yakın 5 istasyon" paneli için sürüklenebilir bir çekmece
+düşünülmüştü ama Faz 5'te ertelendi (üç native paket gerekiyordu:
+reanimated, gesture-handler, bottom-sheet). Faz 9'da karar verilecek —
+`Sheet` bileşeni yeterli olabilir.
 
 ### Mirza — bekleyen
 
