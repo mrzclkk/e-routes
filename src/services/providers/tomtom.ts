@@ -58,7 +58,12 @@ interface TomTomConnector {
 interface TomTomResult {
   id?: string;
   poi?: { name?: string; brands?: { name?: string }[] };
-  address?: { municipality?: string; countrySubdivision?: string; freeformAddress?: string };
+  address?: {
+    municipality?: string;
+    localName?: string;
+    countrySubdivision?: string;
+    freeformAddress?: string;
+  };
   position?: { lat?: number; lon?: number };
   chargingPark?: { connectors?: TomTomConnector[] };
   dataSources?: { chargingAvailability?: { id?: string } };
@@ -109,8 +114,15 @@ function toStation(result: TomTomResult): Station | null {
     operator: result.poi?.brands?.[0]?.name ?? null,
     // TomTom arama sonucunda fiyat vermiyor.
     price: null,
-    town: result.address?.municipality ?? null,
-    province: result.address?.countrySubdivision ?? null,
+    // TomTom'un Türkiye verisinde alan adları sezgisel DEĞİL; canlı API ile
+    // doğrulandı (Bodrum, Çeşme, Gebze örnekleriyle):
+    //   municipality       -> İL     ("Istanbul", "Mugla", "Kocaeli")
+    //   localName          -> İLÇE   ("Fatih", "Bodrum", "Gebze")
+    //   countrySubdivision -> Türkiye'de HER ZAMAN boş
+    // Adına bakıp `municipality`yi ilçe sanmak, il/ilçe filtresini çalışmaz
+    // hâle getiriyordu: her istasyonun ili boş, ilçesi "Istanbul" oluyordu.
+    town: result.address?.localName ?? null,
+    province: result.address?.municipality ?? null,
     availability: 'unknown',
     availabilityId: result.dataSources?.chargingAvailability?.id ?? null,
   };
