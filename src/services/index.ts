@@ -54,3 +54,11 @@ export {
   requestsUsedToday,
   searchStations,
 } from '@/services/chargingStations';
+
+export {
+  RATINGS_COLLECTION,
+  STATIONS_COLLECTION,
+  deleteRating,
+  submitRating,
+  subscribeToRatings,
+} from '@/services/ratings';

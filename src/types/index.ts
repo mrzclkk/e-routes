@@ -21,3 +21,6 @@ export type {
   StationConnector,
   StationSource,
 } from '@/types/station';
+
+export type { StationRating, StationRatingSummary } from '@/types/rating';
+export { RATING_LIMITS, summarize, validateRating } from '@/types/rating';

@@ -65,6 +65,38 @@ service cloud.firestore {
         && isTimestamp(data.updatedAt);
     }
 
+    function isValidRating(data, stationId, userId) {
+      return data.stationId == stationId
+        && data.userId == userId
+        // `is int` şart: 4.5 gibi kesirli bir puan ortalamayı bozardı.
+        && data.score is int
+        && data.score >= 1 && data.score <= 5
+        && (data.comment == null
+            || (data.comment is string && data.comment.size() <= 500))
+        && (data.authorName == null
+            || (data.authorName is string && data.authorName.size() <= 80))
+        && isTimestamp(data.updatedAt);
+    }
+
+    // stations/{stationId}/ratings/{userId} — istasyon puanları.
+    //
+    // Belge kimliği puanı verenin uid'si: "kişi başı istasyon başına tek puan"
+    // kuralı yolun kendisinden çıkıyor, ayrıca denetlemeye gerek yok.
+    //
+    // `stations/{stationId}` üst belgesi yok ve olmayacak — istasyon verisi
+    // bizde değil, TomTom/OCM'de. Burada yalnızca kullanıcının ürettiği
+    // puanlar duruyor.
+    match /stations/{stationId}/ratings/{userId} {
+      // Ortalama puan herkese açık bilgi; misafir de görebiliyor.
+      allow read: if request.auth != null;
+
+      // Yazma yalnızca kendi puanına ve misafir değilse.
+      allow create, update: if isOwner(userId)
+        && !isGuest()
+        && isValidRating(request.resource.data, stationId, userId);
+      allow delete: if isOwner(userId) && !isGuest();
+    }
+
     // users/{uid} — profil. Belge kimliği Auth uid'si, o yüzden sahiplik
     // kontrolü yolun kendisinden çıkıyor, ayrı bir alan okumaya gerek yok.
     match /users/{uid} {
