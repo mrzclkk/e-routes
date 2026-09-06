@@ -1,4 +1,5 @@
 import type { Coords } from '@/types/location';
+import type { Station } from '@/types/station';
 
 /**
  * Bir rota alternatifi.
@@ -21,6 +22,22 @@ export interface Route {
    * geometriyi yeniden istemek yerine burada saklıyoruz.
    */
   encodedPolyline: string;
+}
+
+/**
+ * Rota koridorunda bulunan bir istasyon.
+ *
+ * Ham `Station`'a iki alan ekliyor: rotaya ne kadar sapmak gerektiği ve
+ * yolun neresinde olduğu. İkisi de listeyi anlamlı sıralamak için gerekli —
+ * kullanıcı istasyonları yol boyunca karşılaşacağı sırayla görmeli, kuş
+ * uçuşu yakınlığa göre değil.
+ */
+export interface RouteStation {
+  station: Station;
+  /** İstasyonun rotaya en kısa mesafesi, metre. */
+  detourMeters: number;
+  /** Rota başlangıcından itibaren kaçıncı metrede olduğu. Sıralama için. */
+  progressMeters: number;
 }
 
 /** "84 km" / "850 m" */

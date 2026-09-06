@@ -17,17 +17,18 @@ Kararlar"a taşınır ve gerekçesi yazılır. Karar değişirse eski satır sil
 
 ## Durum
 
-| Faz                                      | Durum                                                               | Sorumlu                     |
-| ---------------------------------------- | ------------------------------------------------------------------- | --------------------------- |
-| **0 — Ortam kurulumu ve proje iskeleti** | ✅ Tamamlandı (2026-09-04, Selim)                                   | Ortak                       |
-| **1 — Navigasyon iskeleti**              | ✅ Tamamlandı (2026-09-04, Selim)                                   | Selim                       |
-| **2 — Firebase, Auth, Profil**           | ✅ Tamamlandı (2026-09-04, Selim + Mirza)                           | Selim (UI) + Mirza (servis) |
-| **3 — Harita + konum izni**              | ✅ Tamamlandı (2026-09-05, Selim + Mirza)                           | Selim (UI) + Mirza (servis) |
-| **5 — İstasyon listesi ekranı**          | ✅ Tamamlandı (2026-09-06, Selim)                                   | Selim                       |
-| **4 — Şarj istasyonu verisi**            | ✅ Tamamlandı (2026-09-05, Mirza)                                   | Mirza                       |
-| **5 — İstasyon listesi**                 | ✅ Tamamlandı (2026-09-06, Selim)                                   | Selim                       |
-| **6 — İstasyon detay + puanlama**        | ✅ Tamamlandı (2026-09-06, Selim + Mirza)                           | Selim (UI) + Mirza (servis) |
-| **7 — Rota oluşturma**                   | 🟡 Servis tarafı bitti (2026-09-06, Mirza) — anahtar ve UI bekliyor | Selim (UI) + Mirza (servis) |
+| Faz                                      | Durum                                                                  | Sorumlu                     |
+| ---------------------------------------- | ---------------------------------------------------------------------- | --------------------------- |
+| **0 — Ortam kurulumu ve proje iskeleti** | ✅ Tamamlandı (2026-09-04, Selim)                                      | Ortak                       |
+| **1 — Navigasyon iskeleti**              | ✅ Tamamlandı (2026-09-04, Selim)                                      | Selim                       |
+| **2 — Firebase, Auth, Profil**           | ✅ Tamamlandı (2026-09-04, Selim + Mirza)                              | Selim (UI) + Mirza (servis) |
+| **3 — Harita + konum izni**              | ✅ Tamamlandı (2026-09-05, Selim + Mirza)                              | Selim (UI) + Mirza (servis) |
+| **5 — İstasyon listesi ekranı**          | ✅ Tamamlandı (2026-09-06, Selim)                                      | Selim                       |
+| **4 — Şarj istasyonu verisi**            | ✅ Tamamlandı (2026-09-05, Mirza)                                      | Mirza                       |
+| **5 — İstasyon listesi**                 | ✅ Tamamlandı (2026-09-06, Selim)                                      | Selim                       |
+| **6 — İstasyon detay + puanlama**        | ✅ Tamamlandı (2026-09-06, Selim + Mirza)                              | Selim (UI) + Mirza (servis) |
+| **7 — Rota oluşturma**                   | 🟡 Servis tarafı bitti ve doğrulandı (2026-09-06, Mirza) — UI Selim'de | Selim (UI) + Mirza (servis) |
+| **8 — Rota üzerinde istasyon**           | 🟡 Servis tarafı başlandı (Mirza)                                      | Selim (UI) + Mirza (servis) |
 
 ---
 
@@ -356,6 +357,15 @@ filtrelemeye uygun değil.
 Doğrulandı: Trugo/Serdivan istasyonunda `2 müsait · 2 dolu (4 soket)`,
 Oncharge'da (kimliği olmayan) "Bilinmiyor" kalıyor.
 
+Faz 7 servis doğrulaması (2026-09-06, gerçek Routes API anahtarıyla):
+Serdivan → Kadıköy isteği **HTTP 200** ve **2 alternatif rota** döndürdü
+(139,1 km / 1 sa 45 dk ve 147,8 km / 1 sa 52 dk) — roadmap'in "en az 2
+alternatif" kriteri karşılandı. Polyline çözücü gerçek veride de doğru:
+1012 nokta, ilk nokta Serdivan'la son nokta Kadıköy'le birebir eşleşiyor,
+Türkiye dışına taşan koordinat yok, en büyük ardışık atlama 1952 m (otoyol
+düz kesimi — bozulma yok). **Arayüz tarafı Selim'de, uygulama içinde henüz
+denenmedi.**
+
 ### Faz 6'da bulunan hata: form boş açılıyordu
 
 Selim'in detay ekranı puan formunu `useState(myRating?.score ?? 0)` ile
@@ -386,6 +396,40 @@ form sıfırlanmıyor. Ayrıca puanlar yüklenirken form hiç çizilmiyor.
 | Polyline çözücü         | Kendimiz yazdık (`src/services/polyline.ts`), kütüphane eklemedik    | Algoritma otuz satır ve tek iş yapıyor; buna karşılık her bağımlılık Expo sürüm matrisinde takip edilecek bir kalem daha. Google'ın belgelenmiş test vektörüyle doğrulandı                                            |
 | Varış noktası araması   | **TomTom** arama API'si, Google Geocoding değil                      | Google'ın Geocoding'i ayrı bir ücretli kalem olurdu; TomTom araması elimizdeki ücretsiz kotanın içinde. `countrySet=TR` ile sonuçlar Türkiye'ye sınırlı — yoksa "Sakarya, Ukrayna" gibi sonuçlar geliyor              |
 | Alternatif sayısı       | `computeAlternativeRoutes: true` ama garanti yok                     | Google birden fazla seçenek "istenebilir" diyor, garanti etmiyor; kısa mesafelerde çoğu zaman tek rota dönüyor. Roadmap "en az 2 alternatif" diyor ama bu yolun geometrisinin meselesi. Ekran tek sonuca hazır olmalı |
+
+---
+
+## Alınan Kararlar — Faz 8 (rota koridoru, Mirza)
+
+| Konu                        | Karar                                                                 | Gerekçe                                                                                                                                                                                                        |
+| --------------------------- | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Mesafe hesabı               | Nokta–**doğru parçası**, sadece köşe noktalara değil                  | Google'ın rota geometrisinde ardışık noktalar arası otoyolda **1952 m**'ye kadar çıkıyor (ölçüldü). Yalnızca köşelere baksaydık düz kesimin ortasındaki istasyonu olduğundan uzak sanardık — testte fark 191 m |
+| Hesap yöntemi               | Düzlem yaklaşımı (equirectangular), küresel formül değil              | Birkaç km'lik mesafelerde ve Türkiye enlemlerinde hata santimetre mertebesinde. Sağlama: 0,001° enlem → 111,2 m (beklenen ~111 m)                                                                              |
+| İstasyonlar nasıl çekiliyor | Rota boyunca örnek noktalarda arama, sonra gerçek mesafeye göre eleme | Arama servisi "şu noktanın N km çevresi" diye çalışıyor; "şu çizginin çevresi" diye bir sorgu yok. İki aşama şart                                                                                              |
+| Örnekleme                   | 15 km aralık, 10 km yarıçap, en fazla 20 nokta                        | Yarıçap aralıktan büyük ki daireler örtüşsün, taranmamış boşluk kalmasın. 139 km rota = **11 istek**. Sınır olmadan İstanbul–Ankara 30+ arama demekti                                                          |
+| **Koridor genişliği**       | Varsayılan **1 km** (5 km değil)                                      | Sapma **gidiş-dönüş** ödeniyor: 5 km sapma menzil kaygısıyla şarj arayan sürücüye 10 km'ye mal oluyor. Üstelik ölçümde 5 km → 227 istasyon çıktı, liste taranamaz hâle geliyor                                 |
+| Sıralama                    | Rota başlangıcından itibaren ilerlemeye göre                          | Kullanıcı istasyonları yol boyunca karşılaşacağı sırayla görmeli, kuş uçuşu yakınlığa göre değil                                                                                                               |
+
+### Koridor genişliği ölçümü (Serdivan–Kadıköy, 139 km, 328 aday istasyon)
+
+| Sapma eşiği | Kalan istasyon | 10 km başına |
+| ----------- | -------------- | ------------ |
+| 0,5 km      | 63             | ~4,5         |
+| **1 km**    | **98**         | **~7,0**     |
+| 2 km        | 156            | ~11,2        |
+| 3 km        | 202            | ~14,5        |
+| 5 km        | 227            | ~16,3        |
+
+Bu Türkiye'nin en yoğun koridoru (D100 / O-7). Anadolu'da istasyon seyrek
+olduğu için orada geniş koridor mantıklı olabilir — `corridorMeters`
+parametresi tam bu yüzden dışarıda bırakıldı, sabit bir sayı her yere uymuyor.
+
+### Faz 8 servis doğrulaması (2026-09-06, gerçek API'lerle)
+
+Serdivan–Kadıköy rotası (139,1 km, 1012 nokta) üzerinde:
+11 örnek nokta → 11 istek → 328 tekil istasyon → 1 km koridorda 98 kaldı.
+Sonuçlar yol boyunca 0 km'den 139 km'ye sıralı geldi. **Arayüz tarafı
+Selim'de, uygulama içinde henüz denenmedi.**
 
 ---
 
@@ -549,7 +593,30 @@ Faz 4'ten beri TomTom istasyon pinlerini Google haritası üstünde çiziyoruz.
 Aynı belgede cevaplanması gereken ikinci soru da duruyor: **veriyi cihazda ne
 kadar saklayabiliriz** (Faz 8'deki bildirim özelliği için gerekli).
 
-**İkisi birlikte, Faz 8'e girmeden okunmalı.**
+**Kısmi cevap (2026-09-06).** Şartların tam metnine dışarıdan ulaşılamadı —
+sayfa JavaScript ile render ediliyor. Bulunabilen tek somut madde:
+
+> "Nothing under Clause 11.4 entitles any form of caching for the purpose of
+> scaling results to serve multiple clients or users."
+
+Bu, **birden fazla kullanıcıya hizmet etmek için ölçekleme** amaçlı önbelleği
+yasaklıyor. Bizim yaptığımız tek cihazda, tek kullanıcı için, 10 dakikalık
+**bellek** önbelleği — kalıcı depolama değil ve paylaşılmıyor. Farklı bir şey
+ama 11.4'ün tam metnini göremediğimiz için **kesin diyemiyoruz**.
+
+Gösterim tarafında bulunan kısıt yalnızca **SDK** için: "the SDKs and related
+materials ... may not be used with third-party content and services". Biz SDK
+değil REST API kullanıyoruz, yani bu madde bizi kapsamıyor gibi görünüyor —
+ama REST için eşdeğer bir madde var mı görülemedi.
+
+**Alınan savunmacı karar:** kesin cevap gelene kadar TomTom verisi
+**kalıcı olarak saklanmayacak**. Rota istasyonları yalnızca oturum boyunca
+bellekte tutulacak; uygulama kapanınca silinecek. Bu, Faz 8/9'daki bildirim
+özelliğinin tasarımını da belirliyor.
+
+**Yapılacak:** TomTom geliştirici desteğine ya da
+[devforum.tomtom.com](https://devforum.tomtom.com) üzerinden doğrudan
+sorulacak. Ticari yayına çıkmadan önce net cevap şart.
 
 ### S4 — Faz 0 sürecinde oluşan yan etki (bilgi)
 
