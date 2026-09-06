@@ -17,16 +17,17 @@ Kararlar"a taşınır ve gerekçesi yazılır. Karar değişirse eski satır sil
 
 ## Durum
 
-| Faz                                      | Durum                                     | Sorumlu                     |
-| ---------------------------------------- | ----------------------------------------- | --------------------------- |
-| **0 — Ortam kurulumu ve proje iskeleti** | ✅ Tamamlandı (2026-09-04, Selim)         | Ortak                       |
-| **1 — Navigasyon iskeleti**              | ✅ Tamamlandı (2026-09-04, Selim)         | Selim                       |
-| **2 — Firebase, Auth, Profil**           | ✅ Tamamlandı (2026-09-04, Selim + Mirza) | Selim (UI) + Mirza (servis) |
-| **3 — Harita + konum izni**              | ✅ Tamamlandı (2026-09-05, Selim + Mirza) | Selim (UI) + Mirza (servis) |
-| **5 — İstasyon listesi ekranı**          | ✅ Tamamlandı (2026-09-06, Selim)         | Selim                       |
-| **4 — Şarj istasyonu verisi**            | ✅ Tamamlandı (2026-09-05, Mirza)         | Mirza                       |
-| **5 — İstasyon listesi**                 | ✅ Tamamlandı (2026-09-06, Selim)         | Selim                       |
-| **6 — İstasyon detay + puanlama**        | ✅ Tamamlandı (2026-09-06, Selim + Mirza) | Selim (UI) + Mirza (servis) |
+| Faz                                      | Durum                                                               | Sorumlu                     |
+| ---------------------------------------- | ------------------------------------------------------------------- | --------------------------- |
+| **0 — Ortam kurulumu ve proje iskeleti** | ✅ Tamamlandı (2026-09-04, Selim)                                   | Ortak                       |
+| **1 — Navigasyon iskeleti**              | ✅ Tamamlandı (2026-09-04, Selim)                                   | Selim                       |
+| **2 — Firebase, Auth, Profil**           | ✅ Tamamlandı (2026-09-04, Selim + Mirza)                           | Selim (UI) + Mirza (servis) |
+| **3 — Harita + konum izni**              | ✅ Tamamlandı (2026-09-05, Selim + Mirza)                           | Selim (UI) + Mirza (servis) |
+| **5 — İstasyon listesi ekranı**          | ✅ Tamamlandı (2026-09-06, Selim)                                   | Selim                       |
+| **4 — Şarj istasyonu verisi**            | ✅ Tamamlandı (2026-09-05, Mirza)                                   | Mirza                       |
+| **5 — İstasyon listesi**                 | ✅ Tamamlandı (2026-09-06, Selim)                                   | Selim                       |
+| **6 — İstasyon detay + puanlama**        | ✅ Tamamlandı (2026-09-06, Selim + Mirza)                           | Selim (UI) + Mirza (servis) |
+| **7 — Rota oluşturma**                   | 🟡 Servis tarafı bitti (2026-09-06, Mirza) — anahtar ve UI bekliyor | Selim (UI) + Mirza (servis) |
 
 ---
 
@@ -374,6 +375,20 @@ form sıfırlanmıyor. Ayrıca puanlar yüklenirken form hiç çizilmiyor.
 
 ---
 
+## Alınan Kararlar — Faz 7 (rota servisi, Mirza)
+
+| Konu                    | Karar                                                                | Gerekçe                                                                                                                                                                                                               |
+| ----------------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Hangi Google API'si     | **Routes API** (`v2:computeRoutes`), eski Directions API değil       | Google eski Directions API'yi eski sürüm ilan etti ve yeni projelere açmıyor. İkisi aynı işi yapıyor, fiyatlandırma da aynı katmanda                                                                                  |
+| Maliyet                 | Aylık **10.000 istek ücretsiz**, sonrası 1000 istek başına **5 USD** | Korktuğumuz kadar riskli değilmiş. Rota isteği yalnızca kullanıcı rota planlarken atılıyor — oturum başına birkaç tane. Bu ölçekte ücretsiz sınırın yanına yaklaşmıyoruz                                              |
+| Alan maskesi            | Yalnızca `duration`, `distanceMeters`, `polyline.encodedPolyline`    | Routes API alan maskesini zorunlu tutuyor ve **fiyat istenen alanlara göre değişiyor**. Bu üçü en ucuz katmanda (Essentials) tutuyor; adım adım tarif ya da trafik detayı istemek üst katmana çıkarırdı               |
+| İstek ne zaman atılıyor | Kullanıcı eylemiyle, ekran açılışında değil                          | Ücretli çağrı. Otomatik tetiklenirse ekranı her açan para harcar                                                                                                                                                      |
+| Polyline çözücü         | Kendimiz yazdık (`src/services/polyline.ts`), kütüphane eklemedik    | Algoritma otuz satır ve tek iş yapıyor; buna karşılık her bağımlılık Expo sürüm matrisinde takip edilecek bir kalem daha. Google'ın belgelenmiş test vektörüyle doğrulandı                                            |
+| Varış noktası araması   | **TomTom** arama API'si, Google Geocoding değil                      | Google'ın Geocoding'i ayrı bir ücretli kalem olurdu; TomTom araması elimizdeki ücretsiz kotanın içinde. `countrySet=TR` ile sonuçlar Türkiye'ye sınırlı — yoksa "Sakarya, Ukrayna" gibi sonuçlar geliyor              |
+| Alternatif sayısı       | `computeAlternativeRoutes: true` ama garanti yok                     | Google birden fazla seçenek "istenebilir" diyor, garanti etmiyor; kısa mesafelerde çoğu zaman tek rota dönüyor. Roadmap "en az 2 alternatif" diyor ama bu yolun geometrisinin meselesi. Ekran tek sonuca hazır olmalı |
+
+---
+
 ## Alınan Kararlar — Çalışma akışı (2026-09-05, Mirza)
 
 | Konu     | Karar                                                               | Gerekçe                                                                                                                                                                                           |
@@ -520,6 +535,21 @@ Sırayla numaralı; cevaplanan soru "Alınan Kararlar"a taşınır. Numaralar
 sabit kalıyor: S1 ve S2 "Proje yönü" tablosuna, S6 "Faz 2 nasıl bağlandı"
 bölümüne, S3 ve S5 ise "Maliyet ve misafir girişi" tablosuna taşındı. Bilgi
 notu olan S4 dışında açık soru kalmadı.
+
+### S7 — TomTom verisi Google haritasında gösterilebilir mi? (Mirza'ya)
+
+Google'ın şartları, Directions/Routes çıktısının Google olmayan bir haritada
+gösterilmesini kısıtlıyor — projenin başında (S2) tam bu gerekçeyle Google
+yığını seçilmişti ve rota tarafında sorun yok.
+
+Ama **ters yön okunmadı**: TomTom'un şartlarında, kendi verisinin başka bir
+sağlayıcının haritasında gösterilmesine dair bir kısıt var mı bilmiyoruz.
+Faz 4'ten beri TomTom istasyon pinlerini Google haritası üstünde çiziyoruz.
+
+Aynı belgede cevaplanması gereken ikinci soru da duruyor: **veriyi cihazda ne
+kadar saklayabiliriz** (Faz 8'deki bildirim özelliği için gerekli).
+
+**İkisi birlikte, Faz 8'e girmeden okunmalı.**
 
 ### S4 — Faz 0 sürecinde oluşan yan etki (bilgi)
 

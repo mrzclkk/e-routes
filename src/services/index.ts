@@ -62,3 +62,8 @@ export {
   submitRating,
   subscribeToRatings,
 } from '@/services/ratings';
+
+export { computeRoutes } from '@/services/routing';
+export { decodePolyline } from '@/services/polyline';
+
+export { searchPlaces, type PlaceResult } from '@/services/providers/tomtom';
