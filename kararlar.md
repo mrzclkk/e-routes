@@ -494,6 +494,30 @@ gerekir; ekranda şimdilik geldiği gibi gösteriliyor.
 
 ---
 
+## Alınan Kararlar — Faz 7 arayüzü (rota seçimi, Selim)
+
+| Konu              | Karar                                                  | Gerekçe                                                                                                                                                                   |
+| ----------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ekran sayısı      | Arama, harita ve alternatifler **tek ekranda**         | Ayrı bir seçim ekranı "varışı değiştir" işlemini geri tuşuna bağlardı. Kullanıcı yazıp sonucu aynı yerde görüyor. Gereksizleşen `RouteSelect` ekranı ve rotası kaldırıldı |
+| Arama sonuçları   | Haritanın **yerine** geçiyor, altına değil             | İkisi aynı anda görünseydi ekran ikiye bölünür, ikisi de dar kalırdı                                                                                                      |
+| Arama sıklığı     | 350 ms geciktirme + kuşak sayacı                       | Her harfte istek TomTom kotasını yakardı; kuşak sayacı geç dönen eski cevabın yeninin üstüne yazmasını engelliyor                                                         |
+| Rota renkleri     | Seçili koyu mürekkep + kalın, diğerleri soluk + ince   | Roadmap "farklı renklerle" diyor ama çok renk turuncunun anlamını (DC / yüksek gerilim, Faz 1) sulandırırdı. Ayrımı kalınlık ve ton taşıyor                               |
+| Seçim yolu        | Hem kart hem haritadaki çizgi tıklanabilir             | Kullanıcı haritaya bakarken karta inmek zorunda kalmasın                                                                                                                  |
+| Seçim sonrası     | Harita seçili rotaya sığdırılıyor (`fitToCoordinates`) | Alternatife dokununca hangi yolu seçtiği görünmeli                                                                                                                        |
+| Tek alternatif    | Ekran bunu açıkça söylüyor                             | Google alternatif garanti etmiyor; sessizce tek kart göstermek "diğerleri nerede" sorusunu doğururdu                                                                      |
+| Başlangıç noktası | Sabit: kullanıcının konumu                             | Roadmap varsayılan olarak bunu istiyor. Farklı başlangıç seçimi ileriki bir iş                                                                                            |
+
+### Faz 7 doğrulaması (2026-09-06, gerçek API'lerle)
+
+Mirza'nın servisi yazılmış ama anahtarsız denenememişti. Anahtar girilince
+önce `curl` ile doğrulandı: Routes API 200 dönüyor, Sultanahmet–Sakarya için
+iki alternatif veriyor. Sonra simülatörde uçtan uca: "sakarya universitesi"
+araması gerçek sonuçlar döndürdü (yakınlığa göre sıralı), Serdivan Kapısı
+seçilince 149 km / 1 sa 57 dk ve 143 km / 2 sa 1 dk alternatifleri çıktı,
+karta dokununca çizgi ve harita çerçevesi değişti.
+
+---
+
 ## Alınan Kararlar — Faz 6 arayüzü (detay + puanlama, Selim)
 
 | Konu                | Karar                                                | Gerekçe                                                                                                                                                                                                                                     |
@@ -727,36 +751,35 @@ konsolunda Anonymous açıldıktan ve kurallar yayınlandıktan sonra):
 
 ## Sonraki Adım
 
-**Faz 0–6 bitti**, hepsi `main`'de ve simülatörde doğrulandı. Faz 7'nin servis
-tarafı yazıldı ama **denenmedi** — anahtar yok.
+**Faz 0–7 bitti.** Faz 7'nin iki tarafı da (servis + arayüz) simülatörde
+gerçek API'lerle doğrulandı. Faz 8'in servis tarafı da hazır.
+
+### Selim — Faz 8 arayüzü
+
+Seçilen rotanın koridorundaki istasyonları liste + harita olarak göstermek.
+Hazır parçalar:
+
+```ts
+import { useRouteStations } from '@/hooks'; // (route, corridorMeters?) => RouteStation[]
+import { StationListItem } from '@/components'; // Faz 5'in kartı, yeniden kullanılacak
+```
+
+`RouteStation` alanları: `station`, `detourMeters` (rotaya en kısa mesafe),
+`progressMeters` (rota başından itibaren kaçıncı metre — **liste bu alana
+göre sıralanmalı**, kuş uçuşu yakınlığa göre değil; sürücü istasyonları yol
+boyunca karşılaşacağı sırayla görmeli).
+
+Roadmap aynı arama/sıralama filtrelerinin burada da olmasını istiyor; Faz
+5'teki `Sheet` + `ChipSelect` düzeni yeniden kullanılabilir.
 
 ### Mirza — bekleyen
 
-1. **Routes API anahtarı** alınacak (adımlar README'de), sonra rota akışı
-   simülatörde uçtan uca denenecek.
-2. **S7 okunacak:** TomTom'un şartlarında (a) verisinin başka bir sağlayıcının
-   haritasında gösterilmesi ve (b) cihazda saklama süresi. **Faz 8'e girmeden**
-   ikisi de cevaplanmalı.
-
-### Selim — Faz 7 arayüzü
-
-Rota seçim ekranı ve alternatif rota kartları. Hazır parçalar:
-
-```ts
-import { useRoutes } from '@/hooks'; // search / select / routes / selected
-import { searchPlaces } from '@/services'; // varış noktası araması (TomTom, ücretsiz)
-import { formatDistance, formatDuration } from '@/types';
-```
-
-`Route` alanları: `id`, `distanceMeters`, `durationSeconds`, `points`
-(haritaya çizmek için hazır koordinat dizisi), `encodedPolyline` (Faz 8'de
-koridor hesabı için).
-
-**Not:** Google birden fazla alternatif "istenebilir" diyor ama garanti
-etmiyor; kısa mesafelerde tek rota dönebiliyor. Ekran tek sonuca hazır olmalı.
+**S7'nin tam cevabı.** TomTom şartlarının tam metnine ulaşılamadı; şimdilik
+savunmacı karar verildi (veri kalıcı saklanmıyor). Bildirim özelliğine
+girmeden önce netleşmeli.
 
 ### Açık sorular
 
-**S3** (Google Maps kotası — harita ücretsiz çıktı, anahtar kısıtlama ve
-bütçe uyarısı hâlâ yapılacak), **S7** (TomTom şartları). Bilgi notu olan S4
-dışında başka açık madde yok.
+**S3** (Google Maps anahtar kısıtlaması ve bütçe uyarısı hâlâ yapılacak),
+**S7** (TomTom şartları, kısmi cevaplı). Bilgi notu olan S4 dışında başka
+açık madde yok.
