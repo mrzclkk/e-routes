@@ -7,4 +7,5 @@ export { default as OptionRow } from '@/components/OptionRow';
 export { default as SearchField } from '@/components/SearchField';
 export { default as Sheet } from '@/components/Sheet';
 export { default as ScreenPlaceholder } from '@/components/ScreenPlaceholder';
+export { default as StarRating } from '@/components/StarRating';
 export { default as StationListItem } from '@/components/StationListItem';

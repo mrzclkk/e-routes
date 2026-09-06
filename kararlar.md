@@ -377,6 +377,64 @@ gerekir; ekranda şimdilik geldiği gibi gösteriliyor.
 
 ---
 
+## Alınan Kararlar — Faz 6 arayüzü (detay + puanlama, Selim)
+
+| Konu                | Karar                                                | Gerekçe                                                                                                                                                                                                                                     |
+| ------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Detaya ne taşınıyor | Kimlik değil, **`Station` nesnesinin kendisi**       | Detaya gidilen her yerde (harita pini, liste kartı) nesne zaten elde. Kimlik geçirip ekranda yeniden çekmek hem gereksiz bir TomTom isteği hem de bir yükleme durumu demekti. `Station` düz veri, navigasyon parametresi olarak taşınabilir |
+| Harita önizlemesi   | Küçük, **dokunma kapalı** `MapView`                  | Burada harita gezilmiyor, "neresi" sorusu cevaplanıyor. Kaydırma açık kalsaydı sayfa kaydırmasıyla çakışırdı. Anahtar yoksa hiç çizilmiyor (Faz 3'teki çökme koruması)                                                                      |
+| Yol tarifi          | Cihazın kendi harita uygulamasına yönlendiriyor      | Uygulama içi rota Faz 7'de gelecek; o zamana kadar kullanıcıyı çıkmaza sokmamak için dışarı çıkıyoruz                                                                                                                                       |
+| Yıldız rengi        | Mürekkep (`colors.ink`), **turuncu değil**           | Turuncu bu uygulamada "DC / yüksek gerilim" demek (Faz 1 kararı). Yıldızda kullanmak o anlamı sulandırırdı                                                                                                                                  |
+| Ortalama gösterimi  | Yarım yıldız çiziliyor (4,3 → dört dolu, biri yarım) | Girişte yarım yıldız yok; kullanıcı tam sayı veriyor                                                                                                                                                                                        |
+| Misafir kullanıcı   | Puan veremiyor, açıklama görüyor                     | Misafirin profili yok; anonim puanlar hem kimliksiz hem istismara açık. `useAuth().isGuest` ile ayrılıyor                                                                                                                                   |
+| Yorum listesi       | Yalnızca **yorumu olan** puanlar listeleniyor        | Yorumsuz puan ortalamaya giriyor ama listede boş satır olarak görünmesinin anlamı yok                                                                                                                                                       |
+| Kendi puanın        | Listeden ayrı, üstte, düzenle/sil butonlarıyla       | Kullanıcı kendi yorumunu başkalarınınkiler arasında aramamalı                                                                                                                                                                               |
+
+### Faz 6 puanlama sözleşmesi (Mirza'ya)
+
+Ekranlar `src/gecici/ratingsSozlesme.ts` içindeki imzaya göre yazıldı; Faz
+2'de aynı yöntem işe yaramıştı. İmza **senin hook düzenine** göre kuruldu:
+hata fırlatmıyor, `error` alanına yazıyor, eylemler `Promise<boolean>`
+dönüyor (`useVehicles` gibi).
+
+```ts
+useStationRatings(stationId: string): {
+  summary: { average: number | null; count: number };
+  ratings: StationRating[];      // yorumu olanlar, yeniden eskiye
+  myRating: StationRating | null;
+  loading: boolean;
+  error: string | null;
+  busy: boolean;
+  submitRating(score: number, comment: string | null): Promise<boolean>;
+  removeRating(): Promise<boolean>;
+  clearError(): void;
+}
+```
+
+**Üç adım:** tipleri `src/types/`'a taşı → hook'u `src/hooks/` altına yaz →
+ekrandaki `@/gecici/...` import'unu `@/hooks` yap ve `src/gecici/`'yi sil.
+
+**Karar vermen gereken iki nokta:**
+
+1. **`authorName` puan belgesine kopyalanmalı.** Firestore'da JOIN yok;
+   yorumun yanında ad göstermek için adın belgeye yazılması gerekiyor.
+   Kullanıcı adını sonradan değiştirirse eski yorumlarda eski ad kalır —
+   alternatifi her yorum için ayrı bir profil okuması.
+2. **Kullanıcı başına istasyon başına tek puan.** Ekran bunu varsayıyor
+   (`myRating` tekil, "Güncelle" var). Belge kimliğini `"{stationId}:{uid}"`
+   yaparsan kural katmanı da bunu zorlar.
+
+### Eksik alan: adres
+
+Roadmap detay ekranında **adres** istiyor ama `Station` tipinde adres alanı
+yok. TomTom `address.freeformAddress`, OCM `AddressInfo.AddressLine1`
+veriyor; ikisi de şu an okunmuyor. `Station`'a `address: string | null`
+eklersen ekran gösterir — tek satırlık iş, ama `src/types/` senin.
+
+Şimdilik il · ilçe gösteriliyor.
+
+---
+
 ## Sahiplik — kim neye dokunuyor
 
 Görev bölüşümündeki katman kuralı geçerli. Roadmap'in klasör listesinde
@@ -389,6 +447,7 @@ olmayan, sonradan doğan dosyalar:
 | `.env.example`              | Selim (Faz 0) | Ortak            | Yeni anahtar ekleyen, örneği de günceller                                                                                                                                                                                                                       |
 | `src/theme/`                | Selim (Faz 1) | **Selim**        | Renk/tipografi/boşluk belirteçleri. Bileşen değil, o yüzden `src/components/` altına konmadı. UI katmanı olduğu için Selim'de. **Ekran dosyalarına doğrudan hex renk yazılmaz**, renk buradan gelir.                                                            |
 | `src/utils/`                | Selim (Faz 5) | **Selim**        | Saf hesaplama yardımcıları (şimdilik sadece `geo.ts`: iki nokta arası mesafe ve Türkçe biçimleme). I/O yok, bu yüzden `src/services/` değil. Faz 8'de rota mesafesi gerekirse Mirza bunu temel alabilir.                                                        |
+| `src/gecici/`               | Selim (Faz 6) | **SİLİNECEK**    | Puanlama sözleşmesi + bellekte çalışan sahte katman. Mirza'nın `useStationRatings` hook'u gelince silinir. Faz 2'de aynısı yapılıp temizlenmişti.                                                                                                               |
 | `src/gecici/useLocation.ts` | Selim (Faz 3) | **Silindi**      | Mirza'nın hook'u gelene kadar harita ekranını ayakta tutan geçici katmandı. 2026-09-05'te `src/services/location.ts` + `src/hooks/useLocation.ts` ile değiştirilip kaldırıldı.                                                                                  |
 | `firestore.rules`           | Mirza (Faz 2) | **Mirza**        | Firestore güvenlik kuralları. Kod değil ama davranışı belirliyor: istemci doğrudan veritabanına yazdığı için "kim neyi yazabilir" sorusunun tek cevabı burası. Yeni koleksiyon ekleyen, kuralını da ekler ve Firebase Console → Firestore → Rules'a yapıştırır. |
 | `src/gecici/`               | Selim (Faz 2) | **Silindi**      | Mirza'nın hook'ları gelene kadar ekranları ayakta tutan geçici sahte katmandı. 2026-09-04'te gerçek hook'lara bağlanıp kaldırıldı; hikâyesi yukarıda "Faz 2 nasıl bağlandı" bölümünde.                                                                          |
@@ -497,29 +556,28 @@ konsolunda Anonymous açıldıktan ve kurallar yayınlandıktan sonra):
 
 ## Sonraki Adım
 
-**Faz 0–5 bitti**, hepsi simülatörde gerçek veriyle doğrulandı.
+### Mirza — Faz 6 servis tarafı
 
-### Mirza — Faz 6: puanlama servisi
-
-Firestore `ratings` koleksiyonu, ortalama puan hesaplama, güvenlik kuralları.
-Ayrıca TomTom'un **canlı doluluk** verisi bağlanabilir: altyapı hazır
-(`fetchAvailability`), ekrana çıkmıyor — istasyon kartında "Durum: Bilinmiyor"
+Firestore `ratings` koleksiyonu ve `useStationRatings` hook'u (imza yukarıda),
+güvenlik kuralları. Ayrıca TomTom'un canlı doluluk verisi bağlanabilir:
+altyapı hazır (`fetchAvailability`), detay ekranındaki "Durum: Bilinmiyor"
 satırı onu bekliyor.
 
-Faz 5'te senin tarafını ilgilendiren iki not yukarıda: TomTom il/ilçe eşleme
-düzeltmesi ve il adlarındaki Türkçe karakter tutarsızlığı.
+İki küçük iş daha: `Station`'a `address` alanı (yukarıda), ve TomTom il
+adlarındaki Türkçe karakter tutarsızlığı ("Istanbul" ama "Çeşme").
 
-### Selim — Faz 6 arayüzü
+### Sonra — Faz 7: rota oluşturma
 
-Detay ekranı ve puan verme arayüzü. İstasyon kartındaki "Detay ve puanlar"
-butonu şu an `StationDetail` ekranına gidiyor, o ekran hâlâ Faz 1
-placeholder'ı.
+Google Directions API (Mirza) + rota seçim ekranı (Selim). **Buraya girmeden
+önce iki şey:** `EXPO_PUBLIC_GOOGLE_DIRECTIONS_API_KEY` hâlâ boş, ve ücretli
+ilk kalem burada başlıyor (10.000 rota/ay ücretsiz, sonrası $5/1000). Konsolda
+Routes API'ye günlük kota sınırı koymak, fatura sürprizine karşı tek gerçek
+koruma.
 
 ### Faz 8'e girmeden yapılacak ödev
 
 **TomTom'un veri saklama şartları okunmadı.** Bildirim özelliği rota
-istasyonlarını cihazda tutmayı gerektirecek; "bu veriyi kaç gün
-saklayabiliriz" sorusu cevapsız.
+istasyonlarını cihazda tutmayı gerektirecek.
 
 ### Açık soru
 

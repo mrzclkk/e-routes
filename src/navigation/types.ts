@@ -1,4 +1,5 @@
 import type { NavigatorScreenParams } from '@react-navigation/native';
+import type { Station } from '@/types';
 
 /**
  * Navigasyonun tip sözleşmesi.
@@ -9,9 +10,8 @@ import type { NavigatorScreenParams } from '@react-navigation/native';
  * parametre derlemede yakalanıyor.
  *
  * NOT: Bunlar navigasyon tipleri, veri tipleri değil. `Station`, `Vehicle`
- * gibi alan tipleri `src/types/` altında ve onları Mirza tanımlıyor.
- * Buradaki `stationId: string` geçici — Faz 4'te gerçek tip gelince
- * ona bağlanacak.
+ * gibi alan tipleri `src/types/` altında ve onları Mirza tanımlıyor; burada
+ * yalnızca kullanılıyorlar.
  */
 
 export type TabParamList = {
@@ -28,8 +28,16 @@ export type RootStackParamList = {
 
   /** Oturum açıldıktan sonraki ekranlar. */
   Tabs: NavigatorScreenParams<TabParamList>;
-  /** İstasyon detayı — Faz 6'da dolacak. */
-  StationDetail: { stationId: string };
+  /**
+   * İstasyon detayı.
+   *
+   * Kimlik değil, istasyonun KENDİSİ taşınıyor. Detaya gidilen her yerde
+   * (harita pini, liste kartı) nesne zaten elde; kimlik geçirip ekranda
+   * yeniden çekmek hem gereksiz bir sağlayıcı isteği hem de bir yükleme
+   * durumu demekti. `Station` düz veri, yani navigasyon parametresi olarak
+   * taşınabilir.
+   */
+  StationDetail: { station: Station };
   /** Alternatif rotalardan seçim — Faz 7'de dolacak. */
   RouteSelect: undefined;
   /** Araç ekleme/düzenleme. `vehicleId` varsa düzenleme, yoksa ekleme. */

@@ -214,7 +214,7 @@ export default function StationsScreen() {
   }, []);
 
   const detayaGit = useCallback(
-    (station: Station) => navigation.navigate('StationDetail', { stationId: station.id }),
+    (station: Station) => navigation.navigate('StationDetail', { station }),
     [navigation],
   );
 
