@@ -38,8 +38,6 @@ export type RootStackParamList = {
    * taşınabilir.
    */
   StationDetail: { station: Station };
-  /** Alternatif rotalardan seçim — Faz 7'de dolacak. */
-  RouteSelect: undefined;
   /** Araç ekleme/düzenleme. `vehicleId` varsa düzenleme, yoksa ekleme. */
   VehicleForm: { vehicleId?: string };
 };

@@ -1,17 +1,345 @@
-import { useNavigation } from '@react-navigation/native';
-import { Button, ScreenPlaceholder } from '@/components';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  FlatList,
+  Keyboard,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import MapView, { Marker, Polyline, PROVIDER_GOOGLE } from 'react-native-maps';
+import { Button, Card, RouteCard, SearchField } from '@/components';
+import { useLocation, useRoutes } from '@/hooks';
+import { searchPlaces, type PlaceResult } from '@/services';
+import { env } from '@/config/env';
+import { colors, radius, spacing, type as typeScale } from '@/theme';
+
+/** Kullanıcı yazmayı bıraktıktan sonra kaç ms bekleyip arayacağız. */
+const ARAMA_GECIKMESI_MS = 350;
+
+/** Rota haritaya sığdırılırken kenarlarda bırakılan boşluk. */
+const HARITA_KENARI = { top: 60, right: 60, bottom: 60, left: 60 };
 
 export default function RouteScreen() {
-  const navigation = useNavigation();
+  const { coords, status } = useLocation();
+  const { routes, selected, loading, error, search, select, clear } = useRoutes();
+
+  const mapRef = useRef<MapView>(null);
+  const [sorgu, setSorgu] = useState('');
+  const [sonuclar, setSonuclar] = useState<PlaceResult[]>([]);
+  const [araniyor, setAraniyor] = useState(false);
+  const [aramaHatasi, setAramaHatasi] = useState<string | null>(null);
+  const [varis, setVaris] = useState<PlaceResult | null>(null);
+
+  /**
+   * Yer araması geciktiriliyor: her harfte istek atmak hem TomTom kotasını
+   * yakar hem de geç dönen eski cevap yenisinin üstüne yazabilir. Kuşak
+   * sayacı ikinci sorunu çözüyor.
+   */
+  const kusakRef = useRef(0);
+  useEffect(() => {
+    const metin = sorgu.trim();
+    // Kısa sorgu ya da seçilmiş varış: arama yapmıyoruz. Listeyi BURADA
+    // temizlemiyoruz — effect gövdesinde senkron setState zincirleme render
+    // tetikliyor; temizlik yazma anında, olay işleyicisinde yapılıyor.
+    if (varis || metin.length < 3) return;
+
+    const kusak = ++kusakRef.current;
+    const zamanlayici = setTimeout(async () => {
+      setAraniyor(true);
+      try {
+        const bulunan = await searchPlaces(metin, coords ?? undefined);
+        if (kusak === kusakRef.current) {
+          setSonuclar(bulunan);
+          setAramaHatasi(null);
+        }
+      } catch {
+        if (kusak === kusakRef.current) {
+          setSonuclar([]);
+          setAramaHatasi('Arama yapılamadı. İnternet bağlantını kontrol et.');
+        }
+      } finally {
+        if (kusak === kusakRef.current) setAraniyor(false);
+      }
+    }, ARAMA_GECIKMESI_MS);
+
+    return () => clearTimeout(zamanlayici);
+  }, [sorgu, varis, coords]);
+
+  // Seçili rota değiştiğinde haritayı ona sığdır: kullanıcı alternatife
+  // dokununca hangi yolu seçtiğini görmeli.
+  useEffect(() => {
+    if (!selected || selected.points.length === 0) return;
+    mapRef.current?.fitToCoordinates(selected.points, {
+      edgePadding: HARITA_KENARI,
+      animated: true,
+    });
+  }, [selected]);
+
+  const varisSec = useCallback(
+    async (yer: PlaceResult) => {
+      Keyboard.dismiss();
+      setVaris(yer);
+      setSorgu(yer.name);
+      setSonuclar([]);
+      if (coords) await search(coords, yer.coords);
+    },
+    [coords, search],
+  );
+
+  const sifirla = useCallback(() => {
+    setVaris(null);
+    setSorgu('');
+    setSonuclar([]);
+    setAramaHatasi(null);
+    clear();
+  }, [clear]);
+
+  const konumYok = status === 'denied' || !coords;
+
+  if (!env.googleMapsIosConfigured) {
+    return (
+      <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+        <View style={styles.durum}>
+          <MaterialCommunityIcons name="map-outline" size={34} color={colors.inkSoft} />
+          <Text style={typeScale.display}>Harita yapılandırılmamış</Text>
+          <Text style={styles.durumAciklama}>
+            Google Maps anahtarı olmadan derlendiği için rota haritada gösterilemiyor.
+          </Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   return (
-    <ScreenPlaceholder
-      icon="routes"
-      title="Rota"
-      description="Varış noktanı gir, alternatif rotalar arasından seç. Seçtiğin rotanın üzerindeki istasyonlar listelenir."
-      phase="Faz 7–8"
-    >
-      <Button label="Rota seçimini aç" onPress={() => navigation.navigate('RouteSelect')} />
-    </ScreenPlaceholder>
+    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+      <View style={styles.baslikAlani}>
+        <Text style={typeScale.display}>Rota</Text>
+
+        {/* Başlangıç sabit: kullanıcının konumu. Roadmap varsayılan olarak
+            bunu istiyor; farklı bir başlangıç seçimi ileriki bir iş. */}
+        <View style={styles.baslangic}>
+          <MaterialCommunityIcons name="circle-slice-8" size={16} color={colors.inkSoft} />
+          <Text style={typeScale.small}>
+            {konumYok ? 'Konumun bilinmiyor' : 'Başlangıç: bulunduğun konum'}
+          </Text>
+        </View>
+
+        <SearchField
+          value={sorgu}
+          onChangeText={(metin) => {
+            setSorgu(metin);
+            setAramaHatasi(null);
+            // Sorgu arama eşiğinin altına düştüyse eski sonuçlar ekranda
+            // kalmasın; bu temizliği effect değil, yazma olayı yapıyor.
+            if (metin.trim().length < 3) setSonuclar([]);
+            // Kullanıcı yazmaya devam ediyorsa seçili varış artık geçersiz.
+            if (varis) {
+              setVaris(null);
+              clear();
+            }
+          }}
+          placeholder="Nereye gidiyorsun?"
+          accessibilityLabel="Varış noktası ara"
+        />
+
+        {varis ? (
+          <View style={styles.varisSatiri}>
+            <Text style={styles.varisAdres} numberOfLines={1}>
+              {varis.address}
+            </Text>
+            <Button label="Temizle" variant="quiet" onPress={sifirla} />
+          </View>
+        ) : null}
+      </View>
+
+      {konumYok ? (
+        <View style={styles.durum}>
+          <MaterialCommunityIcons name="map-marker-off-outline" size={34} color={colors.inkSoft} />
+          <Text style={typeScale.title}>Konum izni gerekli</Text>
+          <Text style={styles.durumAciklama}>
+            Rota, bulunduğun konumdan başlıyor. İzni Harita sekmesinden verebilirsin.
+          </Text>
+        </View>
+      ) : sonuclar.length > 0 || araniyor || aramaHatasi ? (
+        /* Arama sonuçları haritanın yerini alıyor: iki liste aynı anda
+           görünseydi ekran ikiye bölünür, ikisi de dar kalırdı. */
+        <View style={styles.sonucAlani}>
+          {araniyor && sonuclar.length === 0 ? (
+            <View style={styles.ortala}>
+              <ActivityIndicator color={colors.ink} />
+            </View>
+          ) : aramaHatasi ? (
+            <Card>
+              <Text style={styles.hata}>{aramaHatasi}</Text>
+            </Card>
+          ) : (
+            <FlatList
+              data={sonuclar}
+              keyExtractor={(yer) => yer.id}
+              keyboardShouldPersistTaps="handled"
+              contentContainerStyle={styles.sonucListesi}
+              renderItem={({ item }) => (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`${item.name}, ${item.address}`}
+                  onPress={() => varisSec(item)}
+                  style={({ pressed }) => [styles.sonuc, pressed && styles.sonucBasili]}
+                >
+                  <MaterialCommunityIcons
+                    name="map-marker-outline"
+                    size={20}
+                    color={colors.inkSoft}
+                  />
+                  <View style={styles.sonucMetin}>
+                    <Text style={typeScale.subtitle} numberOfLines={1}>
+                      {item.name}
+                    </Text>
+                    <Text style={typeScale.caption} numberOfLines={1}>
+                      {item.address}
+                    </Text>
+                  </View>
+                </Pressable>
+              )}
+            />
+          )}
+        </View>
+      ) : (
+        <View style={styles.haritaAlani}>
+          <MapView
+            ref={mapRef}
+            provider={PROVIDER_GOOGLE}
+            style={StyleSheet.absoluteFill}
+            initialRegion={{ ...coords, latitudeDelta: 0.08, longitudeDelta: 0.08 }}
+            showsUserLocation
+            showsMyLocationButton={false}
+            toolbarEnabled={false}
+          >
+            {/* Seçili olmayanlar önce çiziliyor ki seçili olan üstte kalsın. */}
+            {routes
+              .filter((r) => r.id !== selected?.id)
+              .map((r) => (
+                <Polyline
+                  key={r.id}
+                  coordinates={r.points}
+                  strokeColor={colors.inkMuted}
+                  strokeWidth={4}
+                  tappable
+                  onPress={() => select(r.id)}
+                />
+              ))}
+            {selected ? (
+              <Polyline coordinates={selected.points} strokeColor={colors.ink} strokeWidth={6} />
+            ) : null}
+
+            {varis ? <Marker coordinate={varis.coords} title={varis.name} /> : null}
+          </MapView>
+
+          {loading ? (
+            <View style={styles.yukleniyorKatmani}>
+              <ActivityIndicator color={colors.ink} />
+              <Text style={typeScale.small}>Rota hesaplanıyor…</Text>
+            </View>
+          ) : null}
+
+          {error ? (
+            <View style={styles.altKatman}>
+              <Card>
+                <Text style={styles.hata}>{error}</Text>
+              </Card>
+            </View>
+          ) : routes.length > 0 ? (
+            <View style={styles.altKatman}>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.kartlar}
+              >
+                {routes.map((r, i) => (
+                  <RouteCard
+                    key={r.id}
+                    route={r}
+                    selected={selected?.id === r.id}
+                    fastest={i === 0}
+                    onPress={select}
+                  />
+                ))}
+              </ScrollView>
+              {routes.length === 1 ? (
+                <Text style={styles.tekRotaNotu}>Bu mesafe için tek sürülebilir rota bulundu.</Text>
+              ) : null}
+            </View>
+          ) : !varis ? (
+            <View style={styles.altKatman}>
+              <Card>
+                <Text style={typeScale.body}>Nereye gideceğini yaz.</Text>
+                <Text style={styles.bosAciklama}>
+                  Rota bulunduğun konumdan hesaplanır; alternatifler haritada gösterilir.
+                </Text>
+              </Card>
+            </View>
+          ) : null}
+        </View>
+      )}
+    </SafeAreaView>
   );
 }
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: colors.paper },
+  baslikAlani: { paddingHorizontal: spacing.xl, paddingTop: spacing.lg, gap: spacing.md },
+  baslangic: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  varisSatiri: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  varisAdres: { ...typeScale.caption, flex: 1 },
+
+  sonucAlani: { flex: 1, paddingHorizontal: spacing.xl, paddingTop: spacing.lg },
+  sonucListesi: { gap: spacing.sm, paddingBottom: spacing.xl },
+  sonuc: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    padding: spacing.lg,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: radius.md,
+  },
+  sonucBasili: { backgroundColor: colors.surfaceSunken },
+  sonucMetin: { flex: 1, gap: 2 },
+
+  haritaAlani: { flex: 1, marginTop: spacing.lg },
+  yukleniyorKatmani: {
+    position: 'absolute',
+    top: spacing.lg,
+    alignSelf: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    backgroundColor: colors.surface,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.line,
+  },
+  altKatman: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: spacing.lg,
+    paddingHorizontal: spacing.xl,
+    gap: spacing.sm,
+  },
+  kartlar: { gap: spacing.md, paddingRight: spacing.xl },
+  tekRotaNotu: { ...typeScale.caption, textAlign: 'center' },
+
+  durum: { flex: 1, paddingHorizontal: spacing.xl, paddingTop: spacing.xxl, gap: spacing.lg },
+  durumAciklama: { ...typeScale.bodySoft, maxWidth: 340 },
+  ortala: { paddingVertical: spacing.xxl, alignItems: 'center' },
+  hata: { ...typeScale.small, color: colors.danger },
+  bosAciklama: { ...typeScale.small, marginTop: spacing.xs },
+});

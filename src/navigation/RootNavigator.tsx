@@ -3,7 +3,6 @@ import { NavigationContainer, type Theme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import LoginScreen from '@/screens/auth/LoginScreen';
 import RegisterScreen from '@/screens/auth/RegisterScreen';
-import RouteSelectScreen from '@/screens/RouteSelectScreen';
 import StationDetailScreen from '@/screens/StationDetailScreen';
 import VehicleFormScreen from '@/screens/VehicleFormScreen';
 import TabNavigator from '@/navigation/TabNavigator';
@@ -42,7 +41,6 @@ const navigationTheme: Theme = {
  *   oturum var  →  RootStack
  *                  ├── Tabs (Harita | İstasyonlar | Rota | Profil)
  *                  ├── StationDetail
- *                  ├── RouteSelect
  *                  └── VehicleForm
  *
  * Yönlendirmeyi `navigate` çağrılarıyla DEĞİL, ekran kümesini değiştirerek
@@ -88,11 +86,6 @@ export default function RootNavigator() {
               name="StationDetail"
               component={StationDetailScreen}
               options={{ title: 'İstasyon' }}
-            />
-            <Stack.Screen
-              name="RouteSelect"
-              component={RouteSelectScreen}
-              options={{ title: 'Rota seçimi' }}
             />
             <Stack.Screen
               name="VehicleForm"
