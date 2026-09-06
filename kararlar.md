@@ -428,8 +428,27 @@ parametresi tam bu yüzden dışarıda bırakıldı, sabit bir sayı her yere uy
 
 Serdivan–Kadıköy rotası (139,1 km, 1012 nokta) üzerinde:
 11 örnek nokta → 11 istek → 328 tekil istasyon → 1 km koridorda 98 kaldı.
-Sonuçlar yol boyunca 0 km'den 139 km'ye sıralı geldi. **Arayüz tarafı
-Selim'de, uygulama içinde henüz denenmedi.**
+Sonuçlar yol boyunca 0 km'den 139 km'ye sıralı geldi.
+
+### Faz 7 + 8 birlikte doğrulaması (2026-09-06, Selim'in arayüzü geldikten sonra)
+
+Servis tarafı yazıldığında arayüz yoktu; ikisi ilk kez bugün birlikte
+denendi. Serdivan → Bolu Merkez, iPhone 17 Pro simülatörü, gerçek API'ler:
+
+1. "Bolu" yazınca TomTom yakınlığa göre sıralı sonuç döndürdü (Bolu Merkez ve
+   Bölücekova'nın yanında yakındaki Sakarya eşleşmeleri) — `near` parametresi
+   çalışıyor.
+2. Bolu Merkez seçilince **iki alternatif** geldi: 1 sa 29 dk / 127 km ("En
+   hızlı") ve 1 sa 32 dk / 133 km.
+3. Koridorda **56 istasyon**; liste yol boyunca sıralı (Arifiye → Hendek →
+   … → Bolu), sapmalar `+95 m`, `+102 m`, `+119 m` biçiminde.
+4. **İkinci alternatife geçilince liste yeniden hesaplandı: 56 → 91.** Rota
+   seçimi ile koridor araması arasındaki bağ çalışıyor; bu, iki fazın
+   birleştiği tek nokta olduğu için asıl doğrulanan şey buydu.
+
+Gözlem: bazı kartlarda il boş kalıp yalnızca ilçe yazıyor ("Hendek"). TomTom
+o kayıtlar için `municipality` döndürmüyor; alan zaten `null` olabilir
+tanımlı, arayüz de boşluğu doğru yönetiyor — hata değil.
 
 ---
 
