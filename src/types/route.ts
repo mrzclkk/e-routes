@@ -40,16 +40,13 @@ export interface RouteStation {
   progressMeters: number;
 }
 
-/** "84 km" / "850 m" */
-export function formatDistance(meters: number): string {
-  if (meters < 1000) return `${Math.round(meters)} m`;
-  // 10 km'nin altında ondalık gösteriyoruz: 8,4 km ile 8 km arasındaki fark
-  // kısa mesafede hissediliyor, 84 km ile 84,3 km arasındaki fark ise değil.
-  const km = meters / 1000;
-  return km < 10 ? `${km.toFixed(1).replace('.', ',')} km` : `${Math.round(km)} km`;
-}
-
-/** "1 sa 12 dk" / "45 dk" */
+/**
+ * "1 sa 12 dk" / "45 dk"
+ *
+ * Mesafe biçimlemesi burada DEĞİL: `formatDistance` genel bir yardımcı ve
+ * `@/utils/geo` içinde tek kopya hâlinde duruyor. Süre ise yalnızca rotada
+ * kullanıldığı için burada.
+ */
 export function formatDuration(seconds: number): string {
   const toplamDakika = Math.max(1, Math.round(seconds / 60));
   const saat = Math.floor(toplamDakika / 60);

@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
 import Badge from '@/components/Badge';
-import { formatDistance, formatDuration, type Route } from '@/types';
+import { formatDuration, type Route } from '@/types';
+import { formatDistance } from '@/utils/geo';
 import { colors, radius, spacing, type as typeScale } from '@/theme';
 
 type Props = {
