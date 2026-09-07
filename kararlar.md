@@ -1280,7 +1280,35 @@ zaten eksik alanları "—" ya da satırı hiç göstermeyerek karşılıyor.
 Anahtar `GOOGLE_PLACES_API_KEY` — `EXPO_PUBLIC_` öneki YOK, çünkü yalnızca
 Node script'i okuyor, uygulamanın JS paketine hiç girmiyor.
 
-Henüz çalıştırılmadı — anahtar kullanıcı tarafından oluşturulacak.
+**2026-09-07 çalıştırma:** anahtar `.env`'e eklendi, ilk turlar yapıldı.
+`scan-provinces` (TomTom) 63/81 ili taradı — kalan 12 il günlük kota
+(2500/gün) doldu diye yarına kaldı. Bu sırada TomTom taramasının ardışık
+istekler arasında bekleme koymadığı fark edildi: günlük kotanın çok altında
+bile saniyelik hız sınırına (429) takılıp çoğu ili atlıyordu; `tomtomSearch`'e
+150ms bekleme + 429'da üstel geri çekilmeli yeniden deneme eklendi (bkz. git
+log `fix(scripts): TomTom taramasında hız sınırı`), bundan sonra tek
+çalıştırmada 9 yerine 63 il tarandı.
+
+`scan-google-stations` taranan illerin 20'sinde çalıştı: TomTom'da olmayan
+454 istasyon eklendi, ~500 istek (~$16) harcandı. Bazı iller Google'ın
+geçici 502 hatasına takıldı — Firestore'a yazılmadıkları için bir sonraki
+çalıştırmada otomatik tekrar denenecekler. Kullanıcı burada durmayı seçti;
+kalan ~49 zaten-TomTom'lu il ve TomTom'un kalan 12 ili bitince tüm 81 il
+tek seferde tamamlanacak.
+
+### Ayrı olay — main'e commit'lenmiş çözülmemiş git conflict (2026-09-07)
+
+Önceki oturumdaki (Codex merge sonrası VehiclePicker kurtarma) bir
+`git stash pop` çakışması commit `054c97f` ile ÇÖZÜLMEDEN main'e girmişti
+(`<<<<<<< Updated upstream` / `>>>>>>> Stashed changes` marker'ları
+`VehicleFormScreen.tsx`/`VehiclePicker.tsx` içinde kalmıştı) — `tsc --noEmit`
+kırıktı, kimse fark etmemiş. Bu oturumda başka bir işin ortasında
+(typecheck çalıştırırken) fark edildi. Selim de bağımsız olarak aynı
+sorunu görüp `054c97f`'i revert etmiş (commit `7c1334b`); iki çözüm de aynı
+sonuca çıktı (yalnızca `type Mod` tanımının konumu farklıydı, kozmetik).
+Ders: bir commit'ten hemen sonra `typecheck` çalıştırılmadıysa marker'lar
+fark edilmeden kalabiliyor — özellikle bir stash/merge kazasından hemen
+sonra.
 
 ### Açık sorular
 
