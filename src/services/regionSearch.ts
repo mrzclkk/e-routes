@@ -42,7 +42,7 @@ const MAX_GRID_DIM = 3;
  * merkezleri arası `r*√2`'den küçük olursa (burada ~35 km) aradaki en uzak
  * nokta bile en az bir daireye giriyor.
  */
-const CELL_SPACING_KM = 45;
+const CELL_SPACING_KM = 35;
 
 const KM_PER_DEGREE_LAT = 111;
 

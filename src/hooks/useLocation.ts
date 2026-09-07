@@ -99,8 +99,10 @@ export function useLocation(): UseLocationResult {
    * eskimişse aboneliği hemen kapatıyor.
    */
   const kusakRef = useRef(0);
+  const evaluationRef = useRef(0);
 
   const dinlemeyiDurdur = useCallback(() => {
+    kusakRef.current += 1;
     durdurRef.current?.();
     durdurRef.current = null;
   }, []);
@@ -119,18 +121,19 @@ export function useLocation(): UseLocationResult {
     // görsün, gerçek GPS okuması gelince (aşağıda `live: true`) yeniden
     // odaklansın.
     const sonBilinen = await getLastKnownCoords().catch(() => null);
+    if (!canlıRef.current || kusak !== kusakRef.current) return;
     if (canlıRef.current && kusak === kusakRef.current && sonBilinen) {
       setState((önceki) => (önceki.coords ? önceki : { ...önceki, coords: sonBilinen }));
     }
 
     const durdur = await watchCoords(
       (coords) => {
-        if (canlıRef.current) {
+        if (canlıRef.current && kusak === kusakRef.current) {
           setState((önceki) => ({ ...önceki, coords, live: true, error: null }));
         }
       },
       (hata) => {
-        if (canlıRef.current) {
+        if (canlıRef.current && kusak === kusakRef.current) {
           setState((önceki) => ({ ...önceki, error: locationErrorMessage(hata) }));
         }
       },
@@ -155,8 +158,10 @@ export function useLocation(): UseLocationResult {
    */
   const degerlendir = useCallback(
     async (sor: boolean) => {
+      const evaluation = ++evaluationRef.current;
       try {
         const izin = sor ? await requestPermission() : await getPermission();
+        if (!canlıRef.current || evaluation !== evaluationRef.current) return;
 
         if (!izin.granted) {
           dinlemeyiDurdur();
@@ -174,7 +179,9 @@ export function useLocation(): UseLocationResult {
 
         // İzin ayrı, cihazın konum servisi ayrı: izin verilmiş olsa bile
         // servis kapalıysa hiçbir sabit gelmez ve ekran sonsuza kadar bekler.
-        if (!(await servicesEnabled())) {
+        const enabled = await servicesEnabled();
+        if (!canlıRef.current || evaluation !== evaluationRef.current) return;
+        if (!enabled) {
           dinlemeyiDurdur();
           if (canlıRef.current) {
             setState({
@@ -193,8 +200,12 @@ export function useLocation(): UseLocationResult {
         setState((önceki) => ({ ...önceki, status: 'granted', error: null, canAskAgain: true }));
         await dinlemeyeBasla();
       } catch (hata) {
-        if (canlıRef.current) {
-          setState((önceki) => ({ ...önceki, error: locationErrorMessage(hata) }));
+        if (canlıRef.current && evaluation === evaluationRef.current) {
+          setState((önceki) => ({
+            ...önceki,
+            status: önceki.status === 'checking' ? 'denied' : önceki.status,
+            error: locationErrorMessage(hata),
+          }));
         }
       }
     },
@@ -216,6 +227,8 @@ export function useLocation(): UseLocationResult {
 
     return () => {
       canlıRef.current = false;
+      evaluationRef.current += 1;
+      kusakRef.current += 1;
       abone.remove();
       durdurRef.current?.();
       durdurRef.current = null;
@@ -233,14 +246,15 @@ export function useLocation(): UseLocationResult {
    * `refresh` her durum değişiminde yeniden üretilirdi).
    */
   const refresh = useCallback(async () => {
+    const generation = kusakRef.current;
     try {
       // Tek seferlik ama YİNE DE gerçek bir GPS okuması — önbellek değil.
       const coords = await getCurrentCoords();
-      if (canlıRef.current) {
+      if (canlıRef.current && generation === kusakRef.current) {
         setState((önceki) => ({ ...önceki, coords, live: true, error: null }));
       }
     } catch (hata) {
-      if (canlıRef.current) {
+      if (canlıRef.current && generation === kusakRef.current) {
         setState((önceki) => ({ ...önceki, error: locationErrorMessage(hata) }));
       }
     }

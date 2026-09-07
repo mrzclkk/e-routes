@@ -82,7 +82,10 @@ export default function RouteScreen() {
       }
     }, ARAMA_GECIKMESI_MS);
 
-    return () => clearTimeout(zamanlayici);
+    return () => {
+      kusakRef.current += 1;
+      clearTimeout(zamanlayici);
+    };
   }, [sorgu, varis, coords]);
 
   // Seçili rota değiştiğinde haritayı ona sığdır: kullanıcı alternatife
@@ -93,11 +96,13 @@ export default function RouteScreen() {
       edgePadding: HARITA_KENARI,
       animated: true,
     });
-  }, [selected]);
+  }, [selected, gorunum]);
 
   const varisSec = useCallback(
     async (yer: PlaceResult) => {
       Keyboard.dismiss();
+      kusakRef.current += 1;
+      setAraniyor(false);
       setVaris(yer);
       setSorgu(yer.name);
       setSonuclar([]);
@@ -114,15 +119,17 @@ export default function RouteScreen() {
    * (params aynı kalsa da) arama tekrar tetiklenebilirdi. `coords` henüz
    * gelmediyse bekliyor: `varisSec` konumsuz hiçbir şey aramıyor.
    */
-  const islenenHedefRef = useRef<string | null>(null);
+  const islenenHedefRef = useRef<PlaceResult | null>(null);
   useEffect(() => {
     const hedef = route.params?.destination;
-    if (!hedef || !coords || islenenHedefRef.current === hedef.id) return;
-    islenenHedefRef.current = hedef.id;
+    if (!hedef || !coords || islenenHedefRef.current === hedef) return;
+    islenenHedefRef.current = hedef;
     void varisSec(hedef);
   }, [route.params?.destination, coords, varisSec]);
 
   const sifirla = useCallback(() => {
+    kusakRef.current += 1;
+    setAraniyor(false);
     setVaris(null);
     setSorgu('');
     setSonuclar([]);
@@ -138,7 +145,7 @@ export default function RouteScreen() {
 
   const konumYok = status === 'denied' || !coords;
 
-  if (!env.googleMapsIosConfigured) {
+  if (!env.googleMapsConfigured) {
     return (
       <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
         <View style={styles.durum}>
@@ -169,6 +176,8 @@ export default function RouteScreen() {
         <SearchField
           value={sorgu}
           onChangeText={(metin) => {
+            kusakRef.current += 1;
+            setAraniyor(false);
             setSorgu(metin);
             setAramaHatasi(null);
             // Sorgu arama eşiğinin altına düştüyse eski sonuçlar ekranda
@@ -281,6 +290,13 @@ export default function RouteScreen() {
         <View style={styles.haritaAlani}>
           <MapView
             ref={mapRef}
+            onMapReady={() => {
+              if (selected)
+                mapRef.current?.fitToCoordinates(selected.points, {
+                  edgePadding: HARITA_KENARI,
+                  animated: false,
+                });
+            }}
             provider={PROVIDER_GOOGLE}
             style={StyleSheet.absoluteFill}
             initialRegion={{ ...coords, latitudeDelta: 0.08, longitudeDelta: 0.08 }}

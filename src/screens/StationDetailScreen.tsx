@@ -186,7 +186,7 @@ export default function StationDetailScreen() {
     <ScrollView contentContainerStyle={styles.content}>
       {/* Küçük harita önizlemesi. Dokunma kapalı: burada harita gezilmiyor,
           sadece "neresi" sorusu cevaplanıyor. */}
-      {env.googleMapsIosConfigured ? (
+      {env.googleMapsConfigured ? (
         <View style={styles.haritaKutusu}>
           <MapView
             provider={PROVIDER_GOOGLE}

@@ -2,6 +2,7 @@ import { useLayoutEffect, useState } from 'react';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import {
   Alert,
+  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -11,7 +12,7 @@ import {
 } from 'react-native';
 import { Button, ChipSelect, Input } from '@/components';
 import { useVehicles } from '@/hooks';
-import { CONNECTOR_TYPES, type ConnectorType } from '@/types';
+import { CONNECTOR_TYPES, validateVehicle, type Vehicle, type ConnectorType } from '@/types';
 import type { RootStackParamList } from '@/navigation/types';
 import { colors, spacing, type as typeScale } from '@/theme';
 
@@ -23,9 +24,24 @@ import { colors, spacing, type as typeScale } from '@/theme';
 export default function VehicleFormScreen() {
   const navigation = useNavigation();
   const route = useRoute<RouteProp<RootStackParamList, 'VehicleForm'>>();
-  const { vehicles, addVehicle, updateVehicle, removeVehicle, busy, error } = useVehicles();
+  const { vehicles, loading, error } = useVehicles();
+  const vehicleId = route.params?.vehicleId;
+  const vehicle = vehicles.find((v) => v.id === vehicleId);
+  if (vehicleId && loading) return <ActivityIndicator color={colors.ink} />;
+  if (vehicleId && !vehicle)
+    return (
+      <View style={styles.content}>
+        <Text>{error ?? 'Araç bulunamadı. Silinmiş olabilir.'}</Text>
+        <Button label="Geri dön" onPress={() => navigation.goBack()} />
+      </View>
+    );
+  return <VehicleEditor key={vehicleId ?? 'new'} duzenlenen={vehicle} />;
+}
 
-  const duzenlenen = vehicles.find((v) => v.id === route.params?.vehicleId);
+function VehicleEditor({ duzenlenen }: { duzenlenen: Vehicle | undefined }) {
+  const navigation = useNavigation();
+  const { addVehicle, updateVehicle, removeVehicle, busy, error } = useVehicles();
+
   const duzenlemeMi = Boolean(duzenlenen);
 
   const [marka, setMarka] = useState(duzenlenen?.make ?? '');
@@ -42,23 +58,20 @@ export default function VehicleFormScreen() {
   const sayiOku = (deger: string) => Number(deger.replace(',', '.'));
 
   const dogrula = () => {
-    const h: Record<string, string> = {};
-    if (!marka.trim()) h.marka = 'Marka gerekli.';
-    if (!model.trim()) h.model = 'Model gerekli.';
-
-    const kwh = sayiOku(batarya);
-    if (!batarya.trim()) h.batarya = 'Batarya kapasitesi gerekli.';
-    else if (!Number.isFinite(kwh) || kwh <= 0) h.batarya = 'Sayı olarak yaz, örneğin 58.';
-    else if (kwh > 250) h.batarya = 'Bu değer fazla görünüyor. kWh cinsinden mi yazdın?';
-
-    const kw = sayiOku(maksGuc);
-    if (!maksGuc.trim()) h.maksGuc = 'Maksimum şarj gücü gerekli.';
-    else if (!Number.isFinite(kw) || kw <= 0) h.maksGuc = 'Sayı olarak yaz, örneğin 150.';
-    else if (kw > 400) h.maksGuc = 'Bu değer fazla görünüyor. kW cinsinden mi yazdın?';
-
-    if (soketler.length === 0) h.soketler = 'En az bir soket tipi seç.';
-
-    setHatalar(h);
+    const h = validateVehicle({
+      make: marka,
+      model,
+      batteryCapacityKwh: sayiOku(batarya),
+      maxChargePowerKw: sayiOku(maksGuc),
+      connectorTypes: soketler,
+    });
+    setHatalar({
+      marka: h.make ?? '',
+      model: h.model ?? '',
+      batarya: h.batteryCapacityKwh ?? '',
+      maksGuc: h.maxChargePowerKw ?? '',
+      soketler: h.connectorTypes ?? '',
+    });
     return Object.keys(h).length === 0;
   };
 

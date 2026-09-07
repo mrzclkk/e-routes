@@ -67,6 +67,9 @@ export function toUserMessage(error: unknown): string {
   if (raw.startsWith('Eksik ortam değişkeni:')) return raw;
 
   const code = (error as { code?: string })?.code;
+  if (error instanceof Error && error.name === 'AbortError') {
+    return 'İstek zaman aşımına uğradı. Bağlantını kontrol edip tekrar dene.';
+  }
   const locationKodu =
     (typeof code === 'string' && code.startsWith('E_')) || /E_LOCATION|E_NO_PERMISSIONS/.test(raw);
   if (locationKodu) return locationErrorMessage(error);

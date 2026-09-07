@@ -1,5 +1,5 @@
 import { searchStations } from '@/services/chargingStations';
-import { distanceMeters, distanceToPolylineMeters } from '@/utils/geo';
+import { distanceMeters, distanceToPolylineMeters, progressAlongPolyline } from '@/utils/geo';
 import type { Coords, Route, RouteStation, Station } from '@/types';
 
 /**
@@ -68,30 +68,27 @@ function cumulativeDistances(points: Coords[]): number[] {
  * metrelerce aralıklarla dizilmişler; her biri için arama yapmak kotayı
  * saniyeler içinde bitirirdi.
  */
-function sampleAlongRoute(points: Coords[], cumulative: number[]): Coords[] {
+export function sampleAlongRoute(points: Coords[], cumulative: number[]): Coords[] {
   const toplamUzunluk = cumulative[cumulative.length - 1] ?? 0;
   if (toplamUzunluk === 0) return points.slice(0, 1);
 
-  const istenen = Math.ceil(toplamUzunluk / SAMPLE_SPACING_M);
-  const adet = Math.max(1, Math.min(MAX_SAMPLE_POINTS, istenen));
-  const aralik = toplamUzunluk / adet;
+  const istenen = Math.ceil(toplamUzunluk / SAMPLE_SPACING_M) + 1;
+  const adet = Math.max(2, Math.min(MAX_SAMPLE_POINTS, istenen));
+  const aralik = toplamUzunluk / (adet - 1);
 
   const ornekler: Coords[] = [];
-  let sonraki = 0;
-  for (let i = 0; i < points.length && ornekler.length < adet; i += 1) {
-    if (cumulative[i] >= sonraki) {
-      ornekler.push(points[i]);
-      sonraki += aralik;
-    }
-  }
-  // Rotanın sonu her zaman taransın: son örnek varış noktasından uzakta
-  // kalırsa varıştaki istasyonlar kaçardı.
-  const son = points[points.length - 1];
-  if (
-    ornekler.length === 0 ||
-    distanceMeters(ornekler[ornekler.length - 1], son) > SEARCH_RADIUS_M
-  ) {
-    ornekler.push(son);
+  let segment = 1;
+  for (let i = 0; i < adet; i += 1) {
+    const target = i * aralik;
+    while (segment < points.length - 1 && cumulative[segment] < target) segment += 1;
+    const length = cumulative[segment] - cumulative[segment - 1];
+    const fraction = length > 0 ? (target - cumulative[segment - 1]) / length : 0;
+    const a = points[segment - 1];
+    const b = points[segment];
+    ornekler.push({
+      latitude: a.latitude + (b.latitude - a.latitude) * fraction,
+      longitude: a.longitude + (b.longitude - a.longitude) * fraction,
+    });
   }
   return ornekler;
 }
@@ -140,23 +137,10 @@ export async function findStationsAlongRoute(
     const sapma = distanceToPolylineMeters(istasyon.coords, route.points);
     if (sapma > corridorMeters) continue;
 
-    // Rotanın neresinde olduğunu bulmak için en yakın polyline noktasını
-    // arıyoruz. Segment hassasiyeti burada gerekmiyor: bu değer yalnızca
-    // sıralama için, gösterilen bir sayı değil.
-    let enYakinIndeks = 0;
-    let enYakin = Number.POSITIVE_INFINITY;
-    for (let i = 0; i < route.points.length; i += 1) {
-      const mesafe = distanceMeters(istasyon.coords, route.points[i]);
-      if (mesafe < enYakin) {
-        enYakin = mesafe;
-        enYakinIndeks = i;
-      }
-    }
-
     koridorda.push({
       station: istasyon,
       detourMeters: Math.round(sapma),
-      progressMeters: Math.round(cumulative[enYakinIndeks] ?? 0),
+      progressMeters: Math.round(progressAlongPolyline(istasyon.coords, route.points, cumulative)),
     });
   }
 

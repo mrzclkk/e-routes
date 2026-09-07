@@ -45,6 +45,12 @@ const NO_NEAREST: NearbyStation[] = [];
 export function useLiveLocation(coords: Coords | null): UseLiveLocationResult {
   const [snapshot, setSnapshot] = useState<{ center: Coords; list: Station[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [tick, setTick] = useState(0);
+
+  useEffect(() => {
+    const timer = setInterval(() => setTick((value) => value + 1), RECOMPUTE_INTERVAL_MS);
+    return () => clearInterval(timer);
+  }, []);
 
   const canlıRef = useRef(true);
   const kusakRef = useRef(0);
@@ -60,6 +66,8 @@ export function useLiveLocation(coords: Coords | null): UseLiveLocationResult {
     canlıRef.current = true;
 
     if (lat === null || lon === null) {
+      kusakRef.current += 1;
+      sonAramaRef.current = null;
       return () => {
         canlıRef.current = false;
       };
@@ -108,7 +116,7 @@ export function useLiveLocation(coords: Coords | null): UseLiveLocationResult {
     return () => {
       canlıRef.current = false;
     };
-  }, [lat, lon]);
+  }, [lat, lon, tick]);
 
   const nearestStations = useMemo(() => {
     if (!coords || !snapshot) return NO_NEAREST;
