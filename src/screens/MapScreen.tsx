@@ -105,7 +105,12 @@ export default function MapScreen() {
   // 1 derece enlem ≈ 111 km; çerçevenin yarısı yarıçap ediyor.
   const yaricapM = cerceve ? (cerceve.latitudeDelta * 111_000) / 2 : null;
   const merkez = cerceve ? { latitude: cerceve.latitude, longitude: cerceve.longitude } : null;
-  const { stations, loading: istasyonlarYukleniyor, tooWide } = useStations(merkez, yaricapM);
+  const {
+    stations,
+    loading: istasyonlarYukleniyor,
+    tooWide,
+    error: istasyonHatasi,
+  } = useStations(merkez, yaricapM);
 
   const konumaGit = useCallback((hedef: Coords, animasyonlu = true) => {
     mapRef.current?.animateToRegion(bolge(hedef), animasyonlu ? 500 : 0);
@@ -290,6 +295,18 @@ export default function MapScreen() {
         </SafeAreaView>
       ) : null}
 
+      {/* Mirza'nın notu: `useStations`'tan `error` hiç okunmuyordu, internet
+          yokken harita sessizce boş kalıyordu. StationsScreen ve RouteScreen
+          zaten hatayı gösteriyor, harita da göstermeli. */}
+      {istasyonHatasi && !istasyonlarYukleniyor && !secili ? (
+        <SafeAreaView style={styles.bilgiSarmal} edges={['bottom']} pointerEvents="none">
+          <View style={styles.hataHap}>
+            <MaterialCommunityIcons name="alert-circle-outline" size={16} color={colors.danger} />
+            <Text style={styles.hataHapMetni}>{istasyonHatasi}</Text>
+          </View>
+        </SafeAreaView>
+      ) : null}
+
       {secili ? <IstasyonKarti station={secili} onClose={() => setSecili(null)} /> : null}
     </View>
   );
@@ -374,4 +391,19 @@ const styles = StyleSheet.create({
     ...elevation.floating,
   },
   beniBulPasif: { opacity: 0.5 },
+
+  hataHap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginBottom: spacing.lg,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+    maxWidth: '85%',
+    borderRadius: radius.pill,
+    backgroundColor: colors.dangerSoft,
+    borderWidth: 1,
+    borderColor: colors.danger,
+  },
+  hataHapMetni: { ...typeScale.caption, color: colors.danger, flexShrink: 1 },
 });

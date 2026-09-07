@@ -296,8 +296,17 @@ export default function StationsScreen() {
               />
               <BarButton
                 icon="map-marker-radius-outline"
-                label={bolge?.province ?? 'İl / İlçe'}
-                badge={bolge?.districts.length || undefined}
+                // Sayıyı ayrı bir rozete değil, etiketin içine gömüyoruz:
+                // üç butonlu dar sütunda rozet + ikon + il adı birlikte
+                // "Adana"yı tek harfe kırpıyordu ("A… 2"). Metne gömmek
+                // aynı bilgiyi daha az yer harcayarak veriyor.
+                label={
+                  bolge
+                    ? bolge.districts.length
+                      ? `${bolge.province} (${bolge.districts.length})`
+                      : bolge.province
+                    : 'İl / İlçe'
+                }
                 onPress={() => setIlAcik(true)}
               />
               <BarButton
