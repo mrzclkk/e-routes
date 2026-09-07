@@ -16,7 +16,12 @@ import type { PlaceResult } from '@/services';
  */
 
 export type TabParamList = {
-  Map: undefined;
+  /**
+   * İstasyonlar listesinden "Haritada göster" ile gelindiğinde odaklanılacak
+   * istasyon. `MapScreen` bunu görünce haritayı oraya götürüp kartını açıyor
+   * -- kullanıcı listedeki istasyonu haritada elle aramak zorunda kalmıyor.
+   */
+  Map: { focusStation?: Station } | undefined;
   Stations: undefined;
   /**
    * Harita ekranındaki istasyon aramasından "rota oluştur" ile gelindiğinde

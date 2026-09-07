@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import {
   ActivityIndicator,
   Keyboard,
@@ -24,7 +24,8 @@ import {
   StationPin,
 } from '@/components';
 import { useAreaStations, useAuth, useLiveLocation, useLocation, useOperatorPrices } from '@/hooks';
-import type { PlaceResult } from '@/services';
+import { stationToPlace } from '@/services';
+import type { TabParamList } from '@/navigation/types';
 import type { Coords, Station } from '@/types';
 import { env } from '@/config/env';
 import { colors, elevation, HIT_SLOP_MIN, radius, spacing, type as typeScale } from '@/theme';
@@ -200,6 +201,7 @@ function IstasyonKarti({
 }
 
 export default function MapScreen() {
+  const route = useRoute<RouteProp<TabParamList, 'Map'>>();
   const { status, coords, live, error, canAskAgain, request } = useLocation();
   const { isGuest, signOut } = useAuth();
   const navigation = useNavigation();
@@ -318,6 +320,23 @@ export default function MapScreen() {
     [konumaGit],
   );
 
+  /**
+   * İstasyonlar listesinden "Haritada göster" ile gelindiğinde odaklanılacak
+   * istasyon `route.params`'ta duruyor.
+   *
+   * Aynı istasyonu ikinci kez işlememek için kimliği bir ref'te tutuyoruz --
+   * RouteScreen'deki `destination` işleyicisiyle aynı sorun: kullanıcı
+   * haritayı elle kaydırdıktan sonra sekme yeniden odaklandığında (params
+   * aynı kalsa da) harita altından çekilirdi.
+   */
+  const islenenOdakRef = useRef<Station | null>(null);
+  useEffect(() => {
+    const odak = route.params?.focusStation;
+    if (!odak || !haritaHazir || islenenOdakRef.current === odak) return;
+    islenenOdakRef.current = odak;
+    istasyonSec(odak);
+  }, [route.params?.focusStation, haritaHazir, istasyonSec]);
+
   /** Arama sonucuna dokununca: klavyeyi kapat, aramayı temizle, istasyonu seç. */
   const aramaSonucSecildi = useCallback(
     (istasyon: Station) => {
@@ -333,15 +352,11 @@ export default function MapScreen() {
    *  aramayı kendisi tetikliyor (bkz. `navigation/types.ts`). */
   const rotaOlustur = useCallback(
     (istasyon: Station) => {
-      const hedef: PlaceResult = {
-        id: istasyon.id,
-        name: istasyon.name,
-        address:
-          [istasyon.province, istasyon.town].filter(Boolean).join(' · ') || istasyon.operator || '',
-        coords: istasyon.coords,
-      };
       setSecili(null);
-      navigation.navigate('Tabs', { screen: 'Route', params: { destination: hedef } });
+      navigation.navigate('Tabs', {
+        screen: 'Route',
+        params: { destination: stationToPlace(istasyon) },
+      });
     },
     [navigation],
   );
@@ -683,6 +698,13 @@ export default function MapScreen() {
                 expanded={acikId === station.id}
                 onToggle={(s) => setAcikId((onceki) => (onceki === s.id ? null : s.id))}
                 onOpenDetail={(s) => navigation.navigate('StationDetail', { station: s })}
+                // Zaten haritadayız: yeni ekrana gitmek yerine çekmeceyi
+                // kapatıp haritayı o istasyona götürüyor ve kartını açıyor.
+                onShowOnMap={(s) => {
+                  setCekmeceAcik(false);
+                  istasyonSec(s);
+                }}
+                onCreateRoute={rotaOlustur}
               />
             ))}
           </ScrollView>

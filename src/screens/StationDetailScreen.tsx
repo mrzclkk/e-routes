@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState } from 'react';
+import { useCallback, useLayoutEffect, useState } from 'react';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import {
   ActivityIndicator,
@@ -19,6 +19,7 @@ import {
   useStationAvailability,
   useStationRatings,
 } from '@/hooks';
+import { stationToPlace } from '@/services';
 import type { RootStackParamList } from '@/navigation/types';
 import type { Station, StationConnector, StationRating } from '@/types';
 import { distanceMeters, formatDistance } from '@/utils/geo';
@@ -182,6 +183,16 @@ export default function StationDetailScreen() {
     navigation.setOptions({ title: station.name });
   }, [navigation, station.name]);
 
+  /** Rota sekmesine geç, varış noktası bu istasyon olsun. */
+  const rotaOlustur = useCallback(
+    () =>
+      navigation.navigate('Tabs', {
+        screen: 'Route',
+        params: { destination: stationToPlace(station) },
+      }),
+    [navigation, station],
+  );
+
   const uzaklik = coords ? distanceMeters(coords, station.coords) : null;
 
   /**
@@ -292,12 +303,17 @@ export default function StationDetailScreen() {
           </View>
         ) : null}
 
+        {/* Detaya her yerden geliniyordu ama buradan rotaya dönüş yoktu:
+            kullanıcı geri gidip istasyonu listede yeniden bulmak zorundaydı.
+            "Harita uygulamasında aç" HARİCİ uygulamayı açıyor, bu ise
+            uygulamanın kendi Rota sekmesini kuruyor -- ikisi farklı iş. */}
+        <Button label="Rota oluştur" block onPress={rotaOlustur} style={styles.haritaButonu} />
         <Button
           label="Harita uygulamasında aç"
           variant="secondary"
           block
           onPress={haritadaAc}
-          style={styles.haritaButonu}
+          style={styles.ikinciButon}
         />
       </Card>
 
@@ -405,6 +421,7 @@ const styles = StyleSheet.create({
   soketler: { gap: 2, marginTop: spacing.sm },
   soketSatiri: { ...typeScale.small, color: colors.ink },
   haritaButonu: { marginTop: spacing.lg },
+  ikinciButon: { marginTop: spacing.sm },
 
   bolum: { gap: spacing.md },
   ozet: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },

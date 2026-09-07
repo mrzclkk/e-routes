@@ -2,7 +2,8 @@ import { env, requireEnv } from '@/config/env';
 import { UserError } from '@/services/errors';
 import { decodePolyline } from '@/services/polyline';
 import { fetchJson } from '@/services/http';
-import type { Coords, Route } from '@/types';
+import type { Coords, Route, Station } from '@/types';
+import type { PlaceResult } from '@/services/providers/tomtom';
 
 /**
  * Rota hesabı — Google Routes API.
@@ -145,4 +146,21 @@ export async function computeRoutes(origin: Coords, destination: Coords): Promis
     throw new UserError('Bu iki nokta arasında sürülebilir bir rota bulunamadı.');
   }
   return rotalar;
+}
+
+/**
+ * İstasyonu rota varış noktası şekline çevirir.
+ *
+ * Üç ekran da (harita kartı, istasyon listesi, istasyon detayı) "rota
+ * oluştur" derken aynı dönüşümü yapıyordu; tek yerde duruyor. Saf bir
+ * eşleme, ağ/veritabanı işi yok -- ekranların servis çağırmama kuralı
+ * I/O için, bu fonksiyon onun kapsamında değil.
+ */
+export function stationToPlace(station: Station): PlaceResult {
+  return {
+    id: station.id,
+    name: station.name,
+    address: [station.province, station.town].filter(Boolean).join(' · ') || station.operator || '',
+    coords: station.coords,
+  };
 }
