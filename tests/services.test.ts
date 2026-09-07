@@ -8,7 +8,7 @@ import { fetchJson } from '@/services/http';
 import * as tomtom from '@/services/providers/tomtom';
 import * as ocm from '@/services/providers/openChargeMap';
 import { searchStations } from '@/services/chargingStations';
-import { findStationsAlongRoute, sampleAlongRoute } from '@/services/routeStations';
+import { findStationsAlongRoute } from '@/services/routeStations';
 import { ensureProvince, getStations } from '@/store/stationStore';
 
 vi.mock('@/config/env', () => ({ env: {}, requireEnv: () => 'test-key' }));
@@ -60,19 +60,6 @@ test('uses segment distance, not distance to the nearest endpoint', () => {
       distanceMeters({ latitude: 90, longitude: 0 }, { latitude: -90, longitude: 180 }),
     ),
   ).toBe(true);
-});
-
-test('samples sparse route segments, includes endpoints and respects the 20-query limit', () => {
-  const points = [
-    { latitude: 40, longitude: 30 },
-    { latitude: 40, longitude: 40 },
-  ];
-  const samples = sampleAlongRoute(points, [0, distanceMeters(points[0], points[1])]);
-  expect(samples).toHaveLength(20);
-  expect(samples[0]).toEqual(points[0]);
-  expect(samples.at(-1)?.longitude).toBeCloseTo(40);
-  expect(samples[10].longitude).toBeGreaterThan(34);
-  expect(samples[10].longitude).toBeLessThan(36);
 });
 
 test('vehicle validation enforces the database limits before writing', () => {

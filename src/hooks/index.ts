@@ -5,7 +5,6 @@ export { useAuth, type UseAuthResult } from '@/hooks/useAuth';
 export { useVehicle, useVehicles, type UseVehiclesResult } from '@/hooks/useVehicles';
 export { useVehicleCatalog, type UseVehicleCatalogResult } from '@/hooks/useVehicleCatalog';
 export { useLocation, type LocationStatus, type UseLocationResult } from '@/hooks/useLocation';
-export { useStations, type UseStationsResult } from '@/hooks/useStations';
 export { useAreaStations, type Region } from '@/hooks/useAreaStations';
 export { useStationRatings, type UseStationRatingsResult } from '@/hooks/useStationRatings';
 export {

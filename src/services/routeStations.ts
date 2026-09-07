@@ -34,59 +34,13 @@ import type { Coords, Route, RouteStation } from '@/types';
  */
 export const DEFAULT_CORRIDOR_M = 1_000;
 
-/** `sampleAlongRoute` örnek noktaları arası hedef aralık (hâlâ dışa açık, test ediliyor). */
-const SAMPLE_SPACING_M = 15_000;
-
-/**
- * Bir rota için atılacak en fazla arama sayısı.
- *
- * İstanbul–Ankara gibi 450 km'lik bir rotada 15 km aralık 30 arama demek;
- * her biri sonuç tavanına çarparsa dörde bölünüyor ve tek rota planlaması
- * 150 isteğe çıkabiliyor. Günlük kota 2500 olduğu için bu bile ölümcül değil
- * ama sınırsız bırakmak yanlış: uzun rotalarda aralık otomatik büyüyor,
- * yani koridor biraz daha seyrek taranıyor.
- */
-const MAX_SAMPLE_POINTS = 20;
-
-/** Rota noktalarının kümülatif mesafeleri — ilerleme hesabı için. */
+/** Rota noktalarının kümülatif mesafeleri — yol boyunca ilerleme hesabı için. */
 function cumulativeDistances(points: Coords[]): number[] {
   const toplam: number[] = [0];
   for (let i = 1; i < points.length; i += 1) {
     toplam.push(toplam[i - 1] + distanceMeters(points[i - 1], points[i]));
   }
   return toplam;
-}
-
-/**
- * Rota boyunca, aralarında kabaca eşit mesafe olan arama noktaları seçer.
- *
- * Ham polyline noktalarını kullanmıyoruz: 1000+ nokta var ve şehir içinde
- * metrelerce aralıklarla dizilmişler; her biri için arama yapmak kotayı
- * saniyeler içinde bitirirdi.
- */
-export function sampleAlongRoute(points: Coords[], cumulative: number[]): Coords[] {
-  const toplamUzunluk = cumulative[cumulative.length - 1] ?? 0;
-  if (toplamUzunluk === 0) return points.slice(0, 1);
-
-  const istenen = Math.ceil(toplamUzunluk / SAMPLE_SPACING_M) + 1;
-  const adet = Math.max(2, Math.min(MAX_SAMPLE_POINTS, istenen));
-  const aralik = toplamUzunluk / (adet - 1);
-
-  const ornekler: Coords[] = [];
-  let segment = 1;
-  for (let i = 0; i < adet; i += 1) {
-    const target = i * aralik;
-    while (segment < points.length - 1 && cumulative[segment] < target) segment += 1;
-    const length = cumulative[segment] - cumulative[segment - 1];
-    const fraction = length > 0 ? (target - cumulative[segment - 1]) / length : 0;
-    const a = points[segment - 1];
-    const b = points[segment];
-    ornekler.push({
-      latitude: a.latitude + (b.latitude - a.latitude) * fraction,
-      longitude: a.longitude + (b.longitude - a.longitude) * fraction,
-    });
-  }
-  return ornekler;
 }
 
 /**

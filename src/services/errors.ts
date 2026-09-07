@@ -5,9 +5,9 @@ import { locationErrorMessage } from '@/services/location';
  * Hataları kullanıcıya gösterilebilir Türkçe cümlelere çeviren tek yer (Faz 10).
  *
  * Bu dosyadan önce her hook kendi çevirmenini seçiyordu ve seçimler yanlıştı:
- * `useStations` ağ hatasına `locationErrorMessage` uyguluyordu, yani internet
- * yokken kullanıcıya "Konum alınamadı. Cihazının konum servisi açık mı?"
- * diyordu — yanlış yeri tamir etmeye yönlendiren bir mesaj. Diğer hook'lar
+ * istasyon arama hook'u ağ hatasına `locationErrorMessage` uyguluyordu, yani
+ * internet yokken kullanıcıya "Konum alınamadı. Cihazının konum servisi açık
+ * mı?" diyordu — yanlış yeri tamir etmeye yönlendiren bir mesaj. Diğer hook'lar
  * `toAuthError` kullanıyordu, o da tanımadığı hatanın ham metnini geçiriyordu;
  * ekranda İngilizce "Network request failed" görünüyordu.
  */

@@ -1,5 +1,4 @@
 import { MAX_SEARCH_RADIUS_M, searchStations } from '@/services/chargingStations';
-import { getCachedProvinceStations } from '@/services/provinceStationsCache';
 import type { Province } from '@/data/turkeyProvinces';
 import type { Coords, Station } from '@/types';
 
@@ -17,8 +16,9 @@ import type { Coords, Station } from '@/types';
  * her ili TomTom'un idari bölge sorgusundan (`search/{il}.json?idxSet=Geo`)
  * gelen GERÇEK `boundingBox`'a göre, çok daha sık bir ızgarayla (32 km
  * aralık, pratikte neredeyse boşluksuz) bir kerelik tarayıp
- * `provinceStations/{il}`'e yazıyor. `searchProvince` önce buraya bakıyor —
- * varsa TomTom'a HİÇ gitmiyor, tam kapsamlı sonuç anında geliyor.
+ * `provinceStations/{il}`'e yazıyor. `stationRepository.loadProvince` önce
+ * buraya bakıyor — varsa TomTom'a HİÇ gitmiyor, tam kapsamlı sonuç anında
+ * geliyor. Bu dosya yalnızca **canlı yedek** yolu (`liveGridSearch`) sağlıyor.
  *
  * YEDEK — canlı ızgara: script 81 ili tek seferde tarayamıyor (TomTom'un
  * günlük kotası buna yetmiyor, bkz. script'in kendi açıklaması). Henüz
@@ -102,18 +102,4 @@ export async function liveGridSearch(province: Province): Promise<Station[]> {
   }
 
   return dedupe(sonuclar.flatMap((s) => s.liste));
-}
-
-/**
- * Geriye uyum: önce Firestore önbelleği, yoksa canlı ızgara. Yeni kod
- * `stationRepository.loadProvince` kullanmalı; bu yalnızca eski çağıranlar
- * için duruyor.
- */
-export async function searchProvince(province: Province): Promise<Station[]> {
-  // Önbellek okuması patlarsa (ör. güvenlik kuralı, geçici ağ hatası) canlı
-  // aramaya düşüyoruz — sessizce yutuyoruz çünkü bu bir "hata" değil, "henüz
-  // yok" ile aynı muameleyi hak ediyor.
-  const onbellek = await getCachedProvinceStations(province.name).catch(() => null);
-  if (onbellek) return onbellek;
-  return liveGridSearch(province);
 }

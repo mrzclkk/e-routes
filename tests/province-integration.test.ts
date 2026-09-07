@@ -1,47 +1,49 @@
-import { beforeEach, expect, test, vi } from 'vitest';
-import { searchProvince } from '@/services/regionSearch';
+import { afterEach, expect, test, vi } from 'vitest';
+import { loadProvince } from '@/services/stationRepository';
 import { getCachedProvinceStations } from '@/services/provinceStationsCache';
 import { searchStations } from '@/services/chargingStations';
-import type { Province } from '@/data/turkeyProvinces';
 import type { Station } from '@/types';
 
+// Firestore önbelleğini ve canlı sağlayıcıyı mock'luyoruz; aradaki
+// `stationRepository.loadProvince` + `regionSearch.liveGridSearch` GERÇEK
+// (önbellek → yoksa ızgara → hepsi patlarsa fırlat davranışının entegrasyonu).
 vi.mock('@/services/provinceStationsCache', () => ({ getCachedProvinceStations: vi.fn() }));
 vi.mock('@/services/chargingStations', () => ({
   MAX_SEARCH_RADIUS_M: 25_000,
   searchStations: vi.fn(),
 }));
 
-const province = {
-  name: 'Test ili',
-  boundingBox: { north: 40.2, south: 40, east: 30.2, west: 30 },
-} as Province;
+// Gerçek bir il adı gerekiyor — `loadProvince` `TURKEY_PROVINCES`'te arıyor
+// ve `liveGridSearch` ilin `boundingBox`'ından ızgara kuruyor.
+const IL = 'Bartın';
 const stations = [{ id: 'cached-station' }] as Station[];
 
-beforeEach(() => vi.resetAllMocks());
+afterEach(() => vi.resetAllMocks());
 
-test('main province cache is used without a live provider request', async () => {
+test('il önbelleği varsa canlı sağlayıcıya hiç gidilmiyor', async () => {
   vi.mocked(getCachedProvinceStations).mockResolvedValue(stations);
-  expect(await searchProvince(province)).toEqual(stations);
-  expect(getCachedProvinceStations).toHaveBeenCalledWith(province.name);
+  expect(await loadProvince(IL)).toEqual({ stations, source: 'cache' });
+  expect(getCachedProvinceStations).toHaveBeenCalledWith(IL);
   expect(searchStations).not.toHaveBeenCalled();
 });
 
-test('an empty cached province is a valid result, not a cache miss', async () => {
+test('boş önbellek geçerli bir sonuç, "önbellek yok" değil', async () => {
   vi.mocked(getCachedProvinceStations).mockResolvedValue([]);
-  expect(await searchProvince(province)).toEqual([]);
+  expect(await loadProvince(IL)).toEqual({ stations: [], source: 'cache' });
   expect(searchStations).not.toHaveBeenCalled();
 });
 
-test('a missing province cache falls back to the audited live search', async () => {
+test('önbellek yoksa denetlenmiş canlı ızgaraya düşüyor', async () => {
   vi.mocked(getCachedProvinceStations).mockResolvedValue(null);
   vi.mocked(searchStations).mockResolvedValue(stations);
-  expect(await searchProvince(province)).toEqual(stations);
-  expect(searchStations).toHaveBeenCalledTimes(1);
-  expect(searchStations).toHaveBeenCalledWith({ latitude: 40.1, longitude: 30.1 }, 25_000);
+  const sonuc = await loadProvince(IL);
+  expect(sonuc.source).toBe('live');
+  expect(sonuc.stations).toEqual(stations); // ızgara hücreleri id ile tekilleştiriliyor
+  expect(searchStations).toHaveBeenCalled();
 });
 
-test('cache read failure preserves live fallback and its errors', async () => {
+test('önbellek okuması patlarsa canlı yedek ve onun hatası korunuyor', async () => {
   vi.mocked(getCachedProvinceStations).mockRejectedValue(new Error('cache unavailable'));
   vi.mocked(searchStations).mockRejectedValue(new Error('provider unavailable'));
-  await expect(searchProvince(province)).rejects.toThrow('provider unavailable');
+  await expect(loadProvince(IL)).rejects.toThrow('provider unavailable');
 });

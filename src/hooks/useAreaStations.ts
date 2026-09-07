@@ -59,7 +59,7 @@ export function filterToViewport(stations: Station[], region: Region, limit: num
  * iller `ensureProvince` ile yüklenir (zaten yüklüyse ağ yok), sonra pin'ler
  * depodan istemcide süzülür. Aynı il içinde kaydırma = ağ yok, anlık.
  *
- * Dönüş anahtarları `useStations` ile aynı: `MapScreen` swap'i tek satır.
+ * Dönüş şekli: `{ stations, loading, tooWide, error }`.
  *
  * `filter` verilirse (ör. MapScreen'in HPC/DC/AC soket çipleri): süzme
  * `MAX_PINS` sınırından ÖNCE uygulanır — yani "en yakın 150 eşleşen
