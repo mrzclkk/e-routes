@@ -9,8 +9,17 @@ import type { Coords } from '@/types/location';
  * kaynaktan geldiğini bilmek zorunda değil.
  */
 
-/** Veriyi hangi sağlayıcı verdi. Kimlikte ve hata ayıklamada kullanılıyor. */
-export type StationSource = 'tomtom' | 'ocm';
+/**
+ * Veriyi hangi sağlayıcı verdi. Kimlikte ve hata ayıklamada kullanılıyor.
+ *
+ * `google` canlı aramada HİÇ kullanılmıyor (`src/services/providers/` içinde
+ * karşılığı yok) — yalnızca `scripts/scanGoogleStations.ts`'in TomTom'da
+ * eksik bulup `provinceStations` önbelleğine eklediği istasyonları
+ * işaretliyor. Bu yüzden bu kaynaktaki istasyonlar konum/isim dışında
+ * ayrıntı (soket, güç, adres) taşımaz — kararlar.md → "Google — il önbelleği
+ * zenginleştirme".
+ */
+export type StationSource = 'tomtom' | 'ocm' | 'google';
 
 /** Akım tipi. Turuncu (DC) / teal (AC) renk kodu buna bakıyor. */
 export type CurrentType = 'ac' | 'dc' | 'unknown';

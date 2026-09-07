@@ -1226,8 +1226,8 @@ temalı ve "e-route" yazısı + slogan içeriyor, ikisi de eksikti. Düzeltme:
 **İstasyon pin'leri — logo değil, ayrı ve modern.** İlk denemede harita
 pin'leri de logodan kırpılıp yeniden renklendirilmiş PNG'lerdi
 (`assets/markers/marker-dc.png`/`marker-ac.png`). Kullanıcı açıkça
-düzeltti: *"konum pinlerine logoyu koy demedim, onları modern hale getir
-ve küçült."* PNG'ler silindi. Yeni yaklaşım `src/screens/MapScreen.tsx`
+düzeltti: _"konum pinlerine logoyu koy demedim, onları modern hale getir
+ve küçült."_ PNG'ler silindi. Yeni yaklaşım `src/screens/MapScreen.tsx`
 içinde saf React Native: `MaterialCommunityIcons` `lightning-bolt` ikonu,
 24pt dolu daire (`colors.dc`/`colors.ac` zemin, `colors.paper` ince
 kenarlık, beyaz ikon). Görsel dosya yok — vektör ikon her ölçekte keskin,
@@ -1237,6 +1237,50 @@ Doğrulama: `typecheck`/`lint`/`format:check`/`test` (34/34) temiz. Native
 rebuild (`expo prebuild --clean` + `pod install` UTF-8 fix + `expo run:ios`)
 sonrası simülatörde görsel doğrulandı — ev ekranı ikonu ve harita pin'leri
 ekran görüntüsüyle teyit edildi.
+
+### Google — il önbelleği zenginleştirme (2026-09-07, Mirza)
+
+Kullanıcı "Google'dan sadece Türkiye'deki istasyon konumlarını istiyorum"
+dedi; sorulan iki soruya cevabı: (1) canlı arama değil, sadece
+`provinceStations` il önbelleğine tek seferlik ekleme, (2) Google Places
+API anahtarını kendisi Cloud Console'dan oluşturacak.
+
+**Kapsam bilinçli dar tutuldu — yalnızca konum, TomTom'da olmayanlar.**
+Google Places API (New) Nearby Search Pro katmanı $32/1000 istek; soket/güç/
+adres gibi ayrıntılar daha pahalı alan gruplarına giriyor. Kullanıcı zaten
+yalnızca konum istediği için `scripts/scanGoogleStations.ts` field mask'ı
+`id,displayName,location` ile sınırlı — en ucuz katmanda kalıyor.
+
+**Neden ayrı bir canlı sağlayıcı değil (`src/services/providers/` içine
+girmedi):** kullanıcı açıkça "canlı arama değil" dedi. Ayrıca her kullanıcı
+isteğinde ücretli bir üçüncü servise gitmek, TomTom birincil + OCM yedek
+mimarisini gereksiz karmaşıklaştırır ve aylık maliyeti öngörülemez hale
+getirirdi.
+
+**Dedup:** aynı fiziksel istasyonun iki sağlayıcıda farklı koordinatla
+(bina/otopark girişi farkı) çıkabileceği varsayılıp 120m eşik kondu —
+altındakiler "TomTom'da zaten var" sayılıp atlanıyor. Bu eşik ölçülmedi,
+mühendislik tahmini; ilk çalıştırmadan sonra yanlış pozitif/negatif
+görülürse ayarlanabilir.
+
+**Ön koşul:** il önce `scanProvinceStations.ts` (TomTom) ile taranmış
+olmalı — dedup o veriye bakıyor. TomTom'suz il sessizce atlanıyor.
+
+**Yeni istasyonlar `source: 'google'` ile aynı `stations` dizisine
+ekleniyor** (ayrı koleksiyon değil) — uygulama zaten sağlayıcıdan bağımsız
+`Station` tipini kullanıyor, ekranlar hangi kaynaktan geldiğini bilmek
+zorunda değil. Tek fark: bu kaynaktaki istasyonlarda soket/güç/adres hep
+boş/`null` — kullanıcı arayüzde bunu ayrıca ele almadı, `StationListItem`
+zaten eksik alanları "—" ya da satırı hiç göstermeyerek karşılıyor.
+
+**Maliyet freni:** günlük kota yoksa da (TomTom'daki gibi) her istek
+ücretli olduğu için script kendi isteğini sayıp `MAX_REQUESTS_PER_RUN`
+(500, ~$16) sınırına yaklaşınca duruyor ve tahmini maliyeti yazdırıyor.
+
+Anahtar `GOOGLE_PLACES_API_KEY` — `EXPO_PUBLIC_` öneki YOK, çünkü yalnızca
+Node script'i okuyor, uygulamanın JS paketine hiç girmiyor.
+
+Henüz çalıştırılmadı — anahtar kullanıcı tarafından oluşturulacak.
 
 ### Açık sorular
 
