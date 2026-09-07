@@ -1084,12 +1084,41 @@ gerekçeler yukarıda, "Faz 9 arayüzü: çekmece + arama". `typecheck`/`lint`/
 dokunma/arama-seçimi gibi etkileşimli kısımlar o oturumdaki bir simülatör
 araç sorunu yüzünden elle denenemedi — bir sonraki oturumda tamamlanmalı.
 
-### Selim — sırada: Faz 10 arayüzü
+### Selim — Faz 10 arayüzü: ikon + splash tamam, loading/empty/error zaten tutarlıydı
 
-Roadmap: "kendi ekranlarındaki loading/empty/error durumları tutarlı hâle
-getir, ikon/splash". `MapScreen` hata eksikliği kapatıldı; kalan ekranların
-(Profil, Rota'nın konum-yok durumu, vb.) aynı görsel dile uyup uymadığı
-gözden geçirilmeli. İkon/splash hiç başlanmadı.
+**İkon/splash.** `assets/icon.png`, `android-icon-*.png`, `splash-icon.png`,
+`favicon.png` Expo'nun varsayılan mavi ok şablonuydu — hiç değiştirilmemişti.
+Python/Pillow ile tema tokenlarından (`src/theme/index.ts`) üretildi: lacivert
+zemin (`colors.ink` #0D2233) + turuncu şimşek (`colors.dc` #E4570D — "yüksek
+gerilim/şarj" rengi, burada tam da o anlamda kullanılıyor, dekorasyon değil).
+`app.config.ts`'e `expo-splash-screen` eklentisi için `image`/`backgroundColor`
+seçenekleri eklendi (öncesinde eklenti seçeneksiz duruyordu, yani Expo'nun
+beyaz varsayılanını kullanıyordu). `android-icon-background.png` artık düz
+lacivert; `app.json`'daki `adaptiveIcon.backgroundColor` da eşleşsin diye
+`#0D2233`'e çekildi.
+
+**Native derleme notu:** `ios/` ve `android/` bu projede `.gitignore`'da
+(CNG — Continuous Native Generation), yani `npm run ios` klasör zaten
+varken prebuild'i OTOMATİK tekrar çalıştırmıyor. Yeni ikon/splash'in native
+tarafa yansıması için `npx expo prebuild --platform ios --clean` gerekti.
+Bu makinede ayrıca CocoaPods'un kendi `pod install`'u boş `LANG` ortam
+değişkeniyle Ruby'nin Unicode normalizasyonuna takılıp çöküyordu
+(`Unicode Normalization not appropriate for ASCII-8BIT`) — `export
+LANG=en_US.UTF-8` ile geçti. Simülatörde derleme sonrası hem açılış
+ekranı hem uygulama ikonu doğru göründü (ekran görüntüsüyle doğrulandı).
+
+**Loading/empty/error.** Roadmap'in istediği "tutarlı hâle getir" için
+altı ekranı (Map, Stations, Route, Profile, StationDetail, VehicleForm)
+tek tek gözden geçirdim: hepsi zaten aynı deseni kullanıyor —
+`ActivityIndicator` (`colors.ink`/`colors.inkSoft`), hata metni
+`{...typeScale.small, color: colors.danger}`, boş durumlar `Card` içinde
+açıklamalı metin. Bu muhtemelen `Card`/`Button` gibi ortak bileşenlerin
+zaten tutarlı kullanılmasının bir sonucu — ayrı bir normalizasyon
+gerekmedi, bu yüzden dokunmadım (gereksiz çakışma riski). MapScreen'in
+hata pilli görünümü diğerlerinden farklı ama bilinçli: harita üstünde
+geçici bir katman, kaydırılabilir bir liste değil.
+
+`typecheck`/`lint`/`format:check` temiz.
 
 ### Mirza — bekleyen
 
