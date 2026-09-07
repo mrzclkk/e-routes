@@ -17,17 +17,20 @@ import {
   Card,
   ChipSelect,
   OptionRow,
+  ProvincePicker,
   SearchField,
   Sheet,
   StationListItem,
+  type ProvinceSelection,
 } from '@/components';
 import { useLocation, useStations } from '@/hooks';
+import { useProvinceStations } from '@/gecici/regionSearch';
 import { MAX_SEARCH_RADIUS_M } from '@/services';
 import { SORT_PREFERENCE_LABELS, type SortPreference, type Station } from '@/types';
 import { distanceMeters } from '@/utils/geo';
 import { colors, HIT_SLOP_MIN, radius, spacing, type as typeScale } from '@/theme';
 
-/** "Hepsi" seçeneğinin çip değeri. Gerçek bir il/ilçe adı olamayacağı için güvenli. */
+/** "Hepsi" seçeneğinin çip değeri. Gerçek bir güç eşiği olamayacağı için güvenli. */
 const TUMU = 'Tümü';
 
 type Yon = 'asc' | 'desc';
@@ -70,13 +73,6 @@ function priceValue(price: string | null): number | null {
   if (!price) return null;
   const eslesme = price.replace(',', '.').match(/\d+(\.\d+)?/);
   return eslesme ? Number(eslesme[0]) : null;
-}
-
-/** Listedeki benzersiz, boş olmayan, alfabetik değerler. */
-function secenekler(degerler: (string | null)[]): string[] {
-  return [...new Set(degerler.filter((d): d is string => Boolean(d)))].sort((a, b) =>
-    a.localeCompare(b, 'tr'),
-  );
 }
 
 /** Türkçe arama: büyük/küçük ve aksan farkını yok sayar ("İ" ile "i" eşleşsin). */
@@ -123,19 +119,36 @@ export default function StationsScreen() {
   const navigation = useNavigation();
   const { status, coords, canAskAgain, request } = useLocation();
 
-  // Liste haritadan bağımsız ama sağlayıcı yine merkez+yarıçap istiyor;
-  // kullanıcının konumu merkez, izin verilen en geniş yarıçap kullanılıyor.
-  const { stations, loading, error } = useStations(coords, MAX_SEARCH_RADIUS_M);
+  const [bolge, setBolge] = useState<ProvinceSelection>(null);
+
+  // İki ayrı veri kaynağı, aynı anda yalnızca biri aktif:
+  //   - bölge seçilmemişse: kullanıcının konumu çevresi (mevcut davranış)
+  //   - bölge seçilmişse: o ilin merkezi çevresi
+  // Bölge seçiliyken `useStations`e `null` veriyoruz ki konum değiştikçe
+  // boşuna TomTom isteği atmasın -- kullanıcı zaten başka bir ili görüntülüyor.
+  const {
+    stations: yakindakiler,
+    loading: yakinYukleniyor,
+    error: yakinHata,
+  } = useStations(bolge ? null : coords, bolge ? null : MAX_SEARCH_RADIUS_M);
+  const {
+    stations: bolgedekiler,
+    loading: bolgeYukleniyor,
+    error: bolgeHata,
+  } = useProvinceStations(bolge);
+
+  const stations = bolge ? bolgedekiler : yakindakiler;
+  const loading = bolge ? bolgeYukleniyor : yakinYukleniyor;
+  const error = bolge ? bolgeHata : yakinHata;
 
   const [arama, setArama] = useState('');
   const [siralama, setSiralama] = useState<Siralama>({ anahtar: 'distance', yon: 'asc' });
   const [akim, setAkim] = useState<Akim>('all');
-  const [il, setIl] = useState<string | null>(null);
-  const [ilce, setIlce] = useState<string | null>(null);
   const [minKw, setMinKw] = useState<number | null>(null);
 
   const [siralamaAcik, setSiralamaAcik] = useState(false);
   const [filtreAcik, setFiltreAcik] = useState(false);
+  const [ilAcik, setIlAcik] = useState(false);
   /** Aynı anda tek kart açık; hangisi olduğunu ekran tutuyor. */
   const [acikId, setAcikId] = useState<string | null>(null);
 
@@ -148,20 +161,18 @@ export default function StationsScreen() {
     [stations, coords],
   );
 
-  // Filtre seçenekleri veriden türetiliyor: listede olmayan bir il gösterilmiyor,
-  // yani "seçtim ama sonuç yok" durumu baştan imkânsız.
-  const iller = useMemo(() => secenekler(stations.map((s) => s.province)), [stations]);
-  const ilceler = useMemo(
-    () => secenekler(stations.filter((s) => !il || s.province === il).map((s) => s.town)),
-    [stations, il],
-  );
-
   const gosterilen = useMemo(() => {
     const aranan = normalize(arama.trim());
+    const seciliIlceler = bolge?.districts.map(normalize) ?? [];
 
     const suzulmus = mesafeli.filter(({ station }) => {
-      if (il && station.province !== il) return false;
-      if (ilce && station.town !== ilce) return false;
+      // TomTom bazı il adlarını Türkçe karaktersiz veriyor ("Istanbul"),
+      // o yüzden karşılaştırma normalize edilmiş hâliyle yapılıyor (bkz.
+      // kararlar.md — TomTom il/ilçe eşlemesi notu).
+      if (bolge && normalize(station.province ?? '') !== normalize(bolge.province)) return false;
+      if (seciliIlceler.length > 0 && !seciliIlceler.includes(normalize(station.town ?? ''))) {
+        return false;
+      }
       if (akim !== 'all' && station.currentType !== akim) return false;
       if (minKw !== null && (station.maxPowerKw === null || station.maxPowerKw < minKw))
         return false;
@@ -189,21 +200,18 @@ export default function StationsScreen() {
           return karsilastir(priceValue(a.station.price), priceValue(b.station.price));
       }
     });
-  }, [mesafeli, arama, il, ilce, akim, minKw, siralama]);
+  }, [mesafeli, arama, bolge, akim, minKw, siralama]);
 
   const fiyatBilgisiVar = useMemo(
     () => gosterilen.some(({ station }) => priceValue(station.price) !== null),
     [gosterilen],
   );
 
-  const etkinFiltreSayisi =
-    (akim !== 'all' ? 1 : 0) + (il ? 1 : 0) + (ilce ? 1 : 0) + (minKw !== null ? 1 : 0);
-  const filtreVar = etkinFiltreSayisi > 0 || arama.length > 0;
+  const etkinFiltreSayisi = (akim !== 'all' ? 1 : 0) + (minKw !== null ? 1 : 0);
+  const filtreVar = etkinFiltreSayisi > 0 || arama.length > 0 || bolge !== null;
 
   const filtreleriTemizle = useCallback(() => {
     setAkim('all');
-    setIl(null);
-    setIlce(null);
     setMinKw(null);
   }, []);
 
@@ -218,7 +226,10 @@ export default function StationsScreen() {
     [navigation],
   );
 
-  if (status === 'denied') {
+  // Konum izni yalnızca "yakınımdaki istasyonlar" modunda şart. Bir il
+  // seçilmişse kullanıcı zaten kendi konumundan bağımsız bir bölgeye
+  // bakıyor -- mesafe sütunu boş kalır, ama liste engellenmemeli.
+  if (status === 'denied' && !bolge) {
     return (
       <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
         <View style={styles.durum}>
@@ -226,6 +237,7 @@ export default function StationsScreen() {
           <Text style={typeScale.display}>Konum izni gerekli</Text>
           <Text style={styles.durumAciklama}>
             İstasyonları sana olan uzaklığına göre sıralayabilmek için konumunu bilmemiz gerekiyor.
+            İstersen bunun yerine bir il seçip o bölgeye bakabilirsin.
           </Text>
           {canAskAgain ? (
             <Button label="Konum iznini ver" onPress={request} />
@@ -236,7 +248,14 @@ export default function StationsScreen() {
               onPress={() => Linking.openSettings()}
             />
           )}
+          <Button label="İl seç" variant="secondary" onPress={() => setIlAcik(true)} />
         </View>
+        <ProvincePicker
+          visible={ilAcik}
+          onClose={() => setIlAcik(false)}
+          value={bolge}
+          onChange={setBolge}
+        />
       </SafeAreaView>
     );
   }
@@ -276,6 +295,21 @@ export default function StationsScreen() {
                 onPress={() => setSiralamaAcik(true)}
               />
               <BarButton
+                icon="map-marker-radius-outline"
+                // Sayıyı ayrı bir rozete değil, etiketin içine gömüyoruz:
+                // üç butonlu dar sütunda rozet + ikon + il adı birlikte
+                // "Adana"yı tek harfe kırpıyordu ("A… 2"). Metne gömmek
+                // aynı bilgiyi daha az yer harcayarak veriyor.
+                label={
+                  bolge
+                    ? bolge.districts.length
+                      ? `${bolge.province} (${bolge.districts.length})`
+                      : bolge.province
+                    : 'İl / İlçe'
+                }
+                onPress={() => setIlAcik(true)}
+              />
+              <BarButton
                 icon="tune-variant"
                 label="Filtrele"
                 badge={etkinFiltreSayisi || undefined}
@@ -309,12 +343,18 @@ export default function StationsScreen() {
           ) : (
             <Card>
               <Text style={typeScale.body}>
-                {filtreVar ? 'Filtreye uyan istasyon yok.' : 'Çevrende istasyon bulunamadı.'}
+                {bolge
+                  ? `${bolge.province}'de kayıtlı şarj istasyonu bulunamadı.`
+                  : filtreVar
+                    ? 'Filtreye uyan istasyon yok.'
+                    : 'Çevrende istasyon bulunamadı.'}
               </Text>
               <Text style={styles.bosAciklama}>
-                {filtreVar
-                  ? 'Aramayı veya filtreleri değiştirmeyi dene.'
-                  : 'Yakınında kayıtlı şarj istasyonu görünmüyor.'}
+                {bolge
+                  ? 'Şu an yalnızca il merkezi çevresi taranıyor; farklı bir ilçe veya il deneyebilirsin.'
+                  : filtreVar
+                    ? 'Aramayı veya filtreleri değiştirmeyi dene.'
+                    : 'Yakınında kayıtlı şarj istasyonu görünmüyor.'}
               </Text>
             </Card>
           )
@@ -366,30 +406,14 @@ export default function StationsScreen() {
             setMinKw(!secim || secim === TUMU ? null : Number.parseInt(secim, 10));
           }}
         />
-
-        {iller.length > 1 ? (
-          <ChipSelect
-            label="İl"
-            single
-            options={[TUMU, ...iller]}
-            selected={[il ?? TUMU]}
-            onChange={(next) => {
-              setIl(next[0] === TUMU ? null : (next[0] ?? null));
-              setIlce(null); // il değişince ilçe geçersiz kalır
-            }}
-          />
-        ) : null}
-
-        {ilceler.length > 1 ? (
-          <ChipSelect
-            label="İlçe"
-            single
-            options={[TUMU, ...ilceler]}
-            selected={[ilce ?? TUMU]}
-            onChange={(next) => setIlce(next[0] === TUMU ? null : (next[0] ?? null))}
-          />
-        ) : null}
       </Sheet>
+
+      <ProvincePicker
+        visible={ilAcik}
+        onClose={() => setIlAcik(false)}
+        value={bolge}
+        onChange={setBolge}
+      />
     </SafeAreaView>
   );
 }
