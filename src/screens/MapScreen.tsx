@@ -76,6 +76,10 @@ const TIP_IKON: Record<SarjTipi, keyof typeof MaterialCommunityIcons.glyphMap> =
 };
 
 function istasyonTipeUyuyor(istasyon: Station, tip: SarjTipi): boolean {
+  // Soket bilgisi yok (ör. `source: 'google'` istasyonları) — tipini
+  // bilemediğimiz için hiçbir filtreyle GİZLEMİYORUZ, her filtreye uyuyor
+  // sayılıyor. Yoksa filtre seçilince ~yüzlerce Google istasyonu kaybolur.
+  if (istasyon.connectors.length === 0) return true;
   return istasyon.connectors.some((soket) => {
     const dc = DC_SOKETLER.has(soket.type);
     if (tip === 'AC') return !dc;

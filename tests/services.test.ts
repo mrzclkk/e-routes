@@ -157,23 +157,30 @@ test('timeout also aborts a stalled response body', async () => {
   expect(signal.aborted).toBe(true);
 });
 
+const rota = {
+  id: 'route-0',
+  points: [
+    { latitude: 40, longitude: 30 },
+    { latitude: 40, longitude: 30.5 },
+  ],
+  encodedPolyline: 'x',
+  distanceMeters: 1000,
+  durationSeconds: 60,
+};
+
 test('findStationsAlongRoute koridor dışını eler, yol boyunca sıralar', async () => {
-  vi.mocked(ensureProvince).mockResolvedValue(undefined);
+  vi.mocked(ensureProvince).mockResolvedValue('ready');
   vi.mocked(getStations).mockReturnValue([
     { id: 'basta', coords: { latitude: 40.0, longitude: 30.0 } },
     { id: 'sonda', coords: { latitude: 40.0, longitude: 30.5 } },
     { id: 'uzak', coords: { latitude: 40.5, longitude: 30.25 } },
   ] as Station[]);
-  const route = {
-    id: 'route-0',
-    points: [
-      { latitude: 40, longitude: 30 },
-      { latitude: 40, longitude: 30.5 },
-    ],
-    encodedPolyline: 'x',
-    distanceMeters: 1000,
-    durationSeconds: 60,
-  };
-  const out = await findStationsAlongRoute(route as never, 1000);
+  const out = await findStationsAlongRoute(rota as never, 1000);
   expect(out.map((r) => r.station.id)).toEqual(['basta', 'sonda']);
+});
+
+test('findStationsAlongRoute rotanın illeri HEPSİ patlarsa fırlatır (boş liste değil)', async () => {
+  vi.mocked(ensureProvince).mockResolvedValue('error');
+  vi.mocked(getStations).mockReturnValue([]);
+  await expect(findStationsAlongRoute(rota as never, 1000)).rejects.toThrow(/alınamadı/);
 });

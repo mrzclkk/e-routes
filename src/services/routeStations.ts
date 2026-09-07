@@ -1,4 +1,5 @@
 import { provincesForPolyline } from '@/data/turkeyProvinces';
+import { UserError } from '@/services/errors';
 import { ensureProvince, getStations } from '@/store/stationStore';
 import { distanceMeters, distanceToPolylineMeters, progressAlongPolyline } from '@/utils/geo';
 import type { Coords, Route, RouteStation } from '@/types';
@@ -104,8 +105,15 @@ export async function findStationsAlongRoute(
   const cumulative = cumulativeDistances(route.points);
 
   const iller = provincesForPolyline(route.points);
-  await Promise.all(iller.map((il) => ensureProvince(il)));
+  const durumlar = await Promise.all(iller.map((il) => ensureProvince(il)));
   const adaylar = getStations(iller);
+
+  // Rotanın geçtiği illerin HEPSİ yüklenemediyse (çevrimdışı, ya da
+  // taranmamış ilin canlı yedeği de patladı) elimizde bilgi yok. Boş liste
+  // dönmek "rota üzerinde istasyon yok" dedirtir — oysa sorun bağlantı.
+  if (adaylar.length === 0 && durumlar.length > 0 && durumlar.every((d) => d === 'error')) {
+    throw new UserError('Rota üzerindeki istasyonlar alınamadı. Bağlantını kontrol et.');
+  }
 
   const koridorda: RouteStation[] = [];
   for (const istasyon of adaylar) {

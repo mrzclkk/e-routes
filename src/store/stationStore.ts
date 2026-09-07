@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { loadProvince } from '@/services/stationRepository';
+import { toUserMessage } from '@/services/errors';
 import type { Station } from '@/types';
 
 /**
@@ -22,12 +23,22 @@ interface StationState {
 export const useStationStore = create<StationState>(() => ({ provinces: {} }));
 
 /** Aynı ili aynı anda iki ekran isterse tek istek atılsın diye. */
-const inFlight = new Map<string, Promise<void>>();
+const inFlight = new Map<string, Promise<'ready' | 'error'>>();
 
-export async function ensureProvince(name: string): Promise<void> {
+/**
+ * Bir ilin istasyonlarını yükler (zaten yüklüyse/yükleniyorsa bekler).
+ *
+ * `await ensureProvince(x)` çözüldüğünde x MUTLAKA `ready` ya da `error`
+ * durumundadır — `loading` iken çözülmez. Bu yüzden dönüş, o ana kadarki
+ * son durumu veriyor; `findStationsAlongRoute` gibi çağıranlar "hepsi
+ * patladı mı" kararını buna göre veriyor.
+ */
+export async function ensureProvince(name: string): Promise<'ready' | 'error'> {
   const mevcut = useStationStore.getState().provinces[name];
-  if (mevcut && mevcut.status !== 'error') return;
+  if (mevcut?.status === 'ready') return 'ready';
 
+  // Zaten uçuşta bir istek varsa ONU bekliyoruz — `loading` durumunda erken
+  // dönüp çağıranı yarı yüklü veriyle bırakmıyoruz.
   const zatenVar = inFlight.get(name);
   if (zatenVar) return zatenVar;
 
@@ -36,24 +47,24 @@ export async function ensureProvince(name: string): Promise<void> {
   }));
 
   const istek = loadProvince(name)
-    .then(({ stations, source }) => {
+    .then(({ stations, source }): 'ready' => {
       useStationStore.setState((s) => ({
         provinces: {
           ...s.provinces,
           [name]: { status: 'ready', stations, source, loadedAt: Date.now() },
         },
       }));
+      return 'ready';
     })
-    .catch((hata: unknown) => {
+    .catch((hata: unknown): 'error' => {
       useStationStore.setState((s) => ({
         provinces: {
           ...s.provinces,
-          [name]: {
-            status: 'error',
-            message: hata instanceof Error ? hata.message : 'bilinmeyen hata',
-          },
+          // Ekranda gösterilebilir Türkçe mesaj — ham `Error.message` değil.
+          [name]: { status: 'error', message: toUserMessage(hata) },
         },
       }));
+      return 'error';
     })
     .finally(() => inFlight.delete(name));
 
@@ -80,4 +91,10 @@ export function invalidateProvince(name: string): void {
     delete kopya[name];
     return { provinces: kopya };
   });
+}
+
+/** Yalnızca testler için: hem depoyu hem uçuştaki istek kaydını sıfırlar. */
+export function resetStationStore(): void {
+  inFlight.clear();
+  useStationStore.setState({ provinces: {} });
 }

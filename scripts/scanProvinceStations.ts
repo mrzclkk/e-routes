@@ -326,6 +326,8 @@ async function main() {
       const eskiGoogle = ((mevcut.data()?.stations as StoredStation[] | undefined) ?? []).filter(
         (s) =>
           (s.source as string) === 'google' &&
+          // Bozuk bir kayıt (coords yok) tüm ilin taramasını çökertmesin.
+          s.coords &&
           provinceForPoint(s.coords) === province.name &&
           !tomtom.some((t) => distanceMeters(s.coords, t.coords) < GOOGLE_DEDUP_M),
       );

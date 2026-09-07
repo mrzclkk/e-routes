@@ -4,6 +4,7 @@ import {
   ensureProvince,
   getStations,
   invalidateProvince,
+  resetStationStore,
   useStationStore,
 } from '@/store/stationStore';
 import type { Station } from '@/types';
@@ -14,7 +15,7 @@ const st = (id: string): Station => ({ id, coords: { latitude: 40, longitude: 30
 
 afterEach(() => {
   vi.resetAllMocks();
-  useStationStore.setState({ provinces: {} });
+  resetStationStore();
 });
 
 test('ensureProvince ili yükleyip ready duruma alır', async () => {
@@ -31,6 +32,30 @@ test('aynı anda iki ensureProvince tek loadProvince isteği yapar', async () =>
   vi.mocked(loadProvince).mockResolvedValue({ stations: [], source: 'cache' });
   await Promise.all([ensureProvince('Ankara'), ensureProvince('Ankara')]);
   expect(loadProvince).toHaveBeenCalledTimes(1);
+});
+
+test('il yüklenirken çağrılan ensureProvince erken dönmez, yükleme bitene kadar bekler', async () => {
+  let cozumle!: (v: { stations: Station[]; source: 'cache' }) => void;
+  vi.mocked(loadProvince).mockReturnValue(
+    new Promise((resolve) => {
+      cozumle = resolve;
+    }),
+  );
+
+  const ilk = ensureProvince('Ankara'); // durum: loading
+  let ikinciBitti = false;
+  const ikinci = ensureProvince('Ankara').then((s) => {
+    ikinciBitti = true;
+    return s;
+  });
+
+  await Promise.resolve();
+  expect(ikinciBitti).toBe(false); // loading iken çözülmedi
+
+  cozumle({ stations: [st('a')], source: 'cache' });
+  expect(await ikinci).toBe('ready');
+  await ilk;
+  expect(useStationStore.getState().provinces.Ankara).toMatchObject({ status: 'ready' });
 });
 
 test('zaten ready olan ili tekrar yüklemez', async () => {
