@@ -83,6 +83,15 @@ temiz geçmeli.
   yalnızca ilk render'da çalışır; Firestore/TomTom cevabı sonra geldiği için
   form boş açılır. Bu hata projede **iki kez** yaşandı (araç formu, puan
   formu). Çözüm: formu ayrı bileşene alıp `key={veri?.id ?? 'yeni'}` vermek.
+- **Simülatörde GPS yoktur; konum senin verdiğin sahte koordinattır.** Harita
+  nerede duruyorsa oradasın demektir — bulunduğun şehirle ilgisi yoktur.
+  Ayarlamak için `xcrun simctl location booted set 40.7594,30.3444` ya da
+  Simulator menüsünde `Features ▸ Location ▸ Custom Location…`. Bu, "canlı
+  konum yanlış" gibi görünen bir kod hatası sanılıp iki kez vakit kaybettirdi;
+  konum şüpheli göründüğünde **önce hangi koordinatın ayarlı olduğuna bak**.
+  Ayrıca harita ilk konumda bir kez odaklanır, sonra odaklanmaz (bilinçli) —
+  konumu değiştirince haritanın kendiliğinden gitmemesi hata değil, "beni bul"
+  butonunun işi.
 - **`src/gecici/` görürsen o klasör geçicidir.** Selim, Mirza'nın servisi
   hazır olmadan ekran yazabilmek için oraya sahte bir katman koyuyor. Gerçek
   servis gelince import'lar `@/hooks`'a çevrilip klasör silinir.

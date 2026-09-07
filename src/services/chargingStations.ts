@@ -1,3 +1,4 @@
+import { UserError } from '@/services/errors';
 import * as ocm from '@/services/providers/openChargeMap';
 import * as tomtom from '@/services/providers/tomtom';
 import type { Coords, Station, StationAvailabilitySummary } from '@/types';
@@ -112,8 +113,14 @@ export async function searchStations(center: Coords, radiusMeters: number): Prom
   if (cached && Date.now() - cached.at < CACHE_TTL_MS) return cached.stations;
 
   let stations: Station[] = [];
+  // Hatalar saklanıyor: "bölgede istasyon yok" ile "istasyonlara ulaşamadık"
+  // aynı şey değil. Faz 10'a kadar ikisi de sessizce boş liste dönüyordu, yani
+  // internet yokken kullanıcıya "burada istasyon yok" denmiş oluyordu.
+  let tomtomHatasi: unknown = null;
+  let ocmHatasi: unknown = null;
+  const kotaDoldu = !withinBudget(1);
 
-  if (withinBudget(1)) {
+  if (!kotaDoldu) {
     try {
       requestCount += 1;
       stations = await tomtom.searchStations(center, radiusMeters);
@@ -122,7 +129,8 @@ export async function searchStations(center: Coords, radiusMeters: number): Prom
       if (stations.length >= tomtom.TOMTOM_MAX_RESULTS && withinBudget(4)) {
         stations = dedupe([...stations, ...(await searchQuadrants(center, radiusMeters))]);
       }
-    } catch {
+    } catch (hata) {
+      tomtomHatasi = hata;
       stations = [];
     }
   }
@@ -130,7 +138,24 @@ export async function searchStations(center: Coords, radiusMeters: number): Prom
   // TomTom hiçbir şey veremediyse (hata, kota, ya da gerçekten boş bölge)
   // yedeğe düşüyoruz. Kapsaması zayıf ama sınırsız.
   if (stations.length === 0) {
-    stations = await ocm.searchStations(center, radiusMeters).catch(() => [] as Station[]);
+    try {
+      stations = await ocm.searchStations(center, radiusMeters);
+    } catch (hata) {
+      ocmHatasi = hata;
+    }
+  }
+
+  if (stations.length === 0) {
+    // Yedek de yanıt veremediyse elimizde sonuç YOK; boş liste dönüp bunu
+    // önbelleğe yazmak iki kat yanlış olurdu: kullanıcı yanlış bilgilenir ve
+    // bağlantı geri gelse bile harita önbellek süresi (10 dk) boyunca boş
+    // kalırdı. Bu yüzden burada yazmadan fırlatıyoruz.
+    if (ocmHatasi ?? tomtomHatasi) throw ocmHatasi ?? tomtomHatasi;
+    if (kotaDoldu) {
+      throw new UserError(
+        'Günlük istasyon sorgu sınırına ulaşıldı. Yarın tekrar denemen gerekiyor.',
+      );
+    }
   }
 
   cache.set(key, { stations, at: Date.now() });

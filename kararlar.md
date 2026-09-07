@@ -452,6 +452,102 @@ tanımlı, arayüz de boşluğu doğru yönetiyor — hata değil.
 
 ---
 
+## Alınan Kararlar — Faz 9 (canlı konum, Mirza)
+
+| Konu                           | Karar                                                                                                             | Gerekçe                                                                                                                                                                                                                           |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Yeniden arama eşiği            | 300 m hareket **veya** 2 dakika geçince yeniden ara                                                               | `useLocation` zaten 10 m'de bir `coords` güncelliyor; her tikte sormak kotayı dakikalar içinde tüketirdi. Mesafe eşiği şehir içi hareketi, süre eşiği "yerinde duruyor ama istasyon durumu değişmiş olabilir" durumunu karşılıyor |
+| Arama yarıçapı                 | 5 km, Faz 8'in koridor yarıçapından (10 km) ayrı bir sabit                                                        | Rota koridoru ile şehir içi "yakınımdaki istasyonlar" farklı senaryolar; aynı sabiti paylaştırmak biri değişince diğerini sessizce bozardı                                                                                        |
+| Kaç istasyon döner             | Hook, yarıçaptaki **tüm** istasyonları uzaklığa göre sıralı döndürür                                              | "En yakın 5" göstermek arayüzün kararı (Selim, Harita sekmesi). Hook'u sayıya göre sınırlarsak arayüz farklı bir sayı istediğinde servis tarafı değişmesi gerekirdi                                                               |
+| Mesafeler ne zaman güncellenir | İstasyon listesi eşiğe göre seyrek yenilenirken, listedeki uzaklıklar HER `coords` değişiminde yeniden hesaplanır | Arama pahalı (API), mesafe hesabı bedava (yerel). Kullanıcı yürürken sayılar canlı kalsın, liste gereksiz yere sık değişmesin                                                                                                     |
+| Yükleniyor durumu              | Ayrı `loading` state'i yok; `snapshot === null` yeterli                                                           | `useStationAvailability`'deki dersle aynı: effect gövdesinde senkron `setState` React'i gereksiz bir tur render'a zorluyor ve ESLint'in uyardığı desen. `snapshot` zaten "ilk cevap geldi mi" sorusunu cevaplıyor                 |
+
+### Doğrulama durumu
+
+Servis tarafı yazıldı, `typecheck`/`lint`/`format:check` temiz. Arayüz
+(Harita sekmesinde "yakındaki istasyonlar" hızlı erişim bileşeni) henüz yok
+— Selim'in işi. Uygulama içinde uçtan uca deneme, Faz 7+8'de olduğu gibi
+arayüz gelince yapılacak.
+
+Geçici bir `console.log` ile `MapScreen`'e bağlayıp simülatörde denendi
+(Serdivan'a konumlanmış, istasyon pinleri haritada göründü); RN'in
+`console.log`'u Metro'nun WebSocket bağlantısından geçtiği için cihazın
+sistem loguna düşmüyor — o yüzden çıktı burada kayda geçirilmedi, yalnızca
+hook'un çökmeden çalıştığı ve harita ekranının bozulmadığı doğrulandı. Test
+kodu committe girmeden geri alındı.
+
+---
+
+## Alınan Kararlar — Faz 10 (hata yönetimi, Mirza)
+
+| Konu                            | Karar                                                        | Gerekçe                                                                                                                                                  |
+| ------------------------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Hata çevirisi                   | Tek yer: `services/errors.ts` → `toUserMessage()`            | Her hook kendi çevirmenini seçiyordu ve seçimler yanlıştı (aşağıya bak). Tek kapı olunca yeni bir hata türü bir yerde eklenip her ekranda geçerli oluyor |
+| Zaten Türkçe olan hatalar       | `UserError` sınıfıyla fırlatılıyor                           | Metnin dilini tahmin etmek yerine tip söylüyor. `routing.ts`'in "Routes API açık değil" gibi açıklamaları böyle korunuyor                                |
+| Başarısızlık ≠ boş sonuç        | `searchStations` artık iki kaynak da patlarsa **fırlatıyor** | Eskiden sessizce `[]` dönüyordu: internet yokken kullanıcıya "burada istasyon yok" denmiş oluyordu — yanlış bilgi                                        |
+| Başarısızlık önbelleğe girmiyor | Hata durumunda `cache.set` çağrılmıyor                       | Boş sonuç 10 dk önbellekte kalıyordu; bağlantı geri gelse bile harita o süre boyunca boş kalırdı                                                         |
+| Rota koridoru                   | Tek tük arama patlarsa devam, **hepsi** patlarsa fırlat      | Eksik liste boş listeden iyi; ama hiç sonuç yokken "rota üzerinde istasyon yok" demek yanlış                                                             |
+| Kota bitince                    | Ayrı mesaj: "Günlük istasyon sorgu sınırına ulaşıldı"        | Sessiz boş liste, geliştiricinin de kullanıcının da yanlış yere bakmasına yol açıyordu                                                                   |
+
+### Bu fazda bulunan tuzak: Expo SDK 57'nin `fetch`'i farklı hata veriyor
+
+Ağ hatası tespiti önce klasik React Native metnine (`TypeError: Network
+request failed`) göre yazılmıştı. Simülatörde ölçünce **o metnin hiç
+gelmediği** görüldü; Expo SDK 57 kendi native `fetch`'ini kullanıyor ve her
+ağ arızasını şöyle sarıyor:
+
+```
+fetch failed: UnexpectedException: A server with the specified hostname
+could not be found. (at ExpoModulesCore/Promise.swift:56)
+```
+
+Yani yalnızca klasik metni arayan kontrol bu projede **hiçbir** ağ hatasını
+yakalayamazdı. `fetch failed` öneki tüm ağ arızaları için ortak olduğundan
+asıl dayanak o; klasik metinler de listede duruyor çünkü Firebase SDK'sı
+kendi XHR katmanını kullanıyor.
+
+### Faz 10 servis doğrulaması (2026-09-07, simülatörde)
+
+İki sağlayıcının adresi geçici olarak ulaşılamaz bir alan adına çevrilip
+offline durumu taklit edildi:
+
+1. İstasyonlar ekranı **"İnternete ulaşılamıyor. Bağlantını kontrol edip
+   tekrar dene."** gösterdi (eskiden: sessizce "0 istasyon", ondan da önce
+   yanlış bir konum mesajı)
+2. Adresler geri alınınca liste **anında** doldu (194 istasyon) — yani
+   başarısızlık önbelleğe yazılmıyor
+
+### Faz 2-10 toplu gözden geçirme (2026-09-07)
+
+Servis katmanının tamamı (3453 satır) baştan okundu ve uygulamada denendi.
+Bulunan ve düzeltilen hatalar:
+
+| Hata                                                                                                      | Nerede                                                     |
+| --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| İlk deneme başarısızsa `loading` sonsuza kadar `true` kalıyordu — ekran hem hatayı gösterip hem dönüyordu | `useRouteStations`, `useStationRatings`, `useLiveLocation` |
+| Başarısız arama "arandı" sayılıyor, 300 m / 2 dk boyunca yeniden denenmiyordu                             | `useLiveLocation`                                          |
+| Üst üste iki rota aramasında eski cevap yeninin üstüne yazabiliyordu                                      | `useRoutes` (kuşak sayacı eklendi)                         |
+| Yorum var olmayan bir korumayı anlatıyordu (uid karşılaştırması yok, `unsubscribe` var)                   | `vehicleStore`                                             |
+
+Uygulamada denenen ve geçen akışlar: araç ekleme + **düzenleme formunun dolu
+açılması** (iki kez yaşanan hata), puan verme → ortalama (4.0) → silme, istasyon
+listesi ve detayı (adres/il/ilçe/soket), rota araması (Serdivan → İzmit
+**üç alternatif**), koridorda 79 istasyon, konum ve "beni bul".
+
+Not: Google'ın alternatif rota vermesi gerçekten güzergâha bağlı — aynı kod
+Ataşehir'e tek rota, İzmit'e üç rota veriyor.
+
+### Selim'e: `MapScreen` istasyon hatasını göstermiyor
+
+`MapScreen.tsx:108` `useStations`'tan yalnızca `stations`, `loading` ve
+`tooWide` alıyor; `error` alanını hiç okumuyor. Servis tarafı artık doğru
+Türkçe mesajı üretiyor ama harita ekranında görünecek yeri yok — internet
+yokken harita sessizce boş kalıyor. `StationsScreen` ve `RouteScreen` bunu
+zaten gösteriyor. Faz 10'un "tüm ekranlarda tutarlı hata durumu" maddesi
+kapsamında eklenmeli.
+
+---
+
 ## Alınan Kararlar — Çalışma akışı (2026-09-05, Mirza)
 
 | Konu     | Karar                                                               | Gerekçe                                                                                                                                                                                           |
@@ -790,18 +886,21 @@ konsolunda Anonymous açıldıktan ve kurallar yayınlandıktan sonra):
 
 ## Sonraki Adım
 
-**Faz 0–8 bitti.** Faz 7 ve 8'in her iki tarafı da simülatörde gerçek
-API'lerle doğrulandı.
+**Faz 0–8 bitti, Faz 9'un servis tarafı da bitti.** Faz 7 ve 8'in her iki
+tarafı da simülatörde gerçek API'lerle doğrulandı.
 
 ### Faz 9 — canlı konum takibi
 
 Roadmap'e göre paylaşımlı:
 
-- **Mirza:** `useLiveLocation` hook'u, debounce/throttle mantığı. `useLocation`
-  zaten konumu dinliyor; Faz 9'un istediği, konum değiştikçe istasyon
-  listesini makul bir gecikmeyle yeniden hesaplamak.
-- **Selim:** Harita ekranında "en yakın 5 istasyon" hızlı erişim bileşeni
-  (alt kaydırmalı kart listesi).
+- **Mirza — bitti:** `useLiveLocation` hook'u (`src/hooks/useLiveLocation.ts`).
+  300 m / 2 dk eşiğiyle yeniden arıyor, yarıçaptaki istasyonları uzaklığa göre
+  sıralı döndürüyor. Kararlar yukarıda "Alınan Kararlar — Faz 9".
+- **Selim — sırada:** Harita ekranında "yakındaki istasyonlar" hızlı erişim
+  bileşeni. `useLiveLocation(coords)` çağırıp dönen listeden ilk 5'i (ya da
+  istediği kadarını) göstermesi yeterli; sıralama zaten uzaklığa göre geliyor.
+  İl/ilçe filtresi bu bileşene GİRMİYOR — o zaten İstasyonlar sekmesinde var
+  (Faz 5), burada tekrarı kafa karıştırır.
 
 **Not:** "en yakın 5 istasyon" paneli için sürüklenebilir bir çekmece
 düşünülmüştü ama Faz 5'te ertelendi (üç native paket gerekiyordu:
@@ -813,6 +912,26 @@ reanimated, gesture-handler, bottom-sheet). Faz 9'da karar verilecek —
 **S7'nin tam cevabı.** TomTom şartlarının tam metnine ulaşılamadı; şimdilik
 savunmacı karar verildi (veri kalıcı saklanmıyor). Bildirim özelliğine
 girmeden önce netleşmeli.
+
+### İleride — trafik/kaza/yol kapanması (2026-09-07, Mirza'ya hatırlatma)
+
+Roadmap'te hiç yok — ne Faz 0-10'da ne de "Sonraki Fazlar" notunda. Şu an
+rota hesabı (`routing.ts`) kaza, yol kapanması ya da anlık trafiği hesaba
+katmıyor: alan maskesi bilinçli minimal tutuldu (maliyet katmanı yüzünden),
+`routingPreference` hiç gönderilmiyor.
+
+Eklenecekse iki ayrı seviye var:
+
+1. **Trafiğe duyarlı süre** — `routingPreference: TRAFFIC_AWARE`. Küçük
+   değişiklik ama Google'da üst fiyat katmanına çıkarabilir, önce kontrol
+   edilmeli.
+2. **Gerçek olay verisi** ("bu yolda kaza var" gibi ayrı uyarı/pin) — TomTom
+   Traffic Incidents API (istasyon verisi için zaten TomTom kullanılıyor)
+   ya da Google'ın trafik katmanı. Yeni servis dosyası + yeni harita katmanı
+   gerektiren gerçek bir faz işi.
+
+Faz 10'un "bilinen sınırlamalar" notuna girecek ya da ayrı bir faz olarak
+ele alınacak — henüz karar verilmedi.
 
 ### Açık sorular
 

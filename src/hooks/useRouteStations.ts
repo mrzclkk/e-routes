@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { toAuthError } from '@/services/auth';
+import { toUserMessage } from '@/services/errors';
 import { DEFAULT_CORRIDOR_M, findStationsAlongRoute } from '@/services/routeStations';
 import type { Route, RouteStation } from '@/types';
 
@@ -51,7 +51,12 @@ export function useRouteStations(
         }
       } catch (hata) {
         if (canlıRef.current && kusak === kusakRef.current) {
-          setError(toAuthError(hata).message);
+          setError(toUserMessage(hata));
+          // Boş da olsa bu rotanın sonucunu yazmak ZORUNDAYIZ: `loading`
+          // aşağıda "bu rotaya ait sonuç geldi mi" diye türetiliyor. Yazmazsak
+          // arama bitmiş olmasına rağmen ekran sonsuza kadar yükleniyor
+          // görünür — üstelik hata mesajıyla aynı anda.
+          setSnapshot({ routeId: route.id, list: [] });
         }
       }
     })();

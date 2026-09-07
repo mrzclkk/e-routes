@@ -1,5 +1,5 @@
-import { useCallback, useMemo, useState } from 'react';
-import { toAuthError } from '@/services/auth';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { toUserMessage } from '@/services/errors';
 import { computeRoutes } from '@/services/routing';
 import type { Coords, Route } from '@/types';
 
@@ -35,23 +35,34 @@ export function useRoutes(): UseRoutesResult {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  /**
+   * Kuşak sayacı: kullanıcı bir varış seçip hemen başka birini seçerse iki
+   * istek üst üste biner. İlk istek yavaş dönerse cevabı, kullanıcının asıl
+   * seçtiği ikinci rotanın üstüne yazardı — haritada seçilmeyen bir rota
+   * görünürdü. Yalnızca en son isteğin cevabı duruma yazılıyor.
+   */
+  const kusakRef = useRef(0);
+
   const search = useCallback(async (origin: Coords, destination: Coords) => {
+    const kusak = ++kusakRef.current;
     setLoading(true);
     setError(null);
     try {
       const bulunan = await computeRoutes(origin, destination);
+      if (kusak !== kusakRef.current) return false;
       setRoutes(bulunan);
       // En hızlı alternatif (Google'ın ilk döndürdüğü) kendiliğinden seçili
       // geliyor: kullanıcı hiçbir şey yapmadan haritada bir rota görsün.
       setSelectedId(bulunan[0]?.id ?? null);
       return true;
     } catch (hata) {
-      setError(toAuthError(hata).message);
+      if (kusak !== kusakRef.current) return false;
+      setError(toUserMessage(hata));
       setRoutes(NO_ROUTES);
       setSelectedId(null);
       return false;
     } finally {
-      setLoading(false);
+      if (kusak === kusakRef.current) setLoading(false);
     }
   }, []);
 

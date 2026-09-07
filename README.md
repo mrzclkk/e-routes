@@ -259,6 +259,73 @@ npm run format        # Prettier ile biçimlendir
 npm run format:check  # biçim bozuk mu diye kontrol et (düzeltmez)
 ```
 
+## Yayına hazırlık — EAS Build
+
+Mağazaya gidecek ya da telefona kurulacak bir paket EAS Build ile alınıyor;
+derleme Expo'nun sunucusunda çalışıyor, kendi makinende Xcode kurulu olması
+gerekmiyor.
+
+### 1. Hazırlık
+
+```bash
+npm install -g eas-cli
+eas login              # expo.dev hesabı gerekiyor (ücretsiz)
+eas build:configure    # eas.json'u üretir, ilk seferde bir kez
+```
+
+`eas.json`'u elle yazma — `build:configure` kurulu EAS sürümüne uygun olanı
+üretiyor. Üç profil geliyor: `development` (dev client), `preview` (ekipte
+paylaşılan test paketi), `production` (mağaza).
+
+### 2. Anahtarları yükle — bu adımı atlarsan derleme boş bir uygulama üretir
+
+**Derleme Expo'nun sunucusunda çalışıyor ve `.env` dosyası git'e girmediği için
+oraya hiç gitmiyor.** Anahtarları yüklemezsen derleme başarılı görünür ama
+uygulamada harita boş açılır, istasyon ve rota istekleri sessizce başarısız
+olur. Her anahtarı bir kez tanımla:
+
+```bash
+# Uygulama kodunun okuduğu anahtarlar (EXPO_PUBLIC_ önekli, pakete gömülüyor)
+eas env:set --name EXPO_PUBLIC_TOMTOM_API_KEY --value <değer> \
+  --environment production --visibility plaintext
+
+# app.config.ts'in derleme sırasında okuduğu native anahtarlar (öneksiz)
+eas env:set --name GOOGLE_MAPS_API_KEY_IOS --value <değer> \
+  --environment production --visibility sensitive
+```
+
+Aynı şeyi `.env.example`'daki **her** anahtar için tekrarla; `production` dışında
+`preview` ile de derleyeceksen o ortam için de tanımlaman gerekiyor.
+
+```bash
+eas env:list --environment production   # ne yüklenmiş, kontrol et
+eas env:pull --environment production   # sunucudakini yerel .env'e çek
+```
+
+**Görünürlük ne demek:** `plaintext` pakete giren, zaten herkesin okuyabileceği
+değerler için (`EXPO_PUBLIC_*` önekliler tanımı gereği böyle — bkz.
+[`kararlar.md`](kararlar.md) → API anahtarı yönetimi). `sensitive`, yalnızca
+derleme sırasında okunan öneksiz anahtarlar için.
+
+### 3. Derle
+
+```bash
+eas build --platform android --profile preview     # test için APK
+eas build --platform ios --profile preview         # test için
+eas build --platform all --profile production      # mağaza paketi
+```
+
+Derleme Expo'nun kuyruğunda çalışıyor, bitince indirme bağlantısı veriyor.
+
+**iOS notu:** gerçek bir iPhone'a kurmak ya da App Store'a göndermek için
+ücretli Apple Developer hesabı ($99/yıl) gerekiyor. Yalnızca simülatörde
+denemek yeterliyse `eas.json`'daki profile `"ios": { "simulator": true }`
+ekleyip hesapsız derleyebilirsin.
+
+**Android notu:** `preview` profilinde `"android": { "buildType": "apk" }`
+varsa doğrudan kurulabilen bir APK çıkıyor; `production` varsayılan olarak
+Play Store'un istediği AAB üretiyor ve o telefona elle kurulamıyor.
+
 ## Klasör yapısı
 
 ```
