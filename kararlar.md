@@ -882,6 +882,30 @@ konsolunda Anonymous açıldıktan ve kurallar yayınlandıktan sonra):
    profil ve araç dinleyicileri gerçekten hiç kurulmuyor, kurallara takılan
    bir istek de gönderilmiyor
 
+### Bulunan hata: açılışta harita bayat konumda kalabiliyordu (2026-09-07)
+
+`useLocation` hızlı bir ilk görüntü için cihazın **önbelleğindeki** son
+konumu kullanıyor (gerçek GPS sabiti gelene kadar harita "Türkiye geneli"nde
+durmasın diye — bkz. yukarısı). Sorun: `MapScreen`'in "ilk konumda bir kez
+odaklan" kilidi, ilk gelen değerin önbellekten mi gerçek GPS'ten mi geldiğini
+ayırt etmiyordu. Önbellek bayatsa (kullanıcı son açılıştan beri yer
+değiştirmişse) kamera oraya kilitleniyor, birkaç saniye sonra gelen doğru
+konumu bir daha hiç görmüyordu.
+
+**Çözüm:** `useLocation` artık `live: boolean` da döndürüyor (`false` =
+önbellek, `true` = gerçek GPS okuması — hem `watchCoords`'tan hem
+`refresh()`'ten gelen her değer `live: true`). `MapScreen`'de tek kilit yerine
+iki kilit var: önizleme için bir kez, gerçek konum gelince bir kez daha.
+Sonrasında yine kullanıcı elle kaydırırsa harita altından çekilmiyor —
+"beni bul" butonunun işi değişmedi.
+
+Simülatörde `getLastKnownCoords`/`watchCoords` arasında gerçek bir gecikme
+üretilemediği için (`simctl location set` ikisini de aynı anda günceller)
+bu tam senaryo simülatörde yeniden üretilemedi; düzeltme kod okumasıyla
+bulundu ve normal açılış akışında regresyon olmadığı doğrulandı. Gerçek
+cihazda (kullanıcı önceki açılıştan beri fiilen yer değiştirmişse) asıl
+karşılığını bulacak.
+
 ---
 
 ## Sonraki Adım

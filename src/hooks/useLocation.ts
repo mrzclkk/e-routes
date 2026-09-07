@@ -35,6 +35,17 @@ export interface UseLocationResult {
   status: LocationStatus;
   /** Son bilinen konum. İzin verilse bile ilk sabit gelene kadar `null`. */
   coords: Coords | null;
+  /**
+   * `coords` gerçek bir GPS okumasından mı geliyor?
+   *
+   * İlk değer genelde `false`'tur: hız için cihazın ÖNBELLEĞİNDEKİ son konum
+   * kullanılıyor (aşağıya bak), o konum GÜNCEL olmayabilir — kullanıcı son
+   * açılıştan beri yer değiştirmiş olabilir. Kamerayı bu değere kilitleyen
+   * bir ekran (`MapScreen`'deki "ilk konumda bir kez odaklan" gibi) `live`
+   * `true` olana kadar beklemeli, yoksa harita gerçek konum yerine bayat
+   * önbellekte takılı kalır.
+   */
+  live: boolean;
   /** Gösterilebilir Türkçe hata; yoksa `null`. */
   error: string | null;
   /**
@@ -53,11 +64,18 @@ export interface UseLocationResult {
 interface State {
   status: LocationStatus;
   coords: Coords | null;
+  live: boolean;
   error: string | null;
   canAskAgain: boolean;
 }
 
-const INITIAL: State = { status: 'checking', coords: null, error: null, canAskAgain: true };
+const INITIAL: State = {
+  status: 'checking',
+  coords: null,
+  live: false,
+  error: null,
+  canAskAgain: true,
+};
 
 const SERVICES_OFF =
   'Cihazının konum servisi kapalı. Ayarlar → Gizlilik ve Güvenlik → Konum Servisleri’nden açman gerekiyor.';
@@ -94,6 +112,12 @@ export function useLocation(): UseLocationResult {
     // Önce cihazın önbelleğindeki son konum: anında geliyor ve haritayı
     // doğru yere alıyor. Gerçek sabit birkaç saniye sürebiliyor, o süre
     // boyunca harita Türkiye genelinde durmasın diye.
+    //
+    // Bu değer BAYAT olabilir — kullanıcı son açılıştan beri yer
+    // değiştirmiş olabilir. `live: false` ile işaretliyoruz ki kamerayı
+    // ilk konuma kilitleyen bir ekran bunu geçici bir tahmin olarak
+    // görsün, gerçek GPS okuması gelince (aşağıda `live: true`) yeniden
+    // odaklansın.
     const sonBilinen = await getLastKnownCoords().catch(() => null);
     if (canlıRef.current && kusak === kusakRef.current && sonBilinen) {
       setState((önceki) => (önceki.coords ? önceki : { ...önceki, coords: sonBilinen }));
@@ -101,7 +125,9 @@ export function useLocation(): UseLocationResult {
 
     const durdur = await watchCoords(
       (coords) => {
-        if (canlıRef.current) setState((önceki) => ({ ...önceki, coords, error: null }));
+        if (canlıRef.current) {
+          setState((önceki) => ({ ...önceki, coords, live: true, error: null }));
+        }
       },
       (hata) => {
         if (canlıRef.current) {
@@ -138,6 +164,7 @@ export function useLocation(): UseLocationResult {
             setState({
               status: 'denied',
               coords: null,
+              live: false,
               error: null,
               canAskAgain: izin.canAskAgain,
             });
@@ -153,6 +180,7 @@ export function useLocation(): UseLocationResult {
             setState({
               status: 'denied',
               coords: null,
+              live: false,
               error: SERVICES_OFF,
               // İzin zaten var; tekrar sormak bu durumu düzeltmez.
               canAskAgain: false,
@@ -206,8 +234,11 @@ export function useLocation(): UseLocationResult {
    */
   const refresh = useCallback(async () => {
     try {
+      // Tek seferlik ama YİNE DE gerçek bir GPS okuması — önbellek değil.
       const coords = await getCurrentCoords();
-      if (canlıRef.current) setState((önceki) => ({ ...önceki, coords, error: null }));
+      if (canlıRef.current) {
+        setState((önceki) => ({ ...önceki, coords, live: true, error: null }));
+      }
     } catch (hata) {
       if (canlıRef.current) {
         setState((önceki) => ({ ...önceki, error: locationErrorMessage(hata) }));
@@ -218,6 +249,7 @@ export function useLocation(): UseLocationResult {
   return {
     status: state.status,
     coords: state.coords,
+    live: state.live,
     error: state.error,
     canAskAgain: state.canAskAgain,
     request,
