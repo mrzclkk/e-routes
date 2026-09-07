@@ -1,6 +1,7 @@
 import { env, requireEnv } from '@/config/env';
 import { UserError } from '@/services/errors';
 import { decodePolyline } from '@/services/polyline';
+import { fetchJson } from '@/services/http';
 import type { Coords, Route } from '@/types';
 
 /**
@@ -47,11 +48,10 @@ interface RoutesApiResponse {
   error?: { message?: string; status?: string };
 }
 
-/** `"1234s"` → 1234. Biçim beklenmedikse 0. */
+/** `"1234s"` → 1234. Geçersiz süre rota doğrulamasında elenir. */
 function parseDuration(value: string | undefined): number {
-  if (!value) return 0;
-  const sayi = Number.parseInt(value.replace(/s$/, ''), 10);
-  return Number.isFinite(sayi) ? sayi : 0;
+  if (!value || !/^\d+(\.\d+)?s$/.test(value)) return NaN;
+  return Number(value.slice(0, -1));
 }
 
 /**
@@ -87,7 +87,7 @@ function routingErrorMessage(status: number, body: RoutesApiResponse): string {
 export async function computeRoutes(origin: Coords, destination: Coords): Promise<Route[]> {
   const key = requireEnv(env.googleDirectionsApiKey, 'EXPO_PUBLIC_GOOGLE_DIRECTIONS_API_KEY');
 
-  const response = await fetch(ENDPOINT, {
+  const response = await fetchJson<RoutesApiResponse>(ENDPOINT, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -106,7 +106,7 @@ export async function computeRoutes(origin: Coords, destination: Coords): Promis
     }),
   });
 
-  const body = (await response.json().catch(() => ({}))) as RoutesApiResponse;
+  const body = response.body;
   if (!response.ok) {
     throw new UserError(routingErrorMessage(response.status, body));
   }
@@ -116,15 +116,30 @@ export async function computeRoutes(origin: Coords, destination: Coords): Promis
       const encoded = item.polyline?.encodedPolyline;
       // Geometrisi olmayan bir rota haritada çizilemez; atlıyoruz.
       if (!encoded) return null;
+      const durationSeconds = parseDuration(item.duration);
+      if (
+        !Number.isFinite(durationSeconds) ||
+        !Number.isFinite(item.distanceMeters) ||
+        item.distanceMeters! < 0
+      )
+        return null;
+      let points: Coords[];
+      try {
+        points = decodePolyline(encoded);
+      } catch {
+        return null;
+      }
+      if (points.length < 2) return null;
       return {
         id: `route-${index}`,
         distanceMeters: item.distanceMeters ?? 0,
-        durationSeconds: parseDuration(item.duration),
-        points: decodePolyline(encoded),
+        durationSeconds,
+        points,
         encodedPolyline: encoded,
       };
     })
-    .filter((r): r is Route => r !== null);
+    .filter((r): r is Route => r !== null)
+    .sort((a, b) => a.durationSeconds - b.durationSeconds);
 
   if (rotalar.length === 0) {
     throw new UserError('Bu iki nokta arasında sürülebilir bir rota bulunamadı.');

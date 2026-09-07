@@ -1,4 +1,5 @@
 import { env, requireEnv } from '@/config/env';
+import { fetchJson } from '@/services/http';
 import type { ConnectorType, Coords, CurrentType, Station, StationConnector } from '@/types';
 
 /**
@@ -70,7 +71,8 @@ function toConnectors(raw: OcmConnection[]): StationConnector[] {
 
 function toCurrentType(connectors: StationConnector[]): CurrentType {
   if (connectors.length === 0) return 'unknown';
-  return connectors.some((c) => DC_TYPES.has(c.type)) ? 'dc' : 'ac';
+  if (connectors.some((c) => DC_TYPES.has(c.type))) return 'dc';
+  return connectors.some((c) => c.type === 'Type 1' || c.type === 'Type 2') ? 'ac' : 'unknown';
 }
 
 function toStation(poi: OcmPoi): Station | null {
@@ -78,6 +80,8 @@ function toStation(poi: OcmPoi): Station | null {
   const lon = poi.AddressInfo?.Longitude;
   const sourceId = poi.UUID ?? (poi.ID !== undefined ? String(poi.ID) : undefined);
   if (typeof lat !== 'number' || typeof lon !== 'number' || !sourceId) return null;
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180)
+    return null;
 
   const connectors = toConnectors(poi.Connections ?? []);
   const powers = connectors.map((c) => c.powerKw).filter((p): p is number => p !== null);
@@ -119,11 +123,11 @@ export async function searchStations(center: Coords, radiusMeters: number): Prom
 
   // Anahtar başlıkta gidiyor, sorgu dizisinde değil: URL'ler günlüklere ve
   // ara belleklere düşüyor, anahtar oralara sızmasın.
-  const response = await fetch(url, { headers: { 'X-API-Key': key } });
+  const response = await fetchJson<OcmPoi[]>(url, { headers: { 'X-API-Key': key } });
   if (!response.ok) {
     throw new Error(`Open Charge Map isteği başarısız (HTTP ${response.status})`);
   }
 
-  const body = (await response.json()) as OcmPoi[];
+  const body = response.body;
   return body.map(toStation).filter((s): s is Station => s !== null);
 }

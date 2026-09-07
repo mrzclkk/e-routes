@@ -118,6 +118,9 @@ export async function register(
   password: string,
   displayName: string,
 ): Promise<AuthUser> {
+  if (!displayName.trim() || displayName.trim().length > 80) {
+    throw new AuthError('auth/invalid-display-name', 'Ad 1–80 karakter arasında olmalı.');
+  }
   try {
     const auth = getFirebaseAuth();
     const { user } = await createUserWithEmailAndPassword(auth, email.trim(), password);

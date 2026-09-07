@@ -34,13 +34,15 @@ export function decodePolyline(encoded: string): Coords[] {
       let byte: number;
 
       do {
+        if (index >= encoded.length || shift > 30) throw new Error('Geçersiz rota geometrisi.');
         // 63 ('?') çıkarılıyor: kodlarken eklenmişti.
         byte = encoded.charCodeAt(index) - 63;
+        if (byte < 0 || byte > 63) throw new Error('Geçersiz rota geometrisi.');
         index += 1;
         // Alt 5 bit veri; 6. bit "devam ediyor" bayrağı.
         result |= (byte & 0x1f) << shift;
         shift += 5;
-      } while (byte >= 0x20 && index < encoded.length);
+      } while (byte >= 0x20);
 
       // Negatif sayılar için zigzag kodlaması: en düşük bit işaret bitiydi.
       const delta = result & 1 ? ~(result >> 1) : result >> 1;
@@ -48,6 +50,8 @@ export function decodePolyline(encoded: string): Coords[] {
       else lng += delta;
     }
 
+    if (Math.abs(lat / 1e5) > 90 || Math.abs(lng / 1e5) > 180)
+      throw new Error('Geçersiz rota geometrisi.');
     points.push({ latitude: lat / 1e5, longitude: lng / 1e5 });
   }
 

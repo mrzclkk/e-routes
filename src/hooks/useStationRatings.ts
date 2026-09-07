@@ -50,7 +50,7 @@ export function useStationRatings(stationId: string): UseStationRatingsResult {
   const [snapshot, setSnapshot] = useState<{ stationId: string; list: StationRating[] } | null>(
     null,
   );
-  const [fault, setFault] = useState<string | null>(null);
+  const [fault, setFault] = useState<{ stationId: string; message: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -58,9 +58,12 @@ export function useStationRatings(stationId: string): UseStationRatingsResult {
 
     const unsubscribe = subscribeToRatings(
       stationId,
-      (list) => setSnapshot({ stationId, list }),
+      (list) => {
+        setSnapshot({ stationId, list });
+        setFault(null);
+      },
       (hata) => {
-        setFault(toUserMessage(hata));
+        setFault({ stationId, message: toUserMessage(hata) });
         // `loading` aşağıda "bu istasyonun listesi geldi mi" diye türetiliyor;
         // dinleyici hata verdiğinde boş bir sonuç yazmazsak ekran hem hatayı
         // gösterip hem de sonsuza kadar yükleniyor kalır.
@@ -71,7 +74,7 @@ export function useStationRatings(stationId: string): UseStationRatingsResult {
   }, [stationId]);
 
   const all = snapshot?.stationId === stationId ? snapshot.list : NO_RATINGS;
-  const loading = snapshot?.stationId !== stationId;
+  const loading = Boolean(stationId) && snapshot?.stationId !== stationId;
 
   const summary = useMemo(() => (all.length ? summarize(all) : EMPTY_SUMMARY), [all]);
 
@@ -89,11 +92,14 @@ export function useStationRatings(stationId: string): UseStationRatingsResult {
     async (operation: (currentUid: string) => Promise<void>): Promise<boolean> => {
       const currentUid = useAuthStore.getState().user?.uid;
       if (!currentUid) {
-        setFault('Bu işlem için giriş yapmış olman gerekiyor.');
+        setFault({ stationId, message: 'Bu işlem için giriş yapmış olman gerekiyor.' });
         return false;
       }
       if (isGuest) {
-        setFault('Misafir olarak puan veremezsin. Hesap oluşturman gerekiyor.');
+        setFault({
+          stationId,
+          message: 'Misafir olarak puan veremezsin. Hesap oluşturman gerekiyor.',
+        });
         return false;
       }
 
@@ -103,13 +109,13 @@ export function useStationRatings(stationId: string): UseStationRatingsResult {
         await operation(currentUid);
         return true;
       } catch (hata) {
-        setFault(toUserMessage(hata));
+        setFault({ stationId, message: toUserMessage(hata) });
         return false;
       } finally {
         setBusy(false);
       }
     },
-    [isGuest],
+    [isGuest, stationId],
   );
 
   const submitRating = useCallback(
@@ -139,7 +145,7 @@ export function useStationRatings(stationId: string): UseStationRatingsResult {
     ratings,
     myRating,
     loading,
-    error: fault,
+    error: fault?.stationId === stationId ? fault.message : null,
     busy,
     submitRating,
     removeRating,

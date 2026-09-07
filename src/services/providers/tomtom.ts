@@ -1,4 +1,5 @@
 import { env, requireEnv } from '@/config/env';
+import { fetchJson } from '@/services/http';
 import type {
   ConnectorType,
   Coords,
@@ -76,7 +77,12 @@ function toConnectors(raw: TomTomConnector[]): StationConnector[] {
 
   for (const item of raw) {
     const type = CONNECTOR_MAP[item.connectorType ?? ''] ?? 'other';
-    const powerKw = typeof item.ratedPowerKW === 'number' ? item.ratedPowerKW : null;
+    const powerKw =
+      typeof item.ratedPowerKW === 'number' &&
+      Number.isFinite(item.ratedPowerKW) &&
+      item.ratedPowerKW > 0
+        ? item.ratedPowerKW
+        : null;
     const key = `${type}|${powerKw ?? '?'}`;
     const existing = groups.get(key);
     if (existing) existing.count += 1;
@@ -88,7 +94,8 @@ function toConnectors(raw: TomTomConnector[]): StationConnector[] {
 
 function toCurrentType(connectors: StationConnector[]): CurrentType {
   if (connectors.length === 0) return 'unknown';
-  return connectors.some((c) => DC_TYPES.has(c.type)) ? 'dc' : 'ac';
+  if (connectors.some((c) => DC_TYPES.has(c.type))) return 'dc';
+  return connectors.some((c) => c.type === 'Type 1' || c.type === 'Type 2') ? 'ac' : 'unknown';
 }
 
 function toStation(result: TomTomResult): Station | null {
@@ -97,6 +104,8 @@ function toStation(result: TomTomResult): Station | null {
   const sourceId = result.id;
   // Konumu olmayan bir istasyon haritada işe yaramaz; sessizce atlıyoruz.
   if (typeof lat !== 'number' || typeof lon !== 'number' || !sourceId) return null;
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180)
+    return null;
 
   const connectors = toConnectors(result.chargingPark?.connectors ?? []);
   const powers = connectors.map((c) => c.powerKw).filter((p): p is number => p !== null);
@@ -144,12 +153,12 @@ export async function searchStations(center: Coords, radiusMeters: number): Prom
     `&radius=${Math.round(radiusMeters)}` +
     `&categorySet=${EV_CATEGORY}&limit=${TOMTOM_MAX_RESULTS}`;
 
-  const response = await fetch(url);
+  const response = await fetchJson<{ results?: TomTomResult[] }>(url);
   if (!response.ok) {
     throw new Error(`TomTom isteği başarısız (HTTP ${response.status})`);
   }
 
-  const body = (await response.json()) as { results?: TomTomResult[] };
+  const body = response.body;
   return (body.results ?? []).map(toStation).filter((s): s is Station => s !== null);
 }
 
@@ -168,12 +177,12 @@ export async function fetchAvailability(
     `${BASE}/chargingAvailability.json?key=${encodeURIComponent(key)}` +
     `&chargingAvailability=${encodeURIComponent(availabilityId)}`;
 
-  const response = await fetch(url);
+  const response = await fetchJson<{
+    connectors?: { total?: number; availability?: { current?: Record<string, number> } }[];
+  }>(url);
   if (!response.ok) return null;
 
-  const body = (await response.json()) as {
-    connectors?: { total?: number; availability?: { current?: Record<string, number> } }[];
-  };
+  const body = response.body;
 
   const summary: StationAvailabilitySummary = {
     available: 0,
@@ -224,25 +233,29 @@ export async function searchPlaces(query: string, near?: Coords): Promise<PlaceR
     `${BASE}/search/${encodeURIComponent(trimmed)}.json?key=${encodeURIComponent(key)}` +
     `&countrySet=TR&limit=8&typeahead=true${yakinlik}`;
 
-  const response = await fetch(url);
-  if (!response.ok) {
-    throw new Error(`Arama başarısız (HTTP ${response.status})`);
-  }
-
-  const body = (await response.json()) as {
+  const response = await fetchJson<{
     results?: {
       id?: string;
       poi?: { name?: string };
       address?: { freeformAddress?: string };
       position?: { lat?: number; lon?: number };
     }[];
-  };
+  }>(url);
+  if (!response.ok) throw new Error(`Arama başarısız (HTTP ${response.status})`);
+  const body = response.body;
 
   return (body.results ?? [])
     .map((item): PlaceResult | null => {
       const lat = item.position?.lat;
       const lon = item.position?.lon;
       if (typeof lat !== 'number' || typeof lon !== 'number' || !item.id) return null;
+      if (
+        !Number.isFinite(lat) ||
+        !Number.isFinite(lon) ||
+        Math.abs(lat) > 90 ||
+        Math.abs(lon) > 180
+      )
+        return null;
       const adres = item.address?.freeformAddress ?? '';
       return {
         id: item.id,

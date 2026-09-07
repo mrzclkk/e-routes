@@ -30,6 +30,14 @@ type Props = {
  * dokunuş istiyor.
  */
 export default function ProvincePicker({ visible, onClose, value, onChange }: Props) {
+  // Kapandığında taslağı bırak; yeniden açılış kayıtlı seçimden başlasın.
+  if (!visible) return null;
+  return (
+    <ProvincePickerContent visible={visible} onClose={onClose} value={value} onChange={onChange} />
+  );
+}
+
+function ProvincePickerContent({ visible, onClose, value, onChange }: Props) {
   // Panel içi geçici seçim: kullanıcı "Uygula"ya basana kadar dışarıya
   // yansımıyor, "X"e basıp vazgeçebilsin.
   const [taslakIl, setTaslakIl] = useState<string | null>(value?.province ?? null);
@@ -41,10 +49,10 @@ export default function ProvincePicker({ visible, onClose, value, onChange }: Pr
   );
 
   const ilSec = useCallback((province: Province) => {
+    setTaslakIlceler([]);
     setTaslakIl((onceki) => {
       // Aynı ile tekrar basmak ilçe listesini kapatıp ile geri dönüyor.
       if (onceki === province.name) return null;
-      setTaslakIlceler([]);
       return province.name;
     });
   }, []);

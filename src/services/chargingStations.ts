@@ -1,6 +1,7 @@
 import { UserError } from '@/services/errors';
 import * as ocm from '@/services/providers/openChargeMap';
 import * as tomtom from '@/services/providers/tomtom';
+import { distanceMeters } from '@/utils/geo';
 import type { Coords, Station, StationAvailabilitySummary } from '@/types';
 
 /**
@@ -40,6 +41,8 @@ interface CacheEntry {
 }
 
 const cache = new Map<string, CacheEntry>();
+const inFlight = new Map<string, Promise<Station[]>>();
+const MAX_CACHE_ENTRIES = 200;
 
 let requestCount = 0;
 let budgetDay = new Date().toDateString();
@@ -54,15 +57,11 @@ function withinBudget(cost: number): boolean {
 }
 
 /**
- * Önbellek anahtarı: merkez ~1 km'lik ızgaraya yuvarlanıyor.
- *
- * Yuvarlamadan her piksel kaymasında yeni bir anahtar çıkar ve önbellek hiç
- * tutmazdı. 0.01 derece ≈ 1.1 km; harita biraz kayınca aynı hücrede kalıyoruz.
+ * Aynı sorgu aynı anahtarı alır. Merkez/yarıçap yuvarlanırsa küçük aramalarda
+ * komşu bölgenin eksik listesi gösterilir. İstek sıklığını hook'lar sınırlar.
  */
 function cacheKey(center: Coords, radiusMeters: number): string {
-  const lat = center.latitude.toFixed(2);
-  const lon = center.longitude.toFixed(2);
-  return `${lat},${lon},${Math.round(radiusMeters / 1000)}`;
+  return `${center.latitude},${center.longitude},${radiusMeters}`;
 }
 
 function dedupe(stations: Station[]): Station[] {
@@ -94,7 +93,7 @@ async function searchQuadrants(center: Coords, radiusMeters: number): Promise<St
   requestCount += centers.length;
   const results = await Promise.all(
     // Biri patlarsa diğerlerini kaybetmiyoruz: kısmi liste, boş listeden iyi.
-    centers.map((c) => tomtom.searchStations(c, half).catch(() => [] as Station[])),
+    centers.map((c) => tomtom.searchStations(c, half * Math.SQRT2).catch(() => [] as Station[])),
   );
   return dedupe(results.flat());
 }
@@ -106,12 +105,38 @@ async function searchQuadrants(center: Coords, radiusMeters: number): Promise<St
  * kullanıcıya "yakınlaş" demeli.
  */
 export async function searchStations(center: Coords, radiusMeters: number): Promise<Station[]> {
+  if (
+    !Number.isFinite(radiusMeters) ||
+    radiusMeters <= 0 ||
+    !Number.isFinite(center.latitude) ||
+    Math.abs(center.latitude) > 90 ||
+    !Number.isFinite(center.longitude) ||
+    Math.abs(center.longitude) > 180
+  ) {
+    throw new UserError('Geçerli bir konum ve arama yarıçapı gerekiyor.');
+  }
   if (radiusMeters > MAX_SEARCH_RADIUS_M) return [];
 
   const key = cacheKey(center, radiusMeters);
   const cached = cache.get(key);
   if (cached && Date.now() - cached.at < CACHE_TTL_MS) return cached.stations;
+  const pending = inFlight.get(key);
+  if (pending) return pending;
+  const request = loadStations(center, radiusMeters)
+    .then((stations) => {
+      for (const [entryKey, entry] of cache) {
+        if (Date.now() - entry.at >= CACHE_TTL_MS) cache.delete(entryKey);
+      }
+      if (cache.size >= MAX_CACHE_ENTRIES) cache.delete(cache.keys().next().value!);
+      cache.set(key, { stations, at: Date.now() });
+      return stations;
+    })
+    .finally(() => inFlight.delete(key));
+  inFlight.set(key, request);
+  return request;
+}
 
+async function loadStations(center: Coords, radiusMeters: number): Promise<Station[]> {
   let stations: Station[] = [];
   // Hatalar saklanıyor: "bölgede istasyon yok" ile "istasyonlara ulaşamadık"
   // aynı şey değil. Faz 10'a kadar ikisi de sessizce boş liste dönüyordu, yani
@@ -158,8 +183,7 @@ export async function searchStations(center: Coords, radiusMeters: number): Prom
     }
   }
 
-  cache.set(key, { stations, at: Date.now() });
-  return stations;
+  return stations.filter((station) => distanceMeters(center, station.coords) <= radiusMeters);
 }
 
 /**
@@ -167,7 +191,7 @@ export async function searchStations(center: Coords, radiusMeters: number): Prom
  * Sağlayıcı desteklemiyorsa (ör. OCM) `null` döner.
  */
 export async function fetchAvailability(
-  station: Station,
+  station: Pick<Station, 'availabilityId'>,
 ): Promise<StationAvailabilitySummary | null> {
   if (!station.availabilityId) return null;
   if (!withinBudget(1)) return null;

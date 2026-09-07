@@ -55,8 +55,10 @@ export const useAuthStore = create<AuthState>((set) => ({
  */
 let stopAuthListener: (() => void) | null = null;
 let stopProfileListener: Unsubscribe | null = null;
+let profileGeneration = 0;
 
 function stopWatchingProfile() {
+  profileGeneration += 1;
   stopProfileListener?.();
   stopProfileListener = null;
 }
@@ -74,6 +76,7 @@ function stopWatchingProfile() {
  */
 async function watchProfile(user: AuthUser) {
   stopWatchingProfile();
+  const generation = profileGeneration;
 
   try {
     const profile = await ensureUserProfile(user.uid, {
@@ -81,19 +84,23 @@ async function watchProfile(user: AuthUser) {
       displayName: user.displayName ?? '',
     });
 
-    if (useAuthStore.getState().user?.uid !== user.uid) return;
+    if (generation !== profileGeneration || useAuthStore.getState().user?.uid !== user.uid) return;
     useAuthStore.setState({ profile });
 
     stopProfileListener = subscribeToUserProfile(
       user.uid,
       (next) => {
-        if (useAuthStore.getState().user?.uid !== user.uid) return;
+        if (generation !== profileGeneration || useAuthStore.getState().user?.uid !== user.uid)
+          return;
         useAuthStore.setState({ profile: next });
       },
-      (error) => useAuthStore.setState({ error: toAuthError(error).message }),
+      (error) => {
+        if (generation === profileGeneration)
+          useAuthStore.setState({ error: toAuthError(error).message });
+      },
     );
   } catch (error) {
-    if (useAuthStore.getState().user?.uid !== user.uid) return;
+    if (generation !== profileGeneration || useAuthStore.getState().user?.uid !== user.uid) return;
     // Profil okunamadı ama oturum açık. Kullanıcıyı dışarı atmıyoruz; ekran
     // adı olmadan da çalışabilir, hatayı görüp tekrar deneyebilir.
     useAuthStore.setState({ error: toAuthError(error).message });
@@ -138,7 +145,16 @@ export function startAuthListener(): void {
         startVehiclesListener(user.uid);
         void watchProfile(user);
       },
-      (error) => useAuthStore.setState({ status: 'signedOut', error: error.message }),
+      (error) => {
+        stopWatchingProfile();
+        stopVehiclesListener();
+        useAuthStore.setState({
+          status: 'signedOut',
+          user: null,
+          profile: null,
+          error: error.message,
+        });
+      },
     );
   } catch (error) {
     // Buraya en çok `.env` boşken düşülüyor: Firebase hiç kurulamıyor.
