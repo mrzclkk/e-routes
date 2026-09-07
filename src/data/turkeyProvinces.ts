@@ -1802,3 +1802,43 @@ export const TURKEY_PROVINCES: readonly Province[] = [
     districts: ['Alaplı', 'Çaycuma', 'Devrek', 'Ereğli', 'Gökçebey', 'Kilimli', 'Kozlu', 'Merkez'],
   },
 ] as const;
+
+/**
+ * Bir koordinat hangi ile ait?
+ *
+ * NEDEN GEREKLİ: `scripts/scanProvinceStations.ts` her ili kendi
+ * `boundingBox`'ından türettiği bir ızgarayla, bağımsız tarıyor. Kutular
+ * dikdörtgen — düzensiz il şekilleri üstünde fena bindiriyor. Sınır
+ * bölgesindeki bir ızgara hücresi 3-4 ilin istasyonunu birden döndürüyor ve
+ * her il taraması TÜM sonucu kendi belgesine yazdığı için aynı fiziksel
+ * istasyon 3-4 `provinceStations/{il}` belgesine kopyalanıyordu (ölçüldü:
+ * 13.048 benzersiz istasyon → 20.949 kayıt, %60 şişme).
+ *
+ * Bu fonksiyon her noktayı TEK bir ile atıyor: onu `boundingBox`'ı içeren
+ * iller arasından **il merkezi en yakın** olanı. Hiçbir kutuya düşmüyorsa
+ * (Rodos gibi yurt dışı noktalar) `null` — o istasyon hiçbir belgeye
+ * yazılmıyor.
+ *
+ * Kesinlik iddiası yok: kutular gerçek il sınırı değil. Sınıra çok yakın
+ * birkaç istasyon komşu ile düşebilir. Ama iller-arası kopyayı tamamen
+ * kaldırıyor ve ek veri (poligon sınır dosyası) gerektirmiyor.
+ */
+export function provinceForPoint(coords: { latitude: number; longitude: number }): string | null {
+  const { latitude: lat, longitude: lon } = coords;
+  let best: { name: string; d: number } | null = null;
+
+  for (const p of TURKEY_PROVINCES) {
+    const b = p.boundingBox;
+    if (lat < b.south || lat > b.north || lon < b.west || lon > b.east) continue;
+
+    // Karşılaştırma için yeterli: gerçek mesafeye gerek yok, sadece "hangi
+    // merkez daha yakın". Boylam farkı enleme göre daraltılıyor.
+    const dLat = lat - p.coords.latitude;
+    const dLon = (lon - p.coords.longitude) * Math.cos((lat * Math.PI) / 180);
+    const d = dLat * dLat + dLon * dLon;
+
+    if (!best || d < best.d) best = { name: p.name, d };
+  }
+
+  return best?.name ?? null;
+}

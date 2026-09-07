@@ -25,7 +25,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { cert, initializeApp } from 'firebase-admin/app';
 import { getFirestore, Timestamp } from 'firebase-admin/firestore';
-import { TURKEY_PROVINCES, type Province } from '../src/data/turkeyProvinces';
+import { provinceForPoint, TURKEY_PROVINCES, type Province } from '../src/data/turkeyProvinces';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -146,6 +146,25 @@ function toStation(result: TomTomResult): StoredStation | null {
 }
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const DUNYA_YARICAPI_M = 6_371_000;
+function distanceMeters(
+  a: { latitude: number; longitude: number },
+  b: { latitude: number; longitude: number },
+): number {
+  const dLat = ((b.latitude - a.latitude) * Math.PI) / 180;
+  const dLon = ((b.longitude - a.longitude) * Math.PI) / 180;
+  const h =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos((a.latitude * Math.PI) / 180) *
+      Math.cos((b.latitude * Math.PI) / 180) *
+      Math.sin(dLon / 2) ** 2;
+  return 2 * DUNYA_YARICAPI_M * Math.asin(Math.sqrt(Math.max(0, Math.min(1, h))));
+}
+
+/** `scanGoogleStations.ts` ile aynı eşik — aynı fiziksel istasyonun iki
+ *  sağlayıcıdaki koordinat farkının kaba üst sınırı. */
+const GOOGLE_DEDUP_M = 120;
 
 let tomtomRequestCount = 0;
 
@@ -274,23 +293,61 @@ async function main() {
       break;
     }
 
-    if (!force) {
-      const mevcut = await db.collection('provinceStations').doc(province.name).get();
-      if (mevcut.exists) {
-        atlandi += 1;
-        continue;
-      }
+    // Var olan belgeyi her durumda okuyoruz: --force değilse atlamak için,
+    // --force ise içindeki (istek başına ödenmiş) Google istasyonlarını
+    // korumak için.
+    const mevcut = await db.collection('provinceStations').doc(province.name).get();
+    // `filteredAt` = bu ilin en son ne zaman "il-atamalı" (provinceForPoint
+    // filtreli) taramadan geçtiği. --force bugün zaten filtreli taranmış bir
+    // ili atlıyor: günlük istek sınırına takılan bir --force çalıştırması,
+    // ertesi çalıştırmada baştan başlamak yerine kaldığı yerden devam etsin.
+    // 30 gün sonraki tazeleme turunda `filteredAt` bugünden eski olacağı için
+    // atlama devreye girmez, hepsi yeniden taranır.
+    const filtreliBugun =
+      (mevcut.data()?.filteredAt as Timestamp | undefined)?.toDate().toDateString() ===
+      new Date().toDateString();
+    if (mevcut.exists && (!force || filtreliBugun)) {
+      atlandi += 1;
+      continue;
     }
 
     process.stdout.write(`${province.name}... `);
     try {
-      const stations = await scanProvince(key, province);
-      await db.collection('provinceStations').doc(province.name).set({
+      const hamTomtom = await scanProvince(key, province);
+      // Izgara kutuları bindiriyor: bu ilin taraması komşu illerin
+      // istasyonlarını da döndürüyor. Yalnızca gerçekten bu ile ait olanları
+      // yazıyoruz — yoksa aynı istasyon 3-4 il belgesine kopyalanıyor
+      // (bkz. provinceForPoint açıklaması).
+      const tomtom = hamTomtom.filter((s) => provinceForPoint(s.coords) === province.name);
+
+      // --force belgeyi baştan yazıyor; içindeki Google istasyonları
+      // (scanGoogleStations.ts) kaybolmasın diye bu ile ait ve bir TomTom
+      // istasyonuyla çakışmayanları geri koyuyoruz.
+      const eskiGoogle = ((mevcut.data()?.stations as StoredStation[] | undefined) ?? []).filter(
+        (s) =>
+          (s.source as string) === 'google' &&
+          provinceForPoint(s.coords) === province.name &&
+          !tomtom.some((t) => distanceMeters(s.coords, t.coords) < GOOGLE_DEDUP_M),
+      );
+
+      const doc: Record<string, unknown> = {
         province: province.name,
-        stations,
+        stations: [...tomtom, ...eskiGoogle],
         fetchedAt: Timestamp.now(),
-      });
-      console.log(`${stations.length} istasyon (toplam istek: ${tomtomRequestCount})`);
+        // İl-atamalı taramadan geçtiğinin işareti — üstteki resume mantığı
+        // ve "bu belge temiz mi" kontrolü buna bakıyor.
+        filteredAt: Timestamp.now(),
+      };
+      const eskiGoogleZamani = mevcut.data()?.googleEnrichedAt;
+      if (eskiGoogle.length > 0 && eskiGoogleZamani) doc.googleEnrichedAt = eskiGoogleZamani;
+
+      await db.collection('provinceStations').doc(province.name).set(doc);
+      console.log(
+        `${tomtom.length} TomTom` +
+          (eskiGoogle.length ? ` + ${eskiGoogle.length} Google (korundu)` : '') +
+          ` — ${hamTomtom.length - tomtom.length} komşu-il kaydı elendi ` +
+          `(toplam istek: ${tomtomRequestCount})`,
+      );
       tarandi += 1;
     } catch (hata) {
       console.log(`HATA: ${(hata as Error).message}`);

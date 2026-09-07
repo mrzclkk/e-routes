@@ -1290,7 +1290,7 @@ log `fix(scripts): TomTom taramasında hız sınırı`), bundan sonra tek
 çalıştırmada 9 yerine 63 il tarandı.
 
 `scan-google-stations` taranan illerin 20'sinde çalıştı: TomTom'da olmayan
-454 istasyon eklendi, ~500 istek (~$16) harcandı. Bazı iller Google'ın
+454 istasyon eklendi, ~~500 istek (~~$16) harcandı. Bazı iller Google'ın
 geçici 502 hatasına takıldı — Firestore'a yazılmadıkları için bir sonraki
 çalıştırmada otomatik tekrar denenecekler. Kullanıcı burada durmayı seçti;
 kalan ~49 zaten-TomTom'lu il ve TomTom'un kalan 12 ili bitince tüm 81 il
@@ -1309,6 +1309,40 @@ sonuca çıktı (yalnızca `type Mod` tanımının konumu farklıydı, kozmetik)
 Ders: bir commit'ten hemen sonra `typecheck` çalıştırılmadıysa marker'lar
 fark edilmeden kalabiliyor — özellikle bir stash/merge kazasından hemen
 sonra.
+
+### İl-atama ve dedup — tarama şişmesi düzeltmesi (2026-09-07, Selim yönlendirdi)
+
+**Sorun:** her il, kendi `boundingBox`'ından türetilen 25 km'lik bir
+ızgarayla bağımsız taranıyordu. Kutular dikdörtgen, düzensiz il şekilleri
+üstünde fena bindiriyor; sınır bölgesindeki bir ızgara hücresi 3-4 ilin
+istasyonlarını birden döndürüyor ve her il taraması TÜM sonucu kendi
+belgesine yazdığı için aynı fiziksel istasyon 3-4 `provinceStations/{il}`
+belgesine kopyalanıyordu. Ölçüldü: **13.048 benzersiz istasyon → 20.949
+kayıt (%60 şişme)**, 6.014 istasyon 2+ ilde tekrar, 11.347 kayıtta
+`province` alanı belge ilinden farklı.
+
+| Konu                           | Karar                                                                                                                | Gerekçe                                                                                                                                                                                                                                            |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| İl-atama                       | Yeni saf yardımcı `provinceForPoint(coords)` — `src/data/turkeyProvinces.ts`                                         | Noktayı içeren `boundingBox`'lar arasından **il merkezi en yakın** olan. Hiçbirine düşmezse `null` (Rodos gibi yurt dışı noktalar yazılmıyor). Poligon sınır dosyası gerektirmiyor; kesinlik iddiası yok ama iller-arası kopyayı kökten kaldırıyor |
+| Nerede uygulanıyor             | `scanProvinceStations.ts` + `scanGoogleStations.ts` — yazmadan önce `filter(s => provinceForPoint(s.coords) === il)` | İki script de aynı per-il ızgarayı kullanıyor; ikisine de gerekli                                                                                                                                                                                  |
+| Ödenmiş Google verisi          | `--force` re-scan'de belgedeki `source:'google'` istasyonları (bu ile ait + TomTom'la <120 m çakışmayan) korunuyor   | `scanGoogleStations` istek başına ücretli; `--force` belgeyi baştan yazınca kaybolmasınlar                                                                                                                                                         |
+| Resume                         | `--force` artık `filteredAt` alanı yazıyor; bugün zaten filtreli taranmış ili atlıyor                                | Tek `--force` çalıştırması 1800 istek sınırına takılıyor (81 il ~2300 istek); ertesi çalıştırma baştan başlamak yerine kaldığı yerden devam ediyor. 30 gün sonraki tazelemede `filteredAt` eski olacağı için atlama devreye girmez                 |
+| Yakın-kopya (<60 m, farklı id) | **Dokunulmadı**                                                                                                      | ~1.100 çift var; "aynı sahada birden çok cihaz" mı "aynı istasyonun tekrarı" mı belirsiz, birleştirmek riskli — ayrı iş                                                                                                                            |
+
+**Sonuç (2026-09-07):** 76/81 il temizlendi → benzersiz **12.571** istasyon
+(11.874 TomTom + 697 Google), iller-arası kopya 7.901 → **253**. Kalan 253
+kopya yalnızca henüz taranamayan 5 ilden (Uşak, Van, Yalova, Yozgat,
+Zonguldak — bugünkü TomTom günlük kotası ~2500 doldu, HTTP 403). Yarın
+`npm run scan-provinces -- --force` (o 5 ili bitirir, diğer 76'yı atlar),
+sonra kalan ~40 il için `npm run scan-google-stations`.
+
+**Firestore kuralları:** `firestore.rules` bu tarihte Firebase Console'a
+publish edildi — uygulama artık `provinceStations` önbelleğini gerçekten
+okuyor (öncesinde izin hatası sessizce yutulup canlı ızgaraya düşülüyordu).
+
+**Sahiplik:** `scripts/` + `src/data/` değişti; `src/data/` sahiplik satırı
+(Selim) geçerli. DB-öncelikli okuma tarafı ayrı iş — bkz.
+`docs/superpowers/specs/2026-09-07-db-oncelikli-istasyon-verisi-tasarim.md`.
 
 ### Açık sorular
 
