@@ -4,7 +4,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import Button from '@/components/Button';
 import Sheet from '@/components/Sheet';
 import { TURKEY_PROVINCES, type Province } from '@/data/turkeyProvinces';
-import type { ProvinceSelection } from '@/gecici/regionSearch';
+import type { ProvinceSelection } from '@/hooks';
 import { colors, HIT_SLOP_MIN, radius, spacing, type as typeScale } from '@/theme';
 
 export type { ProvinceSelection };
