@@ -12,7 +12,13 @@ import {
 import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Badge, Button, Card, Input, StarRating } from '@/components';
-import { useAuth, useLocation, useStationAvailability, useStationRatings } from '@/hooks';
+import {
+  useAuth,
+  useLocation,
+  useOperatorPrices,
+  useStationAvailability,
+  useStationRatings,
+} from '@/hooks';
 import type { RootStackParamList } from '@/navigation/types';
 import type { Station, StationConnector, StationRating } from '@/types';
 import { distanceMeters, formatDistance } from '@/utils/geo';
@@ -33,6 +39,14 @@ function connectorLabel(c: StationConnector): string {
 }
 
 /** Bilgi satırı. Değer yoksa satır hiç çizilmiyor. */
+/** '2026-09-07' -> '7 Eylül 2026'. Boşsa olduğu gibi bırakıyor. */
+function tarifeTarihi(isoTarih: string): string {
+  if (!isoTarih) return 'bilinmeyen tarihte';
+  const t = new Date(isoTarih);
+  if (Number.isNaN(t.getTime())) return isoTarih;
+  return t.toLocaleDateString('tr', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+
 function Satir({ etiket, deger }: { etiket: string; deger: string | null }) {
   if (!deger) return null;
   return (
@@ -160,6 +174,9 @@ export default function StationDetailScreen() {
   const { summary, ratings, myRating, loading, error, busy, submitRating, removeRating } =
     useStationRatings(station.id);
   const { summary: doluluk, supported: dolulukVar } = useStationAvailability(station);
+  // Operatör tarifesi: fiyat sağlayıcıdan gelmediği için tek kaynağımız bu.
+  const { priceFor } = useOperatorPrices();
+  const tarife = priceFor(station);
 
   useLayoutEffect(() => {
     navigation.setOptions({ title: station.name });
@@ -233,11 +250,25 @@ export default function StationDetailScreen() {
           etiket="Konum"
           deger={[station.province, station.town].filter(Boolean).join(' · ') || null}
         />
+        <Satir etiket="Uzaklık" deger={uzaklik === null ? null : `${formatDistance(uzaklik)} `} />
+        {/* Fiyat: sağlayıcıdan gelmiyor (TomTom `price` alanını hiç
+            doldurmuyor), operatörün ilan ettiği tarifeden geliyor. Kesin
+            tutar DEĞİL -- ZES kendi sayfasında "lokasyon bazlı değişebilir"
+            diyor -- o yüzden "yaklaşık" ve okunma tarihiyle gösteriliyor. */}
         <Satir
-          etiket="Uzaklık"
-          deger={uzaklik === null ? null : `${formatDistance(uzaklik)} `}
+          etiket="Fiyat"
+          deger={
+            tarife
+              ? `≈ ${tarife.pricePerKwh.toLocaleString('tr')} ₺/kWh · ${tarife.tier} tarifesi`
+              : (station.price ?? 'Bilinmiyor')
+          }
         />
-        <Satir etiket="Fiyat" deger={station.price ?? 'Bilinmiyor'} />
+        {tarife ? (
+          <Text style={styles.tarifeNotu}>
+            {tarife.operator} ilan ettiği tarife, {tarifeTarihi(tarife.checkedAt)} alındı. Fiyat
+            istasyona göre değişebilir; kesin tutar için operatörün uygulamasına bak.
+          </Text>
+        ) : null}
         {/* Canlı doluluk TomTom'dan geliyor ve 3 dakikada bir tazeleniyor.
             Her istasyonda yok; olmayanlarda eski "Bilinmiyor" metni kalıyor,
             boş bir gösterge çizmiyoruz. */}
@@ -370,6 +401,7 @@ const styles = StyleSheet.create({
   },
   bilgiEtiket: { ...typeScale.small, color: colors.inkSoft },
   bilgiDeger: { ...typeScale.small, color: colors.ink, flexShrink: 1, textAlign: 'right' },
+  tarifeNotu: { ...typeScale.caption, color: colors.inkSoft, marginTop: spacing.xs },
   soketler: { gap: 2, marginTop: spacing.sm },
   soketSatiri: { ...typeScale.small, color: colors.ink },
   haritaButonu: { marginTop: spacing.lg },

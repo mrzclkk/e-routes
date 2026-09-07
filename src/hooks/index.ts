@@ -12,6 +12,7 @@ export {
   useStationAvailability,
   type UseStationAvailabilityResult,
 } from '@/hooks/useStationAvailability';
+export { useOperatorPrices, type UseOperatorPricesResult } from '@/hooks/useOperatorPrices';
 export { usePlaceSearch, type UsePlaceSearchResult } from '@/hooks/usePlaceSearch';
 export { useRoutes, type UseRoutesResult } from '@/hooks/useRoutes';
 export { useRouteStations, type UseRouteStationsResult } from '@/hooks/useRouteStations';
