@@ -843,6 +843,26 @@ reanimated, gesture-handler, bottom-sheet). Faz 9'da karar verilecek —
 savunmacı karar verildi (veri kalıcı saklanmıyor). Bildirim özelliğine
 girmeden önce netleşmeli.
 
+### İleride — trafik/kaza/yol kapanması (2026-09-07, Mirza'ya hatırlatma)
+
+Roadmap'te hiç yok — ne Faz 0-10'da ne de "Sonraki Fazlar" notunda. Şu an
+rota hesabı (`routing.ts`) kaza, yol kapanması ya da anlık trafiği hesaba
+katmıyor: alan maskesi bilinçli minimal tutuldu (maliyet katmanı yüzünden),
+`routingPreference` hiç gönderilmiyor.
+
+Eklenecekse iki ayrı seviye var:
+
+1. **Trafiğe duyarlı süre** — `routingPreference: TRAFFIC_AWARE`. Küçük
+   değişiklik ama Google'da üst fiyat katmanına çıkarabilir, önce kontrol
+   edilmeli.
+2. **Gerçek olay verisi** ("bu yolda kaza var" gibi ayrı uyarı/pin) — TomTom
+   Traffic Incidents API (istasyon verisi için zaten TomTom kullanılıyor)
+   ya da Google'ın trafik katmanı. Yeni servis dosyası + yeni harita katmanı
+   gerektiren gerçek bir faz işi.
+
+Faz 10'un "bilinen sınırlamalar" notuna girecek ya da ayrı bir faz olarak
+ele alınacak — henüz karar verilmedi.
+
 ### Açık sorular
 
 **S3** (Google Maps anahtar kısıtlaması ve bütçe uyarısı hâlâ yapılacak),
