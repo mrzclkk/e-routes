@@ -89,6 +89,18 @@ export function useLiveLocation(coords: Coords | null): UseLiveLocationResult {
       } catch (hata) {
         if (canlıRef.current && kusak === kusakRef.current) {
           setError(toUserMessage(hata));
+
+          // Eşiği geri alıyoruz. Aksi hâlde başarısız bir arama da "az önce
+          // arandı" sayılıyor ve kullanıcı 300 m yürüyene ya da 2 dakika
+          // geçene kadar bir daha denenmiyordu — bağlantı saniyeler içinde
+          // geri gelse bile liste boş kalırdı.
+          sonAramaRef.current = null;
+
+          // İlk deneme buysa boş bir sonuç yazıyoruz: `loading` aşağıda
+          // "hiç sonuç var mı" diye türetildiği için, yazmazsak ekran hem
+          // hatayı gösterip hem sonsuza kadar yükleniyor kalır. Elde eski bir
+          // liste varsa ona dokunmuyoruz — bayat veri, boş ekrandan iyi.
+          setSnapshot((önceki) => önceki ?? { center: merkez, list: [] });
         }
       }
     })();

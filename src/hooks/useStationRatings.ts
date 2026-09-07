@@ -59,7 +59,13 @@ export function useStationRatings(stationId: string): UseStationRatingsResult {
     const unsubscribe = subscribeToRatings(
       stationId,
       (list) => setSnapshot({ stationId, list }),
-      (hata) => setFault(toUserMessage(hata)),
+      (hata) => {
+        setFault(toUserMessage(hata));
+        // `loading` aşağıda "bu istasyonun listesi geldi mi" diye türetiliyor;
+        // dinleyici hata verdiğinde boş bir sonuç yazmazsak ekran hem hatayı
+        // gösterip hem de sonsuza kadar yükleniyor kalır.
+        setSnapshot({ stationId, list: [] });
+      },
     );
     return unsubscribe;
   }, [stationId]);

@@ -36,9 +36,10 @@ let stopVehicles: Unsubscribe | null = null;
 /**
  * Verilen kullanıcının araçlarını dinlemeye başlar.
  *
- * `uid` karşılaştırması yarış durumu içindir: kullanıcı hızlıca çıkıp başka
- * bir hesapla girerse, geciken bir anlık görüntünün yeni kullanıcının
- * listesinin üstüne yazmasını istemiyoruz.
+ * Önce eski dinleyici kapatılıyor: kullanıcı hızlıca çıkıp başka bir hesapla
+ * girerse, eski aboneliğin geciken anlık görüntüsü yeni kullanıcının
+ * listesinin üstüne yazmasın. `unsubscribe` senkron çalıştığı için bundan
+ * sonra o dinleyiciden tek bir geri çağrı daha gelmiyor.
  */
 export function startVehiclesListener(uid: string): void {
   stopVehiclesListener();
