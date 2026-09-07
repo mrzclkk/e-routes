@@ -1,14 +1,19 @@
 /**
  * Türkiye'nin 81 ili ve 973 ilçesi — il/ilçe filtre paneli için statik referans.
  *
- * Kaynak: turkiyeapi.dev (2026-09-07 çekildi). Koordinatlar il merkezi;
- * bölge araması bu noktadan başlıyor (bkz. src/gecici/regionSearch.ts).
- * Statik veri — ağ çağrısı yok, uygulamayla birlikte gömülü.
+ * Kaynak: turkiyeapi.dev (2026-09-07 çekildi). Koordinatlar il merkezi.
+ * `boundingBox` ayrıca TomTom'un idari bölge sorgusundan (2026-09-07,
+ * `search/{il}.json?idxSet=Geo`) bir kerelik çekildi — bölge araması
+ * (`src/services/regionSearch.ts`) bu gerçek sınırları ızgaraya bölüyor.
+ * Statik veri — ikisi de çalışma zamanında ağ çağrısı yapmıyor, uygulamayla
+ * birlikte gömülü.
  */
 
 export interface Province {
   name: string;
   coords: { latitude: number; longitude: number };
+  /** İlin gerçek coğrafi sınır kutusu — bölge aramasının ızgarayı buna göre kurması için. */
+  boundingBox: { north: number; south: number; west: number; east: number };
   districts: readonly string[];
 }
 
@@ -17,6 +22,12 @@ export const TURKEY_PROVINCES: readonly Province[] = [
   {
     name: 'Adana',
     coords: { latitude: 37.001667, longitude: 35.328889 },
+    boundingBox: {
+      north: 38.4046,
+      south: 36.5389,
+      west: 34.776,
+      east: 36.4037,
+    },
     districts: [
       'Aladağ',
       'Ceyhan',
@@ -38,6 +49,12 @@ export const TURKEY_PROVINCES: readonly Province[] = [
   {
     name: 'Adıyaman',
     coords: { latitude: 37.764722, longitude: 38.278611 },
+    boundingBox: {
+      north: 38.2046,
+      south: 37.4077,
+      west: 37.4434,
+      east: 39.2641,
+    },
     districts: [
       'Besni',
       'Çelikhan',
@@ -53,6 +70,12 @@ export const TURKEY_PROVINCES: readonly Province[] = [
   {
     name: 'Afyonkarahisar',
     coords: { latitude: 38.750278, longitude: 30.556667 },
+    boundingBox: {
+      north: 39.2792,
+      south: 37.7586,
+      west: 29.6896,
+      east: 31.7155,
+    },
     districts: [
       'Başmakçı',
       'Bayat',
@@ -77,6 +100,12 @@ export const TURKEY_PROVINCES: readonly Province[] = [
   {
     name: 'Ağrı',
     coords: { latitude: 39.719444, longitude: 43.050556 },
+    boundingBox: {
+      north: 40.0546,
+      south: 38.9381,
+      west: 42.2834,
+      east: 44.8174,
+    },
     districts: [
       'Diyadin',
       'Doğubayazıt',
@@ -91,6 +120,12 @@ export const TURKEY_PROVINCES: readonly Province[] = [
   {
     name: 'Aksaray',
     coords: { latitude: 38.36667, longitude: 34.03333 },
+    boundingBox: {
+      north: 39.0549,
+      south: 37.9716,
+      west: 33.1767,
+      east: 34.4754,
+    },
     districts: [
       'Ağaçören',
       'Eskil',
@@ -105,11 +140,23 @@ export const TURKEY_PROVINCES: readonly Province[] = [
   {
     name: 'Amasya',
     coords: { latitude: 40.649722, longitude: 35.835278 },
+    boundingBox: {
+      north: 41.0813,
+      south: 40.2372,
+      west: 34.9877,
+      east: 36.5101,
+    },
     districts: ['Göynücek', 'Gümüşhacıköy', 'Hamamözü', 'Merkez', 'Merzifon', 'Suluova', 'Taşova'],
   },
   {
     name: 'Ankara',
     coords: { latitude: 39.92077, longitude: 32.85411 },
+    boundingBox: {
+      north: 40.7193,
+      south: 38.6396,
+      west: 30.8023,
+      east: 33.8723,
+    },
     districts: [
       'Akyurt',
       'Altındağ',
@@ -141,6 +188,12 @@ export const TURKEY_PROVINCES: readonly Province[] = [
   {
     name: 'Antalya',
     coords: { latitude: 36.88414, longitude: 30.70563 },
+    boundingBox: {
+      north: 37.42,
+      south: 36.0926,
+      west: 29.2835,
+      east: 32.63,
+    },
     districts: [
       'Akseki',
       'Aksu',
@@ -166,11 +219,23 @@ export const TURKEY_PROVINCES: readonly Province[] = [
   {
     name: 'Ardahan',
     coords: { latitude: 41.10833, longitude: 42.7 },
+    boundingBox: {
+      north: 41.6009,
+      south: 40.5786,
+      west: 42.3457,
+      east: 43.4738,
+    },
     districts: ['Çıldır', 'Damal', 'Göle', 'Hanak', 'Merkez', 'Posof'],
   },
   {
     name: 'Artvin',
     coords: { latitude: 41.18222, longitude: 41.81889 },
+    boundingBox: {
+      north: 41.5249,
+      south: 40.5614,
+      west: 41.0516,
+      east: 42.6198,
+    },
     districts: [
       'Ardanuç',
       'Arhavi',
@@ -186,6 +251,12 @@ export const TURKEY_PROVINCES: readonly Province[] = [
   {
     name: 'Aydın',
     coords: { latitude: 37.84444, longitude: 27.84556 },
+    boundingBox: {
+      north: 38.1293,
+      south: 37.3334,
+      west: 27.0035,
+      east: 28.8646,
+    },
     districts: [
       'Bozdoğan',
       'Buharkent',
@@ -209,6 +280,12 @@ export const TURKEY_PROVINCES: readonly Province[] = [
   {
     name: 'Balıkesir',
     coords: { latitude: 39.64861, longitude: 27.8825 },
+    boundingBox: {
+      north: 40.6685,
+      south: 39.0521,
+      west: 26.528,
+      east: 29.001,
+    },
     districts: [
       'Altıeylül',
       'Ayvalık',
@@ -235,21 +312,45 @@ export const TURKEY_PROVINCES: readonly Province[] = [
   {
     name: 'Bartın',
     coords: { latitude: 41.63333, longitude: 32.33333 },
+    boundingBox: {
+      north: 41.8493,
+      south: 41.2156,
+      west: 32.0992,
+      east: 32.9242,
+    },
     districts: ['Amasra', 'Kurucaşile', 'Merkez', 'Ulus'],
   },
   {
     name: 'Batman',
     coords: { latitude: 37.88333, longitude: 41.13333 },
+    boundingBox: {
+      north: 38.5447,
+      south: 37.4987,
+      west: 40.9936,
+      east: 41.7303,
+    },
     districts: ['Beşiri', 'Gercüş', 'Hasankeyf', 'Kozluk', 'Merkez', 'Sason'],
   },
   {
     name: 'Bayburt',
     coords: { latitude: 40.25, longitude: 40.21667 },
+    boundingBox: {
+      north: 40.5715,
+      south: 39.922,
+      west: 39.6535,
+      east: 40.7549,
+    },
     districts: ['Aydıntepe', 'Demirözü', 'Merkez'],
   },
   {
     name: 'Bilecik',
     coords: { latitude: 40.14556, longitude: 29.97917 },
+    boundingBox: {
+      north: 40.5212,
+      south: 39.6487,
+      west: 29.7049,
+      east: 30.6603,
+    },
     districts: [
       'Bozüyük',
       'Gölpazarı',
@@ -264,16 +365,34 @@ export const TURKEY_PROVINCES: readonly Province[] = [
   {
     name: 'Bingöl',
     coords: { latitude: 38.885, longitude: 40.49861 },
+    boundingBox: {
+      north: 39.5339,
+      south: 38.4642,
+      west: 39.9266,
+      east: 41.307,
+    },
     districts: ['Adaklı', 'Genç', 'Karlıova', 'Kiğı', 'Merkez', 'Solhan', 'Yayladere', 'Yedisu'],
   },
   {
     name: 'Bitlis',
     coords: { latitude: 38.39528, longitude: 42.12361 },
+    boundingBox: {
+      north: 39.0298,
+      south: 37.9791,
+      west: 41.5404,
+      east: 43.226,
+    },
     districts: ['Adilcevaz', 'Ahlat', 'Güroymak', 'Hizan', 'Merkez', 'Mutki', 'Tatvan'],
   },
   {
     name: 'Bolu',
     coords: { latitude: 40.73528, longitude: 31.60639 },
+    boundingBox: {
+      north: 41.0509,
+      south: 40.1318,
+      west: 30.5666,
+      east: 32.589,
+    },
     districts: [
       'Dörtdivan',
       'Gerede',
@@ -289,6 +408,12 @@ export const TURKEY_PROVINCES: readonly Province[] = [
   {
     name: 'Burdur',
     coords: { latitude: 37.72111, longitude: 30.29056 },
+    boundingBox: {
+      north: 37.8575,
+      south: 36.8681,
+      west: 29.3654,
+      east: 30.957,
+    },
     districts: [
       'Ağlasun',
       'Altınyayla',
@@ -306,6 +431,12 @@ export const TURKEY_PROVINCES: readonly Province[] = [
   {
     name: 'Bursa',
     coords: { latitude: 40.18222, longitude: 29.06111 },
+    boundingBox: {
+      north: 40.6227,
+      south: 39.6038,
+      west: 28.0807,
+      east: 29.9562,
+    },
     districts: [
       'Büyükorhan',
       'Gemlik',
@@ -329,6 +460,12 @@ export const TURKEY_PROVINCES: readonly Province[] = [
   {
     name: 'Çanakkale',
     coords: { latitude: 40.15556, longitude: 26.41444 },
+    boundingBox: {
+      north: 40.7572,
+      south: 39.4533,
+      west: 25.6657,
+      east: 27.5309,
+    },
     districts: [
       'Ayvacık',
       'Bayramiç',
@@ -347,6 +484,12 @@ export const TURKEY_PROVINCES: readonly Province[] = [
   {
     name: 'Çankırı',
     coords: { latitude: 40.6, longitude: 33.61667 },
+    boundingBox: {
+      north: 41.0761,
+      south: 40.2491,
+      west: 32.5682,
+      east: 34.1762,
+    },
     districts: [
       'Atkaracalar',
       'Bayramören',
@@ -365,6 +508,12 @@ export const TURKEY_PROVINCES: readonly Province[] = [
   {
     name: 'Çorum',
     coords: { latitude: 40.55056, longitude: 34.95556 },
+    boundingBox: {
+      north: 41.353,
+      south: 39.93,
+      west: 33.9313,
+      east: 35.53,
+    },
     districts: [
       'Alaca',
       'Bayat',
@@ -385,6 +534,12 @@ export const TURKEY_PROVINCES: readonly Province[] = [
   {
     name: 'Denizli',
     coords: { latitude: 37.77639, longitude: 29.08611 },
+    boundingBox: {
+      north: 38.4824,
+      south: 36.8502,
+      west: 28.6024,
+      east: 30.1122,
+    },
     districts: [
       'Acıpayam',
       'Babadağ',
@@ -410,6 +565,12 @@ export const TURKEY_PROVINCES: readonly Province[] = [
   {
     name: 'Diyarbakır',
     coords: { latitude: 37.91417, longitude: 40.23056 },
+    boundingBox: {
+      north: 38.7165,
+      south: 37.5039,
+      west: 39.1134,
+      east: 41.3869,
+    },
     districts: [
       'Bağlar',
       'Bismil',
@@ -433,6 +594,12 @@ export const TURKEY_PROVINCES: readonly Province[] = [
   {
     name: 'Düzce',
     coords: { latitude: 40.83333, longitude: 31.16667 },
+    boundingBox: {
+      north: 41.1265,
+      south: 40.5244,
+      west: 30.8108,
+      east: 31.8498,
+    },
     districts: [
       'Akçakoca',
       'Cumayeri',
@@ -447,6 +614,12 @@ export const TURKEY_PROVINCES: readonly Province[] = [
   {
     name: 'Edirne',
     coords: { latitude: 41.67083, longitude: 26.55556 },
+    boundingBox: {
+      north: 42.002,
+      south: 40.5895,
+      west: 26.0368,
+      east: 27.0132,
+    },
     districts: [
       'Enez',
       'Havsa',
@@ -462,6 +635,12 @@ export const TURKEY_PROVINCES: readonly Province[] = [
   {
     name: 'Elazığ',
     coords: { latitude: 38.68056, longitude: 39.22639 },
+    boundingBox: {
+      north: 39.1873,
+      south: 38.2593,
+      west: 38.2379,
+      east: 40.3766,
+    },
     districts: [
       'Ağın',
       'Alacakaya',
@@ -479,6 +658,12 @@ export const TURKEY_PROVINCES: readonly Province[] = [
   {
     name: 'Erzincan',
     coords: { latitude: 39.75, longitude: 39.5 },
+    boundingBox: {
+      north: 40.0703,
+      south: 39.009,
+      west: 38.2815,
+      east: 40.7706,
+    },
     districts: [
       'Çayırlı',
       'İliç',
@@ -494,6 +679,12 @@ export const TURKEY_PROVINCES: readonly Province[] = [
   {
     name: 'Erzurum',
     coords: { latitude: 39.90861, longitude: 41.27694 },
+    boundingBox: {
+      north: 40.9529,
+      south: 39.1494,
+      west: 40.2541,
+      east: 42.5765,
+    },
     districts: [
       'Aşkale',
       'Aziziye',
@@ -520,6 +711,12 @@ export const TURKEY_PROVINCES: readonly Province[] = [
   {
     name: 'Eskişehir',
     coords: { latitude: 39.77639, longitude: 30.52056 },
+    boundingBox: {
+      north: 40.153,
+      south: 39.0721,
+      west: 30.0032,
+      east: 32.0365,
+    },
     districts: [
       'Alpu',
       'Beylikova',
@@ -540,6 +737,12 @@ export const TURKEY_PROVINCES: readonly Province[] = [
   {
     name: 'Gaziantep',
     coords: { latitude: 37.06667, longitude: 37.38333 },
+    boundingBox: {
+      north: 37.5341,
+      south: 36.7029,
+      west: 36.4649,
+      east: 38.0771,
+    },
     districts: [
       'Araban',
       'İslahiye',
@@ -555,6 +758,12 @@ export const TURKEY_PROVINCES: readonly Province[] = [
   {
     name: 'Giresun',
     coords: { latitude: 40.91667, longitude: 38.4 },
+    boundingBox: {
+      north: 41.0812,
+      south: 40.0463,
+      west: 37.9895,
+      east: 39.1786,
+    },
     districts: [
       'Alucra',
       'Bulancak',
@@ -577,16 +786,34 @@ export const TURKEY_PROVINCES: readonly Province[] = [
   {
     name: 'Gümüşhane',
     coords: { latitude: 40.45, longitude: 39.48333 },
+    boundingBox: {
+      north: 40.8712,
+      south: 39.8499,
+      west: 38.7511,
+      east: 40.146,
+    },
     districts: ['Kelkit', 'Köse', 'Kürtün', 'Merkez', 'Şiran', 'Torul'],
   },
   {
     name: 'Hakkari',
     coords: { latitude: 37.58333, longitude: 43.73333 },
+    boundingBox: {
+      north: 37.8095,
+      south: 36.9629,
+      west: 43.3079,
+      east: 44.8153,
+    },
     districts: ['Çukurca', 'Derecik', 'Merkez', 'Şemdinli', 'Yüksekova'],
   },
   {
     name: 'Hatay',
     coords: { latitude: 36.2, longitude: 36.16667 },
+    boundingBox: {
+      north: 37.0115,
+      south: 35.809,
+      west: 35.7795,
+      east: 36.705,
+    },
     districts: [
       'Altınözü',
       'Antakya',
@@ -608,11 +835,23 @@ export const TURKEY_PROVINCES: readonly Province[] = [
   {
     name: 'Iğdır',
     coords: { latitude: 39.91667, longitude: 44.03333 },
+    boundingBox: {
+      north: 40.1319,
+      south: 39.6688,
+      west: 43.2766,
+      east: 44.6539,
+    },
     districts: ['Aralık', 'Karakoyunlu', 'Merkez', 'Tuzluca'],
   },
   {
     name: 'Isparta',
     coords: { latitude: 37.76667, longitude: 30.55 },
+    boundingBox: {
+      north: 38.5157,
+      south: 37.3092,
+      west: 30.1444,
+      east: 31.5801,
+    },
     districts: [
       'Aksu',
       'Atabey',
@@ -632,6 +871,12 @@ export const TURKEY_PROVINCES: readonly Province[] = [
   {
     name: 'İstanbul',
     coords: { latitude: 41.01384, longitude: 28.94966 },
+    boundingBox: {
+      north: 41.584,
+      south: 40.7901,
+      west: 27.9714,
+      east: 29.9586,
+    },
     districts: [
       'Adalar',
       'Arnavutköy',
@@ -677,6 +922,12 @@ export const TURKEY_PROVINCES: readonly Province[] = [
   {
     name: 'İzmir',
     coords: { latitude: 38.41885, longitude: 27.12872 },
+    boundingBox: {
+      north: 39.3853,
+      south: 37.8152,
+      west: 26.2077,
+      east: 28.4931,
+    },
     districts: [
       'Aliağa',
       'Balçova',
@@ -713,6 +964,12 @@ export const TURKEY_PROVINCES: readonly Province[] = [
   {
     name: 'Kahramanmaraş',
     coords: { latitude: 37.58333, longitude: 36.93333 },
+    boundingBox: {
+      north: 38.5888,
+      south: 37.1994,
+      west: 36.2015,
+      east: 37.7493,
+    },
     districts: [
       'Afşin',
       'Andırın',
@@ -730,21 +987,45 @@ export const TURKEY_PROVINCES: readonly Province[] = [
   {
     name: 'Karabük',
     coords: { latitude: 41.2, longitude: 32.63333 },
+    boundingBox: {
+      north: 41.626,
+      south: 40.7977,
+      west: 32.0385,
+      east: 33.1594,
+    },
     districts: ['Eflani', 'Eskipazar', 'Merkez', 'Ovacık', 'Safranbolu', 'Yenice'],
   },
   {
     name: 'Karaman',
     coords: { latitude: 37.18333, longitude: 33.21667 },
+    boundingBox: {
+      north: 37.6191,
+      south: 36.3777,
+      west: 32.4107,
+      east: 34.2531,
+    },
     districts: ['Ayrancı', 'Başyayla', 'Ermenek', 'Kazımkarabekir', 'Merkez', 'Sarıveliler'],
   },
   {
     name: 'Kars',
     coords: { latitude: 40.60833, longitude: 43.08333 },
+    boundingBox: {
+      north: 41.1047,
+      south: 39.9137,
+      west: 42.129,
+      east: 43.75,
+    },
     districts: ['Akyaka', 'Arpaçay', 'Digor', 'Kağızman', 'Merkez', 'Sarıkamış', 'Selim', 'Susuz'],
   },
   {
     name: 'Kastamonu',
     coords: { latitude: 41.38889, longitude: 33.78222 },
+    boundingBox: {
+      north: 42.0199,
+      south: 40.8251,
+      west: 32.7465,
+      east: 34.6083,
+    },
     districts: [
       'Abana',
       'Ağlı',
@@ -771,6 +1052,12 @@ export const TURKEY_PROVINCES: readonly Province[] = [
   {
     name: 'Kayseri',
     coords: { latitude: 38.73111, longitude: 35.47889 },
+    boundingBox: {
+      north: 39.3199,
+      south: 37.6914,
+      west: 34.8521,
+      east: 36.9598,
+    },
     districts: [
       'Akkışla',
       'Bünyan',
@@ -793,6 +1080,12 @@ export const TURKEY_PROVINCES: readonly Province[] = [
   {
     name: 'Kırıkkale',
     coords: { latitude: 39.85, longitude: 33.51667 },
+    boundingBox: {
+      north: 40.3353,
+      south: 39.4097,
+      west: 33.2224,
+      east: 34.2303,
+    },
     districts: [
       'Bahşılı',
       'Balışeyh',
@@ -808,6 +1101,12 @@ export const TURKEY_PROVINCES: readonly Province[] = [
   {
     name: 'Kırklareli',
     coords: { latitude: 41.73333, longitude: 27.21667 },
+    boundingBox: {
+      north: 42.1048,
+      south: 41.22,
+      west: 26.869,
+      east: 28.1441,
+    },
     districts: [
       'Babaeski',
       'Demirköy',
@@ -822,16 +1121,34 @@ export const TURKEY_PROVINCES: readonly Province[] = [
   {
     name: 'Kırşehir',
     coords: { latitude: 39.14222, longitude: 34.17056 },
+    boundingBox: {
+      north: 39.7984,
+      south: 38.8099,
+      west: 33.4076,
+      east: 34.7049,
+    },
     districts: ['Akçakent', 'Akpınar', 'Boztepe', 'Çiçekdağı', 'Kaman', 'Merkez', 'Mucur'],
   },
   {
     name: 'Kilis',
     coords: { latitude: 36.71667, longitude: 37.11667 },
+    boundingBox: {
+      north: 37.0286,
+      south: 36.6321,
+      west: 36.7184,
+      east: 37.5668,
+    },
     districts: ['Elbeyli', 'Merkez', 'Musabeyli', 'Polateli'],
   },
   {
     name: 'Kocaeli',
     coords: { latitude: 40.76667, longitude: 29.91667 },
+    boundingBox: {
+      north: 41.2098,
+      south: 40.5231,
+      west: 29.3331,
+      east: 30.3704,
+    },
     districts: [
       'Başiskele',
       'Çayırova',
@@ -850,6 +1167,12 @@ export const TURKEY_PROVINCES: readonly Province[] = [
   {
     name: 'Konya',
     coords: { latitude: 37.86667, longitude: 32.48333 },
+    boundingBox: {
+      north: 39.3107,
+      south: 36.7593,
+      west: 31.2368,
+      east: 34.4449,
+    },
     districts: [
       'Ahırlı',
       'Akören',
@@ -887,6 +1210,12 @@ export const TURKEY_PROVINCES: readonly Province[] = [
   {
     name: 'Kütahya',
     coords: { latitude: 39.41667, longitude: 29.98333 },
+    boundingBox: {
+      north: 39.8837,
+      south: 38.791,
+      west: 28.6551,
+      east: 30.4384,
+    },
     districts: [
       'Altıntaş',
       'Aslanapa',
@@ -906,6 +1235,12 @@ export const TURKEY_PROVINCES: readonly Province[] = [
   {
     name: 'Malatya',
     coords: { latitude: 38.355, longitude: 38.305 },
+    boundingBox: {
+      north: 39.1517,
+      south: 37.8866,
+      west: 37.2643,
+      east: 39.1399,
+    },
     districts: [
       'Akçadağ',
       'Arapgir',
@@ -925,6 +1260,12 @@ export const TURKEY_PROVINCES: readonly Province[] = [
   {
     name: 'Manisa',
     coords: { latitude: 38.61361, longitude: 27.42694 },
+    boundingBox: {
+      north: 39.4091,
+      south: 38.079,
+      west: 27.105,
+      east: 29.0852,
+    },
     districts: [
       'Ahmetli',
       'Akhisar',
@@ -948,6 +1289,12 @@ export const TURKEY_PROVINCES: readonly Province[] = [
   {
     name: 'Mardin',
     coords: { latitude: 37.31111, longitude: 40.74361 },
+    boundingBox: {
+      north: 37.7416,
+      south: 36.9143,
+      west: 39.9152,
+      east: 41.8989,
+    },
     districts: [
       'Artuklu',
       'Dargeçit',
@@ -964,6 +1311,12 @@ export const TURKEY_PROVINCES: readonly Province[] = [
   {
     name: 'Mersin',
     coords: { latitude: 36.8, longitude: 34.63333 },
+    boundingBox: {
+      north: 37.4359,
+      south: 36.02,
+      west: 32.5649,
+      east: 35.1515,
+    },
     districts: [
       'Akdeniz',
       'Anamur',
@@ -983,6 +1336,12 @@ export const TURKEY_PROVINCES: readonly Province[] = [
   {
     name: 'Muğla',
     coords: { latitude: 37.21667, longitude: 28.36667 },
+    boundingBox: {
+      north: 37.5956,
+      south: 36.2753,
+      west: 27.1966,
+      east: 29.7903,
+    },
     districts: [
       'Bodrum',
       'Dalaman',
@@ -1002,11 +1361,23 @@ export const TURKEY_PROVINCES: readonly Province[] = [
   {
     name: 'Muş',
     coords: { latitude: 38.74444, longitude: 41.49611 },
+    boundingBox: {
+      north: 39.501,
+      south: 38.4924,
+      west: 41.1003,
+      east: 42.7639,
+    },
     districts: ['Bulanık', 'Hasköy', 'Korkut', 'Malazgirt', 'Merkez', 'Varto'],
   },
   {
     name: 'Nevşehir',
     coords: { latitude: 38.62444, longitude: 34.72306 },
+    boundingBox: {
+      north: 39.3824,
+      south: 38.3239,
+      west: 34.2321,
+      east: 35.1661,
+    },
     districts: [
       'Acıgöl',
       'Avanos',
@@ -1021,11 +1392,23 @@ export const TURKEY_PROVINCES: readonly Province[] = [
   {
     name: 'Niğde',
     coords: { latitude: 37.96667, longitude: 34.68333 },
+    boundingBox: {
+      north: 38.3913,
+      south: 37.3239,
+      west: 33.9868,
+      east: 35.2369,
+    },
     districts: ['Altunhisar', 'Bor', 'Çamardı', 'Çiftlik', 'Merkez', 'Ulukışla'],
   },
   {
     name: 'Ordu',
     coords: { latitude: 40.98333, longitude: 37.88333 },
+    boundingBox: {
+      north: 41.1481,
+      south: 40.3166,
+      west: 36.689,
+      east: 38.1874,
+    },
     districts: [
       'Akkuş',
       'Altınordu',
@@ -1051,11 +1434,23 @@ export const TURKEY_PROVINCES: readonly Province[] = [
   {
     name: 'Osmaniye',
     coords: { latitude: 37.06667, longitude: 36.25 },
+    boundingBox: {
+      north: 37.7091,
+      south: 36.9111,
+      west: 35.897,
+      east: 36.7028,
+    },
     districts: ['Bahçe', 'Düziçi', 'Hasanbeyli', 'Kadirli', 'Merkez', 'Sumbas', 'Toprakkale'],
   },
   {
     name: 'Rize',
     coords: { latitude: 41.02083, longitude: 40.52361 },
+    boundingBox: {
+      north: 41.3215,
+      south: 40.5171,
+      west: 40.3279,
+      east: 41.4593,
+    },
     districts: [
       'Ardeşen',
       'Çamlıhemşin',
@@ -1074,6 +1469,12 @@ export const TURKEY_PROVINCES: readonly Province[] = [
   {
     name: 'Sakarya',
     coords: { latitude: 40.76667, longitude: 30.41667 },
+    boundingBox: {
+      north: 41.178,
+      south: 40.2804,
+      west: 29.9262,
+      east: 31.0125,
+    },
     districts: [
       'Adapazarı',
       'Akyazı',
@@ -1096,6 +1497,12 @@ export const TURKEY_PROVINCES: readonly Province[] = [
   {
     name: 'Samsun',
     coords: { latitude: 41.28639, longitude: 36.33139 },
+    boundingBox: {
+      north: 41.7371,
+      south: 40.8305,
+      west: 34.886,
+      east: 37.1752,
+    },
     districts: [
       'Alaçam',
       'Asarcık',
@@ -1119,11 +1526,23 @@ export const TURKEY_PROVINCES: readonly Province[] = [
   {
     name: 'Siirt',
     coords: { latitude: 37.94444, longitude: 41.93333 },
+    boundingBox: {
+      north: 38.2563,
+      south: 37.5613,
+      west: 41.3596,
+      east: 42.9228,
+    },
     districts: ['Baykan', 'Eruh', 'Kurtalan', 'Merkez', 'Pervari', 'Şirvan', 'Tillo'],
   },
   {
     name: 'Sinop',
     coords: { latitude: 42.02361, longitude: 35.15306 },
+    boundingBox: {
+      north: 42.098,
+      south: 41.2022,
+      west: 34.223,
+      east: 35.4676,
+    },
     districts: [
       'Ayancık',
       'Boyabat',
@@ -1139,6 +1558,12 @@ export const TURKEY_PROVINCES: readonly Province[] = [
   {
     name: 'Sivas',
     coords: { latitude: 39.74722, longitude: 37.0175 },
+    boundingBox: {
+      north: 40.5195,
+      south: 38.5396,
+      west: 35.8612,
+      east: 38.7728,
+    },
     districts: [
       'Akıncılar',
       'Altınyayla',
@@ -1162,6 +1587,12 @@ export const TURKEY_PROVINCES: readonly Province[] = [
   {
     name: 'Şanlıurfa',
     coords: { latitude: 37.15, longitude: 38.8 },
+    boundingBox: {
+      north: 38.0282,
+      south: 36.6689,
+      west: 37.8211,
+      east: 40.2374,
+    },
     districts: [
       'Akçakale',
       'Birecik',
@@ -1181,11 +1612,23 @@ export const TURKEY_PROVINCES: readonly Province[] = [
   {
     name: 'Şırnak',
     coords: { latitude: 37.51667, longitude: 42.46667 },
+    boundingBox: {
+      north: 37.8957,
+      south: 37.0992,
+      west: 41.5618,
+      east: 43.5022,
+    },
     districts: ['Beytüşşebap', 'Cizre', 'Güçlükonak', 'İdil', 'Merkez', 'Silopi', 'Uludere'],
   },
   {
     name: 'Tekirdağ',
     coords: { latitude: 40.98333, longitude: 27.51667 },
+    boundingBox: {
+      north: 41.6159,
+      south: 40.5381,
+      west: 26.6933,
+      east: 28.1472,
+    },
     districts: [
       'Çerkezköy',
       'Çorlu',
@@ -1203,6 +1646,12 @@ export const TURKEY_PROVINCES: readonly Province[] = [
   {
     name: 'Tokat',
     coords: { latitude: 40.31667, longitude: 36.55 },
+    boundingBox: {
+      north: 40.9078,
+      south: 39.8648,
+      west: 35.4339,
+      east: 37.6369,
+    },
     districts: [
       'Almus',
       'Artova',
@@ -1221,6 +1670,12 @@ export const TURKEY_PROVINCES: readonly Province[] = [
   {
     name: 'Trabzon',
     coords: { latitude: 41, longitude: 39.73333 },
+    boundingBox: {
+      north: 41.1098,
+      south: 40.5224,
+      west: 39.1281,
+      east: 40.4949,
+    },
     districts: [
       'Akçaabat',
       'Araklı',
@@ -1245,6 +1700,12 @@ export const TURKEY_PROVINCES: readonly Province[] = [
   {
     name: 'Tunceli',
     coords: { latitude: 39.11667, longitude: 39.53333 },
+    boundingBox: {
+      north: 39.6183,
+      south: 38.7601,
+      west: 38.7289,
+      east: 40.4351,
+    },
     districts: [
       'Çemişgezek',
       'Hozat',
@@ -1259,11 +1720,23 @@ export const TURKEY_PROVINCES: readonly Province[] = [
   {
     name: 'Uşak',
     coords: { latitude: 38.68333, longitude: 29.41667 },
+    boundingBox: {
+      north: 38.9486,
+      south: 38.18,
+      west: 28.7809,
+      east: 30.0433,
+    },
     districts: ['Banaz', 'Eşme', 'Karahallı', 'Merkez', 'Sivaslı', 'Ulubey'],
   },
   {
     name: 'Van',
     coords: { latitude: 38.5, longitude: 43.4 },
+    boundingBox: {
+      north: 39.401,
+      south: 37.722,
+      west: 42.6537,
+      east: 44.512,
+    },
     districts: [
       'Bahçesaray',
       'Başkale',
@@ -1283,11 +1756,23 @@ export const TURKEY_PROVINCES: readonly Province[] = [
   {
     name: 'Yalova',
     coords: { latitude: 40.65, longitude: 29.26667 },
+    boundingBox: {
+      north: 40.743,
+      south: 40.4563,
+      west: 28.7796,
+      east: 29.5583,
+    },
     districts: ['Altınova', 'Armutlu', 'Çınarcık', 'Çiftlikköy', 'Merkez', 'Termal'],
   },
   {
     name: 'Yozgat',
     coords: { latitude: 39.81667, longitude: 34.81667 },
+    boundingBox: {
+      north: 40.2846,
+      south: 38.986,
+      west: 34.0348,
+      east: 36.1725,
+    },
     districts: [
       'Akdağmadeni',
       'Aydıncık',
@@ -1308,6 +1793,12 @@ export const TURKEY_PROVINCES: readonly Province[] = [
   {
     name: 'Zonguldak',
     coords: { latitude: 41.45, longitude: 31.8 },
+    boundingBox: {
+      north: 41.591,
+      south: 41.0031,
+      west: 31.319,
+      east: 32.2984,
+    },
     districts: ['Alaplı', 'Çaycuma', 'Devrek', 'Ereğli', 'Gökçebey', 'Kilimli', 'Kozlu', 'Merkez'],
   },
 ] as const;

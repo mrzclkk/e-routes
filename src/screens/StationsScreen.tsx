@@ -23,8 +23,7 @@ import {
   StationListItem,
   type ProvinceSelection,
 } from '@/components';
-import { useLocation, useStations } from '@/hooks';
-import { useProvinceStations } from '@/gecici/regionSearch';
+import { useLocation, useProvinceStations, useStations } from '@/hooks';
 import { MAX_SEARCH_RADIUS_M } from '@/services';
 import { SORT_PREFERENCE_LABELS, type SortPreference, type Station } from '@/types';
 import { distanceMeters } from '@/utils/geo';
