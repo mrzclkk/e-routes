@@ -1,11 +1,22 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
-import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Keyboard,
+  Linking,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import MapView, { Marker, PROVIDER_GOOGLE, type Region } from 'react-native-maps';
-import { Badge, Button, Card } from '@/components';
-import { useAuth, useLocation, useStations } from '@/hooks';
+import { Badge, BottomDrawer, Button, Card, SearchField, StationListItem } from '@/components';
+import { useAuth, useLiveLocation, useLocation, useStations } from '@/hooks';
+import type { PlaceResult } from '@/services';
 import type { Coords, Station } from '@/types';
 import { env } from '@/config/env';
 import { colors, elevation, HIT_SLOP_MIN, radius, spacing, type as typeScale } from '@/theme';
@@ -42,7 +53,15 @@ const DC_SOKETLER = new Set(['CCS2', 'CHAdeMO', 'Tesla']);
  * durumuna sıkı bağlı. Faz 5'te istasyon listesi gelince ortak bir bileşene
  * dönüşmesi gerekirse o zaman taşınır.
  */
-function IstasyonKarti({ station, onClose }: { station: Station; onClose: () => void }) {
+function IstasyonKarti({
+  station,
+  onClose,
+  onRoute,
+}: {
+  station: Station;
+  onClose: () => void;
+  onRoute: (station: Station) => void;
+}) {
   const navigation = useNavigation();
 
   return (
@@ -81,8 +100,18 @@ function IstasyonKarti({ station, onClose }: { station: Station; onClose: () => 
           {station.price ? `Fiyat: ${station.price}` : 'Fiyat bilgisi yok'}
         </Text>
 
+        <Button
+          label="Rota oluştur"
+          block
+          onPress={() => onRoute(station)}
+          style={styles.rotaButonu}
+        />
         <View style={styles.kartButonlar}>
-          <Button label="Detay" onPress={() => navigation.navigate('StationDetail', { station })} />
+          <Button
+            label="Detay"
+            variant="secondary"
+            onPress={() => navigation.navigate('StationDetail', { station })}
+          />
           <Button label="Kapat" variant="quiet" onPress={onClose} />
         </View>
       </Card>
@@ -93,7 +122,9 @@ function IstasyonKarti({ station, onClose }: { station: Station; onClose: () => 
 export default function MapScreen() {
   const { status, coords, live, error, canAskAgain, request } = useLocation();
   const { isGuest, signOut } = useAuth();
+  const navigation = useNavigation();
   const mapRef = useRef<MapView>(null);
+  const pencere = useWindowDimensions();
   // İki ayrı kilit: önbellek konumuna bir kez, gerçek GPS'e bir kez. Tek
   // kilit olsaydı ve ilk gelen değer önbellekten (bayat, `live: false`)
   // gelseydi, harita o bayat konumda kalır, birkaç saniye sonra gelen
@@ -117,9 +148,81 @@ export default function MapScreen() {
     error: istasyonHatasi,
   } = useStations(merkez, yaricapM);
 
+  // Haritanın çerçevesinden bağımsız: kullanıcının GERÇEK konumuna göre en
+  // yakın istasyonlar (Faz 9). `stations` haritada görünen çerçeveyi
+  // taşıyor -- kullanıcı uzağa kaydırırsa çekmecedeki liste onunla
+  // değişmemeli, hep "sana en yakın" listesi olarak kalmalı.
+  const { nearestStations } = useLiveLocation(coords);
+
+  // Çekmece: açık/kapalı durumu ve içindeki hangi kartın genişlediği.
+  const [cekmeceAcik, setCekmeceAcik] = useState(false);
+  const [acikId, setAcikId] = useState<string | null>(null);
+  // Yalnızca tutamaç + özet satırının kapladığı kadar -- fazlası olursa
+  // kapalıyken listenin ilk kartından bir dilim görünüp yarım kesilmiş gibi
+  // dururdu.
+  const CEKMECE_PEEK = 56;
+  const cekmeceYuksekligi = Math.min(pencere.height * 0.62, 560);
+
+  // Arama: yalnızca zaten elde olan istasyonlar arasında (harita
+  // çerçevesindeki + kullanıcıya en yakın). Türkiye çapında tüm istasyonlar
+  // arasında arama için TomTom'a isim bazlı bir uç nokta gerekir -- bu henüz
+  // yok, o yüzden kapsam şimdilik "şu an bildiğimiz istasyonlar" ile sınırlı.
+  const [arama, setArama] = useState('');
+  const bilinenIstasyonlar = useMemo(() => {
+    const harita = new Map<string, Station>();
+    for (const istasyon of stations) harita.set(istasyon.id, istasyon);
+    for (const { station } of nearestStations) harita.set(station.id, station);
+    return Array.from(harita.values());
+  }, [stations, nearestStations]);
+  const aramaSonuclari = useMemo(() => {
+    const sorgu = arama.trim().toLocaleLowerCase('tr');
+    if (!sorgu) return [];
+    return bilinenIstasyonlar
+      .filter((istasyon) => istasyon.name.toLocaleLowerCase('tr').includes(sorgu))
+      .slice(0, 8);
+  }, [arama, bilinenIstasyonlar]);
+
   const konumaGit = useCallback((hedef: Coords, animasyonlu = true) => {
     mapRef.current?.animateToRegion(bolge(hedef), animasyonlu ? 500 : 0);
   }, []);
+
+  /** Bir istasyon seçildiğinde (pin, çekmece ya da arama): haritayı oraya
+   *  götür, kartını aç. */
+  const istasyonSec = useCallback(
+    (istasyon: Station) => {
+      konumaGit(istasyon.coords);
+      setSecili(istasyon);
+    },
+    [konumaGit],
+  );
+
+  /** Arama sonucuna dokununca: klavyeyi kapat, aramayı temizle, istasyonu seç. */
+  const aramaSonucSecildi = useCallback(
+    (istasyon: Station) => {
+      Keyboard.dismiss();
+      setArama('');
+      istasyonSec(istasyon);
+    },
+    [istasyonSec],
+  );
+
+  /** Kart üzerindeki "Rota oluştur": istasyonu `PlaceResult` şekline çevirip
+   *  Rota sekmesine varış noktası olarak taşıyor. `RouteScreen` bunu görünce
+   *  aramayı kendisi tetikliyor (bkz. `navigation/types.ts`). */
+  const rotaOlustur = useCallback(
+    (istasyon: Station) => {
+      const hedef: PlaceResult = {
+        id: istasyon.id,
+        name: istasyon.name,
+        address:
+          [istasyon.province, istasyon.town].filter(Boolean).join(' · ') || istasyon.operator || '',
+        coords: istasyon.coords,
+      };
+      setSecili(null);
+      navigation.navigate('Tabs', { screen: 'Route', params: { destination: hedef } });
+    },
+    [navigation],
+  );
 
   // İlk konum geldiğinde bir kez otomatik odaklan. Sonrakilerde odaklamıyoruz:
   // kullanıcı haritayı elle kaydırmışken altından çekmek sinir bozucu olur --
@@ -267,6 +370,54 @@ export default function MapScreen() {
         ))}
       </MapView>
 
+      {/* Faz 9: üstte arama çubuğu -- bilinen istasyonlar arasında isme göre
+          arayıp sonuca dokunarak haritada gösterip rota oluşturabiliyoruz. */}
+      <SafeAreaView
+        style={styles.aramaKatman}
+        edges={['top', 'left', 'right']}
+        pointerEvents="box-none"
+      >
+        <View style={styles.aramaSarmal}>
+          <SearchField
+            value={arama}
+            onChangeText={setArama}
+            placeholder="İstasyon ara"
+            accessibilityLabel="İstasyon ara"
+          />
+          {arama.trim().length > 0 ? (
+            <View style={styles.aramaSonuclari}>
+              {aramaSonuclari.length > 0 ? (
+                <ScrollView keyboardShouldPersistTaps="handled" style={styles.aramaListesi}>
+                  {aramaSonuclari.map((istasyon) => (
+                    <Pressable
+                      key={istasyon.id}
+                      accessibilityRole="button"
+                      accessibilityLabel={istasyon.name}
+                      onPress={() => aramaSonucSecildi(istasyon)}
+                      style={({ pressed }) => [
+                        styles.aramaSatiri,
+                        pressed && styles.aramaSatiriBasili,
+                      ]}
+                    >
+                      <Text style={typeScale.body} numberOfLines={1}>
+                        {istasyon.name}
+                      </Text>
+                      <Text style={typeScale.small} numberOfLines={1}>
+                        {[istasyon.province, istasyon.town].filter(Boolean).join(' · ') ||
+                          istasyon.operator ||
+                          'Operatör bilinmiyor'}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </ScrollView>
+              ) : (
+                <Text style={styles.aramaBos}>Eşleşen istasyon yok</Text>
+              )}
+            </View>
+          ) : null}
+        </View>
+      </SafeAreaView>
+
       <SafeAreaView style={styles.katman} edges={['top', 'left', 'right']} pointerEvents="box-none">
         {/* Misafirde sekme çubuğu gizli olduğu için hesaba geçişin tek yolu
             bu. `signOut` anonim oturumu bırakıyor, RootNavigator giriş
@@ -297,9 +448,12 @@ export default function MapScreen() {
         </Pressable>
       </SafeAreaView>
 
+      {/* Bu üç hap da ekranın altında duruyor -- tıpkı çekmece gibi. Çekmece
+          zaten yakındaki istasyonları gösterirken bunlar aynı yere denk
+          gelip üst üste binmesin diye `nearestStations` boşken gösteriliyor. */}
       {/* Alan çok genişken arama yapmıyoruz (kota + okunabilirlik); kullanıcıya
           nedenini söylüyoruz, sessizce boş harita göstermiyoruz. */}
-      {tooWide && !secili ? (
+      {tooWide && !secili && nearestStations.length === 0 ? (
         <SafeAreaView style={styles.bilgiSarmal} edges={['bottom']} pointerEvents="none">
           <View style={styles.bilgiHap}>
             <Text style={typeScale.caption}>İstasyonları görmek için yakınlaş</Text>
@@ -307,7 +461,7 @@ export default function MapScreen() {
         </SafeAreaView>
       ) : null}
 
-      {istasyonlarYukleniyor && !secili ? (
+      {istasyonlarYukleniyor && !secili && nearestStations.length === 0 ? (
         <SafeAreaView style={styles.bilgiSarmal} edges={['bottom']} pointerEvents="none">
           <View style={styles.bilgiHap}>
             <ActivityIndicator size="small" color={colors.inkSoft} />
@@ -319,7 +473,7 @@ export default function MapScreen() {
       {/* Mirza'nın notu: `useStations`'tan `error` hiç okunmuyordu, internet
           yokken harita sessizce boş kalıyordu. StationsScreen ve RouteScreen
           zaten hatayı gösteriyor, harita da göstermeli. */}
-      {istasyonHatasi && !istasyonlarYukleniyor && !secili ? (
+      {istasyonHatasi && !istasyonlarYukleniyor && !secili && nearestStations.length === 0 ? (
         <SafeAreaView style={styles.bilgiSarmal} edges={['bottom']} pointerEvents="none">
           <View style={styles.hataHap}>
             <MaterialCommunityIcons name="alert-circle-outline" size={16} color={colors.danger} />
@@ -328,7 +482,41 @@ export default function MapScreen() {
         </SafeAreaView>
       ) : null}
 
-      {secili ? <IstasyonKarti station={secili} onClose={() => setSecili(null)} /> : null}
+      {/* Faz 9: kullanıcının gerçek konumuna en yakın istasyonlar, harita
+          hangi çerçeveyi gösterirse göstersin -- sürüklenerek açılıp kapanan
+          bir çekmecede. Seçili kart açıkken gizleniyor, ikisi aynı anda
+          bottomda kalabalık ederdi. */}
+      {nearestStations.length > 0 && !secili ? (
+        <BottomDrawer
+          peekHeight={CEKMECE_PEEK}
+          expandedHeight={cekmeceYuksekligi}
+          expanded={cekmeceAcik}
+          onExpandedChange={setCekmeceAcik}
+          peekLabel={`${nearestStations.length} istasyon yakında`}
+        >
+          <ScrollView
+            contentContainerStyle={styles.cekmeceListe}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
+            {nearestStations.map(({ station, distanceMeters }) => (
+              <StationListItem
+                key={station.id}
+                station={station}
+                distanceM={distanceMeters}
+                distanceKind="straight"
+                expanded={acikId === station.id}
+                onToggle={(s) => setAcikId((onceki) => (onceki === s.id ? null : s.id))}
+                onOpenDetail={(s) => navigation.navigate('StationDetail', { station: s })}
+              />
+            ))}
+          </ScrollView>
+        </BottomDrawer>
+      ) : null}
+
+      {secili ? (
+        <IstasyonKarti station={secili} onClose={() => setSecili(null)} onRoute={rotaOlustur} />
+      ) : null}
     </View>
   );
 }
@@ -395,7 +583,8 @@ const styles = StyleSheet.create({
   kartAd: { flex: 1, gap: 2 },
   soketler: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.md },
   fiyat: { ...typeScale.small, marginTop: spacing.md },
-  kartButonlar: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.lg },
+  rotaButonu: { marginTop: spacing.lg },
+  kartButonlar: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm },
 
   bilgiSarmal: { position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center' },
   bilgiHap: {
@@ -412,6 +601,35 @@ const styles = StyleSheet.create({
     ...elevation.floating,
   },
   beniBulPasif: { opacity: 0.5 },
+
+  // Arama çubuğu ayrı bir katmanda: `katman`ın `alignItems: 'flex-end'`i
+  // yalnızca sağdaki butonlar için, arama tam genişlik olmalı.
+  aramaKatman: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
+  aramaSarmal: { ...elevation.floating, borderRadius: radius.md },
+  aramaSonuclari: {
+    marginTop: spacing.sm,
+    maxHeight: 280,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.line,
+    overflow: 'hidden',
+    ...elevation.floating,
+  },
+  aramaListesi: { flexGrow: 0 },
+  aramaSatiri: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.line,
+    gap: 2,
+  },
+  aramaSatiriBasili: { backgroundColor: colors.surfaceSunken },
+  aramaBos: { ...typeScale.small, color: colors.inkSoft, padding: spacing.md },
+
+  // `BottomDrawer`ın gövdesi kendi kaydırmasını getirmiyor (çocuğu ne
+  // verirse o) -- listeyi burada bir ScrollView'a sarıyoruz.
+  cekmeceListe: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl, gap: spacing.md },
 
   hataHap: {
     flexDirection: 'row',

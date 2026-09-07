@@ -1,5 +1,6 @@
 import type { NavigatorScreenParams } from '@react-navigation/native';
 import type { Station } from '@/types';
+import type { PlaceResult } from '@/services';
 
 /**
  * Navigasyonun tip sözleşmesi.
@@ -17,7 +18,13 @@ import type { Station } from '@/types';
 export type TabParamList = {
   Map: undefined;
   Stations: undefined;
-  Route: undefined;
+  /**
+   * Harita ekranındaki istasyon aramasından "rota oluştur" ile gelindiğinde
+   * varış noktası burada taşınıyor. `RouteScreen` bunu görünce arama
+   * kutusunu doldurup rotayı kendisi hesaplıyor — kullanıcı Rota sekmesine
+   * geçtiğinde ikinci kez arama yapmak zorunda kalmıyor.
+   */
+  Route: { destination?: PlaceResult } | undefined;
   Profile: undefined;
 };
 

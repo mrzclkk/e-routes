@@ -659,6 +659,53 @@ karta dokununca çizgi ve harita çerçevesi değişti.
 
 ---
 
+## Alınan Kararlar — Faz 9 arayüzü: çekmece + arama (Selim)
+
+**Neden:** İlk denemede yakındaki istasyonlar haritanın altında yatay
+kaydırmalı bir şeritte gösteriliyordu. Kullanıcı bunun yerine yüklediği bir
+Google Maps ekran görüntüsüne benzer bir tasarım istedi: sürüklenerek
+açılıp kapanan bir alt çekmece + üstte bir arama çubuğu, aranan istasyona
+rota oluşturulabilsin.
+
+| Konu                    | Karar                                                                                                                            | Gerekçe                                                                                                                                                                                                                                                                                                 |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Çekmece uygulaması      | RN'in kendi `Animated` + `PanResponder`'ı, yeni bir kütüphane değil                                                              | `@gorhom/bottom-sheet` + `react-native-reanimated` + `react-native-gesture-handler` üçü de native paket — her biri `pod install` + tam Xcode derlemesi istiyor (bu projede 5-10 dk). İki durak (açık/kapalı) arasında sürüklenen tek panel için `PanResponder`+`Animated` yeterli, JS tarafında kalıyor |
+| Çekmece içeriği         | `StationListItem` (StationsScreen'deki aynı bileşen), tam liste                                                                  | Ayrı bir "yakın istasyon kartı" bileşeni yazmak yerine zaten var olanı kullandık; kullanıcı listede aynı davranışı (kartı genişletme, "Detay ve puanlar") görüyor. Artık 5 ile sınırlı değil, `useLiveLocation`'ın döndürdüğü tüm istasyonlar listeleniyor                                              |
+| Çekmece açma/kapama     | Hem sürükleme hem tutamaca dokunma                                                                                               | Sürüklemeyi hassas bulan/beceremeyen kullanıcı için dokunma ikinci bir yol. Sürükleme yalnızca tutamaç şeridine bağlı, gövdeye değil — yoksa listeyi kaydırmakla çekmeceyi sürüklemek karışırdı                                                                                                         |
+| Arama kapsamı           | Yalnızca **zaten elde olan** istasyonlar (harita çerçevesi + yakındakiler) arasında isim eşleşmesi                               | Türkiye çapında tüm istasyonlar arasında arama TomTom'da isim bazlı bir uç nokta ister — bu henüz yok. Kapsam dürüstçe sınırlı tutuldu, olmayan bir yetenek taklit edilmedi                                                                                                                             |
+| Arama sonucu → seçim    | Dokununca harita o istasyona gidip pin kartını açıyor (`istasyonSec`)                                                            | Pin'e dokunma, çekmeceden seçme ve arama sonucundan seçme AYNI davranışa çıkıyor — tek bir seçim yolu, üç giriş noktası                                                                                                                                                                                 |
+| Rota oluşturma          | Pin kartına "Rota oluştur" butonu eklendi; istasyonu `PlaceResult`'a çevirip Rota sekmesine `destination` parametresiyle gidiyor | `RouteScreen` zaten bir `PlaceResult` alıp arama+rota hesaplama akışını (`varisSec`) çalıştırıyordu; aynı akış tekrar kullanıldı, ikinci bir arama akışı yazılmadı. `TabParamList.Route`'a `destination?: PlaceResult` eklendi (bkz. `navigation/types.ts`)                                             |
+| Alt hap'ler ile çakışma | "İstasyonları görmek için yakınlaş" / "yükleniyor" / hata hapları artık yalnızca `nearestStations` boşken gösteriliyor           | Hem onlar hem çekmece ekranın altında duruyor; ikisi aynı anda görünseydi üst üste binerlerdi                                                                                                                                                                                                           |
+
+### React Compiler ve `PanResponder`
+
+Expo 57 ile gelen ESLint yapılandırması artık React Compiler'ın
+`react-hooks/refs` kuralını da içeriyor: bir ref'in `.current`'ının render
+sırasında (hatta yalnızca bir kez, `useRef(...).current` ile) okunmasını
+hataya düşürüyor. `translateY` (Animated.Value) için bu kolay çözüldü:
+`useRef(...).current` yerine `useState(() => ...)` (tembel başlatıcı,
+`setState` hiç çağrılmıyor). `PanResponder.create`e verilen kapanışların
+içindeki `baslangicRef`/`sonBildirilenRef` içinse kural aşırı temkinli
+davranıyor — bu tam olarak RN dokümantasyonundaki standart `PanResponder`
+kullanım deseni, kapanışlar yalnızca gerçek dokunma olaylarında (render'dan
+çok sonra) çalışıyor. Orada kural [`BottomDrawer.tsx`](src/components/BottomDrawer.tsx)
+içinde açıklamalı bir `eslint-disable-next-line` ile kapatıldı.
+
+### Doğrulama
+
+`typecheck`, `lint`, `format:check` temiz geçti. Simülatörde arama çubuğu
+ve çekmece doğru veriyle (çekmecede "N istasyon yakında" canlı sayı)
+göründüğü ekran görüntüsüyle doğrulandı. Sürükleme/dokunma ve arama seçimi
+gibi etkileşimli kısımlar bu oturumda simülatörün dokunma girişi
+ileten aracı bir sorun nedeniyle uçtan uca denenemedi (HOME tuşu gibi donanım
+tuşları çalışıyor, ama ekran dokunuşları uygulamaya ulaşmıyordu) — bu bir
+kod sorunu değil, o oturuma özgü bir araç sorunuydu. Bir sonraki oturumda
+elle doğrulanmalı: çekmeceyi sürükleyip açma/kapama, arama sonucuna
+dokununca haritanın oraya gidip kartın açılması, "Rota oluştur"un Rota
+sekmesine doğru varışla geçmesi.
+
+---
+
 ## Alınan Kararlar — Faz 5 yeniden yapılanma: Türkiye çapında il/ilçe (Selim)
 
 **Neden:** Faz 5'in ilk hâlinde il/ilçe filtresi **veriden türetiliyordu** —
@@ -1027,24 +1074,15 @@ oturumda hepsini bitirmeye yetmiyor).
 (Türkiye çapında il/ilçe, yukarıda) ve Mirza'nın Faz 10 gözden geçirmesinde
 işaret ettiği `MapScreen` hata eksikliği kapatıldı.
 
-### Selim — sırada: Faz 9 arayüzü
+### Selim — Faz 9 arayüzü: kod tamam, elle doğrulama bekliyor
 
-Harita ekranında "yakındaki istasyonlar" hızlı erişim bileşeni. Servis hazır:
-
-```ts
-import { useLiveLocation } from '@/hooks'; // (coords) => { nearestStations, loading, error }
-```
-
-`useLiveLocation(coords)` çağırıp dönen listeden ilk 5'i (ya da istediği
-kadarını) göstermesi yeterli; sıralama zaten uzaklığa göre geliyor. İl/ilçe
-filtresi bu bileşene GİRMİYOR — o zaten İstasyonlar sekmesinde var (Faz 5),
-burada tekrarı kafa karıştırır.
-
-**Not:** "en yakın 5 istasyon" paneli için sürüklenebilir bir çekmece
-düşünülmüştü ama Faz 5'te ertelendi (üç native paket gerekiyordu:
-reanimated, gesture-handler, bottom-sheet). `Sheet` bileşeni yeterli
-olabilir — Faz 5'in il/ilçe panelinde `SectionList` ile iyi çalıştığı
-görüldü.
+Harita ekranına sürüklenerek açılıp kapanan bir alt çekmece (yakındaki
+istasyonların tam listesi) ve üstte bir arama çubuğu (bilinen istasyonlar
+arasında arayıp seçilene "Rota oluştur" ile gidebilme) eklendi — ayrıntı ve
+gerekçeler yukarıda, "Faz 9 arayüzü: çekmece + arama". `typecheck`/`lint`/
+`format:check` temiz, simülatörde görsel olarak doğrulandı; sürükleme/
+dokunma/arama-seçimi gibi etkileşimli kısımlar o oturumdaki bir simülatör
+araç sorunu yüzünden elle denenemedi — bir sonraki oturumda tamamlanmalı.
 
 ### Selim — sırada: Faz 10 arayüzü
 
