@@ -1,8 +1,16 @@
 # Tasarım — DB öncelikli istasyon verisi (harita + il/ilçe + her yer)
 
 Tarih: 2026-09-07
-Durum: onay bekliyor
-İlgili: `kararlar.md` → "İl/ilçe bölge araması", "Google — il önbelleği zenginleştirme"
+Durum: **onaylandı (2026-09-07)** — yazma planı çıkarılıyor
+İlgili: `kararlar.md` → "İl/ilçe bölge araması", "Google — il önbelleği
+zenginleştirme", "İl-atama ve dedup — tarama şişmesi düzeltmesi"
+
+> **Bu spec, tarama şişmesi düzeltmesinden (2026-09-07) sonra güncellendi.**
+> O düzeltme ile: (a) `provinceForPoint(coords)` yardımcısı zaten
+> `src/data/turkeyProvinces.ts` içinde var, (b) `provinceStations/{il}`
+> belgeleri artık yalnızca o ile ait istasyonları tutuyor (iller-arası
+> kopya yok), (c) en kalabalık il İstanbul ~1.400 istasyon — hiçbir belge
+> 1 MiB sınırına yaklaşmıyor, yani **parçalama gereksiz**.
 
 ## Amaç
 
@@ -44,15 +52,18 @@ bütçe sayacı.
 | İstasyonlar listesi | `StationsScreen` | İl seçili değil → `useStations(gps, 25km)` canlı; il seçili → `useProvinceStations` → `regionSearch.searchProvince` |
 | Rota koridoru | `RouteScreen` → `useRouteStations` | Polyline boyunca örnek noktalarda `searchStations` |
 
-**DB önbelleği (`provinceStations/{il}`) zaten var** ama yalnızca dördüncü
-yolun "il seçili" dalında kullanılıyor. `regionSearch.searchProvince` önce
-`getCachedProvinceStations(il)` okuyor, yoksa canlı 3×3 ızgaraya düşüyor.
-Harita, en yakın ve rota bu önbelleği hiç görmüyor.
+**DB önbelleği (`provinceStations/{il}`) zaten var ve dolu.** 2026-09-07
+itibarıyla 76/81 il temiz taranmış (kalan 5 il TomTom günlük kotası
+dolduğu için ertesi güne kaldı), ~12.571 benzersiz istasyon (11.874 TomTom
++ 697 Google). Belge şekli: `{ province, stations: Station[], fetchedAt,
+filteredAt, googleEnrichedAt? }`. `filteredAt` = il-atamalı (temiz)
+taramadan geçtiğinin işareti. `firestore.rules` Console'a publish edildi;
+anonim/girişli okuma çalışıyor.
 
-**Tarama script'leri hazır** (`scripts/scanProvinceStations.ts` TomTom yoğun
-32 km ızgara; `scripts/scanGoogleStations.ts` Google Places tamamlama) ama
-Bartın dışında çalıştırılmadı. `provinceStations/{il}` belge şekli:
-`{ province: string, stations: Station[], fetchedAt: Timestamp }`.
+Ama bu önbelleği yalnızca dördüncü yolun "il seçili" dalı kullanıyor:
+`regionSearch.searchProvince` önce `getCachedProvinceStations(il)` okuyor,
+yoksa canlı 3×3 ızgaraya düşüyor. **Harita, en yakın ve rota bu önbelleği
+hiç görmüyor** — bu spec'in çözdüğü boşluk.
 
 ## Yaklaşımlar
 
@@ -84,9 +95,9 @@ il içinde kaydırmada sıfır ağ; il belgeleri tarama script'lerinin zaten
 ### B — Tek "tüm Türkiye" bloğu
 
 Tüm istasyonlar tek belge/koleksiyonda, açılışta bir kez yüklenir.
-Reddedildi: Türkiye toplamı ~15–25 bin istasyon, birkaç MB — tek belgeye
-sığmaz; koleksiyon olarak okumak on binlerce Firestore okuması (ücret +
-yavaş).
+Reddedildi: ~12,5 bin istasyon × ~0,5 KB ≈ 6 MB — tek belgeye (1 MiB)
+sığmaz; koleksiyon olarak okumak 12,5 bin Firestore okuması (ücret +
+yavaş açılış). İl bazlı bölme zaten var, onu kullanmak bedava.
 
 ### C — Harita için canlı arama + daha iyi önbellek/indeks
 
@@ -102,35 +113,27 @@ adım olabilir. Şimdilik YAGNI — reddedildi.
 
 ## Seçilen tasarım (A)
 
-### 1. Veri modeli — `provinceStations/{il}`
+### 1. Veri modeli — `provinceStations/{il}` (DEĞİŞMİYOR)
 
-Belge şekli genişletiliyor:
+Belge şu an ne ise o kalıyor — tarama script'leri zaten bu şekli yazıyor:
 
 ```
 provinceStations/{il}
   province: string            // kanonik il adı (turkeyProvinces.ts)
-  stationCount: number
-  partCount: number           // 0 = istasyonlar bu belgede; >0 = parçalarda
-  stations?: Station[]        // partCount === 0 iken
-  sources: string[]           // ['tomtom'] veya ['tomtom','google']
+  stations: Station[]         // yalnızca bu ile ait (provinceForPoint filtreli)
   fetchedAt: Timestamp        // TomTom taraması
+  filteredAt: Timestamp       // il-atamalı taramadan geçti
   googleEnrichedAt?: Timestamp
-
-provinceStations/{il}/parts/{n}   // yalnızca büyük iller
-  stations: Station[]
 ```
 
-**Neden parçalama:** Firestore belge sınırı 1 MiB. Bir `Station` kaydı JSON
-olarak ~0,4–0,8 KB; İstanbul/Ankara/İzmir gibi illerde 2000–4000 istasyon
-sınırı aşabilir. Tarama script'i: serileştirilmiş boyut ~900 KB'ı aşarsa
-istasyonları ~500'lük `parts/{n}` belgelerine böler, kök belgeye
-`partCount` yazar. Küçük/orta iller (Türkiye'nin çoğu) tek belge, tek
-okuma. Büyük iller kök + birkaç parça (istasyon sayısı kadar değil, parça
-sayısı kadar okuma).
+**Parçalama yok.** Firestore belge sınırı 1 MiB; en kalabalık il İstanbul
+~1.400 istasyon, kayıt başına ~0,5 KB → ~0,7 MB. Sınırın altında. Bir il
+ileride ~4.000 istasyonu aşarsa (Türkiye'nin toplam EV altyapısı katlanırsa)
+yeniden bakılır — şimdi kurmak YAGNI.
 
 `Station` alanları stored şekille birebir aynı (scanner'ın `StoredStation`
-interface'i zaten `src/types/station.ts`'i yansıtıyor) — okumada dönüşüm
-yok.
+interface'i `src/types/station.ts`'i yansıtıyor) — okumada dönüşüm yok.
+`getDoc(provinceStations/{il})` → `data.stations as Station[]`.
 
 ### 2. `stationStore` (Zustand) — `src/store/stationStore.ts`
 
@@ -157,34 +160,34 @@ Tek dışa açık işlev grubu:
 ```
 loadProvince(name: string): Promise<{ stations: Station[]; source: 'cache' | 'live' }>
   1. provinceStations/{name} oku (getDoc).
-  2. Belge var:
-       partCount === 0 → data.stations
-       partCount > 0   → parts/{0..n-1} paralel oku, birleştir
-     → { stations, source: 'cache' }
+  2. Belge var → { stations: data.stations, source: 'cache' }
   3. Belge yok → regionSearch.searchProvince(province) (canlı 3×3 ızgara)
-     → { stations, source: 'live' }   // taranınca bu dal ölür
-  4. Firestore okuması hata verirse (kural, ağ) → canlı ızgaraya düş.
+     → { stations, source: 'live' }   // 5 il taranınca bu dal tamamen ölür
+  4. Firestore okuması hata verirse (ağ) → canlı ızgaraya düş.
 ```
 
-`provinceStationsCache.ts` bu dosyaya taşınır/katılır (tek "önbellek
-okuması" yeri). `regionSearch.ts` yalnızca canlı ızgara yardımcısı olarak
-kalır; `useProvinceStations` artık repo'yu çağırır.
+Mevcut `provinceStationsCache.ts` (`getCachedProvinceStations`) bu dosyaya
+taşınır/katılır — tek "önbellek okuması" yeri. `regionSearch.ts` yalnızca
+canlı ızgara yardımcısı olarak kalır; `useProvinceStations` artık repo'yu
+çağırır.
 
-### 4. İl çözümleme — `src/services/provinceResolver.ts`
+### 4. İl çözümleme
 
-Saf, ağ yok. `turkeyProvinces` boundingBox verisini kullanır.
+`provinceForPoint(coords): string | null` **zaten var** —
+`src/data/turkeyProvinces.ts` içinde, tarama şişmesi düzeltmesiyle eklendi
+(noktayı içeren boundingBox'lar arasından merkezi en yakın il; hiçbirine
+düşmezse `null`). Saf, ağ yok.
+
+Bu spec iki tane daha ekliyor, **aynı dosyaya** (`src/data/turkeyProvinces.ts`
+— `provinceForPoint` zaten orada, script'ler `@/` almadan import ediyor):
 
 ```
 provincesForBounds(bounds): string[]
-  boundingBox'ı `bounds` ile kesişen tüm illerin adı (sınırda 2–4 olabilir)
-
-provinceForPoint(coords): string | null
-  noktayı içeren kutular arasından merkezi en yakın il
-  (kutular dikdörtgen, düzensiz şekiller üstünde — kesinlik gerekmiyor,
-   sonuç zaten mesafeyle süzülüyor)
+  boundingBox'ı görünen harita çerçevesiyle kesişen tüm illerin adı
+  (sınırda 2–4 olabilir)
 
 provincesForPolyline(points): string[]
-  polyline'ın sınır kutusuyla kesişen iller
+  polyline'ın sınır kutusuyla kesişen iller (rota koridoru için)
 ```
 
 ### 5. Ekran bağlantıları
@@ -192,7 +195,7 @@ provincesForPolyline(points): string[]
 | Ekran | Değişiklik |
 | --- | --- |
 | `MapScreen` | `useStations(merkez, yarıçap)` → yeni `useAreaStations(çerçeve)`: `provincesForBounds` → `ensureProvince` her biri için → depodan çerçeveye süzülmüş + merkeze uzaklığa göre sıralı + **en fazla N** (ör. 150) istasyon. `onRegionChangeComplete` sonrası yeni il yoksa yalnızca yeniden süzme (anlık). Çok geniş çerçevede (mevcut `tooWide`) yükleme yok, "yakınlaş" ipucu kalıyor. |
-| `StationsScreen` | İl seçili → `useProvinceStations` repo'ya bağlanır (zaten önbelleğe bakıyordu, artık parça + canlı yedek de). İl seçili değil ("yakınım") → `provinceForPoint(gps)` → o ili yükle → 25 km'ye istemcide süz. İl/ilçe filtresi ve sıralama bugünkü gibi istemcide. |
+| `StationsScreen` | İl seçili → `useProvinceStations` repo'ya bağlanır (zaten önbelleğe bakıyordu, artık tek kapıdan + canlı yedekle). İl seçili değil ("yakınım") → `provinceForPoint(gps)` → o ili yükle → 25 km'ye istemcide süz. İl/ilçe filtresi ve sıralama bugünkü gibi istemcide. Belge zaten il-atamalı olduğu için `province` alanına dayanan filtre gereksizleşiyor (ilçe filtresi `town` üzerinden kalıyor). |
 | `MapScreen` en yakın çekmecesi | `useLiveLocation` → `provinceForPoint(gps)` ilini yükle → 5 km'ye süz, mesafeye göre sırala. Canlı `searchStations` yerine depo. |
 | `RouteScreen` rota koridoru | `useRouteStations` → `provincesForPolyline` → hepsini yükle → koridor mesafesine istemcide süz. 20–30 canlı örnek arama yerine birkaç il okuması. |
 | `StationDetailScreen` | Değişiklik yok (Station'ı parametreyle alıyor). Canlı doluluk (`useStationAvailability`) canlı kalıyor. |
@@ -202,48 +205,43 @@ provincesForPolyline(points): string[]
 - **Doluluk** (`fetchAvailability` / `useStationAvailability`): DB'de
   `availability: 'unknown'`. Detay ekranı bugünkü gibi TomTom'a canlı
   soruyor (`availabilityId` DB'den geliyor).
-- **Taranmamış il**: repo canlı 3×3 ızgaraya düşer — 81 il bitene kadar
-  kalıcı yedek, script tamamlanınca kendiliğinden devre dışı.
+- **Taranmamış il**: repo canlı 3×3 ızgaraya düşer — 5 il bitene kadar
+  kalıcı yedek, tamamlanınca kendiliğinden devre dışı.
+- **`chargingStations.searchStations` + `useStations`**: artık ekranlar
+  doğrudan çağırmıyor; yalnızca `regionSearch`'ün canlı yedek yolunda
+  kullanılıyor. Silinmiyor (yedek + doluluk bütçe sayacı orada), ama
+  "ekranın ana veri kaynağı" olmaktan çıkıyor.
 
-### 7. Firestore kuralları
+### 7. Firestore kuralları — DEĞİŞİKLİK YOK
 
-`provinceStations/{il}` zaten `allow read: if request.auth != null;
-allow write: if false`. Eklenecek tek şey alt koleksiyon:
+`provinceStations/{il}` kuralı (`allow read: if request.auth != null; allow
+write: if false`) yeterli ve **2026-09-07'de Console'a publish edildi**.
+Parçalama olmadığı için alt koleksiyon kuralı da gerekmiyor.
 
-```
-match /provinceStations/{il}/parts/{n} {
-  allow read: if request.auth != null;
-  allow write: if false;
-}
-```
+### 8. Tarama operasyonu — büyük ölçüde tamam
 
-Kural deploy'u ayrı iş (kararlar.md'de zaten bekleyen madde).
+Kimlik + anahtarlar hazır, script'ler il-atamalı sürümde çalıştı.
+Kalan:
 
-### 8. Tarama operasyonu
+1. **5 il** (Uşak, Van, Yalova, Yozgat, Zonguldak) — TomTom günlük kotası
+   dolduğu için 403 aldılar. Kota sıfırlanınca `npm run scan-provinces --
+   --force` (76'yı `filteredAt` ile atlar, 5'ini yapar).
+2. **~40 il** henüz Google ile zenginleştirilmedi — `npm run
+   scan-google-stations` (tur başına ~$16, 2–3 tur).
+3. **30 günde bir** ikisini de `--force` ile tekrar (Google saklama sınırı).
 
-Kod tarafı bittiğinde, veriyi doldurmak elle:
-
-1. `scripts/.credentials/firebase-adminsdk.json` (Firebase Console → Servis
-   Hesapları) — sende var.
-2. `.env` → `EXPO_PUBLIC_TOMTOM_API_KEY` (var), `GOOGLE_PLACES_API_KEY`
-   (Cloud Console → "Places API (New)" + faturalandırma — **sen
-   oluşturacaksın**).
-3. `npm run scan-provinces` — birkaç gün üst üste (TomTom 2500/gün, script
-   idempotent, taranan il atlanıyor).
-4. Her il TomTom'dan geçtikten sonra `npm run scan-google-stations`.
-5. 30 günde bir ikisini de tekrar çalıştır (`--force` ile).
-
-Script'ler bu tasarımda güncellenecek: büyük illerde `parts/{n}` yazma,
-kök belgeye `partCount`/`stationCount`/`sources` alanları.
+Bu spec'in **kod tarafı bu operasyondan bağımsız** ilerleyebilir:
+taranmamış/eksik il canlı ızgaraya düşüyor.
 
 ### 9. Testler
 
-- `provinceResolver` — saf, kolay: kutu kesişimi, nokta-içinde, sınır
-  ilinde çoklu sonuç, polyline kutusu.
-- `stationRepository` — Firestore mock: tek belge, parçalı belge,
-  belge yok → canlı yedek, okuma hatası → canlı yedek.
-- Depo `getStations` birleşim + tekilleştirme.
-- Viewport süzme + N sınırı (saf yardımcı).
+- `provincesForBounds` / `provincesForPolyline` — saf: kutu kesişimi,
+  sınır çerçevesinde çoklu sonuç, tek il, polyline kutusu.
+  (`provinceForPoint` zaten var; onun için de birkaç vaka eklenebilir.)
+- `stationRepository` — Firestore mock: belge var → cache, belge yok →
+  canlı yedek, okuma hatası → canlı yedek.
+- `stationStore.getStations` — birleşim + id ile tekilleştirme.
+- Viewport süzme + `N = 150` sınırı (saf yardımcı).
 
 ### 10. Aşamalı devreye alma
 
@@ -252,16 +250,18 @@ Kod her il taranmadan da güvenli: taranmamış il canlı ızgaraya düşüyor,
 
 ## Kapsam dışı / riskler
 
-- **Belge boyutu.** En büyük 3–5 ilde 1 MiB sınırı; çözüm `parts/{n}`
-  parçalama (yukarıda). Gerçek sayılar ilk `scan-provinces`
-  çalıştırmasından sonra netleşir — parça eşiği (~900 KB) ona göre
-  ayarlanabilir.
-- **Pin yoğunluğu.** Bir ilde binlerce istasyon; harita yalnızca çerçeveye
-  düşenleri + en fazla N tanesini çiziyor. Kümeleme (clustering) bu
-  tasarımda yok — gerekirse ayrı iş (yeni bağımlılık).
-- **Firestore okuma ücreti.** İl başına 1 (+ büyük illerde birkaç) okuma,
-  oturum boyunca önbellekli. Ücretsiz katman 50k okuma/gün — rahat. Yine de
-  gerçek kullanımda ölçülmeli.
+- **Belge boyutu — şu an sorun değil.** En kalabalık il İstanbul ~1.400
+  istasyon (~0,7 MB), 1 MiB sınırının altında. Bir il ~4.000'i aşarsa
+  yeniden bakılır.
+- **Pin yoğunluğu.** İstanbul 1.400 istasyon; harita yalnızca çerçeveye
+  düşenleri + merkeze en yakın `N = 150` tanesini çiziyor. Kümeleme
+  (clustering) bu tasarımda yok — gerekirse ayrı iş (yeni bağımlılık).
+- **Yakın-kopya istasyonlar.** DB'de ~1.100 çift `<60 m` farklı-id
+  istasyon var (TomTom'un saha/cihaz granülerliği). Bu spec bunları
+  birleştirmiyor — veri kalitesi işi, ayrı ele alınacak. Haritada yan yana
+  iki pin olarak görünebilirler.
+- **Firestore okuma ücreti.** İl başına 1 okuma, oturum boyunca önbellekli.
+  Ücretsiz katman 50k okuma/gün — rahat. Gerçek kullanımda ölçülmeli.
 - **Google 30 gün saklama.** Otomatik tazeleme yok; takvim hatırlatması +
   `--force` ile elle. TomTom saklama şartı (S7) hâlâ kısmen cevapsız.
 - **Sahiplik.** Ağırlık `src/services/`, `src/hooks/`, `src/store/`
