@@ -7,21 +7,40 @@ Görev bölüşümü ve git düzeni: [`docs/e-route-gorev-bolusumu.md`](docs/e-r
 
 ## Teknoloji Yığını
 
-| Katman                | Seçim                                                                  |
-| --------------------- | ---------------------------------------------------------------------- |
-| Mobil framework       | React Native + Expo (SDK 57, TypeScript)                               |
-| Navigasyon            | React Navigation _(Faz 1)_                                             |
-| Backend / veritabanı  | Firebase — Auth + Firestore _(Faz 2)_                                  |
-| Harita & rota         | Google Maps Platform — react-native-maps + Directions API _(Faz 3, 7)_ |
-| Şarj istasyonu verisi | Open Charge Map API _(Faz 4)_                                          |
-| State yönetimi        | Zustand _(Faz 2+)_                                                     |
+| Katman                | Seçim                                                 |
+| --------------------- | ----------------------------------------------------- |
+| Mobil framework       | React Native + Expo (SDK 57, TypeScript)              |
+| Navigasyon            | React Navigation _(Faz 1)_                            |
+| Backend / veritabanı  | Firebase — Auth + Firestore _(Faz 2)_                 |
+| Harita & rota         | Google Maps Platform — react-native-maps + Routes API |
+| Şarj istasyonu verisi | TomTom (birincil), Open Charge Map (yedek)            |
+| State yönetimi        | Zustand _(Faz 2+)_                                    |
 
 ## Gereksinimler
 
-- **Node.js 20+** (bu proje Node 26 ile geliştirildi) ve npm
+- **Node.js 22.13+** ve npm (Expo SDK 57 gereksinimi)
 - **iOS** için: macOS + Xcode ve en az bir iOS Simulator
 - **Android** için: Android Studio + bir emülatör
-- Ya da hiçbiri: kendi telefonuna **Expo Go** uygulamasını kurup QR kodu okutabilirsin
+- Fiziksel cihazda native geliştirme derlemesi gerekir; iOS Google Maps yapılandırması için Expo Go yeterli değildir.
+
+### Doğrulama
+
+```bash
+npm ci
+npm test
+npm run typecheck
+npm run lint
+npm run format:check
+npx expo-doctor
+npx expo export --platform ios --platform android
+```
+
+Testler gerçek Firebase hesabına veya ücretli API'lere istek göndermez. Hook,
+servis ve veri doğrulama regresyonlarını çalıştırır. Native cihaz testi ve
+Firestore Rules emülatör testinin yerini tutmaz. Uygulama mobil odaklıdır;
+`npm run web`, native harita için desteklenen bir doğrulama yolu değildir.
+
+Kapsamlı inceleme ve kalan işler: [denetim raporu](docs/audit-2026-09-07.md).
 
 ## Kurulum
 

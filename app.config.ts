@@ -72,11 +72,13 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     // çökertiyor; bu bayrak sayesinde ekran çökmek yerine ne yapılacağını
     // anlatan bir mesaj gösterebiliyor.
     googleMapsIosConfigured: Boolean(process.env.GOOGLE_MAPS_API_KEY_IOS),
+    googleMapsAndroidConfigured: Boolean(process.env.GOOGLE_MAPS_API_KEY_ANDROID),
   },
   android: {
     ...config.android,
     package: 'com.eroute.app',
     config: {
+      ...config.android?.config,
       googleMaps: {
         apiKey: process.env.GOOGLE_MAPS_API_KEY_ANDROID,
       },
