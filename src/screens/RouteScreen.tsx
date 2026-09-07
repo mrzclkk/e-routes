@@ -14,20 +14,19 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import MapView, { Marker, Polyline, PROVIDER_GOOGLE, type Region } from 'react-native-maps';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { Button, Card, RouteCard, RouteStationList, SearchField, StationPin } from '@/components';
-import { useAreaStations, useLocation, useRouteStations, useRoutes } from '@/hooks';
-import { searchPlaces, type PlaceResult } from '@/services';
+import { useAreaStations, useLocation, usePlaceSearch, useRouteStations, useRoutes } from '@/hooks';
+import type { PlaceResult } from '@/services';
 import type { TabParamList } from '@/navigation/types';
-import type { Station } from '@/types';
+import type { Coords, Station } from '@/types';
 import { env } from '@/config/env';
 import { colors, radius, spacing, type as typeScale } from '@/theme';
-
-/** Kullanıcı yazmayı bıraktıktan sonra kaç ms bekleyip arayacağız. */
-const ARAMA_GECIKMESI_MS = 350;
 
 /** Rota haritaya sığdırılırken kenarlarda bırakılan boşluk. */
 const HARITA_KENARI = { top: 60, right: 60, bottom: 60, left: 60 };
 
 type Gorunum = 'harita' | 'liste';
+/** Hangi arama kutusunun sonuç listesi açık. */
+type AktifKutu = 'baslangic' | 'varis' | null;
 
 export default function RouteScreen() {
   const navigation = useNavigation();
@@ -51,49 +50,20 @@ export default function RouteScreen() {
   const { stations: cevredekiIstasyonlar } = useAreaStations(selected ? null : cerceve);
 
   const mapRef = useRef<MapView>(null);
-  const [sorgu, setSorgu] = useState('');
-  const [sonuclar, setSonuclar] = useState<PlaceResult[]>([]);
-  const [araniyor, setAraniyor] = useState(false);
-  const [aramaHatasi, setAramaHatasi] = useState<string | null>(null);
-  const [varis, setVaris] = useState<PlaceResult | null>(null);
+
+  // İki bağımsız arama kutusu, aynı davranış (geciktirme, yarış koruması,
+  // seçim sonrası susma) -- ikisi de `usePlaceSearch`'ten geliyor.
+  const baslangicArama = usePlaceSearch(coords);
+  const varisArama = usePlaceSearch(coords);
+  const [aktifKutu, setAktifKutu] = useState<AktifKutu>(null);
 
   /**
-   * Yer araması geciktiriliyor: her harfte istek atmak hem TomTom kotasını
-   * yakar hem de geç dönen eski cevap yenisinin üstüne yazabilir. Kuşak
-   * sayacı ikinci sorunu çözüyor.
+   * Başlangıç noktası: kullanıcı bir yer seçmediyse bulunduğu konum.
+   * Roadmap'in varsayılanı buydu; artık üzerine yazılabiliyor ama boş
+   * bırakmak hâlâ "buradan" demek.
    */
-  const kusakRef = useRef(0);
-  useEffect(() => {
-    const metin = sorgu.trim();
-    // Kısa sorgu ya da seçilmiş varış: arama yapmıyoruz. Listeyi BURADA
-    // temizlemiyoruz — effect gövdesinde senkron setState zincirleme render
-    // tetikliyor; temizlik yazma anında, olay işleyicisinde yapılıyor.
-    if (varis || metin.length < 3) return;
-
-    const kusak = ++kusakRef.current;
-    const zamanlayici = setTimeout(async () => {
-      setAraniyor(true);
-      try {
-        const bulunan = await searchPlaces(metin, coords ?? undefined);
-        if (kusak === kusakRef.current) {
-          setSonuclar(bulunan);
-          setAramaHatasi(null);
-        }
-      } catch {
-        if (kusak === kusakRef.current) {
-          setSonuclar([]);
-          setAramaHatasi('Arama yapılamadı. İnternet bağlantını kontrol et.');
-        }
-      } finally {
-        if (kusak === kusakRef.current) setAraniyor(false);
-      }
-    }, ARAMA_GECIKMESI_MS);
-
-    return () => {
-      kusakRef.current += 1;
-      clearTimeout(zamanlayici);
-    };
-  }, [sorgu, varis, coords]);
+  const baslangicKoordinati: Coords | null = baslangicArama.selected?.coords ?? coords ?? null;
+  const varis = varisArama.selected;
 
   // Seçili rota değiştiğinde haritayı ona sığdır: kullanıcı alternatife
   // dokununca hangi yolu seçtiğini görmeli.
@@ -105,18 +75,47 @@ export default function RouteScreen() {
     });
   }, [selected, gorunum]);
 
+  /**
+   * Rotayı hesapla. İki uçtan biri eksikse hiçbir şey yapmıyor -- ücretli bir
+   * çağrı, kullanıcı ikisini de belirlemeden tetiklenmemeli.
+   *
+   * Effect DEĞİL, olay işleyicisi: `coords` canlı konumla değiştiği için
+   * effect'e bağlansaydı kullanıcı yürüdükçe rota tekrar tekrar hesaplanırdı.
+   */
+  const rotayiHesapla = useCallback(
+    async (bas: Coords | null, hedef: PlaceResult | null) => {
+      if (!bas || !hedef) return;
+      await search(bas, hedef.coords);
+    },
+    [search],
+  );
+
   const varisSec = useCallback(
     async (yer: PlaceResult) => {
       Keyboard.dismiss();
-      kusakRef.current += 1;
-      setAraniyor(false);
-      setVaris(yer);
-      setSorgu(yer.name);
-      setSonuclar([]);
-      if (coords) await search(coords, yer.coords);
+      setAktifKutu(null);
+      varisArama.select(yer);
+      await rotayiHesapla(baslangicKoordinati, yer);
     },
-    [coords, search],
+    [varisArama, baslangicKoordinati, rotayiHesapla],
   );
+
+  const baslangicSec = useCallback(
+    async (yer: PlaceResult) => {
+      Keyboard.dismiss();
+      setAktifKutu(null);
+      baslangicArama.select(yer);
+      // Varış zaten seçiliyse rotayı yeni başlangıca göre yeniden hesapla.
+      await rotayiHesapla(yer.coords, varis);
+    },
+    [baslangicArama, varis, rotayiHesapla],
+  );
+
+  /** Başlangıcı "bulunduğun konum"a döndür. */
+  const baslangiciKonumaAl = useCallback(async () => {
+    baslangicArama.reset();
+    await rotayiHesapla(coords ?? null, varis);
+  }, [baslangicArama, coords, varis, rotayiHesapla]);
 
   /**
    * Harita ekranındaki istasyon aramasından "rota oluştur" ile geldiğimizde
@@ -135,15 +134,12 @@ export default function RouteScreen() {
   }, [route.params?.destination, coords, varisSec]);
 
   const sifirla = useCallback(() => {
-    kusakRef.current += 1;
-    setAraniyor(false);
-    setVaris(null);
-    setSorgu('');
-    setSonuclar([]);
-    setAramaHatasi(null);
+    baslangicArama.reset();
+    varisArama.reset();
+    setAktifKutu(null);
     setGorunum('harita');
     clear();
-  }, [clear]);
+  }, [baslangicArama, varisArama, clear]);
 
   const detayaGit = useCallback(
     (station: Station) => navigation.navigate('StationDetail', { station }),
@@ -151,6 +147,12 @@ export default function RouteScreen() {
   );
 
   const konumYok = status === 'denied' || !coords;
+  /** Ne konum ne de elle seçilmiş bir başlangıç var -- rota hesaplanamaz. */
+  const baslangicYok = !baslangicKoordinati;
+
+  /** Sonuç listesi hangi kutunun aramasını gösteriyor. */
+  const aktifArama =
+    aktifKutu === 'baslangic' ? baslangicArama : aktifKutu === 'varis' ? varisArama : null;
 
   if (!env.googleMapsConfigured) {
     return (
@@ -171,34 +173,49 @@ export default function RouteScreen() {
       <View style={styles.baslikAlani}>
         <Text style={typeScale.display}>Rota</Text>
 
-        {/* Başlangıç sabit: kullanıcının konumu. Roadmap varsayılan olarak
-            bunu istiyor; farklı bir başlangıç seçimi ileriki bir iş. */}
-        <View style={styles.baslangic}>
-          <MaterialCommunityIcons name="circle-slice-8" size={16} color={colors.inkSoft} />
-          <Text style={typeScale.small}>
-            {konumYok ? 'Konumun bilinmiyor' : 'Başlangıç: bulunduğun konum'}
-          </Text>
+        {/* İki uç: başlangıç boş bırakılırsa bulunduğun konum. */}
+        <View style={styles.uclar}>
+          <View style={styles.ucSatiri}>
+            <MaterialCommunityIcons name="circle-slice-8" size={16} color={colors.inkSoft} />
+            <View style={styles.ucAlani}>
+              <SearchField
+                value={baslangicArama.query}
+                onChangeText={(metin) => {
+                  setAktifKutu('baslangic');
+                  baslangicArama.setQuery(metin);
+                  if (baslangicArama.selected) clear();
+                }}
+                placeholder={konumYok ? 'Nereden?' : 'Nereden? (bulunduğun konum)'}
+                accessibilityLabel="Başlangıç noktası ara"
+              />
+            </View>
+          </View>
+
+          <View style={styles.ucSatiri}>
+            <MaterialCommunityIcons name="map-marker" size={16} color={colors.inkSoft} />
+            <View style={styles.ucAlani}>
+              <SearchField
+                value={varisArama.query}
+                onChangeText={(metin) => {
+                  setAktifKutu('varis');
+                  varisArama.setQuery(metin);
+                  if (varisArama.selected) clear();
+                }}
+                placeholder="Nereye gidiyorsun?"
+                accessibilityLabel="Varış noktası ara"
+              />
+            </View>
+          </View>
         </View>
 
-        <SearchField
-          value={sorgu}
-          onChangeText={(metin) => {
-            kusakRef.current += 1;
-            setAraniyor(false);
-            setSorgu(metin);
-            setAramaHatasi(null);
-            // Sorgu arama eşiğinin altına düştüyse eski sonuçlar ekranda
-            // kalmasın; bu temizliği effect değil, yazma olayı yapıyor.
-            if (metin.trim().length < 3) setSonuclar([]);
-            // Kullanıcı yazmaya devam ediyorsa seçili varış artık geçersiz.
-            if (varis) {
-              setVaris(null);
-              clear();
-            }
-          }}
-          placeholder="Nereye gidiyorsun?"
-          accessibilityLabel="Varış noktası ara"
-        />
+        {baslangicArama.selected ? (
+          <View style={styles.varisSatiri}>
+            <Text style={styles.varisAdres} numberOfLines={1}>
+              {baslangicArama.selected.address}
+            </Text>
+            <Button label="Konumumu kullan" variant="quiet" onPress={baslangiciKonumaAl} />
+          </View>
+        ) : null}
 
         {varis ? (
           <View style={styles.varisSatiri}>
@@ -235,29 +252,25 @@ export default function RouteScreen() {
         ) : null}
       </View>
 
-      {konumYok ? (
-        <View style={styles.durum}>
-          <MaterialCommunityIcons name="map-marker-off-outline" size={34} color={colors.inkSoft} />
-          <Text style={typeScale.title}>Konum izni gerekli</Text>
-          <Text style={styles.durumAciklama}>
-            Rota, bulunduğun konumdan başlıyor. İzni Harita sekmesinden verebilirsin.
-          </Text>
-        </View>
-      ) : sonuclar.length > 0 || araniyor || aramaHatasi ? (
+      {/* Arama sonuçları en üstte: konum izni yokken de kullanıcı başlangıcı
+          elle seçebilmeli, yoksa aşağıdaki "konum gerekli" uyarısı sonuç
+          listesini yutar ve izni vermeden hiçbir şey yapılamazdı. */}
+      {aktifArama && (aktifArama.results.length > 0 || aktifArama.loading || aktifArama.error) ? (
         /* Arama sonuçları haritanın yerini alıyor: iki liste aynı anda
-           görünseydi ekran ikiye bölünür, ikisi de dar kalırdı. */
+           görünseydi ekran ikiye bölünür, ikisi de dar kalırdı. Hangi kutunun
+           sonuçları -- en son yazılan kutununki (`aktifKutu`). */
         <View style={styles.sonucAlani}>
-          {araniyor && sonuclar.length === 0 ? (
+          {aktifArama.loading && aktifArama.results.length === 0 ? (
             <View style={styles.ortala}>
               <ActivityIndicator color={colors.ink} />
             </View>
-          ) : aramaHatasi ? (
+          ) : aktifArama.error ? (
             <Card>
-              <Text style={styles.hata}>{aramaHatasi}</Text>
+              <Text style={styles.hata}>{aktifArama.error}</Text>
             </Card>
           ) : (
             <FlatList
-              data={sonuclar}
+              data={aktifArama.results}
               keyExtractor={(yer) => yer.id}
               keyboardShouldPersistTaps="handled"
               contentContainerStyle={styles.sonucListesi}
@@ -265,7 +278,7 @@ export default function RouteScreen() {
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={`${item.name}, ${item.address}`}
-                  onPress={() => varisSec(item)}
+                  onPress={() => (aktifKutu === 'baslangic' ? baslangicSec(item) : varisSec(item))}
                   style={({ pressed }) => [styles.sonuc, pressed && styles.sonucBasili]}
                 >
                   <MaterialCommunityIcons
@@ -285,6 +298,17 @@ export default function RouteScreen() {
               )}
             />
           )}
+        </View>
+      ) : baslangicYok ? (
+        /* Ne konum izni var ne de elle seçilmiş bir başlangıç. Artık bu bir
+           çıkmaz değil: yukarıdaki "Nereden?" kutusuna yazmak da bir çıkış. */
+        <View style={styles.durum}>
+          <MaterialCommunityIcons name="map-marker-off-outline" size={34} color={colors.inkSoft} />
+          <Text style={typeScale.title}>Başlangıç noktası gerekli</Text>
+          <Text style={styles.durumAciklama}>
+            Konum izni verilmemiş. Yukarıdaki &quot;Nereden?&quot; kutusuna bir yer yazabilir ya da
+            izni Harita sekmesinden verebilirsin.
+          </Text>
         </View>
       ) : selected && gorunum === 'liste' ? (
         <RouteStationList
@@ -306,7 +330,13 @@ export default function RouteScreen() {
             }}
             provider={PROVIDER_GOOGLE}
             style={StyleSheet.absoluteFill}
-            initialRegion={{ ...coords, latitudeDelta: 0.08, longitudeDelta: 0.08 }}
+            // Konum izni yokken de harita çizilebiliyor (başlangıç elle
+            // seçilmiş olabilir), o yüzden `coords` değil başlangıç noktası.
+            initialRegion={{
+              ...baslangicKoordinati,
+              latitudeDelta: 0.08,
+              longitudeDelta: 0.08,
+            }}
             // Kaydırma bitince tetikleniyor; çerçevedeki istasyonlar buna göre
             // süzülüyor (rota seçiliyken bu liste zaten kullanılmıyor).
             onRegionChangeComplete={setCerceve}
@@ -393,7 +423,8 @@ export default function RouteScreen() {
               <Card>
                 <Text style={typeScale.body}>Nereye gideceğini yaz.</Text>
                 <Text style={styles.bosAciklama}>
-                  Rota bulunduğun konumdan hesaplanır; alternatifler haritada gösterilir.
+                  Başlangıç boş bırakılırsa bulunduğun konumdan hesaplanır; alternatifler haritada
+                  gösterilir.
                 </Text>
               </Card>
             </View>
@@ -407,7 +438,9 @@ export default function RouteScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.paper },
   baslikAlani: { paddingHorizontal: spacing.xl, paddingTop: spacing.lg, gap: spacing.md },
-  baslangic: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  uclar: { gap: spacing.sm },
+  ucSatiri: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  ucAlani: { flex: 1 },
   varisSatiri: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   varisAdres: { ...typeScale.caption, flex: 1 },
   sekmeler: {
