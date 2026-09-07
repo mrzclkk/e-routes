@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { searchStations } from '@/services/chargingStations';
-import { toAuthError } from '@/services/auth';
+import { toUserMessage } from '@/services/errors';
 import { distanceMeters } from '@/utils/geo';
 import type { Coords, Station } from '@/types';
 
@@ -88,7 +88,7 @@ export function useLiveLocation(coords: Coords | null): UseLiveLocationResult {
         }
       } catch (hata) {
         if (canlıRef.current && kusak === kusakRef.current) {
-          setError(toAuthError(hata).message);
+          setError(toUserMessage(hata));
         }
       }
     })();

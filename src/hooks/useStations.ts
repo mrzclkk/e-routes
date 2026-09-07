@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { MAX_SEARCH_RADIUS_M, searchStations } from '@/services/chargingStations';
-import { locationErrorMessage } from '@/services/location';
+import { toUserMessage } from '@/services/errors';
 import type { Coords, Station } from '@/types';
 
 /**
@@ -65,7 +65,7 @@ export function useStations(center: Coords | null, radiusMeters: number | null):
         }
       } catch (hata) {
         if (canlıRef.current && kusak === kusakRef.current) {
-          setError(locationErrorMessage(hata));
+          setError(toUserMessage(hata));
         }
       } finally {
         if (canlıRef.current && kusak === kusakRef.current) setLoading(false);

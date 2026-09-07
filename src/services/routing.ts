@@ -1,4 +1,5 @@
 import { env, requireEnv } from '@/config/env';
+import { UserError } from '@/services/errors';
 import { decodePolyline } from '@/services/polyline';
 import type { Coords, Route } from '@/types';
 
@@ -107,7 +108,7 @@ export async function computeRoutes(origin: Coords, destination: Coords): Promis
 
   const body = (await response.json().catch(() => ({}))) as RoutesApiResponse;
   if (!response.ok) {
-    throw new Error(routingErrorMessage(response.status, body));
+    throw new UserError(routingErrorMessage(response.status, body));
   }
 
   const rotalar = (body.routes ?? [])
@@ -126,7 +127,7 @@ export async function computeRoutes(origin: Coords, destination: Coords): Promis
     .filter((r): r is Route => r !== null);
 
   if (rotalar.length === 0) {
-    throw new Error('Bu iki nokta arasında sürülebilir bir rota bulunamadı.');
+    throw new UserError('Bu iki nokta arasında sürülebilir bir rota bulunamadı.');
   }
   return rotalar;
 }

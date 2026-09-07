@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { toAuthError } from '@/services/auth';
+import { toUserMessage } from '@/services/errors';
 import { computeRoutes } from '@/services/routing';
 import type { Coords, Route } from '@/types';
 
@@ -46,7 +46,7 @@ export function useRoutes(): UseRoutesResult {
       setSelectedId(bulunan[0]?.id ?? null);
       return true;
     } catch (hata) {
-      setError(toAuthError(hata).message);
+      setError(toUserMessage(hata));
       setRoutes(NO_ROUTES);
       setSelectedId(null);
       return false;

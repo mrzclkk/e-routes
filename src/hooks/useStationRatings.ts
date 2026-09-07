@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { toAuthError } from '@/services/auth';
+import { toUserMessage } from '@/services/errors';
 import {
   deleteRating as deleteRatingDoc,
   submitRating as submitRatingDoc,
@@ -59,7 +59,7 @@ export function useStationRatings(stationId: string): UseStationRatingsResult {
     const unsubscribe = subscribeToRatings(
       stationId,
       (list) => setSnapshot({ stationId, list }),
-      (hata) => setFault(toAuthError(hata).message),
+      (hata) => setFault(toUserMessage(hata)),
     );
     return unsubscribe;
   }, [stationId]);
@@ -97,7 +97,7 @@ export function useStationRatings(stationId: string): UseStationRatingsResult {
         await operation(currentUid);
         return true;
       } catch (hata) {
-        setFault(toAuthError(hata).message);
+        setFault(toUserMessage(hata));
         return false;
       } finally {
         setBusy(false);
