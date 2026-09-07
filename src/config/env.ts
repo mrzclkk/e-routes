@@ -1,4 +1,5 @@
 import Constants from 'expo-constants';
+import { Platform } from 'react-native';
 
 /**
  * JS tarafından okunan ortam değişkenleri, tek yerde ve tipli.
@@ -20,9 +21,14 @@ import Constants from 'expo-constants';
  */
 const extra = (Constants.expoConfig?.extra ?? {}) as {
   googleMapsIosConfigured?: boolean;
+  googleMapsAndroidConfigured?: boolean;
 };
 
 export const env = {
+  googleMapsConfigured:
+    Platform.OS === 'ios'
+      ? extra.googleMapsIosConfigured === true
+      : Platform.OS === 'android' && extra.googleMapsAndroidConfigured === true,
   /**
    * iOS derlemesine Google Maps SDK'sı bağlandı mı? `false` ise harita
    * `PROVIDER_GOOGLE` ile ÇİZİLMEMELİ — o durumda uygulama çöker.

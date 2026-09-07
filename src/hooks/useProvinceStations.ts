@@ -27,7 +27,7 @@ export function useProvinceStations(selection: ProvinceSelection): {
 } {
   const provinceName = selection?.province ?? null;
   const [snapshot, setSnapshot] = useState<{ provinceName: string; list: Station[] } | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [fault, setFault] = useState<{ provinceName: string; message: string } | null>(null);
   const [sonuclananIl, setSonuclananIl] = useState<string | null>(null);
   const kusakRef = useRef(0);
 
@@ -43,11 +43,12 @@ export function useProvinceStations(selection: ProvinceSelection): {
         const bulunan = await searchProvince(province);
         if (canli && kusak === kusakRef.current) {
           setSnapshot({ provinceName, list: bulunan });
-          setError(null);
+          setFault(null);
         }
       } catch (hata) {
         if (canli && kusak === kusakRef.current) {
-          setError(toUserMessage(hata));
+          setFault({ provinceName, message: toUserMessage(hata) });
+          setSnapshot({ provinceName, list: [] });
         }
       } finally {
         if (canli && kusak === kusakRef.current) setSonuclananIl(provinceName);
@@ -61,7 +62,10 @@ export function useProvinceStations(selection: ProvinceSelection): {
 
   return {
     stations: snapshot?.provinceName === provinceName ? snapshot.list : NO_STATIONS,
-    loading: provinceName !== null && sonuclananIl !== provinceName,
-    error,
+    loading:
+      provinceName !== null &&
+      TURKEY_PROVINCES.some((p) => p.name === provinceName) &&
+      sonuclananIl !== provinceName,
+    error: fault?.provinceName === provinceName ? fault.message : null,
   };
 }

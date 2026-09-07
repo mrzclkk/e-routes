@@ -12,6 +12,7 @@ import {
   type Unsubscribe,
 } from 'firebase/firestore';
 import { getDb } from '@/services/firebase';
+import { UserError } from '@/services/errors';
 import { toMillis } from '@/services/timestamps';
 import { validateRating, type StationRating } from '@/types';
 
@@ -123,7 +124,7 @@ export async function submitRating(params: {
   // Doğrulama serviste de yapılıyor: forma tek savunma hattı olarak güvenmek
   // yanlış, aynı servisi başka bir ekran ya da betik de çağırabilir.
   const hata = validateRating(score, comment);
-  if (hata) throw new Error(hata);
+  if (hata) throw new UserError(hata);
 
   await setDoc(ratingRef(stationId, userId), {
     stationId,

@@ -41,7 +41,8 @@ service cloud.firestore {
     }
 
     function isValidUser(data) {
-      return isNonEmptyString(data.email, 320)
+      return data.keys().hasOnly(['email', 'displayName', 'preferredSort', 'defaultVehicleId', 'createdAt', 'updatedAt'])
+        && isNonEmptyString(data.email, 320)
         && data.displayName is string && data.displayName.size() <= 80
         && data.preferredSort in ['distance', 'price', 'power']
         && (data.defaultVehicleId == null || data.defaultVehicleId is string)
@@ -50,7 +51,8 @@ service cloud.firestore {
     }
 
     function isValidVehicle(data, uid) {
-      return data.ownerId == uid
+      return data.keys().hasOnly(['ownerId', 'make', 'model', 'batteryCapacityKwh', 'maxChargePowerKw', 'connectorTypes', 'createdAt', 'updatedAt'])
+        && data.ownerId == uid
         && isNonEmptyString(data.make, 60)
         && isNonEmptyString(data.model, 60)
         // Sınırlar src/types/vehicle.ts içindeki VEHICLE_LIMITS ile aynı olmalı.
@@ -61,12 +63,14 @@ service cloud.firestore {
         && data.connectorTypes is list
         && data.connectorTypes.size() > 0
         && data.connectorTypes.size() <= 5
+        && data.connectorTypes.hasOnly(['Type 1', 'Type 2', 'CCS2', 'CHAdeMO', 'Tesla'])
         && isTimestamp(data.createdAt)
         && isTimestamp(data.updatedAt);
     }
 
     function isValidRating(data, stationId, userId) {
-      return data.stationId == stationId
+      return data.keys().hasOnly(['stationId', 'userId', 'score', 'comment', 'authorName', 'updatedAt'])
+        && data.stationId == stationId
         && data.userId == userId
         // `is int` şart: 4.5 gibi kesirli bir puan ortalamayı bozardı.
         && data.score is int
@@ -110,6 +114,7 @@ service cloud.firestore {
       allow update: if isOwner(uid)
         && !isGuest()
         && isValidUser(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt
         && request.resource.data.email == resource.data.email;
 
       // Hesap silme akışı Faz 2'de yok; açıldığında burası da açılır.
@@ -122,6 +127,7 @@ service cloud.firestore {
         allow update: if isOwner(uid)
           && !isGuest()
           && isValidVehicle(request.resource.data, uid)
+          && request.resource.data.createdAt == resource.data.createdAt
           // Sahip devredilemez.
           && request.resource.data.ownerId == resource.data.ownerId;
         allow delete: if isOwner(uid);

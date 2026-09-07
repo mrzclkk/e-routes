@@ -16,6 +16,7 @@ import SearchField from '@/components/SearchField';
 import Sheet from '@/components/Sheet';
 import StationListItem from '@/components/StationListItem';
 import type { RouteStation, Station } from '@/types';
+import { normalizeSearch as normalize } from '@/utils/text';
 import { colors, HIT_SLOP_MIN, radius, spacing, type as typeScale } from '@/theme';
 
 type Siralama = 'progress' | 'detour' | 'power';
@@ -35,13 +36,6 @@ const AKIM_ETIKETLERI: Record<Akim, string> = {
   ac: 'AC (yavaş)',
   dc: 'DC (hızlı)',
 };
-
-function normalize(metin: string): string {
-  return metin
-    .toLocaleLowerCase('tr')
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '');
-}
 
 type Props = {
   stations: RouteStation[];
