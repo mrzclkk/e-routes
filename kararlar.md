@@ -994,6 +994,31 @@ doğru hesaplandı). Eski tek-nokta yaklaşımıyla Çumra (Konya merkezden
 ~40 km güney) ve Altınekin (~70 km kuzeydoğu) gibi merkeze uzak ilçeler
 25 km'lik tek aramaya hiç girmezdi.
 
+### Ek — Firestore önbelleği (2026-09-07, Mirza'ya "olmadı, veritabanına ekleyelim" dendi)
+
+9 hücrelik canlı ızgara Konya'da yalnızca 16 istasyon buluyordu — büyük
+iller için hâlâ yetersiz görüldü. Çözüm: TomTom'dan **bir kerelik, çok
+daha sık bir ızgarayla** (32 km aralık — `r√2`'nin altında, pratikte
+boşluksuz) tam kapsamlı bir tarama yapıp sonucu Firestore'a yazmak.
+
+| Konu                  | Karar                                                                                                          | Gerekçe                                                                                                                                                 |
+| --------------------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Nerede saklanıyor     | `provinceStations/{il}` — belge başına o ilin tüm istasyon dizisi                                              | Bir il için tek okuma yetiyor; alt koleksiyona gerek yok (belge boyutu 1 MB sınırının çok altında, en kalabalık iller bile birkaç yüz KB)               |
+| Kim yazıyor           | Elle çalıştırılan bir bakım script'i (`scripts/scanProvinceStations.ts`), Firebase **Admin SDK** ile           | Admin SDK güvenlik kurallarını atlıyor; istemciden hiçbir yazma izni yok (`firestore.rules`'ta `allow write: if false`) — yalnızca bu script yazabilir  |
+| Kimlik bilgisi        | Firebase Admin servis hesabı anahtarı, `scripts/.credentials/firebase-adminsdk.json` — git'e **asla** girmiyor | `.gitignore`'a `scripts/.credentials/` ve `*firebase-adminsdk*.json` eklendi. Mirza Firebase Console → Proje Ayarları → Servis Hesapları'ndan indirdi   |
+| Uygulama okuma sırası | Önce Firestore önbelleği (`getCachedProvinceStations`), yoksa canlı 9-hücre ızgaraya düş                       | 81 il tek script çalıştırmasında taranamıyor (TomTom günlük kotası yetmiyor) — henüz taranmamış bir il için eski yol hâlâ çalışıyor, "veri yok" demiyor |
+| Tazelik               | Script idempotent: Firestore'da zaten olan il atlanıyor, `--force` ile yeniden taranabilir                     | İstasyon verisi haftalar içinde değişiyor; periyodik olarak (örn. ayda bir) elle yeniden çalıştırılacak — arkada otomatik çalışan bir sunucu yok        |
+
+**Doğrulama:** Bartın script ile tarandı (9 istek, 70 istasyon,
+Firestore'a yazıldığı doğrudan sorguyla teyit edildi — ilk 3 sonuç
+"NEVA Şarj/Charge Mahal/Trugo - Amasra"). Bilecik (henüz taranmamamış)
+İstasyonlar ekranında seçildiğinde doğru şekilde canlı ızgaraya düştü
+(163 istasyon, 9 hücrelik sonuç) — iki yol da doğru çalışıyor.
+
+**Kalan iş:** `npm run scan-provinces` kalan ~80 il için birkaç gün
+üst üste çalıştırılacak (TomTom'un günlük 2500 istek sınırı bir
+oturumda hepsini bitirmeye yetmiyor).
+
 ---
 
 ## Sonraki Adım

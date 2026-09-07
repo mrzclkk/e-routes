@@ -1,4 +1,5 @@
 import { MAX_SEARCH_RADIUS_M, searchStations } from '@/services/chargingStations';
+import { getCachedProvinceStations } from '@/services/provinceStationsCache';
 import type { Province } from '@/data/turkeyProvinces';
 import type { Coords, Station } from '@/types';
 
@@ -12,22 +13,22 @@ import type { Coords, Station } from '@/types';
  * (Konya ~280 km). Tek merkez noktasından aramak ilin yalnızca merkez
  * civarını görürdü.
  *
- * ÇÖZÜM: TomTom'un idari bölge sorgusu (`search/{il}.json?idxSet=Geo`) her il
- * için GERÇEK bir `boundingBox` veriyor — bunu 2026-09-07'de bir kerelik
- * çektik, `src/data/turkeyProvinces.ts`'e gömdük (çalışma zamanında ek
- * istek yok). Bu sınırı ızgaraya bölüp her hücreyi ayrı arıyoruz.
+ * BİRİNCİL ÇÖZÜM — Firestore önbelleği: `scripts/scanProvinceStations.ts`
+ * her ili TomTom'un idari bölge sorgusundan (`search/{il}.json?idxSet=Geo`)
+ * gelen GERÇEK `boundingBox`'a göre, çok daha sık bir ızgarayla (32 km
+ * aralık, pratikte neredeyse boşluksuz) bir kerelik tarayıp
+ * `provinceStations/{il}`'e yazıyor. `searchProvince` önce buraya bakıyor —
+ * varsa TomTom'a HİÇ gitmiyor, tam kapsamlı sonuç anında geliyor.
  *
- * NEDEN TAM KAPSAMA DEĞİL: Konya'yı boşluksuz taramak ~100 hücre (100 istek)
- * gerektirir — tek bir il görüntülemesi için günlük kotanın (2000) %5'i.
- * Bunun yerine ızgara en fazla 3×3 = 9 hücreyle sınırlı: küçük/orta iller
- * (Türkiye'nin çoğu) zaten 1-4 hücreyle neredeyse tam kapsanıyor, büyük
- * iller (Konya, Antalya, Ankara, Sivas...) merkez-tek-nokta aramaya göre
- * çok daha iyi ama hâlâ eksiksiz değil. Bu bir denge kararı; kararlar.md'de.
+ * YEDEK — canlı ızgara: script 81 ili tek seferde tarayamıyor (TomTom'un
+ * günlük kotası buna yetmiyor, bkz. script'in kendi açıklaması). Henüz
+ * taranmamış bir il seçilirse aşağıdaki `ilIzgarasi` ile CANLI, ama en
+ * fazla 3×3 = 9 hücreye sınırlı bir arama yapılıyor — küçük/orta illerde
+ * neredeyse tam, büyük illerde eksik ama tek-merkez-noktaya göre çok daha
+ * iyi. Script o ili tarayınca bu yedek yol bir daha hiç kullanılmayacak.
  *
- * Ek maliyet YOK: her hücre `chargingStations.ts`'in kendi bütçe sayacından
- * ve ~1 km ızgaralı 10 dk önbelleğinden geçiyor — aynı il 10 dakika içinde
- * tekrar açılırsa hücreler önbellekten gelir, aynı Faz 8'in rota koridoru
- * araması gibi.
+ * Canlı yolun ek maliyeti yok: her hücre `chargingStations.ts`'in kendi
+ * bütçe sayacından ve ~1 km ızgaralı 10 dk önbelleğinden geçiyor.
  */
 
 /** Bir ilin ızgarası en fazla bu kadar hücreye bölünüyor (satır × sütun ayrı ayrı). */
@@ -82,6 +83,12 @@ function dedupe(stations: Station[]): Station[] {
  * gidiyor — elimizde sonuç yokken "bu ilde istasyon yok" demek yanlış olur.
  */
 export async function searchProvince(province: Province): Promise<Station[]> {
+  // Önbellek okuması patlarsa (ör. güvenlik kuralı, geçici ağ hatası) canlı
+  // aramaya düşüyoruz — sessizce yutuyoruz çünkü bu bir "hata" değil, "henüz
+  // yok" ile aynı muameleyi hak ediyor.
+  const onbellek = await getCachedProvinceStations(province.name).catch(() => null);
+  if (onbellek) return onbellek;
+
   const noktalar = ilIzgarasi(province);
 
   const sonuclar = await Promise.all(

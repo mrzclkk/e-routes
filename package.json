@@ -28,7 +28,9 @@
     "eslint": "^9.39.5",
     "eslint-config-expo": "^57.0.2",
     "eslint-config-prettier": "^10.1.8",
+    "firebase-admin": "^14.3.0",
     "prettier": "^3.9.6",
+    "tsx": "^4.23.13",
     "typescript": "~6.0.3"
   },
   "scripts": {
@@ -40,7 +42,8 @@
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "scan-provinces": "node --env-file=.env --import tsx scripts/scanProvinceStations.ts"
   },
   "private": true
 }

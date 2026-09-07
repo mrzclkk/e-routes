@@ -1,0 +1,294 @@
+/**
+ * Bakım script'i — TomTom'dan illerin istasyonlarını kapsamlı biçimde tarar,
+ * Firestore'a yazar (`provinceStations/{il}`). Uygulamanın PARÇASI DEĞİL;
+ * elle, Firebase Admin SDK ile çalışır. Kararlar.md → "İl/ilçe bölge araması".
+ *
+ * NEDEN: `src/services/regionSearch.ts` (uygulama içi, canlı) her il görünümü
+ * için en fazla 3×3=9 hücre arıyor — anlık, ama büyük illerde eksik kalıyor.
+ * Bu script aynı ili ÇOK DAHA SIK bir ızgarayla (en fazla 32 km aralıkla,
+ * pratikte neredeyse boşluksuz) bir kerelik tarar; sonucu Firestore'a yazınca
+ * uygulama artık TomTom'a hiç gitmeden, tam kapsamlı listeyi okur.
+ *
+ * ÇALIŞTIRMA:
+ *   node --env-file=.env --import tsx scripts/scanProvinceStations.ts
+ *   node --env-file=.env --import tsx scripts/scanProvinceStations.ts --il=Konya   (tek il)
+ *   node --env-file=.env --import tsx scripts/scanProvinceStations.ts --force      (var olanı da yeniden tara)
+ *
+ * KOTA: TomTom ücretsiz katman günde 2500 istek veriyor (kararlar.md). Bu
+ * script kendi isteklerini sayıp `MAX_REQUESTS_PER_RUN`'a (1800, pay bırakır)
+ * yaklaşınca duruyor. Firestore'da zaten taranmış iller ATLANIYOR (idempotent),
+ * yani script'i birkaç gün üst üste çalıştırıp 81 ili tamamlamak güvenli.
+ */
+
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+import { cert, initializeApp } from 'firebase-admin/app';
+import { getFirestore, Timestamp } from 'firebase-admin/firestore';
+import { TURKEY_PROVINCES, type Province } from '../src/data/turkeyProvinces';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+
+// ─── Firebase Admin ──────────────────────────────────────────────────────
+
+const serviceAccountPath = join(__dirname, '.credentials', 'firebase-adminsdk.json');
+const serviceAccount = JSON.parse(readFileSync(serviceAccountPath, 'utf-8'));
+initializeApp({ credential: cert(serviceAccount) });
+const db = getFirestore();
+
+// ─── TomTom — src/services/providers/tomtom.ts ile AYNI TUTULMALI ──────
+//
+// Bu script Expo çalışma zamanı dışında (düz Node) çalışıyor; `tomtom.ts`
+// `@/config/env` üzerinden `expo-constants` içe aktarıyor, o da Expo
+// olmadan çalışmaz. Bu yüzden ayrıştırma mantığı burada yinelendi.
+
+const TOMTOM_BASE = 'https://api.tomtom.com/search/2';
+const EV_CATEGORY = 7309;
+const TOMTOM_MAX_RESULTS = 100;
+
+type ConnectorType = 'Type 1' | 'Type 2' | 'CCS2' | 'CHAdeMO' | 'Tesla';
+
+const CONNECTOR_MAP: Record<string, ConnectorType | 'other'> = {
+  IEC62196Type2Outlet: 'Type 2',
+  IEC62196Type2CableAttached: 'Type 2',
+  IEC62196Type2CCS: 'CCS2',
+  Chademo: 'CHAdeMO',
+  IEC62196Type1: 'Type 1',
+  IEC62196Type1CCS: 'other',
+  Tesla: 'Tesla',
+};
+const DC_TYPES = new Set<ConnectorType | 'other'>(['CCS2', 'CHAdeMO', 'Tesla']);
+
+interface TomTomConnector {
+  connectorType?: string;
+  ratedPowerKW?: number;
+}
+interface TomTomResult {
+  id?: string;
+  poi?: { name?: string; brands?: { name?: string }[] };
+  address?: { municipality?: string; localName?: string; freeformAddress?: string };
+  position?: { lat?: number; lon?: number };
+  chargingPark?: { connectors?: TomTomConnector[] };
+  dataSources?: { chargingAvailability?: { id?: string } };
+}
+
+interface StationConnector {
+  type: ConnectorType | 'other';
+  powerKw: number | null;
+  count: number;
+}
+
+/** Firestore'a yazılan istasyon şekli — `src/types/station.ts`'teki `Station` ile aynı alanlar. */
+interface StoredStation {
+  id: string;
+  source: 'tomtom';
+  sourceId: string;
+  name: string;
+  coords: { latitude: number; longitude: number };
+  connectors: StationConnector[];
+  connectorCount: number;
+  maxPowerKw: number | null;
+  currentType: 'ac' | 'dc' | 'unknown';
+  operator: string | null;
+  price: string | null;
+  address: string | null;
+  town: string | null;
+  province: string | null;
+  availability: 'unknown';
+  availabilityId: string | null;
+}
+
+function toConnectors(raw: TomTomConnector[]): StationConnector[] {
+  const groups = new Map<string, StationConnector>();
+  for (const item of raw) {
+    const type = CONNECTOR_MAP[item.connectorType ?? ''] ?? 'other';
+    const powerKw = typeof item.ratedPowerKW === 'number' ? item.ratedPowerKW : null;
+    const key = `${type}|${powerKw ?? '?'}`;
+    const existing = groups.get(key);
+    if (existing) existing.count += 1;
+    else groups.set(key, { type, powerKw, count: 1 });
+  }
+  return [...groups.values()].sort((a, b) => (b.powerKw ?? 0) - (a.powerKw ?? 0));
+}
+
+function toCurrentType(connectors: StationConnector[]): 'ac' | 'dc' | 'unknown' {
+  if (connectors.length === 0) return 'unknown';
+  return connectors.some((c) => DC_TYPES.has(c.type)) ? 'dc' : 'ac';
+}
+
+function toStation(result: TomTomResult): StoredStation | null {
+  const lat = result.position?.lat;
+  const lon = result.position?.lon;
+  const sourceId = result.id;
+  if (typeof lat !== 'number' || typeof lon !== 'number' || !sourceId) return null;
+
+  const connectors = toConnectors(result.chargingPark?.connectors ?? []);
+  const powers = connectors.map((c) => c.powerKw).filter((p): p is number => p !== null);
+
+  return {
+    id: `tomtom:${sourceId}`,
+    source: 'tomtom',
+    sourceId,
+    name: result.poi?.name?.trim() || 'Şarj istasyonu',
+    coords: { latitude: lat, longitude: lon },
+    connectors,
+    connectorCount: connectors.reduce((sum, c) => sum + c.count, 0),
+    maxPowerKw: powers.length > 0 ? Math.max(...powers) : null,
+    currentType: toCurrentType(connectors),
+    operator: result.poi?.brands?.[0]?.name ?? null,
+    price: null,
+    address: result.address?.freeformAddress ?? null,
+    town: result.address?.localName ?? null,
+    province: result.address?.municipality ?? null,
+    availability: 'unknown',
+    availabilityId: result.dataSources?.chargingAvailability?.id ?? null,
+  };
+}
+
+let tomtomRequestCount = 0;
+
+async function tomtomSearch(
+  key: string,
+  center: { latitude: number; longitude: number },
+  radiusMeters: number,
+): Promise<TomTomResult[]> {
+  tomtomRequestCount += 1;
+  const url =
+    `${TOMTOM_BASE}/nearbySearch/.json?key=${encodeURIComponent(key)}` +
+    `&lat=${center.latitude}&lon=${center.longitude}` +
+    `&radius=${Math.round(radiusMeters)}` +
+    `&categorySet=${EV_CATEGORY}&limit=${TOMTOM_MAX_RESULTS}`;
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`TomTom HTTP ${response.status}`);
+  const body = (await response.json()) as { results?: TomTomResult[] };
+  return body.results ?? [];
+}
+
+// ─── Izgara — regionSearch.ts'in KAPSAMLI sürümü (hücre sayısı sınırsız) ──
+
+const CELL_RADIUS_M = 25_000;
+/** r√2 ≈ 35 km; aralığı bunun altında tutmak köşe boşluğu bırakmıyor. */
+const CELL_SPACING_KM = 32;
+const KM_PER_DEGREE_LAT = 111;
+
+function provinceGrid(province: Province): { latitude: number; longitude: number }[] {
+  const { north, south, east, west } = province.boundingBox;
+  const heightKm = (north - south) * KM_PER_DEGREE_LAT;
+  const ortalamaEnlemRad = ((north + south) / 2) * (Math.PI / 180);
+  const widthKm = (east - west) * KM_PER_DEGREE_LAT * Math.cos(ortalamaEnlemRad);
+
+  const satir = Math.max(1, Math.ceil(heightKm / CELL_SPACING_KM));
+  const sutun = Math.max(1, Math.ceil(widthKm / CELL_SPACING_KM));
+
+  const noktalar: { latitude: number; longitude: number }[] = [];
+  for (let i = 0; i < satir; i += 1) {
+    for (let j = 0; j < sutun; j += 1) {
+      noktalar.push({
+        latitude: north - ((i + 0.5) / satir) * (north - south),
+        longitude: west + ((j + 0.5) / sutun) * (east - west),
+      });
+    }
+  }
+  return noktalar;
+}
+
+/** Bir hücre 100 sonuca çarparsa (kırpılmış demektir) 4 alt noktaya bölünüyor — bir kez, özyinelemesiz. */
+function quadrantsOf(center: { latitude: number; longitude: number }): {
+  latitude: number;
+  longitude: number;
+}[] {
+  const d = 0.15; // ~16 km — çeyrek merkezlerini orijinal daireden ayırmaya yeter
+  return [
+    { latitude: center.latitude + d, longitude: center.longitude + d },
+    { latitude: center.latitude + d, longitude: center.longitude - d },
+    { latitude: center.latitude - d, longitude: center.longitude + d },
+    { latitude: center.latitude - d, longitude: center.longitude - d },
+  ];
+}
+
+async function scanProvince(key: string, province: Province): Promise<StoredStation[]> {
+  const noktalar = provinceGrid(province);
+  const benzersiz = new Map<string, StoredStation>();
+
+  for (const nokta of noktalar) {
+    const sonuc = await tomtomSearch(key, nokta, CELL_RADIUS_M);
+    for (const r of sonuc) {
+      const s = toStation(r);
+      if (s) benzersiz.set(s.id, s);
+    }
+    if (sonuc.length >= TOMTOM_MAX_RESULTS) {
+      for (const alt of quadrantsOf(nokta)) {
+        const altSonuc = await tomtomSearch(key, alt, CELL_RADIUS_M / 2);
+        for (const r of altSonuc) {
+          const s = toStation(r);
+          if (s) benzersiz.set(s.id, s);
+        }
+      }
+    }
+  }
+
+  return [...benzersiz.values()];
+}
+
+// ─── Ana akış ────────────────────────────────────────────────────────────
+
+const MAX_REQUESTS_PER_RUN = 1800;
+
+async function main() {
+  const args = process.argv.slice(2);
+  const force = args.includes('--force');
+  const ilArg = args.find((a) => a.startsWith('--il='))?.split('=')[1];
+
+  const key = process.env.EXPO_PUBLIC_TOMTOM_API_KEY;
+  if (!key) throw new Error('EXPO_PUBLIC_TOMTOM_API_KEY .env dosyasında yok.');
+
+  const provinces = ilArg ? TURKEY_PROVINCES.filter((p) => p.name === ilArg) : TURKEY_PROVINCES;
+  if (ilArg && provinces.length === 0) throw new Error(`İl bulunamadı: ${ilArg}`);
+
+  let tarandi = 0;
+  let atlandi = 0;
+
+  for (const province of provinces) {
+    if (tomtomRequestCount >= MAX_REQUESTS_PER_RUN) {
+      console.log(
+        `\nGünlük istek sınırına yaklaşıldı (${tomtomRequestCount}/${MAX_REQUESTS_PER_RUN}). Duruluyor.`,
+      );
+      break;
+    }
+
+    if (!force) {
+      const mevcut = await db.collection('provinceStations').doc(province.name).get();
+      if (mevcut.exists) {
+        atlandi += 1;
+        continue;
+      }
+    }
+
+    process.stdout.write(`${province.name}... `);
+    try {
+      const stations = await scanProvince(key, province);
+      await db.collection('provinceStations').doc(province.name).set({
+        province: province.name,
+        stations,
+        fetchedAt: Timestamp.now(),
+      });
+      console.log(`${stations.length} istasyon (toplam istek: ${tomtomRequestCount})`);
+      tarandi += 1;
+    } catch (hata) {
+      console.log(`HATA: ${(hata as Error).message}`);
+    }
+  }
+
+  console.log(
+    `\nBitti. ${tarandi} il tarandı, ${atlandi} il zaten vardı (atlandı), ${provinces.length - tarandi - atlandi} il kaldı.`,
+  );
+  console.log(`Bu çalıştırmada ${tomtomRequestCount} TomTom isteği yapıldı.`);
+}
+
+main().then(
+  () => process.exit(0),
+  (hata) => {
+    console.error(hata);
+    process.exit(1);
+  },
+);

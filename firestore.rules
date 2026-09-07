@@ -97,6 +97,18 @@ service cloud.firestore {
       allow delete: if isOwner(userId) && !isGuest();
     }
 
+    // provinceStations/{il} — il başına önbelleklenmiş TomTom istasyon
+    // taraması (bkz. scripts/scanProvinceStations.ts).
+    //
+    // İstemciden hiç yazılmıyor: Admin SDK ile çalışan bakım script'i
+    // dolduruyor, kurallar Admin SDK isteklerine zaten uygulanmıyor —
+    // `allow write: if false` burada gerçek bir engelleme, olası bir
+    // istemci kodu hatasına karşı savunma.
+    match /provinceStations/{il} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+
     // users/{uid} — profil. Belge kimliği Auth uid'si, o yüzden sahiplik
     // kontrolü yolun kendisinden çıkıyor, ayrı bir alan okumaya gerek yok.
     match /users/{uid} {
