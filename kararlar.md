@@ -1066,6 +1066,22 @@ Firestore'a yazıldığı doğrudan sorguyla teyit edildi — ilk 3 sonuç
 üst üste çalıştırılacak (TomTom'un günlük 2500 istek sınırı bir
 oturumda hepsini bitirmeye yetmiyor).
 
+### `npm run sim:tr` — simülatör konumu kalıcı değil (2026-09-07)
+
+"Canlı konum sürekli San Francisco'da açılıyor" diye tekrar bildirildi.
+Kod tarafında sorun yok — `MapScreen`'de `initialRegion={TURKIYE}` zaten
+tanımlı, konumu Serdivan'a ayarlayınca harita anında doğru açılıyor. Kök
+neden ortamsal: `xcrun simctl location` ayarı simülatör **tamamen kapanıp
+yeniden açıldığında** (Mac yeniden başlaması, Simulator.app'in kapanıp
+açılması) sıfırlanıyor ve Apple'ın varsayılanına (San Francisco civarı)
+dönüyor — uygulamayı yeniden başlatmak (`npm run ios`, Fast Refresh)
+BUNU sıfırlamıyor, yalnızca simülatörün kendisi yeniden başlarsa oluyor.
+
+Kalıcı bir düzeltme yok (simülatörün kendi davranışı); bunun yerine tek
+komutluk bir kısayol eklendi: `npm run sim:tr` → `xcrun simctl location
+booted set 40.7594,30.3444`. `README.md` ve `CLAUDE.md`'ye "simülatör
+her açıldığında bunu çalıştır" notu eklendi.
+
 ---
 
 ## Sonraki Adım

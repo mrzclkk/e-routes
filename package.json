@@ -47,7 +47,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit",
-    "scan-provinces": "node --env-file=.env --import tsx scripts/scanProvinceStations.ts"
+    "scan-provinces": "node --env-file=.env --import tsx scripts/scanProvinceStations.ts",
+    "sim:tr": "xcrun simctl location booted set 40.7594,30.3444"
   },
   "private": true,
   "engines": {

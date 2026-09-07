@@ -91,13 +91,22 @@ temiz geçmeli.
   formu). Çözüm: formu ayrı bileşene alıp `key={veri?.id ?? 'yeni'}` vermek.
 - **Simülatörde GPS yoktur; konum senin verdiğin sahte koordinattır.** Harita
   nerede duruyorsa oradasın demektir — bulunduğun şehirle ilgisi yoktur.
-  Ayarlamak için `xcrun simctl location booted set 40.7594,30.3444` ya da
-  Simulator menüsünde `Features ▸ Location ▸ Custom Location…`. Bu, "canlı
-  konum yanlış" gibi görünen bir kod hatası sanılıp iki kez vakit kaybettirdi;
+  Ayarlamak için `npm run sim:tr` (Serdivan'a ayarlar) ya da elle
+  `xcrun simctl location booted set 40.7594,30.3444`, ya da Simulator
+  menüsünde `Features ▸ Location ▸ Custom Location…`. Bu, "canlı konum
+  yanlış" gibi görünen bir kod hatası sanılıp birkaç kez vakit kaybettirdi;
   konum şüpheli göründüğünde **önce hangi koordinatın ayarlı olduğuna bak**.
   Ayrıca harita ilk konumda bir kez odaklanır, sonra odaklanmaz (bilinçli) —
   konumu değiştirince haritanın kendiliğinden gitmemesi hata değil, "beni bul"
   butonunun işi.
+  **Konum kalıcı DEĞİL:** simülatör tamamen kapanıp yeniden açıldığında
+  (Mac yeniden başladığında, Simulator.app kapanıp açıldığında, ya da
+  `xcrun simctl erase` sonrası) ayar sıfırlanır ve Apple'ın varsayılanına
+  (ABD, San Francisco civarı) döner — kod değişmese bile "harita ABD'de
+  açılıyor" diye tekrar tekrar şaşırmamak için: her simülatör açılışından
+  sonra `npm run sim:tr` çalıştırılmalı. Uygulamayı yeniden başlatmak
+  (`npm run ios`, Fast Refresh) TEK BAŞINA konumu sıfırlamaz — yalnızca
+  simülatörün kendisi yeniden başlarsa sıfırlanır.
 - **`src/gecici/` görürsen o klasör geçicidir.** Selim, Mirza'nın servisi
   hazır olmadan ekran yazabilmek için oraya sahte bir katman koyuyor. Gerçek
   servis gelince import'lar `@/hooks`'a çevrilip klasör silinir.
