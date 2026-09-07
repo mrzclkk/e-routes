@@ -83,6 +83,18 @@ export default function VehiclePicker({ visible, onClose, onSelect, onManual }: 
               <MaterialCommunityIcons name="chevron-right" size={18} color={colors.inkMuted} />
             </Pressable>
           ))}
+
+          {/* Marka listede ama aracın kendi donanım seviyesi (trim) yoksa
+              kullanıcı "Tüm markalar"a dönüp en alttaki linki aramak zorunda
+              kalmasın diye burada da tekrarlanıyor. */}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Modelim listede yok, elle gir"
+            onPress={elleGir}
+            style={styles.elleGirSatiri}
+          >
+            <Text style={styles.elleGirMetni}>Modelim listede yok, elle gir</Text>
+          </Pressable>
         </ScrollView>
       ) : (
         <ScrollView style={styles.sabitAlan} keyboardShouldPersistTaps="handled">
