@@ -40,14 +40,43 @@ const TURKIYE: Region = {
   longitudeDelta: 12,
 };
 
-/** "Beni bul" sonrası yakınlaşma seviyesi — sokak değil, mahalle ölçeği. */
-const YAKIN_DELTA = 0.02;
+/** Bir derece enlem, metre. Boylamda bu değer `cos(enlem)` ile çarpılır. */
+const METRE_BASINA_DERECE = 111_320;
 
-function bolge(coords: Coords): Region {
+/**
+ * "Beni bul" ve ilk odaklanmadaki harita ÖLÇEĞİ: ekranda bir noktanın (pt)
+ * karşılık geldiği gerçek mesafe. Sokak değil, mahalle ölçeği.
+ *
+ * Sabit tutulan şey "ne kadar mesafe görünsün" DEĞİL "ne kadar yakın
+ * görünsün": görünür alan küçüldüğünde (çekmece açılınca) dünyadan daha azı
+ * görünür, ama sokaklar aynı büyüklükte kalır. Tersi denendi -- görünür
+ * mesafeyi sabitleyince çekmece açıkken harita aynı 2.4 km'yi dar bir şeride
+ * sıkıştırmaya çalışıp ölçeği belirgin biçimde kaydırıyordu.
+ *
+ * Değer eski davranıştan kalibre edildi: sabit 0.02° delta, çekmece kapalıyken
+ * ~580pt'lik görünür alanda ~2.4 km'ye denk geliyordu.
+ */
+const YAKIN_METRE_BASINA_NOKTA = 4.2;
+
+/**
+ * Verilen noktayı ortalayan, GÖRÜNÜR alanın hem ölçeğine hem en-boy oranına
+ * uyan çerçeve.
+ *
+ * En-boy oranı önemli: `Region` bir aralık (span) tarif ediyor, harita da onu
+ * görünür dikdörtgene sığdırıyor. Oran tutmazsa harita sığdırmak için bir
+ * ekseni kendiliğinden genişletir, yani istenen ölçek tutmaz. Boylam derecesi
+ * enlemde daralıyor (`cos`), bu yüzden metrik genişliği yakalamak için daha
+ * çok dereceye ihtiyaç var.
+ */
+function bolge(coords: Coords, gorunurGenislik: number, gorunurYukseklik: number): Region {
+  const yukseklikM = YAKIN_METRE_BASINA_NOKTA * Math.max(1, gorunurYukseklik);
+  const genislikM = YAKIN_METRE_BASINA_NOKTA * Math.max(1, gorunurGenislik);
+  // Türkiye enlemlerinde ~0.75; taban, uç durumda sıfıra bölmeyi engelliyor.
+  const enlemDaralmasi = Math.max(0.1, Math.cos((coords.latitude * Math.PI) / 180));
   return {
     ...coords,
-    latitudeDelta: YAKIN_DELTA,
-    longitudeDelta: YAKIN_DELTA,
+    latitudeDelta: yukseklikM / METRE_BASINA_DERECE,
+    longitudeDelta: genislikM / (METRE_BASINA_DERECE * enlemDaralmasi),
   };
 }
 
@@ -248,9 +277,20 @@ export default function MapScreen() {
       .slice(0, 8);
   }, [arama, bilinenIstasyonlar]);
 
-  const konumaGit = useCallback((hedef: Coords, animasyonlu = true) => {
-    mapRef.current?.animateToRegion(bolge(hedef), animasyonlu ? 500 : 0);
-  }, []);
+  // Haritanın gerçekten görünen kısmı: çekmecenin kapattığı kadarı düşülüyor.
+  // `mapPadding` de aynı değeri kullandığı için harita çerçeveyi tam bu
+  // dikdörtgene sığdırıyor -- ikisi ayrışırsa yakınlaştırma tutmaz.
+  const gorunurYukseklik = pencere.height - (cekmeceAcik ? cekmeceYuksekligi : CEKMECE_PEEK);
+
+  const konumaGit = useCallback(
+    (hedef: Coords, animasyonlu = true) => {
+      mapRef.current?.animateToRegion(
+        bolge(hedef, pencere.width, gorunurYukseklik),
+        animasyonlu ? 500 : 0,
+      );
+    },
+    [pencere.width, gorunurYukseklik],
+  );
 
   /** Bir istasyon seçildiğinde (pin, çekmece ya da arama): haritayı oraya
    *  götür, kartını aç. */
