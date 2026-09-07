@@ -235,7 +235,7 @@ export default function StationDetailScreen() {
         />
         <Satir
           etiket="Uzaklık"
-          deger={uzaklik === null ? null : `${formatDistance(uzaklik)} (kuş uçuşu)`}
+          deger={uzaklik === null ? null : `${formatDistance(uzaklik)} `}
         />
         <Satir etiket="Fiyat" deger={station.price ?? 'Bilinmiyor'} />
         {/* Canlı doluluk TomTom'dan geliyor ve 3 dakikada bir tazeleniyor.
