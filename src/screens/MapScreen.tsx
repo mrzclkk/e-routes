@@ -174,12 +174,32 @@ export default function MapScreen() {
   // İstasyonlar artık canlı TomTom aramasından değil, `stationStore`'dan
   // (Firestore önbelleği). Çerçeveyle kesişen il(ler) bir kez yüklenip pin'ler
   // istemcide süzülüyor — aynı il içinde kaydırmada ağ isteği yok.
+
+  // Arama çubuğunun altındaki HPC/DC/AC çipleri: hiçbiri seçili değilken
+  // haritadaki her istasyon görünür. Filtre `useAreaStations`e predicate
+  // olarak veriliyor ki 150 pin sınırı SÜZME SONRASI uygulansın — yoksa
+  // "AC" filtresi en yakın 150 (çoğu DC) içinden süzüp elde az AC bırakırdı.
+  const [seciliTipler, setSeciliTipler] = useState<ReadonlySet<SarjTipi>>(() => new Set());
+  const tipSec = useCallback((tip: SarjTipi) => {
+    setSeciliTipler((onceki) => {
+      const sonraki = new Set(onceki);
+      if (sonraki.has(tip)) sonraki.delete(tip);
+      else sonraki.add(tip);
+      return sonraki;
+    });
+  }, []);
+  const soketFiltresi = useMemo(() => {
+    if (seciliTipler.size === 0) return undefined;
+    const tipler = Array.from(seciliTipler);
+    return (istasyon: Station) => tipler.some((tip) => istasyonTipeUyuyor(istasyon, tip));
+  }, [seciliTipler]);
+
   const {
     stations,
     loading: istasyonlarYukleniyor,
     tooWide,
     error: istasyonHatasi,
-  } = useAreaStations(cerceve);
+  } = useAreaStations(cerceve, soketFiltresi);
 
   // Haritanın çerçevesinden bağımsız: kullanıcının GERÇEK konumuna göre en
   // yakın istasyonlar (Faz 9). `stations` haritada görünen çerçeveyi
@@ -214,24 +234,6 @@ export default function MapScreen() {
       .filter((istasyon) => istasyon.name.toLocaleLowerCase('tr').includes(sorgu))
       .slice(0, 8);
   }, [arama, bilinenIstasyonlar]);
-
-  // Arama çubuğunun altındaki HPC/DC/AC çipleri: hiçbiri seçili değilken
-  // haritadaki her istasyon görünür.
-  const [seciliTipler, setSeciliTipler] = useState<ReadonlySet<SarjTipi>>(() => new Set());
-  const tipSec = useCallback((tip: SarjTipi) => {
-    setSeciliTipler((onceki) => {
-      const sonraki = new Set(onceki);
-      if (sonraki.has(tip)) sonraki.delete(tip);
-      else sonraki.add(tip);
-      return sonraki;
-    });
-  }, []);
-  const gorunenIstasyonlar = useMemo(() => {
-    if (seciliTipler.size === 0) return stations;
-    return stations.filter((istasyon) =>
-      Array.from(seciliTipler).some((tip) => istasyonTipeUyuyor(istasyon, tip)),
-    );
-  }, [stations, seciliTipler]);
 
   const konumaGit = useCallback((hedef: Coords, animasyonlu = true) => {
     mapRef.current?.animateToRegion(bolge(hedef), animasyonlu ? 500 : 0);
@@ -418,7 +420,7 @@ export default function MapScreen() {
         showsCompass={false}
         toolbarEnabled={false}
       >
-        {gorunenIstasyonlar.map((istasyon) => {
+        {stations.map((istasyon) => {
           const renk = istasyon.currentType === 'dc' ? colors.dc : colors.ac;
           return (
             <Marker

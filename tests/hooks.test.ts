@@ -206,3 +206,27 @@ test('useAreaStations normal çerçevede kesişen iller için depoyu yükler', a
   expect(loadProvince).toHaveBeenCalledWith('Ankara');
   await hook.unmount();
 });
+
+test('useAreaStations filter predicate 150 sınırından ÖNCE uygulanır', async () => {
+  // 200 istasyon: ilk 199'u merkeze çok yakın "dc", sadece 1'i "ac" ve biraz uzakta.
+  // 150 sınırı önce uygulansaydı "ac" listeye hiç girmezdi.
+  const cok = Array.from({ length: 199 }, (_, i) => ({
+    id: `dc${i}`,
+    currentType: 'dc',
+    coords: { latitude: 39.92 + i * 0.00001, longitude: 32.85 },
+  })) as Station[];
+  const tekAc = {
+    id: 'ac1',
+    currentType: 'ac',
+    coords: { latitude: 39.93, longitude: 32.85 },
+  } as Station;
+  vi.mocked(loadProvince).mockResolvedValue({ stations: [...cok, tekAc], source: 'cache' });
+  const region = { latitude: 39.92, longitude: 32.85, latitudeDelta: 0.1, longitudeDelta: 0.1 };
+  const acOnly = (s: Station) => s.currentType === 'ac';
+  const hook = await renderHook((r: typeof region | null) => useAreaStations(r, acOnly), region);
+  await act(async () => {
+    await Promise.resolve();
+  });
+  expect(hook.result.stations.map((s) => s.id)).toEqual(['ac1']);
+  await hook.unmount();
+});

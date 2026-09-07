@@ -60,8 +60,15 @@ export function filterToViewport(stations: Station[], region: Region, limit: num
  * depodan istemcide süzülür. Aynı il içinde kaydırma = ağ yok, anlık.
  *
  * Dönüş anahtarları `useStations` ile aynı: `MapScreen` swap'i tek satır.
+ *
+ * `filter` verilirse (ör. MapScreen'in HPC/DC/AC soket çipleri): süzme
+ * `MAX_PINS` sınırından ÖNCE uygulanır — yani "en yakın 150 eşleşen
+ * istasyon", "en yakın 150 istasyonun eşleşenleri" değil.
  */
-export function useAreaStations(region: Region | null): {
+export function useAreaStations(
+  region: Region | null,
+  filter?: (station: Station) => boolean,
+): {
   stations: Station[];
   loading: boolean;
   tooWide: boolean;
@@ -89,7 +96,9 @@ export function useAreaStations(region: Region | null): {
     const anyReady = entries.some((e) => e?.status === 'ready');
     const firstError = entries.find((e) => e?.status === 'error');
 
-    const stations = anyReady ? filterToViewport(getStations(provinceNames), region, MAX_PINS) : [];
+    const havuz = getStations(provinceNames);
+    const suzulmus = filter ? havuz.filter(filter) : havuz;
+    const stations = anyReady ? filterToViewport(suzulmus, region, MAX_PINS) : [];
 
     return {
       stations,
@@ -97,5 +106,5 @@ export function useAreaStations(region: Region | null): {
       tooWide,
       error: !anyReady && firstError?.status === 'error' ? firstError.message : null,
     };
-  }, [region, tooWide, provinceNames, provinces]);
+  }, [region, tooWide, provinceNames, provinces, filter]);
 }
