@@ -76,19 +76,15 @@ function dedupe(stations: Station[]): Station[] {
 }
 
 /**
- * Bir ilin ızgara noktalarındaki istasyonları arar, tekilleştirip döndürür.
+ * Bir ilin ızgara noktalarındaki istasyonlar — CANLI TomTom, önbellek
+ * kontrolü YOK. `stationRepository.loadProvince` bunu, Firestore önbelleği
+ * boş çıktığında yedek olarak çağırıyor.
  *
  * Aramalar paralel yapılıyor; biri patlarsa diğerleri kaybolmuyor (Faz 8'in
  * rota koridoru aramasıyla aynı desen). Hepsi birden patlarsa hata yukarı
  * gidiyor — elimizde sonuç yokken "bu ilde istasyon yok" demek yanlış olur.
  */
-export async function searchProvince(province: Province): Promise<Station[]> {
-  // Önbellek okuması patlarsa (ör. güvenlik kuralı, geçici ağ hatası) canlı
-  // aramaya düşüyoruz — sessizce yutuyoruz çünkü bu bir "hata" değil, "henüz
-  // yok" ile aynı muameleyi hak ediyor.
-  const onbellek = await getCachedProvinceStations(province.name).catch(() => null);
-  if (onbellek) return onbellek;
-
+export async function liveGridSearch(province: Province): Promise<Station[]> {
   const noktalar = ilIzgarasi(province);
 
   const sonuclar = await Promise.all(
@@ -106,4 +102,18 @@ export async function searchProvince(province: Province): Promise<Station[]> {
   }
 
   return dedupe(sonuclar.flatMap((s) => s.liste));
+}
+
+/**
+ * Geriye uyum: önce Firestore önbelleği, yoksa canlı ızgara. Yeni kod
+ * `stationRepository.loadProvince` kullanmalı; bu yalnızca eski çağıranlar
+ * için duruyor.
+ */
+export async function searchProvince(province: Province): Promise<Station[]> {
+  // Önbellek okuması patlarsa (ör. güvenlik kuralı, geçici ağ hatası) canlı
+  // aramaya düşüyoruz — sessizce yutuyoruz çünkü bu bir "hata" değil, "henüz
+  // yok" ile aynı muameleyi hak ediyor.
+  const onbellek = await getCachedProvinceStations(province.name).catch(() => null);
+  if (onbellek) return onbellek;
+  return liveGridSearch(province);
 }
