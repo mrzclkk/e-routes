@@ -100,7 +100,8 @@ function sampleAlongRoute(points: Coords[], cumulative: number[]): Coords[] {
  * Rotanın koridorundaki istasyonları bulur, yol boyunca sıralı döndürür.
  *
  * Aramalar paralel yapılıyor ve biri patlarsa diğerleri kaybolmuyor: eksik
- * bir liste, boş listeden iyi.
+ * bir liste, boş listeden iyi. Hepsi birden patlarsa hata yukarı gidiyor —
+ * o durumda elimizde sonuç yok, "istasyon yok" demek yanlış olur.
  */
 export async function findStationsAlongRoute(
   route: Route,
@@ -112,13 +113,26 @@ export async function findStationsAlongRoute(
   const ornekler = sampleAlongRoute(route.points, cumulative);
 
   const sonuclar = await Promise.all(
-    ornekler.map((nokta) => searchStations(nokta, SEARCH_RADIUS_M).catch(() => [] as Station[])),
+    ornekler.map((nokta) =>
+      searchStations(nokta, SEARCH_RADIUS_M).then(
+        (liste): { liste: Station[]; hata?: unknown } => ({ liste }),
+        (hata: unknown) => ({ liste: [] as Station[], hata }),
+      ),
+    ),
   );
+
+  // Tek tük arama patlarsa devam ediyoruz (eksik liste, boş listeden iyi) ama
+  // HEPSİ patladıysa elimizde bilgi yok demektir. Bunu boş liste diye geçmek
+  // kullanıcıya "rota üzerinde istasyon yok" dedirtirdi — oysa sorun bağlantı.
+  const basarisiz = sonuclar.filter((s) => s.hata !== undefined);
+  if (basarisiz.length === sonuclar.length && sonuclar.length > 0) {
+    throw basarisiz[0].hata;
+  }
 
   // Örnek daireleri örtüştüğü için aynı istasyon birden çok kez geliyor.
   const benzersiz = new Map<string, Station>();
-  for (const liste of sonuclar) {
-    for (const istasyon of liste) benzersiz.set(istasyon.id, istasyon);
+  for (const sonuc of sonuclar) {
+    for (const istasyon of sonuc.liste) benzersiz.set(istasyon.id, istasyon);
   }
 
   const koridorda: RouteStation[] = [];

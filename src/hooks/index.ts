@@ -12,3 +12,8 @@ export {
 } from '@/hooks/useStationAvailability';
 export { useRoutes, type UseRoutesResult } from '@/hooks/useRoutes';
 export { useRouteStations, type UseRouteStationsResult } from '@/hooks/useRouteStations';
+export {
+  useLiveLocation,
+  type NearbyStation,
+  type UseLiveLocationResult,
+} from '@/hooks/useLiveLocation';
