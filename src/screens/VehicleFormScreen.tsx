@@ -5,21 +5,31 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
-import { Button, ChipSelect, Input } from '@/components';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { Button, Card, ChipSelect, Input, VehiclePicker } from '@/components';
 import { useVehicles } from '@/hooks';
+import { VEHICLE_CATALOG, type VehicleModel } from '@/data/vehicleCatalog';
 import { CONNECTOR_TYPES, validateVehicle, type Vehicle, type ConnectorType } from '@/types';
 import type { RootStackParamList } from '@/navigation/types';
-import { colors, spacing, type as typeScale } from '@/theme';
+import { colors, HIT_SLOP_MIN, radius, spacing, type as typeScale } from '@/theme';
 
 /**
  * Hem ekleme hem düzenleme ekranı. `vehicleId` geldiyse düzenleme, gelmediyse
  * ekleme -- iki ayrı ekran yazmak yerine tek ekran, çünkü alanlar birebir aynı
  * ve ikisinin ayrı yaşaması iki yerde bakım demek.
+ *
+ * Marka/model artık serbest metin DEĞİL: `VehiclePicker` ile katalogdan
+ * seçiliyor, seçilince batarya/güç/soket alanları otomatik doluyor
+ * (`src/data/vehicleCatalog.ts`). Bu değerler ölçülmedi, üreticinin genel
+ * verisi — bu yüzden otomatik dolsa da alanlar KİLİTLENMİYOR, kullanıcı
+ * kendi aracının donanım seviyesine göre düzeltebiliyor. Katalogda olmayan
+ * bir araç için "Listede yok, elle gir" eski serbest metin akışına dönüyor.
  */
 export default function VehicleFormScreen() {
   const navigation = useNavigation();
@@ -38,11 +48,29 @@ export default function VehicleFormScreen() {
   return <VehicleEditor key={vehicleId ?? 'new'} duzenlenen={vehicle} />;
 }
 
+/** Bir mod: henüz seçim yapılmadı / katalogdan seçildi / serbest girildi. */
+type Mod = 'secilecek' | 'ozet' | 'elle';
+
 function VehicleEditor({ duzenlenen }: { duzenlenen: Vehicle | undefined }) {
   const navigation = useNavigation();
   const { addVehicle, updateVehicle, removeVehicle, busy, error } = useVehicles();
 
   const duzenlemeMi = Boolean(duzenlenen);
+
+  // Düzenlenen araç katalogla birebir eşleşiyorsa özet görünümünden başla;
+  // eşleşmiyorsa (katalog eklenmeden önce kaydedilmiş ya da elle girilmiş bir
+  // araçsa) doğrudan serbest alanlarla aç -- kullanıcının yazdığı değerleri
+  // bir eşleşme aramasıyla kaybetmeyelim.
+  const eslesenKatalogKaydi = duzenlenen
+    ? (VEHICLE_CATALOG.find((v) => v.make === duzenlenen.make && v.model === duzenlenen.model) ??
+      null)
+    : null;
+
+  const [mod, setMod] = useState<Mod>(() => {
+    if (!duzenlenen) return 'secilecek';
+    return eslesenKatalogKaydi ? 'ozet' : 'elle';
+  });
+  const [pickerAcik, setPickerAcik] = useState(false);
 
   const [marka, setMarka] = useState(duzenlenen?.make ?? '');
   const [model, setModel] = useState(duzenlenen?.model ?? '');
@@ -56,6 +84,22 @@ function VehicleEditor({ duzenlenen }: { duzenlenen: Vehicle | undefined }) {
   }, [navigation, duzenlemeMi]);
 
   const sayiOku = (deger: string) => Number(deger.replace(',', '.'));
+
+  const katalogdanSec = (secilen: VehicleModel) => {
+    setMarka(secilen.make);
+    setModel(secilen.model);
+    setBatarya(String(secilen.batteryCapacityKwh));
+    setMaksGuc(String(secilen.maxChargePowerKw));
+    setSoketler(secilen.connectorTypes);
+    setMod('ozet');
+    setPickerAcik(false);
+    setHatalar({});
+  };
+
+  const elleGirisineGec = () => {
+    setMod('elle');
+    setPickerAcik(false);
+  };
 
   const dogrula = () => {
     const h = validateVehicle({
@@ -115,52 +159,93 @@ function VehicleEditor({ duzenlenen }: { duzenlenen: Vehicle | undefined }) {
           Bu bilgiler, sana hangi istasyonların uyduğunu ve şarjın ne kadar süreceğini belirleyecek.
         </Text>
 
-        <View style={styles.ikili}>
-          <Input
-            label="Marka"
-            value={marka}
-            onChangeText={setMarka}
-            placeholder="Togg"
-            error={hatalar.marka}
-            containerStyle={styles.yarim}
-          />
-          <Input
-            label="Model"
-            value={model}
-            onChangeText={setModel}
-            placeholder="T10X"
-            error={hatalar.model}
-            containerStyle={styles.yarim}
-          />
-        </View>
+        {mod === 'secilecek' ? (
+          <View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Marka ve model seç"
+              onPress={() => setPickerAcik(true)}
+              style={({ pressed }) => [styles.secimButonu, pressed && styles.secimButonuBasili]}
+            >
+              <MaterialCommunityIcons name="car-electric-outline" size={22} color={colors.ink} />
+              <Text style={styles.secimButonuMetni}>Marka ve model seç</Text>
+              <MaterialCommunityIcons name="chevron-right" size={20} color={colors.inkMuted} />
+            </Pressable>
+            {hatalar.marka ? <Text style={styles.hata}>{hatalar.marka}</Text> : null}
+          </View>
+        ) : mod === 'ozet' ? (
+          <Card>
+            <View style={styles.ozetUst}>
+              <View style={styles.ozetMetinler}>
+                <Text style={typeScale.subtitle}>
+                  {marka} {model}
+                </Text>
+                <Text style={styles.ozetAciklama}>
+                  Batarya, şarj gücü ve soket bilgisi bu modele göre dolduruldu -- aracının donanım
+                  seviyesi farklıysa aşağıdan düzeltebilirsin.
+                </Text>
+              </View>
+              <Button label="Değiştir" variant="quiet" onPress={() => setPickerAcik(true)} />
+            </View>
+          </Card>
+        ) : (
+          <View>
+            <View style={styles.elleUst}>
+              <Text style={styles.elleBaslik}>Elle giriliyor</Text>
+              <Button label="Listeden seç" variant="quiet" onPress={() => setPickerAcik(true)} />
+            </View>
+            <View style={styles.ikili}>
+              <Input
+                label="Marka"
+                value={marka}
+                onChangeText={setMarka}
+                placeholder="Togg"
+                error={hatalar.marka}
+                containerStyle={styles.yarim}
+              />
+              <Input
+                label="Model"
+                value={model}
+                onChangeText={setModel}
+                placeholder="T10X"
+                error={hatalar.model}
+                containerStyle={styles.yarim}
+              />
+            </View>
+          </View>
+        )}
 
-        <Input
-          label="Batarya kapasitesi"
-          value={batarya}
-          onChangeText={setBatarya}
-          placeholder="58"
-          keyboardType="decimal-pad"
-          hint="kWh cinsinden. Aracın ruhsatında veya üretici sayfasında yazar."
-          error={hatalar.batarya}
-        />
+        {mod !== 'secilecek' ? (
+          <>
+            <Input
+              label="Batarya kapasitesi"
+              value={batarya}
+              onChangeText={setBatarya}
+              placeholder="58"
+              keyboardType="decimal-pad"
+              hint="kWh cinsinden. Aracın ruhsatında veya üretici sayfasında yazar."
+              error={hatalar.batarya}
+            />
 
-        <Input
-          label="Maksimum şarj gücü"
-          value={maksGuc}
-          onChangeText={setMaksGuc}
-          placeholder="150"
-          keyboardType="decimal-pad"
-          hint="kW cinsinden. Aracın kabul edebileceği en yüksek güç."
-          error={hatalar.maksGuc}
-        />
+            <Input
+              label="Maksimum şarj gücü"
+              value={maksGuc}
+              onChangeText={setMaksGuc}
+              placeholder="150"
+              keyboardType="decimal-pad"
+              hint="kW cinsinden. Aracın kabul edebileceği en yüksek güç."
+              error={hatalar.maksGuc}
+            />
 
-        <ChipSelect
-          label="Soket tipleri"
-          options={CONNECTOR_TYPES}
-          selected={soketler}
-          onChange={setSoketler}
-          error={hatalar.soketler}
-        />
+            <ChipSelect
+              label="Soket tipleri"
+              options={CONNECTOR_TYPES}
+              selected={soketler}
+              onChange={setSoketler}
+              error={hatalar.soketler}
+            />
+          </>
+        ) : null}
 
         {error ? <Text style={styles.hata}>{error}</Text> : null}
 
@@ -176,6 +261,13 @@ function VehicleEditor({ duzenlenen }: { duzenlenen: Vehicle | undefined }) {
           <Button label="Aracı sil" variant="quiet" block onPress={sil} style={styles.sil} />
         ) : null}
       </ScrollView>
+
+      <VehiclePicker
+        visible={pickerAcik}
+        onClose={() => setPickerAcik(false)}
+        onSelect={katalogdanSec}
+        onManual={elleGirisineGec}
+      />
     </KeyboardAvoidingView>
   );
 }
@@ -189,7 +281,28 @@ const styles = StyleSheet.create({
   },
   giris: { ...typeScale.bodySoft, maxWidth: 340 },
   hata: { ...typeScale.small, color: colors.danger },
-  ikili: { flexDirection: 'row', gap: spacing.md },
+  ikili: { flexDirection: 'row', gap: spacing.md, marginTop: spacing.md },
   yarim: { flex: 1 },
   sil: { marginTop: spacing.xs },
+
+  secimButonu: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    minHeight: HIT_SLOP_MIN + 8,
+    paddingHorizontal: spacing.lg,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: radius.md,
+  },
+  secimButonuBasili: { backgroundColor: colors.surfaceSunken },
+  secimButonuMetni: { ...typeScale.body, flex: 1, fontWeight: '600' },
+
+  ozetUst: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  ozetMetinler: { flex: 1, gap: spacing.xs },
+  ozetAciklama: { ...typeScale.caption, color: colors.inkSoft },
+
+  elleUst: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  elleBaslik: { ...typeScale.small, color: colors.inkSoft },
 });
