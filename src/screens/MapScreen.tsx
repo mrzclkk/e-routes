@@ -671,9 +671,8 @@ export default function MapScreen() {
         </SafeAreaView>
       ) : null}
 
-      {/* Mirza'nın notu: `useStations`'tan `error` hiç okunmuyordu, internet
-          yokken harita sessizce boş kalıyordu. StationsScreen ve RouteScreen
-          zaten hatayı gösteriyor, harita da göstermeli. */}
+      {/* İstasyon yükleme hatası: internet yokken harita sessizce boş
+          kalmasın diye kırmızı hap. StationsScreen/RouteScreen de gösteriyor. */}
       {istasyonHatasi && !istasyonlarYukleniyor && !secili && nearestStations.length === 0 ? (
         <SafeAreaView style={styles.bilgiSarmal} edges={['bottom']} pointerEvents="none">
           <View style={styles.hataHap}>

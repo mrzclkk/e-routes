@@ -4,12 +4,11 @@ import { deferred, renderHook } from './helpers';
 import type { Route, Station, StationAvailabilitySummary } from '@/types';
 import { computeRoutes } from '@/services/routing';
 import { findStationsAlongRoute } from '@/services/routeStations';
-import { searchStations, fetchAvailability } from '@/services/chargingStations';
+import { fetchAvailability } from '@/services/chargingStations';
 import { loadProvince } from '@/services/stationRepository';
 import { resetStationStore } from '@/store/stationStore';
 import { useRoutes } from '@/hooks/useRoutes';
 import { useRouteStations } from '@/hooks/useRouteStations';
-import { useStations } from '@/hooks/useStations';
 import { useStationAvailability } from '@/hooks/useStationAvailability';
 import { useLiveLocation } from '@/hooks/useLiveLocation';
 import { useProvinceStations } from '@/hooks/useProvinceStations';
@@ -22,7 +21,6 @@ vi.mock('@/services/routeStations', () => ({
 }));
 vi.mock('@/services/chargingStations', () => ({
   MAX_SEARCH_RADIUS_M: 25000,
-  searchStations: vi.fn(),
   fetchAvailability: vi.fn(),
 }));
 // stationStore GERÇEK; yalnızca en alttaki repo çağrısını (Firestore) mock'luyoruz.
@@ -90,24 +88,6 @@ test('changing the corridor hides the previous result while loading', async () =
   vi.mocked(findStationsAlongRoute).mockReturnValue(new Promise(() => {}));
   await hook.rerender(2000);
   expect(hook.result.loading).toBe(true);
-  await hook.unmount();
-});
-
-test('disabled map search hides old errors, results and pending loading', async () => {
-  vi.useFakeTimers();
-  const pending = deferred<Station[]>();
-  vi.mocked(searchStations).mockReturnValue(pending.promise);
-  const hook = await renderHook((radius: number | null) => useStations(coords, radius), 5000);
-  await act(async () => {
-    await vi.advanceTimersByTimeAsync(600);
-  });
-  await hook.rerender(30000);
-  await act(async () => {
-    pending.resolve([station]);
-  });
-  expect(hook.result).toEqual({ stations: [], loading: false, error: null, tooWide: true });
-  await hook.rerender(null);
-  expect(hook.result.stations).toEqual([]);
   await hook.unmount();
 });
 

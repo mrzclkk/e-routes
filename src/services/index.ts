@@ -71,4 +71,3 @@ export { searchPlaces, type PlaceResult } from '@/services/providers/tomtom';
 export { DEFAULT_CORRIDOR_M, findStationsAlongRoute } from '@/services/routeStations';
 
 export { loadProvince } from '@/services/stationRepository';
-export { liveGridSearch, searchProvince } from '@/services/regionSearch';
