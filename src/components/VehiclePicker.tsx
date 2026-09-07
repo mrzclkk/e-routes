@@ -2,7 +2,8 @@ import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import Sheet from '@/components/Sheet';
-import { modelsForMake, VEHICLE_MAKES, type VehicleModel } from '@/data/vehicleCatalog';
+import type { VehicleModel } from '@/data/vehicleCatalog';
+import { useVehicleCatalog } from '@/hooks';
 import { colors, HIT_SLOP_MIN, spacing, type as typeScale } from '@/theme';
 
 type Props = {
@@ -24,6 +25,9 @@ type Props = {
  * seçiyor.
  */
 export default function VehiclePicker({ visible, onClose, onSelect, onManual }: Props) {
+  // Katalog Firestore'dan geliyor (ağ yoksa statik yedek) -- yeni bir model
+  // eklemek için uygulama sürümü gerekmiyor.
+  const { makes, modelsForMake, loading } = useVehicleCatalog();
   const [secilenMarka, setSecilenMarka] = useState<string | null>(null);
   const modeller = secilenMarka ? modelsForMake(secilenMarka) : [];
 
@@ -98,7 +102,9 @@ export default function VehiclePicker({ visible, onClose, onSelect, onManual }: 
         </ScrollView>
       ) : (
         <ScrollView style={styles.sabitAlan} keyboardShouldPersistTaps="handled">
-          {VEHICLE_MAKES.map((marka) => (
+          {loading ? <Text style={styles.durumMetni}>Katalog yükleniyor…</Text> : null}
+
+          {makes.map((marka) => (
             <Pressable
               key={marka}
               accessibilityRole="button"
@@ -139,6 +145,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: colors.line,
   },
+  durumMetni: { ...typeScale.small, color: colors.inkSoft, paddingVertical: spacing.md },
   markaMetni: { ...typeScale.body },
   elleGirSatiri: {
     minHeight: HIT_SLOP_MIN,
