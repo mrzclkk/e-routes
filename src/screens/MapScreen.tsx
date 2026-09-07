@@ -11,7 +11,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import MapView, { Marker, PROVIDER_GOOGLE, type Region } from 'react-native-maps';
 import {
@@ -98,6 +98,8 @@ const TIP_RENK: Record<SarjTipi, { renk: string; soft: string }> = {
   DC: { renk: colors.dc, soft: colors.dcSoft },
   AC: { renk: colors.ac, soft: colors.acSoft },
 };
+/** Filtre çipinin yüksekliği — hem stilde hem üst kaplama hesabında kullanılıyor. */
+const TIP_HAP_YUKSEKLIGI = 36;
 const TIP_IKON: Record<SarjTipi, keyof typeof MaterialCommunityIcons.glyphMap> = {
   HPC: 'lightning-bolt',
   DC: 'lightning-bolt',
@@ -196,6 +198,7 @@ export default function MapScreen() {
   const navigation = useNavigation();
   const mapRef = useRef<MapView>(null);
   const pencere = useWindowDimensions();
+  const guvenliAlan = useSafeAreaInsets();
   // İki ayrı kilit: önbellek konumuna bir kez, gerçek GPS'e bir kez. Tek
   // kilit olsaydı ve ilk gelen değer önbellekten (bayat, `live: false`)
   // gelseydi, harita o bayat konumda kalır, birkaç saniye sonra gelen
@@ -280,7 +283,13 @@ export default function MapScreen() {
   // Haritanın gerçekten görünen kısmı: çekmecenin kapattığı kadarı düşülüyor.
   // `mapPadding` de aynı değeri kullandığı için harita çerçeveyi tam bu
   // dikdörtgene sığdırıyor -- ikisi ayrışırsa yakınlaştırma tutmaz.
-  const gorunurYukseklik = pencere.height - (cekmeceAcik ? cekmeceYuksekligi : CEKMECE_PEEK);
+  //
+  // Üstte arama çubuğu + filtre çipleri de haritayı kapatıyor: çentik boşluğu
+  // + katmanın kendi üst boşluğu + arama kutusu + çipler. Bu düşülmezse
+  // "beni bul" mavi noktayı arama çubuğunun ARKASINA ortalıyordu.
+  const ustKaplama = guvenliAlan.top + spacing.sm + HIT_SLOP_MIN + spacing.sm + TIP_HAP_YUKSEKLIGI;
+  const altKaplama = cekmeceAcik ? cekmeceYuksekligi : CEKMECE_PEEK;
+  const gorunurYukseklik = pencere.height - ustKaplama - altKaplama;
 
   const konumaGit = useCallback(
     (hedef: Coords, animasyonlu = true) => {
@@ -454,16 +463,17 @@ export default function MapScreen() {
         onRegionChangeComplete={setCerceve}
         // Haritanın boşluğuna dokununca seçili kart kapanıyor.
         onPress={() => setSecili(null)}
-        // Çekmece haritanın ALTINDA duruyor ama haritanın kendisi bunu
-        // bilmiyor: `animateToRegion`/`initialRegion` konumu her zaman TÜM
-        // ekranın ortasına alıyordu, çekmece açıkken (ekranın %62'sine kadarı)
-        // mavi nokta onun altında kalıyordu. `mapPadding` haritanın native
-        // katmanına "alttan bu kadarı kapalı" diyor; ondan sonra her ortalama
-        // (ilk açılış, "beni bul") kapanmayan üst kısma göre hesaplanıyor.
+        // Harita tam ekran ama üstü de altı da kapalı: üstte arama çubuğu +
+        // filtre çipleri, altta çekmece. Harita bunu kendiliğinden bilmiyor,
+        // `animateToRegion`/`initialRegion` konumu TÜM ekranın ortasına
+        // alıyordu -- mavi nokta bir bakıyorsun çekmecenin, bir bakıyorsun
+        // arama çubuğunun arkasında kalıyordu. `mapPadding` native katmana
+        // "şu kadarı kapalı" diyor; ondan sonra her ortalama (ilk açılış,
+        // "beni bul") yalnızca açıkta kalan dikdörtgene göre hesaplanıyor.
         mapPadding={{
-          top: 0,
+          top: ustKaplama,
           right: 0,
-          bottom: cekmeceAcik ? cekmeceYuksekligi : CEKMECE_PEEK,
+          bottom: altKaplama,
           left: 0,
         }}
         showsUserLocation
@@ -791,7 +801,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.xs,
     paddingHorizontal: spacing.md,
-    height: 36,
+    height: TIP_HAP_YUKSEKLIGI,
     borderRadius: radius.pill,
     borderWidth: 1,
     ...elevation.floating,
