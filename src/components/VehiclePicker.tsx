@@ -83,7 +83,6 @@ export default function VehiclePicker({ visible, onClose, onSelect, onManual }: 
               <MaterialCommunityIcons name="chevron-right" size={18} color={colors.inkMuted} />
             </Pressable>
           ))}
-<<<<<<< Updated upstream
 
           {/* Marka listede ama aracın kendi donanım seviyesi (trim) yoksa
               kullanıcı "Tüm markalar"a dönüp en alttaki linki aramak zorunda
@@ -96,8 +95,6 @@ export default function VehiclePicker({ visible, onClose, onSelect, onManual }: 
           >
             <Text style={styles.elleGirMetni}>Modelim listede yok, elle gir</Text>
           </Pressable>
-=======
->>>>>>> Stashed changes
         </ScrollView>
       ) : (
         <ScrollView style={styles.sabitAlan} keyboardShouldPersistTaps="handled">
