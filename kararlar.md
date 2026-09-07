@@ -1206,6 +1206,38 @@ Eklenecekse iki ayrı seviye var:
 Faz 10'un "bilinen sınırlamalar" notuna girecek ya da ayrı bir faz olarak
 ele alınacak — henüz karar verilmedi.
 
+### Logo/tema düzeltmesi — açık zemin + istasyon pin'leri (2026-09-07, Mirza)
+
+İlk denemede uygulama ikonu/açılış ekranı koyu lacivert zemin + yalnızca
+pin simgesiyle yapılmıştı; bu **yanlıştı**. Kullanıcı gönderdiği logo açık
+temalı ve "e-route" yazısı + slogan içeriyor, ikisi de eksikti. Düzeltme:
+
+- `assets/icon.png`, `assets/splash-icon.png`, `assets/android-icon-*.png`,
+  `assets/favicon.png` — gönderilen logonun tam hâliyle (pin + şimşek +
+  "e-route" yazısı + "ENERJİNİ BUL, YOLUNA DEVAM ET" sloganı), `colors.paper`
+  açık zemin üzerinde yeniden üretildi.
+- `app.config.ts` — `expo-splash-screen` `backgroundColor` `#0D2233` →
+  `#F1F4F6` (`colors.paper`), `imageWidth` `160` → `220` (tam logo daha
+  geniş, yazı kırpılmasın diye).
+- Android `monochrome` katmanı siyaha çevrildi — bu katmanı Android 13+
+  zaten kendi rengiyle yeniden boyuyor, tonun önemi yok, yalnızca şekil/alfa
+  önemli.
+
+**İstasyon pin'leri — logo değil, ayrı ve modern.** İlk denemede harita
+pin'leri de logodan kırpılıp yeniden renklendirilmiş PNG'lerdi
+(`assets/markers/marker-dc.png`/`marker-ac.png`). Kullanıcı açıkça
+düzeltti: *"konum pinlerine logoyu koy demedim, onları modern hale getir
+ve küçült."* PNG'ler silindi. Yeni yaklaşım `src/screens/MapScreen.tsx`
+içinde saf React Native: `MaterialCommunityIcons` `lightning-bolt` ikonu,
+24pt dolu daire (`colors.dc`/`colors.ac` zemin, `colors.paper` ince
+kenarlık, beyaz ikon). Görsel dosya yok — vektör ikon her ölçekte keskin,
+tema rengiyle otomatik uyumlu, önceki 34pt'lik görsel pin'den daha küçük.
+
+Doğrulama: `typecheck`/`lint`/`format:check`/`test` (34/34) temiz. Native
+rebuild (`expo prebuild --clean` + `pod install` UTF-8 fix + `expo run:ios`)
+sonrası simülatörde görsel doğrulandı — ev ekranı ikonu ve harita pin'leri
+ekran görüntüsüyle teyit edildi.
+
 ### Açık sorular
 
 **S3** (Google Maps anahtar kısıtlaması ve bütçe uyarısı hâlâ yapılacak),
