@@ -478,6 +478,56 @@ kodu committe girmeden geri alındı.
 
 ---
 
+## Alınan Kararlar — Faz 10 (hata yönetimi, Mirza)
+
+| Konu                            | Karar                                                        | Gerekçe                                                                                                                                                  |
+| ------------------------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Hata çevirisi                   | Tek yer: `services/errors.ts` → `toUserMessage()`            | Her hook kendi çevirmenini seçiyordu ve seçimler yanlıştı (aşağıya bak). Tek kapı olunca yeni bir hata türü bir yerde eklenip her ekranda geçerli oluyor |
+| Zaten Türkçe olan hatalar       | `UserError` sınıfıyla fırlatılıyor                           | Metnin dilini tahmin etmek yerine tip söylüyor. `routing.ts`'in "Routes API açık değil" gibi açıklamaları böyle korunuyor                                |
+| Başarısızlık ≠ boş sonuç        | `searchStations` artık iki kaynak da patlarsa **fırlatıyor** | Eskiden sessizce `[]` dönüyordu: internet yokken kullanıcıya "burada istasyon yok" denmiş oluyordu — yanlış bilgi                                        |
+| Başarısızlık önbelleğe girmiyor | Hata durumunda `cache.set` çağrılmıyor                       | Boş sonuç 10 dk önbellekte kalıyordu; bağlantı geri gelse bile harita o süre boyunca boş kalırdı                                                         |
+| Rota koridoru                   | Tek tük arama patlarsa devam, **hepsi** patlarsa fırlat      | Eksik liste boş listeden iyi; ama hiç sonuç yokken "rota üzerinde istasyon yok" demek yanlış                                                             |
+| Kota bitince                    | Ayrı mesaj: "Günlük istasyon sorgu sınırına ulaşıldı"        | Sessiz boş liste, geliştiricinin de kullanıcının da yanlış yere bakmasına yol açıyordu                                                                   |
+
+### Bu fazda bulunan tuzak: Expo SDK 57'nin `fetch`'i farklı hata veriyor
+
+Ağ hatası tespiti önce klasik React Native metnine (`TypeError: Network
+request failed`) göre yazılmıştı. Simülatörde ölçünce **o metnin hiç
+gelmediği** görüldü; Expo SDK 57 kendi native `fetch`'ini kullanıyor ve her
+ağ arızasını şöyle sarıyor:
+
+```
+fetch failed: UnexpectedException: A server with the specified hostname
+could not be found. (at ExpoModulesCore/Promise.swift:56)
+```
+
+Yani yalnızca klasik metni arayan kontrol bu projede **hiçbir** ağ hatasını
+yakalayamazdı. `fetch failed` öneki tüm ağ arızaları için ortak olduğundan
+asıl dayanak o; klasik metinler de listede duruyor çünkü Firebase SDK'sı
+kendi XHR katmanını kullanıyor.
+
+### Faz 10 servis doğrulaması (2026-09-07, simülatörde)
+
+İki sağlayıcının adresi geçici olarak ulaşılamaz bir alan adına çevrilip
+offline durumu taklit edildi:
+
+1. İstasyonlar ekranı **"İnternete ulaşılamıyor. Bağlantını kontrol edip
+   tekrar dene."** gösterdi (eskiden: sessizce "0 istasyon", ondan da önce
+   yanlış bir konum mesajı)
+2. Adresler geri alınınca liste **anında** doldu (194 istasyon) — yani
+   başarısızlık önbelleğe yazılmıyor
+
+### Selim'e: `MapScreen` istasyon hatasını göstermiyor
+
+`MapScreen.tsx:108` `useStations`'tan yalnızca `stations`, `loading` ve
+`tooWide` alıyor; `error` alanını hiç okumuyor. Servis tarafı artık doğru
+Türkçe mesajı üretiyor ama harita ekranında görünecek yeri yok — internet
+yokken harita sessizce boş kalıyor. `StationsScreen` ve `RouteScreen` bunu
+zaten gösteriyor. Faz 10'un "tüm ekranlarda tutarlı hata durumu" maddesi
+kapsamında eklenmeli.
+
+---
+
 ## Alınan Kararlar — Çalışma akışı (2026-09-05, Mirza)
 
 | Konu     | Karar                                                               | Gerekçe                                                                                                                                                                                           |

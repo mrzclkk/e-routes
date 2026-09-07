@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { toAuthError } from '@/services/auth';
+import { toUserMessage } from '@/services/errors';
 import { DEFAULT_CORRIDOR_M, findStationsAlongRoute } from '@/services/routeStations';
 import type { Route, RouteStation } from '@/types';
 
@@ -51,7 +51,7 @@ export function useRouteStations(
         }
       } catch (hata) {
         if (canlıRef.current && kusak === kusakRef.current) {
-          setError(toAuthError(hata).message);
+          setError(toUserMessage(hata));
         }
       }
     })();

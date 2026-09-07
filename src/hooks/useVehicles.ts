@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { toAuthError } from '@/services/auth';
+import { toUserMessage } from '@/services/errors';
 import { updateUserProfile } from '@/services/users';
 import {
   addVehicle as addVehicleDoc,
@@ -65,7 +65,7 @@ export function useVehicles(): UseVehiclesResult {
         await operation(currentUid);
         return true;
       } catch (caught) {
-        setVehicleError(toAuthError(caught).message);
+        setVehicleError(toUserMessage(caught));
         return false;
       } finally {
         setBusy(false);
