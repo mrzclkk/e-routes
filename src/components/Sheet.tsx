@@ -12,6 +12,16 @@ type Props = {
   action?: { label: string; onPress: () => void };
   /** Alttaki tam genişlik kapatma butonunun metni. */
   closeLabel: string;
+  /**
+   * İçerik kendi kaydırmasını mı yönetiyor?
+   *
+   * Varsayılan `true`: içerik burada bir `ScrollView` içine sarılıyor.
+   * İçerik zaten `SectionList`/`FlatList` gibi kendi VirtualizedList'ini
+   * taşıyorsa `false` ver — React Native bir VirtualizedList'in düz bir
+   * ScrollView'ın içine sarılmasına izin vermiyor (uyarı + kaydırma/geri
+   * dönüşüm doğru çalışmıyor).
+   */
+  scrollable?: boolean;
   children: ReactNode;
 };
 
@@ -27,7 +37,15 @@ type Props = {
  * alttaki buton kaç sonuç kaldığını söylüyor. "Uygula"ya basana kadar hiçbir
  * şey olmayan panellerde kullanıcı seçimin işe yarayıp yaramadığını göremiyor.
  */
-export default function Sheet({ visible, onClose, title, action, closeLabel, children }: Props) {
+export default function Sheet({
+  visible,
+  onClose,
+  title,
+  action,
+  closeLabel,
+  scrollable = true,
+  children,
+}: Props) {
   const insets = useSafeAreaInsets();
 
   return (
@@ -62,9 +80,13 @@ export default function Sheet({ visible, onClose, title, action, closeLabel, chi
           </View>
         </View>
 
-        <ScrollView contentContainerStyle={styles.govde} keyboardShouldPersistTaps="handled">
-          {children}
-        </ScrollView>
+        {scrollable ? (
+          <ScrollView contentContainerStyle={styles.govde} keyboardShouldPersistTaps="handled">
+            {children}
+          </ScrollView>
+        ) : (
+          <View style={styles.govdeSabit}>{children}</View>
+        )}
 
         <Pressable
           accessibilityRole="button"
@@ -98,6 +120,7 @@ const styles = StyleSheet.create({
   baslikSag: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
   eylem: { ...typeScale.small, color: colors.ink, fontWeight: '600' },
   govde: { gap: spacing.xl, paddingBottom: spacing.lg },
+  govdeSabit: { paddingBottom: spacing.lg },
   kapatButonu: {
     minHeight: 52,
     alignItems: 'center',
