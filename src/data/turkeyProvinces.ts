@@ -1842,3 +1842,45 @@ export function provinceForPoint(coords: { latitude: number; longitude: number }
 
   return best?.name ?? null;
 }
+
+/**
+ * Görünen harita çerçevesiyle (ya da herhangi bir enlem/boylam kutusuyla)
+ * `boundingBox`'ı KESİŞEN illerin adları. Sınır bölgesinde 2–4 il çıkabilir;
+ * çağıran taraf hepsini yükleyip sonucu istemcide süzüyor.
+ */
+export function provincesForBounds(bounds: {
+  minLat: number;
+  maxLat: number;
+  minLon: number;
+  maxLon: number;
+}): string[] {
+  const { minLat, maxLat, minLon, maxLon } = bounds;
+  const out: string[] = [];
+  for (const p of TURKEY_PROVINCES) {
+    const b = p.boundingBox;
+    // İki dikdörtgen kesişiyor mu?
+    if (b.south <= maxLat && b.north >= minLat && b.west <= maxLon && b.east >= minLon) {
+      out.push(p.name);
+    }
+  }
+  return out;
+}
+
+/**
+ * Bir polyline'ın (rota) sınır kutusunu kapsayan iller — rota koridoru
+ * aramasının hangi il belgelerini yükleyeceğini bulmak için.
+ */
+export function provincesForPolyline(points: { latitude: number; longitude: number }[]): string[] {
+  if (points.length === 0) return [];
+  let minLat = points[0].latitude;
+  let maxLat = points[0].latitude;
+  let minLon = points[0].longitude;
+  let maxLon = points[0].longitude;
+  for (const pt of points) {
+    if (pt.latitude < minLat) minLat = pt.latitude;
+    if (pt.latitude > maxLat) maxLat = pt.latitude;
+    if (pt.longitude < minLon) minLon = pt.longitude;
+    if (pt.longitude > maxLon) maxLon = pt.longitude;
+  }
+  return provincesForBounds({ minLat, maxLat, minLon, maxLon });
+}
