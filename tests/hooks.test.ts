@@ -5,11 +5,14 @@ import type { Route, Station, StationAvailabilitySummary } from '@/types';
 import { computeRoutes } from '@/services/routing';
 import { findStationsAlongRoute } from '@/services/routeStations';
 import { searchStations, fetchAvailability } from '@/services/chargingStations';
+import { loadProvince } from '@/services/stationRepository';
+import { useStationStore } from '@/store/stationStore';
 import { useRoutes } from '@/hooks/useRoutes';
 import { useRouteStations } from '@/hooks/useRouteStations';
 import { useStations } from '@/hooks/useStations';
 import { useStationAvailability } from '@/hooks/useStationAvailability';
 import { useLiveLocation } from '@/hooks/useLiveLocation';
+import { useProvinceStations } from '@/hooks/useProvinceStations';
 
 vi.mock('@/services/routing', () => ({ computeRoutes: vi.fn() }));
 vi.mock('@/services/routeStations', () => ({
@@ -21,6 +24,8 @@ vi.mock('@/services/chargingStations', () => ({
   searchStations: vi.fn(),
   fetchAvailability: vi.fn(),
 }));
+// stationStore GERÇEK; yalnızca en alttaki repo çağrısını (Firestore) mock'luyoruz.
+vi.mock('@/services/stationRepository', () => ({ loadProvince: vi.fn() }));
 
 const coords = { latitude: 40, longitude: 30 };
 const route: Route = {
@@ -34,6 +39,7 @@ const station = { id: 'one', availabilityId: 'live-one', coords } as Station;
 afterEach(() => {
   vi.useRealTimers();
   vi.resetAllMocks();
+  useStationStore.setState({ provinces: {} });
 });
 
 test('clearing a pending route prevents it from reappearing', async () => {
@@ -134,5 +140,29 @@ test('live station search refreshes even when the coordinates stay unchanged', a
     await vi.advanceTimersByTimeAsync(120000);
   });
   expect(searchStations).toHaveBeenCalledTimes(2);
+  await hook.unmount();
+});
+
+test('useProvinceStations seçili il için depoyu yükler ve liste verir', async () => {
+  vi.mocked(loadProvince).mockResolvedValue({ stations: [station], source: 'cache' });
+  const hook = await renderHook(
+    (sel: { province: string; districts: string[] } | null) => useProvinceStations(sel),
+    { province: 'Ankara', districts: [] },
+  );
+  await act(async () => {
+    await Promise.resolve();
+  });
+  expect(loadProvince).toHaveBeenCalledWith('Ankara');
+  expect(hook.result.stations).toEqual([station]);
+  await hook.unmount();
+});
+
+test('useProvinceStations seçim null ise boş döner, depoyu yüklemez', async () => {
+  const hook = await renderHook(
+    (sel: { province: string; districts: string[] } | null) => useProvinceStations(sel),
+    null,
+  );
+  expect(hook.result.stations).toEqual([]);
+  expect(loadProvince).not.toHaveBeenCalled();
   await hook.unmount();
 });
