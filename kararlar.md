@@ -23,15 +23,39 @@ Kararlar"a taşınır ve gerekçesi yazılır. Karar değişirse eski satır sil
 | **1 — Navigasyon iskeleti**              | ✅ Tamamlandı (2026-09-04, Selim)                                                                               | Selim                       |
 | **2 — Firebase, Auth, Profil**           | ✅ Tamamlandı (2026-09-04, Selim + Mirza)                                                                       | Selim (UI) + Mirza (servis) |
 | **3 — Harita + konum izni**              | ✅ Tamamlandı (2026-09-05, Selim + Mirza)                                                                       | Selim (UI) + Mirza (servis) |
-| **5 — İstasyon listesi ekranı**          | ✅ Tamamlandı (2026-09-06, Selim)                                                                               | Selim                       |
 | **4 — Şarj istasyonu verisi**            | ✅ Tamamlandı (2026-09-05, Mirza)                                                                               | Mirza                       |
-| **5 — İstasyon listesi**                 | ✅ Tamamlandı (2026-09-06, Selim)                                                                               | Selim                       |
+| **5 — İstasyon listesi**                 | ✅ Tamamlandı (2026-09-06, Selim); sonra Türkiye çapı il/ilçe için yeniden yapılandırıldı                       | Selim                       |
 | **6 — İstasyon detay + puanlama**        | ✅ Tamamlandı (2026-09-06, Selim + Mirza)                                                                       | Selim (UI) + Mirza (servis) |
 | **7 — Rota oluşturma**                   | ✅ Servis + UI bitti (2026-09-06) — gerçek cihaz doğrulaması bekliyor                                           | Selim (UI) + Mirza (servis) |
 | **8 — Rota üzerinde istasyon**           | ✅ Servis + UI bitti (2026-09-06) — gerçek cihaz doğrulaması bekliyor                                           | Selim (UI) + Mirza (servis) |
 | **9 — Canlı konum / en yakın**           | ✅ Servis + UI bitti — Faz 9 çekmece etkileşimi elle denenmedi                                                  | Selim (UI) + Mirza (servis) |
 | **10 — Cila / yayına hazırlık**          | ✅ Servis + UI bitti — EAS build + gerçek cihaz kabul turu bekliyor                                             | Selim (UI) + Mirza (servis) |
 | **İstasyon verisi — DB öncelikli**       | ✅ Tarama (76/81 il) + okuma katmanı bitti (2026-09-07) — 5 il + Google enrichment + cihaz doğrulaması bekliyor | Ortak (Selim yönlendirdi)   |
+
+---
+
+## İçindekiler — konuya göre
+
+Dosya uzun; bir konuyu tümünü okumadan bulmak için. Başlıklar `## Alınan
+Kararlar — …` biçiminde, aşağıda kısaltıldı.
+
+| Konu                                                                                | Bölüm                                                                    |
+| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Proje yönü, yığın (Firebase / Google Maps / RN Navigation seçimi)                   | "Proje yönü", "Faz 0", "Faz 1"                                           |
+| Firebase, Auth, araç profili, `firestore.rules`                                     | "Faz 2 (servis)", "Faz 2 nasıl bağlandı"                                 |
+| Harita, konum izni akışı                                                            | "Faz 3"                                                                  |
+| Simülatör GPS sahte / `sim:tr` / kalıcı değil                                       | "`npm run sim:tr` — simülatör konumu kalıcı değil"                       |
+| İstasyon sağlayıcı seçimi (TomTom birincil, OCM yedek), kota, misafir girişi        | "Faz 4", "Maliyet ve misafir girişi"                                     |
+| İl/ilçe bölge araması, `provinceStations/{il}` Firestore önbelleği, tarama script'i | "İl/ilçe bölge araması", "Ek — Firestore önbelleği"                      |
+| **Tarama şişmesi (iller-arası kopya), `provinceForPoint`, il-atama filtresi**       | "İl-atama ve dedup — tarama şişmesi düzeltmesi"                          |
+| **Harita / liste / rota'nın DB'den okuması, `stationRepository` + `stationStore`**  | "DB öncelikli istasyon verisi, okuma tarafı"                             |
+| Puanlama servisi + istasyon detay + canlı doluluk                                   | "Faz 6 (servis)", "Faz 6 eki: adres ve canlı doluluk", "Faz 6 arayüzü"   |
+| Rota hesaplama + rota koridoru istasyonları                                         | "Faz 7", "Faz 8" (+ arayüz bölümleri)                                    |
+| Canlı konum / en yakın çekmecesi                                                    | "Faz 9", "Faz 9 arayüzü: çekmece + arama"                                |
+| Hata yönetimi, EAS build, ikon/splash, marka rengi                                  | "Faz 10", "Logoya göre marka rengi", "2026-09-07 — değişiklik kayıtları" |
+| Kim hangi klasöre dokunuyor                                                         | "Sahiplik — kim neye dokunuyor"                                          |
+| Cevaplanmamış sorular (S3 anahtar kısıtlaması, S7 TomTom şartları)                  | "Açık Sorular"                                                           |
+| **Şu an ne kaldı**                                                                  | "2026-09-07 — değişiklik kayıtları + sıradaki iş" → "Sıradaki iş"        |
 
 ---
 
@@ -1065,9 +1089,9 @@ Firestore'a yazıldığı doğrudan sorguyla teyit edildi — ilk 3 sonuç
 İstasyonlar ekranında seçildiğinde doğru şekilde canlı ızgaraya düştü
 (163 istasyon, 9 hücrelik sonuç) — iki yol da doğru çalışıyor.
 
-**Kalan iş:** `npm run scan-provinces` kalan ~80 il için birkaç gün
-üst üste çalıştırılacak (TomTom'un günlük 2500 istek sınırı bir
-oturumda hepsini bitirmeye yetmiyor).
+**Güncel durum:** bu bölümün sayıları (Bartın denemesi) tarihsel. Taramanın
+ilerleyişi ve iller-arası kopya düzeltmesi için → "İl-atama ve dedup" ve
+"DB öncelikli istasyon verisi" bölümleri.
 
 ### `npm run sim:tr` — simülatör konumu kalıcı değil (2026-09-07)
 
@@ -1131,63 +1155,42 @@ görüldü.
 
 ---
 
-## Sonraki Adım
+## 2026-09-07 — değişiklik kayıtları + sıradaki iş
 
-**Faz 0–10'un servis tarafı bitti.** Faz 5 ayrıca yeniden yapılandırıldı
-(Türkiye çapında il/ilçe, yukarıda) ve Mirza'nın Faz 10 gözden geçirmesinde
-işaret ettiği `MapScreen` hata eksikliği kapatıldı.
+Faz 0–10'un hem servis hem UI tarafı bitti (Faz 5 Türkiye çapı il/ilçe için
+yeniden yapılandırıldı; DB öncelikli istasyon verisi eklendi). Aşağısı o
+oturumların kayıtları; en üstte **şu an ne kaldığı**.
 
-### Selim — Faz 9 arayüzü: kod tamam, elle doğrulama bekliyor
+### Sıradaki iş
 
-Harita ekranına sürüklenerek açılıp kapanan bir alt çekmece (yakındaki
-istasyonların tam listesi) ve üstte bir arama çubuğu (bilinen istasyonlar
-arasında arayıp seçilene "Rota oluştur" ile gidebilme) eklendi — ayrıntı ve
-gerekçeler yukarıda, "Faz 9 arayüzü: çekmece + arama". `typecheck`/`lint`/
-`format:check` temiz, simülatörde görsel olarak doğrulandı; sürükleme/
-dokunma/arama-seçimi gibi etkileşimli kısımlar o oturumdaki bir simülatör
-araç sorunu yüzünden elle denenemedi — bir sonraki oturumda tamamlanmalı.
+- **Kalan 5 il taraması** (Uşak, Van, Yalova, Yozgat, Zonguldak) — TomTom
+  günlük kotası dolduğu için 403. Kota sıfırlanınca `--force`'lu
+  `scan-provinces` (76'yı `filteredAt` ile atlar). Bunlar bitince "İl-atama
+  ve dedup"taki 253 iller-arası kopya da sıfırlanır.
+- **Google enrichment** — ~40 il henüz `googleEnrichedAt`'siz.
+  `npm run scan-google-stations`, tur başına ~$16.
+- **Cihaz doğrulaması / EAS build** — şu ana kadar her şey simülatör +
+  Hermes export; gerçek Xcode/Gradle build ve EAS build yok. Kabul turu
+  için `docs/audit-2026-09-07.md` "Cihazda son kabul turu".
+- **Faz 9 çekmece etkileşimi** simülatörde elle test (sürükleme/arama-seçim).
+- **S3** — Google Cloud Console'da anahtara paket-adı kısıtı + bütçe uyarısı
+  (Directions/Routes canlı, gerçek para). **S7** — TomTom saklama şartları,
+  kısmi cevaplı; bildirim özelliğinden önce netleşmeli. Bkz. "Açık Sorular".
 
-### Selim — Faz 10 arayüzü: ikon + splash tamam, loading/empty/error zaten tutarlıydı
+### Faz 9 arayüzü (Selim)
 
-**İkon/splash.** `assets/icon.png`, `android-icon-*.png`, `splash-icon.png`,
-`favicon.png` Expo'nun varsayılan mavi ok şablonuydu — hiç değiştirilmemişti.
-Python/Pillow ile tema tokenlarından (`src/theme/index.ts`) üretildi: lacivert
-zemin (`colors.ink` #0D2233) + turuncu şimşek (`colors.dc` #E4570D — "yüksek
-gerilim/şarj" rengi, burada tam da o anlamda kullanılıyor, dekorasyon değil).
-`app.config.ts`'e `expo-splash-screen` eklentisi için `image`/`backgroundColor`
-seçenekleri eklendi (öncesinde eklenti seçeneksiz duruyordu, yani Expo'nun
-beyaz varsayılanını kullanıyordu). `android-icon-background.png` artık düz
-lacivert; `app.json`'daki `adaptiveIcon.backgroundColor` da eşleşsin diye
-`#0D2233`'e çekildi.
+Harita ekranına sürüklenen alt çekmece (yakındaki istasyonlar) + üstte
+arama çubuğu ("Rota oluştur"). Ayrıntı ve gerekçeler → "Faz 9 arayüzü:
+çekmece + arama". Kod + görsel doğrulama tamam; etkileşim testi
+"Sıradaki iş"te.
 
-**Native derleme notu:** `ios/` ve `android/` bu projede `.gitignore`'da
-(CNG — Continuous Native Generation), yani `npm run ios` klasör zaten
-varken prebuild'i OTOMATİK tekrar çalıştırmıyor. Yeni ikon/splash'in native
-tarafa yansıması için `npx expo prebuild --platform ios --clean` gerekti.
-Bu makinede ayrıca CocoaPods'un kendi `pod install`'u boş `LANG` ortam
-değişkeniyle Ruby'nin Unicode normalizasyonuna takılıp çöküyordu
-(`Unicode Normalization not appropriate for ASCII-8BIT`) — `export
-LANG=en_US.UTF-8` ile geçti. Simülatörde derleme sonrası hem açılış
-ekranı hem uygulama ikonu doğru göründü (ekran görüntüsüyle doğrulandı).
+### Faz 10 arayüzü (Selim)
 
-**Loading/empty/error.** Roadmap'in istediği "tutarlı hâle getir" için
-altı ekranı (Map, Stations, Route, Profile, StationDetail, VehicleForm)
-tek tek gözden geçirdim: hepsi zaten aynı deseni kullanıyor —
-`ActivityIndicator` (`colors.ink`/`colors.inkSoft`), hata metni
-`{...typeScale.small, color: colors.danger}`, boş durumlar `Card` içinde
-açıklamalı metin. Bu muhtemelen `Card`/`Button` gibi ortak bileşenlerin
-zaten tutarlı kullanılmasının bir sonucu — ayrı bir normalizasyon
-gerekmedi, bu yüzden dokunmadım (gereksiz çakışma riski). MapScreen'in
-hata pilli görünümü diğerlerinden farklı ama bilinçli: harita üstünde
-geçici bir katman, kaydırılabilir bir liste değil.
-
-`typecheck`/`lint`/`format:check` temiz.
-
-### Mirza — bekleyen
-
-**S7'nin tam cevabı.** TomTom şartlarının tam metnine ulaşılamadı; şimdilik
-savunmacı karar verildi (veri kalıcı saklanmıyor). Bildirim özelliğine
-girmeden önce netleşmeli.
+İkon/splash gerçek e-route logosuyla üretildi (bkz. "Logoya göre marka
+rengi" + eki). Loading/empty/error zaten tutarlıydı, ayrı normalizasyon
+gerekmedi. Native derleme tuzağı: `ios/`/`android/` CNG (`.gitignore`),
+yeni ikon için `npx expo prebuild -p ios --clean` şart; `pod install`
+boş `LANG`'de çöküyor → `export LANG=en_US.UTF-8`.
 
 ### İleride — trafik/kaza/yol kapanması (2026-09-07, Mirza'ya hatırlatma)
 
@@ -1281,37 +1284,22 @@ zaten eksik alanları "—" ya da satırı hiç göstermeyerek karşılıyor.
 (500, ~$16) sınırına yaklaşınca duruyor ve tahmini maliyeti yazdırıyor.
 
 Anahtar `GOOGLE_PLACES_API_KEY` — `EXPO_PUBLIC_` öneki YOK, çünkü yalnızca
-Node script'i okuyor, uygulamanın JS paketine hiç girmiyor.
+Node script'i okuyor, uygulamanın JS paketine hiç girmiyor. Anahtar
+`.env`'e eklendi; ilk turlar 2026-09-07'de çalıştırıldı. TomTom hız-sınırı
+(429) düzeltmesi de bu sırada geldi: hücreler arası 150 ms + 429'da üstel
+geri çekilme (`tomtomSearch`, git log `fix(scripts): TomTom taramasında hız
+sınırı`).
 
-**2026-09-07 çalıştırma:** anahtar `.env`'e eklendi, ilk turlar yapıldı.
-`scan-provinces` (TomTom) 63/81 ili taradı — kalan 12 il günlük kota
-(2500/gün) doldu diye yarına kaldı. Bu sırada TomTom taramasının ardışık
-istekler arasında bekleme koymadığı fark edildi: günlük kotanın çok altında
-bile saniyelik hız sınırına (429) takılıp çoğu ili atlıyordu; `tomtomSearch`'e
-150ms bekleme + 429'da üstel geri çekilmeli yeniden deneme eklendi (bkz. git
-log `fix(scripts): TomTom taramasında hız sınırı`), bundan sonra tek
-çalıştırmada 9 yerine 63 il tarandı.
-
-`scan-google-stations` taranan illerin 20'sinde çalıştı: TomTom'da olmayan
-454 istasyon eklendi, ~~500 istek (~~$16) harcandı. Bazı iller Google'ın
-geçici 502 hatasına takıldı — Firestore'a yazılmadıkları için bir sonraki
-çalıştırmada otomatik tekrar denenecekler. Kullanıcı burada durmayı seçti;
-kalan ~49 zaten-TomTom'lu il ve TomTom'un kalan 12 ili bitince tüm 81 il
-tek seferde tamamlanacak.
+**İlk turlardaki sayılar (63/81 vb.) tarihsel** — taramanın güncel durumu ve
+iller-arası kopya düzeltmesi için → "İl-atama ve dedup" bölümü.
 
 ### Ayrı olay — main'e commit'lenmiş çözülmemiş git conflict (2026-09-07)
 
-Önceki oturumdaki (Codex merge sonrası VehiclePicker kurtarma) bir
-`git stash pop` çakışması commit `054c97f` ile ÇÖZÜLMEDEN main'e girmişti
-(`<<<<<<< Updated upstream` / `>>>>>>> Stashed changes` marker'ları
-`VehicleFormScreen.tsx`/`VehiclePicker.tsx` içinde kalmıştı) — `tsc --noEmit`
-kırıktı, kimse fark etmemiş. Bu oturumda başka bir işin ortasında
-(typecheck çalıştırırken) fark edildi. Selim de bağımsız olarak aynı
-sorunu görüp `054c97f`'i revert etmiş (commit `7c1334b`); iki çözüm de aynı
-sonuca çıktı (yalnızca `type Mod` tanımının konumu farklıydı, kozmetik).
-Ders: bir commit'ten hemen sonra `typecheck` çalıştırılmadıysa marker'lar
-fark edilmeden kalabiliyor — özellikle bir stash/merge kazasından hemen
-sonra.
+Bir `git stash pop` çakışması `054c97f` ("." commit'i) ile ÇÖZÜLMEDEN main'e
+girmişti (conflict marker'ları `VehicleFormScreen.tsx`/`VehiclePicker.tsx`
+içinde, `tsc` kırıktı). `7c1334b` ile revert edildi. **Ders:** bir
+commit'ten hemen sonra `typecheck` çalıştır — özellikle stash/merge
+kazasından sonra.
 
 ### İl-atama ve dedup — tarama şişmesi düzeltmesi (2026-09-07, Selim yönlendirdi)
 
@@ -1385,8 +1373,6 @@ yedeği).
 
 ---
 
-### Açık sorular
-
-**S3** (Google Maps anahtar kısıtlaması ve bütçe uyarısı hâlâ yapılacak),
-**S7** (TomTom şartları, kısmi cevaplı). Bilgi notu olan S4 dışında başka
-açık madde yok.
+Açık maddeler: **S7** (TomTom saklama şartları, kısmi cevaplı) → "## Açık
+Sorular". S3'ün kararı alındı ("Maliyet ve misafir girişi" tablosu) ama
+Cloud Console'da anahtar kısıtı + bütçe uyarısını uygulamak → "Sıradaki iş".
