@@ -6,7 +6,7 @@ import { computeRoutes } from '@/services/routing';
 import { findStationsAlongRoute } from '@/services/routeStations';
 import { searchStations, fetchAvailability } from '@/services/chargingStations';
 import { loadProvince } from '@/services/stationRepository';
-import { useStationStore } from '@/store/stationStore';
+import { resetStationStore } from '@/store/stationStore';
 import { useRoutes } from '@/hooks/useRoutes';
 import { useRouteStations } from '@/hooks/useRouteStations';
 import { useStations } from '@/hooks/useStations';
@@ -40,7 +40,7 @@ const station = { id: 'one', availabilityId: 'live-one', coords } as Station;
 afterEach(() => {
   vi.useRealTimers();
   vi.resetAllMocks();
-  useStationStore.setState({ provinces: {} });
+  resetStationStore();
 });
 
 test('clearing a pending route prevents it from reappearing', async () => {

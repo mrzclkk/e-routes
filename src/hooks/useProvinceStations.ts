@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { ensureProvince, getStations, useStationStore } from '@/store/stationStore';
 import { TURKEY_PROVINCES } from '@/data/turkeyProvinces';
 import type { Station } from '@/types';
@@ -29,11 +29,23 @@ export function useProvinceStations(selection: ProvinceSelection): {
   // Store değişince yeniden render olmak için abone ol.
   const entry = useStationStore((s) => (provinceName ? s.provinces[provinceName] : undefined));
 
+  // `getStations` her çağrıda yeni dizi döndürüyor; `entry` değişmedikçe aynı
+  // referansı vermek için memoluyoruz — yoksa `StationsScreen`'in
+  // filtre/sıralama zinciri (`mesafeli` → `gosterilen`) her render'da baştan
+  // çalışıyor (İstanbul'da ~1400 istasyonluk map + sort).
+  const stations = useMemo(
+    () =>
+      provinceName && known && entry?.status === 'ready'
+        ? getStations([provinceName])
+        : NO_STATIONS,
+    [provinceName, known, entry],
+  );
+
   if (!provinceName || !known) {
     return { stations: NO_STATIONS, loading: false, error: null };
   }
   return {
-    stations: entry?.status === 'ready' ? getStations([provinceName]) : NO_STATIONS,
+    stations,
     loading: !entry || entry.status === 'loading',
     error: entry?.status === 'error' ? entry.message : null,
   };
