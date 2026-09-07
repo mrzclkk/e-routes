@@ -1103,6 +1103,29 @@ verilecek.
 metin/başlıklar lacivert kaldı. `typecheck`/`lint`/`format:check`/34 test
 temiz.
 
+### Ek — gerçek logo görseli uygulama ikonu/açılış ekranına (2026-09-07)
+
+Faz 10'daki ikon/açılış eklentisi bir yer tutucuydu (lacivert zemin +
+turuncu şimşek, gerçek logo değil). Mirza'nın masaüstündeki `logo.png`
+kaynak alındı (492×486, pin+şimşek nane yeşili, harita+"route" lacivert,
+zemin neredeyse `colors.paper`).
+
+| Dosya                                                 | İçerik                                                         | Gerekçe                                                                                                                                                       |
+| ----------------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `assets/icon.png`                                     | Yalnızca pin+şimşek (sözcük işareti YOK), lacivert zemin, OPAK | iOS ikonu saydamlığı yok sayıyor/reddediyor; küçük boyutta metin okunmaz, sembol tek başına daha net                                                          |
+| `assets/splash-icon.png`                              | Aynı pin+şimşek, SAYDAM zemin                                  | `app.config.ts`'teki `backgroundColor: '#0D2233'` zaten lacivert; "route" yazısı o zeminde görünmez olurdu, o yüzden yalnız sembol kullanıldı, ikonla tutarlı |
+| `android-icon-foreground/-background/-monochrome.png` | Sırasıyla saydam pin, düz lacivert, beyaz siluet               | Android adaptive icon üç katmanı — güvenli alan payı bırakıldı (%55-72 kaplama)                                                                               |
+| `favicon.png`                                         | Aynı tasarım, 196×196                                          | Web hedefi için                                                                                                                                               |
+
+Üretim: `PIL` ile pin bölgesi kırpılıp zemine yakın pikseller saydamlaştırıldı
+(renk-anahtarlama, kenar yumuşatmalı). Script `kararlar.md`'ye değil,
+scratchpad'de kaldı — tek seferlik bir dönüşüm, tekrar çalıştırılacak bir
+bakım aracı değil.
+
+**Doğrulama:** `npx expo prebuild --clean` + native derleme sonrası
+simülatörün ana ekranında gerçek ikon (lacivert kare + yeşil pin)
+görüldü.
+
 ---
 
 ## Sonraki Adım
