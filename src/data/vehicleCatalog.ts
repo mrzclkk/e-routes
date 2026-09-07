@@ -78,6 +78,17 @@ export const VEHICLE_CATALOG: readonly VehicleModel[] = [
     connectorTypes: AC_DC_STANDART,
   },
   {
+    // DEĞERLER DOĞRULANMALI: 2025 Avrupa lansmanı, dosyanın başındaki uyarı
+    // burada bir kat daha geçerli. 45.1 kWh Blade (LFP) ve ~65 kW DC tepe güç
+    // olarak biliniyor; daha büyük bataryalı bir sürüm de duyuruldu. BYD
+    // Türkiye'nin teknik sayfasından teyit edilip düzeltilmeli.
+    make: 'BYD',
+    model: 'Atto 2',
+    batteryCapacityKwh: 45.1,
+    maxChargePowerKw: 65,
+    connectorTypes: AC_DC_STANDART,
+  },
+  {
     make: 'BYD',
     model: 'Atto 3',
     batteryCapacityKwh: 60.5,
