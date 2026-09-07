@@ -53,6 +53,7 @@ Kararlar — …` biçiminde, aşağıda kısaltıldı.
 | Rota hesaplama + rota koridoru istasyonları                                         | "Faz 7", "Faz 8" (+ arayüz bölümleri)                                    |
 | Canlı konum / en yakın çekmecesi                                                    | "Faz 9", "Faz 9 arayüzü: çekmece + arama"                                |
 | Hata yönetimi, EAS build, ikon/splash, marka rengi                                  | "Faz 10", "Logoya göre marka rengi", "2026-09-07 — değişiklik kayıtları" |
+| Harita pin şekli + HPC/DC/AC soket filtreleri (+ 150 pin sınırı etkileşimi)         | "Harita filtreleri + pin/splash iterasyonu"                              |
 | Kim hangi klasöre dokunuyor                                                         | "Sahiplik — kim neye dokunuyor"                                          |
 | Cevaplanmamış sorular (S3 anahtar kısıtlaması, S7 TomTom şartları)                  | "Açık Sorular"                                                           |
 | **Şu an ne kaldı**                                                                  | "2026-09-07 — değişiklik kayıtları + sıradaki iş" → "Sıradaki iş"        |
@@ -1243,6 +1244,20 @@ Doğrulama: `typecheck`/`lint`/`format:check`/`test` (34/34) temiz. Native
 rebuild (`expo prebuild --clean` + `pod install` UTF-8 fix + `expo run:ios`)
 sonrası simülatörde görsel doğrulandı — ev ekranı ikonu ve harita pin'leri
 ekran görüntüsüyle teyit edildi.
+
+### Harita filtreleri + pin/splash iterasyonu (2026-09-07, Mirza — `main`'e merge)
+
+DB öncelikli okuma katmanı `main`'e girdikten sonra Mirza üç UI commit'i
+daha merge etti (`f0e2d5b`, `6bbc4f7`, `451ce82`). `MapScreen`/`App.tsx`
+Selim'in alanı; sonradan Selim gözden geçirdi, bu kayıt o incelemeden.
+
+| Konu                           | Karar                                                                                                                                                                                                                                | Not                                                                                                                                                                                                                                                                 |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Açılış logosu                  | `App.tsx`'e `MIN_SPLASH_DURATION_MS = 1500` — fontlar önbellekten anında yüklenince logo göz açıp kapayana kadar kaybolmuyor; splash `imageWidth` 220 → 300                                                                          | Font gerçekten geç yüklenirse zaten o an kapanır, 1,5 sn beklemez                                                                                                                                                                                                   |
+| Uygulama ikonu                 | Wordmark ("e-route" yazısı) kaldırıldı — ikon yalnızca marka sembolü (pin+şimşek+harita), dolgu Expo Go seviyesine büyütüldü                                                                                                         | Küçük boyutta yazı okunmuyordu                                                                                                                                                                                                                                      |
+| **Harita pin şekli**           | 24 pt düz daire → **36 pt damla** (`map-marker` + iç beyaz daire + şimşek), çapa `{x:0.5, y:1}` (uç koordinatı gösteriyor)                                                                                                           | `0d92921`'deki "modern küçük daire"nin yerine — **kasıtlı** (Selim onayladı). Not: `react-native-maps` özel marker'ı native bitmap olarak önbellekliyor, pin görünümü değişikliği Fast Refresh'te görünmüyor, tam yeniden başlatma gerekiyor                        |
+| **HPC/DC/AC soket filtreleri** | Arama çubuğunun altında çipler; seçilince haritadaki pin'ler yalnızca eşleşen soketi olanları gösteriyor. HPC = DC soket `≥ 150 kW` (ayrı alan yok, `powerKw`'dan türetiliyor). Çekmecedeki "en yakın" listesi bilinçli etkilenmiyor | Arama sonuçları açıkken çipler gizleniyor (yer çakışması)                                                                                                                                                                                                           |
+| **Filtre × 150 pin sınırı**    | Filtre `useAreaStations`e **predicate** olarak veriliyor; `MAX_PINS` (150) sınırı **süzme sonrası** uygulanıyor (`1ce616a`)                                                                                                          | Eskiden filtre, hook'un döndürdüğü "en yakın 150" listesini süzüyordu → DC-yoğun bölgede "AC" seçince gerçekte olandan az AC pin. Artık "en yakın 150 **eşleşen** istasyon". Seçenekler (sınırı yükselt / bilinen sınırlama bırak) reddedildi; predicate en doğrusu |
 
 ### Google — il önbelleği zenginleştirme (2026-09-07, Mirza)
 
