@@ -25,7 +25,7 @@ export default function TabNavigator() {
     <Tab.Navigator
       screenOptions={({ route }) => ({
         headerShown: false,
-        tabBarActiveTintColor: colors.ink,
+        tabBarActiveTintColor: colors.brand,
         tabBarInactiveTintColor: colors.inkMuted,
         // Misafirde tek sekme kalıyor; tek elemanlı bir sekme çubuğu yer
         // kaplamaktan başka bir iş görmediği için tamamen gizleniyor —

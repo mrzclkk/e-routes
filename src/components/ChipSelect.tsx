@@ -86,7 +86,7 @@ const styles = StyleSheet.create({
     borderColor: colors.line,
     backgroundColor: colors.surface,
   },
-  chipActive: { backgroundColor: colors.ink, borderColor: colors.ink },
+  chipActive: { backgroundColor: colors.brand, borderColor: colors.brand },
   chipPressed: { backgroundColor: colors.surfaceSunken },
   chipText: { ...typeScale.small, color: colors.ink },
   chipTextActive: { color: colors.onInk, fontWeight: '600' },

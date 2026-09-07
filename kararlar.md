@@ -1084,6 +1084,27 @@ her açıldığında bunu çalıştır" notu eklendi.
 
 ---
 
+## Alınan Kararlar — Logoya göre marka rengi (2026-09-07, Mirza'ya "logoya göre yeniden tasarla" dendi)
+
+Bu normalde `src/theme/` + `src/components/` olduğu için Selim'in alanı;
+Mirza'ya doğrudan yönlendirme geldiği için yapıldı, Selim'e haber
+verilecek.
+
+| Konu                  | Karar                                                                                                  | Gerekçe                                                                                                                                                                     |
+| --------------------- | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ne değişti            | Yeni `colors.brand` (nane yeşili, `#2E9E73`) — "seçili/aktif" durumlar için                            | Logoda pin/şimşek ve "e-" bu tonda; uygulamada daha önce ayrı bir "aktif" rengi yoktu, `ink` (lacivert) hem metin hem vurgu için kullanılıyordu, ikisi ayrıştırıldı         |
+| Ne değişmedi          | `ink` (lacivert) — metin ve başlıklarda aynen kaldı                                                    | Logodaki "route" kelimesi ve harita şekli zaten bu lacivertle örtüşüyor; Faz 1'de seçilen renk tesadüfen doğru çıktı                                                        |
+| `dc`/`ac` dokunulmadı | Turuncu (DC) ve teal (AC) hiç değişmedi                                                                | Bunlar marka rengi değil, gerçek şarj standardı anlamı taşıyor (ISO/SAE yüksek gerilim turuncusu) — logo yenilenince de bu kural geçerli kalıyor                            |
+| Kapsam                | `theme/index.ts` + 9 bileşen dosyası + `TabNavigator.tsx` + `RouteScreen.tsx`'teki seçili rota çizgisi | Her "seçili/aktif" göstergesi (birincil buton, sekme aktif rengi, seçili çip/kart/rota, odaklı form alanı, doldurulmuş yıldız) `ink`'ten `brand`'e taşındı, tutarlılık için |
+| Renk kaynağı          | Logo görselinden gözle tahmin edildi, piksel örneklenmedi                                              | TomTom/OCM kararlarındaki gibi "ölçüldü" diyemiyoruz; ton tutmazsa `theme/index.ts`'teki tek satır (`colors.brand`) düzeltilir, her yere otomatik yayılır                   |
+
+**Doğrulama:** Simülatörde İstasyonlar/Rota/Profil sekme aktif rengi ve
+"İlk aracını ekle" birincil butonu yeşile döndüğü görüldü, geri kalan
+metin/başlıklar lacivert kaldı. `typecheck`/`lint`/`format:check`/34 test
+temiz.
+
+---
+
 ## Sonraki Adım
 
 **Faz 0–10'un servis tarafı bitti.** Faz 5 ayrıca yeniden yapılandırıldı

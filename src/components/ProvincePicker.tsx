@@ -108,7 +108,7 @@ function ProvincePickerContent({ visible, onClose, value, onChange }: Props) {
           >
             <Text style={styles.ilceMetni}>İlin tamamı</Text>
             {taslakIlceler.length === 0 ? (
-              <MaterialCommunityIcons name="check" size={18} color={colors.ink} />
+              <MaterialCommunityIcons name="check" size={18} color={colors.brand} />
             ) : null}
           </Pressable>
 
@@ -127,7 +127,7 @@ function ProvincePickerContent({ visible, onClose, value, onChange }: Props) {
               >
                 <Text style={styles.ilceMetni}>{ilce}</Text>
                 {secili ? (
-                  <MaterialCommunityIcons name="check" size={18} color={colors.ink} />
+                  <MaterialCommunityIcons name="check" size={18} color={colors.brand} />
                 ) : null}
               </Pressable>
             );

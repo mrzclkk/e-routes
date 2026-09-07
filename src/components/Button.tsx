@@ -79,11 +79,11 @@ const styles = StyleSheet.create({
   size_md: { minHeight: HIT_SLOP_MIN, paddingHorizontal: spacing.lg },
   size_lg: { minHeight: 52, paddingHorizontal: spacing.xl },
 
-  variant_primary: { backgroundColor: colors.ink },
+  variant_primary: { backgroundColor: colors.brand },
   variant_secondary: { backgroundColor: colors.surface, borderColor: colors.line },
   variant_quiet: { backgroundColor: 'transparent', paddingHorizontal: spacing.sm },
 
-  pressed_primary: { backgroundColor: colors.inkPressed },
+  pressed_primary: { backgroundColor: colors.brandPressed },
   pressed_secondary: { backgroundColor: colors.surfaceSunken },
   pressed_quiet: { backgroundColor: colors.surfaceSunken },
 

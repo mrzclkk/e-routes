@@ -318,7 +318,7 @@ export default function RouteScreen() {
                 />
               ))}
             {selected ? (
-              <Polyline coordinates={selected.points} strokeColor={colors.ink} strokeWidth={6} />
+              <Polyline coordinates={selected.points} strokeColor={colors.brand} strokeWidth={6} />
             ) : null}
 
             {/* Koridordaki istasyonlar. Renk kodu uygulamanın geri kalanıyla

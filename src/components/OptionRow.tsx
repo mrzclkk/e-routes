@@ -30,7 +30,7 @@ export default function OptionRow({ label, hint, selected, onPress }: Props) {
         <Text style={[typeScale.body, selected && styles.seciliMetin]}>{label}</Text>
         {hint ? <Text style={typeScale.caption}>{hint}</Text> : null}
       </View>
-      {selected ? <MaterialCommunityIcons name="check" size={20} color={colors.ink} /> : null}
+      {selected ? <MaterialCommunityIcons name="check" size={20} color={colors.brand} /> : null}
     </Pressable>
   );
 }
@@ -49,7 +49,7 @@ const styles = StyleSheet.create({
     borderColor: colors.line,
     borderRadius: radius.md,
   },
-  secili: { borderColor: colors.ink, borderWidth: 2 },
+  secili: { borderColor: colors.brand, borderWidth: 2 },
   basili: { backgroundColor: colors.surfaceSunken },
   metinler: { flex: 1, gap: 2 },
   seciliMetin: { fontWeight: '600' },

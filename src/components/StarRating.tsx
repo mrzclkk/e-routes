@@ -52,7 +52,7 @@ export default function StarRating({
               key={yildiz}
               name={ikon}
               size={size}
-              color={dolu || yarim ? colors.ink : colors.inkMuted}
+              color={dolu || yarim ? colors.brand : colors.inkMuted}
             />
           );
         }
@@ -70,7 +70,7 @@ export default function StarRating({
             <MaterialCommunityIcons
               name={value >= yildiz ? 'star' : 'star-outline'}
               size={size}
-              color={value >= yildiz ? colors.ink : colors.inkMuted}
+              color={value >= yildiz ? colors.brand : colors.inkMuted}
             />
           </Pressable>
         );
