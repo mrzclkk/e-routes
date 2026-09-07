@@ -46,6 +46,36 @@ function bolge(coords: Coords): Region {
 /** DC soketler turuncu, AC'ler teal — tema kuralı burada da geçerli. */
 const DC_SOKETLER = new Set(['CCS2', 'CHAdeMO', 'Tesla']);
 
+/**
+ * Arama çubuğunun altındaki soket tipi filtreleri. Hiçbiri seçili değilken
+ * (varsayılan) tüm istasyonlar görünür; biri veya birkaçı seçilince harita
+ * yalnızca en az bir eşleşen soketi olanları gösterir.
+ */
+type SarjTipi = 'HPC' | 'DC' | 'AC';
+const SARJ_TIPLERI: readonly SarjTipi[] = ['HPC', 'DC', 'AC'];
+/** HPC = bu eşiğin (kW) üzerindeki DC soketler; ayrı bir veri alanı yok,
+ *  var olan `powerKw`'dan türetiliyor. */
+const HPC_ESIK_KW = 150;
+const TIP_RENK: Record<SarjTipi, { renk: string; soft: string }> = {
+  HPC: { renk: colors.brand, soft: colors.brandSoft },
+  DC: { renk: colors.dc, soft: colors.dcSoft },
+  AC: { renk: colors.ac, soft: colors.acSoft },
+};
+const TIP_IKON: Record<SarjTipi, keyof typeof MaterialCommunityIcons.glyphMap> = {
+  HPC: 'lightning-bolt',
+  DC: 'lightning-bolt',
+  AC: 'power-plug-outline',
+};
+
+function istasyonTipeUyuyor(istasyon: Station, tip: SarjTipi): boolean {
+  return istasyon.connectors.some((soket) => {
+    const dc = DC_SOKETLER.has(soket.type);
+    if (tip === 'AC') return !dc;
+    if (tip === 'DC') return dc;
+    return dc && (soket.powerKw ?? 0) >= HPC_ESIK_KW;
+  });
+}
+
 /** İstasyon pin'i çapı: haritanın standart damla pin'inden daha küçük ve sade. */
 const PIN_BOYUTU = 24;
 
@@ -184,6 +214,24 @@ export default function MapScreen() {
       .filter((istasyon) => istasyon.name.toLocaleLowerCase('tr').includes(sorgu))
       .slice(0, 8);
   }, [arama, bilinenIstasyonlar]);
+
+  // Arama çubuğunun altındaki HPC/DC/AC çipleri: hiçbiri seçili değilken
+  // haritadaki her istasyon görünür.
+  const [seciliTipler, setSeciliTipler] = useState<ReadonlySet<SarjTipi>>(() => new Set());
+  const tipSec = useCallback((tip: SarjTipi) => {
+    setSeciliTipler((onceki) => {
+      const sonraki = new Set(onceki);
+      if (sonraki.has(tip)) sonraki.delete(tip);
+      else sonraki.add(tip);
+      return sonraki;
+    });
+  }, []);
+  const gorunenIstasyonlar = useMemo(() => {
+    if (seciliTipler.size === 0) return stations;
+    return stations.filter((istasyon) =>
+      Array.from(seciliTipler).some((tip) => istasyonTipeUyuyor(istasyon, tip)),
+    );
+  }, [stations, seciliTipler]);
 
   const konumaGit = useCallback((hedef: Coords, animasyonlu = true) => {
     mapRef.current?.animateToRegion(bolge(hedef), animasyonlu ? 500 : 0);
@@ -370,7 +418,7 @@ export default function MapScreen() {
         showsCompass={false}
         toolbarEnabled={false}
       >
-        {stations.map((istasyon) => (
+        {gorunenIstasyonlar.map((istasyon) => (
           <Marker
             key={istasyon.id}
             coordinate={istasyon.coords}
@@ -439,6 +487,39 @@ export default function MapScreen() {
             </View>
           ) : null}
         </View>
+
+        {/* Soket tipi filtreleri: arama sonuçları açıkken yer kaplamasınlar. */}
+        {arama.trim().length === 0 ? (
+          <View style={styles.tipSatiri}>
+            {SARJ_TIPLERI.map((tip) => {
+              const aktif = seciliTipler.has(tip);
+              const { renk, soft } = TIP_RENK[tip];
+              return (
+                <Pressable
+                  key={tip}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: aktif }}
+                  accessibilityLabel={`${tip} soketi olan istasyonları göster`}
+                  onPress={() => tipSec(tip)}
+                  style={({ pressed }) => [
+                    styles.tipHap,
+                    { backgroundColor: aktif ? renk : soft, borderColor: renk },
+                    pressed && styles.tipHapBasili,
+                  ]}
+                >
+                  <MaterialCommunityIcons
+                    name={TIP_IKON[tip]}
+                    size={14}
+                    color={aktif ? colors.onInk : renk}
+                  />
+                  <Text style={[styles.tipHapYazi, { color: aktif ? colors.onInk : renk }]}>
+                    {tip}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        ) : null}
       </SafeAreaView>
 
       <SafeAreaView style={styles.katman} edges={['top', 'left', 'right']} pointerEvents="box-none">
@@ -663,6 +744,20 @@ const styles = StyleSheet.create({
   },
   aramaSatiriBasili: { backgroundColor: colors.surfaceSunken },
   aramaBos: { ...typeScale.small, color: colors.inkSoft, padding: spacing.md },
+
+  tipSatiri: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm },
+  tipHap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.md,
+    height: 36,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    ...elevation.floating,
+  },
+  tipHapBasili: { opacity: 0.8 },
+  tipHapYazi: { ...typeScale.small, fontWeight: '700' },
 
   // `BottomDrawer`ın gövdesi kendi kaydırmasını getirmiyor (çocuğu ne
   // verirse o) -- listeyi burada bir ScrollView'a sarıyoruz.
