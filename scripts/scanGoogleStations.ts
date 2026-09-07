@@ -35,7 +35,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { cert, initializeApp } from 'firebase-admin/app';
 import { getFirestore, Timestamp } from 'firebase-admin/firestore';
-import { TURKEY_PROVINCES, type Province } from '../src/data/turkeyProvinces';
+import { provinceForPoint, TURKEY_PROVINCES, type Province } from '../src/data/turkeyProvinces';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -266,7 +266,10 @@ async function main() {
     try {
       const googleIstasyonlari = await scanProvinceGoogle(key, province);
       const yeniOlanlar = googleIstasyonlari.filter(
-        (g) => !isCoveredByTomTom(g, tomtomIstasyonlar),
+        // Izgara kutuları bindiriyor: yalnızca gerçekten bu ile ait olan ve
+        // TomTom'da henüz olmayan istasyonları ekliyoruz (bkz. provinceForPoint).
+        (g) =>
+          provinceForPoint(g.coords) === province.name && !isCoveredByTomTom(g, tomtomIstasyonlar),
       );
 
       await db
