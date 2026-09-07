@@ -517,6 +517,26 @@ offline durumu taklit edildi:
 2. Adresler geri alınınca liste **anında** doldu (194 istasyon) — yani
    başarısızlık önbelleğe yazılmıyor
 
+### Faz 2-10 toplu gözden geçirme (2026-09-07)
+
+Servis katmanının tamamı (3453 satır) baştan okundu ve uygulamada denendi.
+Bulunan ve düzeltilen hatalar:
+
+| Hata                                                                                                      | Nerede                                                     |
+| --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| İlk deneme başarısızsa `loading` sonsuza kadar `true` kalıyordu — ekran hem hatayı gösterip hem dönüyordu | `useRouteStations`, `useStationRatings`, `useLiveLocation` |
+| Başarısız arama "arandı" sayılıyor, 300 m / 2 dk boyunca yeniden denenmiyordu                             | `useLiveLocation`                                          |
+| Üst üste iki rota aramasında eski cevap yeninin üstüne yazabiliyordu                                      | `useRoutes` (kuşak sayacı eklendi)                         |
+| Yorum var olmayan bir korumayı anlatıyordu (uid karşılaştırması yok, `unsubscribe` var)                   | `vehicleStore`                                             |
+
+Uygulamada denenen ve geçen akışlar: araç ekleme + **düzenleme formunun dolu
+açılması** (iki kez yaşanan hata), puan verme → ortalama (4.0) → silme, istasyon
+listesi ve detayı (adres/il/ilçe/soket), rota araması (Serdivan → İzmit
+**üç alternatif**), koridorda 79 istasyon, konum ve "beni bul".
+
+Not: Google'ın alternatif rota vermesi gerçekten güzergâha bağlı — aynı kod
+Ataşehir'e tek rota, İzmit'e üç rota veriyor.
+
 ### Selim'e: `MapScreen` istasyon hatasını göstermiyor
 
 `MapScreen.tsx:108` `useStations`'tan yalnızca `stations`, `loading` ve
