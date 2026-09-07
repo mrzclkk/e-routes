@@ -452,6 +452,32 @@ tanımlı, arayüz de boşluğu doğru yönetiyor — hata değil.
 
 ---
 
+## Alınan Kararlar — Faz 9 (canlı konum, Mirza)
+
+| Konu                           | Karar                                                                                                             | Gerekçe                                                                                                                                                                                                                           |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Yeniden arama eşiği            | 300 m hareket **veya** 2 dakika geçince yeniden ara                                                               | `useLocation` zaten 10 m'de bir `coords` güncelliyor; her tikte sormak kotayı dakikalar içinde tüketirdi. Mesafe eşiği şehir içi hareketi, süre eşiği "yerinde duruyor ama istasyon durumu değişmiş olabilir" durumunu karşılıyor |
+| Arama yarıçapı                 | 5 km, Faz 8'in koridor yarıçapından (10 km) ayrı bir sabit                                                        | Rota koridoru ile şehir içi "yakınımdaki istasyonlar" farklı senaryolar; aynı sabiti paylaştırmak biri değişince diğerini sessizce bozardı                                                                                        |
+| Kaç istasyon döner             | Hook, yarıçaptaki **tüm** istasyonları uzaklığa göre sıralı döndürür                                              | "En yakın 5" göstermek arayüzün kararı (Selim, Harita sekmesi). Hook'u sayıya göre sınırlarsak arayüz farklı bir sayı istediğinde servis tarafı değişmesi gerekirdi                                                               |
+| Mesafeler ne zaman güncellenir | İstasyon listesi eşiğe göre seyrek yenilenirken, listedeki uzaklıklar HER `coords` değişiminde yeniden hesaplanır | Arama pahalı (API), mesafe hesabı bedava (yerel). Kullanıcı yürürken sayılar canlı kalsın, liste gereksiz yere sık değişmesin                                                                                                     |
+| Yükleniyor durumu              | Ayrı `loading` state'i yok; `snapshot === null` yeterli                                                           | `useStationAvailability`'deki dersle aynı: effect gövdesinde senkron `setState` React'i gereksiz bir tur render'a zorluyor ve ESLint'in uyardığı desen. `snapshot` zaten "ilk cevap geldi mi" sorusunu cevaplıyor                 |
+
+### Doğrulama durumu
+
+Servis tarafı yazıldı, `typecheck`/`lint`/`format:check` temiz. Arayüz
+(Harita sekmesinde "yakındaki istasyonlar" hızlı erişim bileşeni) henüz yok
+— Selim'in işi. Uygulama içinde uçtan uca deneme, Faz 7+8'de olduğu gibi
+arayüz gelince yapılacak.
+
+Geçici bir `console.log` ile `MapScreen`'e bağlayıp simülatörde denendi
+(Serdivan'a konumlanmış, istasyon pinleri haritada göründü); RN'in
+`console.log`'u Metro'nun WebSocket bağlantısından geçtiği için cihazın
+sistem loguna düşmüyor — o yüzden çıktı burada kayda geçirilmedi, yalnızca
+hook'un çökmeden çalıştığı ve harita ekranının bozulmadığı doğrulandı. Test
+kodu committe girmeden geri alındı.
+
+---
+
 ## Alınan Kararlar — Çalışma akışı (2026-09-05, Mirza)
 
 | Konu     | Karar                                                               | Gerekçe                                                                                                                                                                                           |
@@ -790,18 +816,21 @@ konsolunda Anonymous açıldıktan ve kurallar yayınlandıktan sonra):
 
 ## Sonraki Adım
 
-**Faz 0–8 bitti.** Faz 7 ve 8'in her iki tarafı da simülatörde gerçek
-API'lerle doğrulandı.
+**Faz 0–8 bitti, Faz 9'un servis tarafı da bitti.** Faz 7 ve 8'in her iki
+tarafı da simülatörde gerçek API'lerle doğrulandı.
 
 ### Faz 9 — canlı konum takibi
 
 Roadmap'e göre paylaşımlı:
 
-- **Mirza:** `useLiveLocation` hook'u, debounce/throttle mantığı. `useLocation`
-  zaten konumu dinliyor; Faz 9'un istediği, konum değiştikçe istasyon
-  listesini makul bir gecikmeyle yeniden hesaplamak.
-- **Selim:** Harita ekranında "en yakın 5 istasyon" hızlı erişim bileşeni
-  (alt kaydırmalı kart listesi).
+- **Mirza — bitti:** `useLiveLocation` hook'u (`src/hooks/useLiveLocation.ts`).
+  300 m / 2 dk eşiğiyle yeniden arıyor, yarıçaptaki istasyonları uzaklığa göre
+  sıralı döndürüyor. Kararlar yukarıda "Alınan Kararlar — Faz 9".
+- **Selim — sırada:** Harita ekranında "yakındaki istasyonlar" hızlı erişim
+  bileşeni. `useLiveLocation(coords)` çağırıp dönen listeden ilk 5'i (ya da
+  istediği kadarını) göstermesi yeterli; sıralama zaten uzaklığa göre geliyor.
+  İl/ilçe filtresi bu bileşene GİRMİYOR — o zaten İstasyonlar sekmesinde var
+  (Faz 5), burada tekrarı kafa karıştırır.
 
 **Not:** "en yakın 5 istasyon" paneli için sürüklenebilir bir çekmece
 düşünülmüştü ama Faz 5'te ertelendi (üç native paket gerekiyordu:
