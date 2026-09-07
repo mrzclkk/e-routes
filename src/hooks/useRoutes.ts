@@ -69,6 +69,8 @@ export function useRoutes(): UseRoutesResult {
   const select = useCallback((routeId: string) => setSelectedId(routeId), []);
 
   const clear = useCallback(() => {
+    kusakRef.current += 1;
+    setLoading(false);
     setRoutes(NO_ROUTES);
     setSelectedId(null);
     setError(null);

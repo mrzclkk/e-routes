@@ -7,6 +7,12 @@ uygulaması. React Native + Expo (SDK 57, TypeScript).
 
 ## Önce bunları oku
 
+**7 Eylül 2026 denetimi sonrası:** Önce
+[`docs/claude-handoff-2026-09-07.md`](docs/claude-handoff-2026-09-07.md)
+dosyasını oku. Codex'in neleri neden değiştirdiğini, korunması gereken
+davranışları, main'deki il önbelleğiyle ilişkisini ve test sınırlarını açıklar.
+Ayrıntılı bulgular [`docs/audit-2026-09-07.md`](docs/audit-2026-09-07.md) içindedir.
+
 | Dosya                                                              | İçerik                                                                                                                     |
 | ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
 | [`kararlar.md`](kararlar.md)                                       | **Alınan kararlar ve açık sorular.** Bir şeyin neden böyle olduğunu buradan öğren; yeni bir karar alındığında buraya işle. |

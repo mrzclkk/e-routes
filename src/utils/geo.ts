@@ -30,7 +30,7 @@ export function distanceMeters(a: Coords, b: Coords): number {
     Math.sin(enlemFarki / 2) ** 2 +
     Math.cos(radyan(a.latitude)) * Math.cos(radyan(b.latitude)) * Math.sin(boylamFarki / 2) ** 2;
 
-  return 2 * DUNYA_YARICAPI_M * Math.asin(Math.sqrt(h));
+  return 2 * DUNYA_YARICAPI_M * Math.asin(Math.sqrt(Math.max(0, Math.min(1, h))));
 }
 
 /**
@@ -64,6 +64,14 @@ export function formatDistance(metre: number): string {
  * karmaşıklığına değmiyor.
  */
 export function distanceToSegmentMeters(point: Coords, a: Coords, b: Coords): number {
+  return projectToSegment(point, a, b).distance;
+}
+
+function projectToSegment(
+  point: Coords,
+  a: Coords,
+  b: Coords,
+): { distance: number; fraction: number } {
   // Referans olarak segmentin başlangıcını alıp yerel düzleme geçiyoruz.
   const cosLat = Math.cos(radyan(a.latitude));
   const toXY = (c: Coords) => ({
@@ -76,12 +84,30 @@ export function distanceToSegmentMeters(point: Coords, a: Coords, b: Coords): nu
 
   // Segmentin uzunluğunun karesi. Sıfırsa iki uç aynı nokta demek.
   const uzunlukKare = q.x * q.x + q.y * q.y;
-  if (uzunlukKare === 0) return Math.hypot(p.x, p.y);
+  if (uzunlukKare === 0) return { distance: Math.hypot(p.x, p.y), fraction: 0 };
 
   // Noktanın segment üzerindeki izdüşümünün oranı. [0,1] dışına taşarsa
   // en yakın nokta segmentin ucudur, o yüzden sıkıştırıyoruz.
   const t = Math.max(0, Math.min(1, (p.x * q.x + p.y * q.y) / uzunlukKare));
-  return Math.hypot(p.x - t * q.x, p.y - t * q.y);
+  return { distance: Math.hypot(p.x - t * q.x, p.y - t * q.y), fraction: t };
+}
+
+/** En yakın segment üzerindeki ilerleme; seyrek köşeler sıralamayı bozmaz. */
+export function progressAlongPolyline(
+  point: Coords,
+  points: Coords[],
+  cumulative: number[],
+): number {
+  let nearest = Infinity;
+  let progress = 0;
+  for (let i = 1; i < points.length; i += 1) {
+    const projected = projectToSegment(point, points[i - 1], points[i]);
+    if (projected.distance < nearest) {
+      nearest = projected.distance;
+      progress = cumulative[i - 1] + projected.fraction * (cumulative[i] - cumulative[i - 1]);
+    }
+  }
+  return progress;
 }
 
 /**

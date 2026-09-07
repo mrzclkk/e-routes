@@ -25,15 +25,19 @@
   },
   "devDependencies": {
     "@types/react": "~19.2.2",
+    "@types/react-test-renderer": "^19.1.0",
     "eslint": "^9.39.5",
     "eslint-config-expo": "^57.0.2",
     "eslint-config-prettier": "^10.1.8",
     "firebase-admin": "^14.3.0",
     "prettier": "^3.9.6",
+    "react-test-renderer": "19.2.3",
     "tsx": "^4.23.13",
-    "typescript": "~6.0.3"
+    "typescript": "~6.0.3",
+    "vitest": "^5.0.0"
   },
   "scripts": {
+    "test": "vitest run",
     "start": "expo start",
     "android": "expo run:android",
     "ios": "expo run:ios",
@@ -45,5 +49,8 @@
     "typecheck": "tsc --noEmit",
     "scan-provinces": "node --env-file=.env --import tsx scripts/scanProvinceStations.ts"
   },
-  "private": true
+  "private": true,
+  "engines": {
+    "node": ">=22.13.0"
+  }
 }

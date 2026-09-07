@@ -77,12 +77,7 @@ export function useVehicles(): UseVehiclesResult {
   const addVehicle = useCallback(
     (input: VehicleInput) =>
       run(async (currentUid) => {
-        const created = await addVehicleDoc(currentUid, input);
-        // İlk araç kendiliğinden varsayılan olsun: kullanıcıya tek araçlıyken
-        // "hangisi asıl aracın" diye sormanın anlamı yok.
-        if (!useAuthStore.getState().profile?.defaultVehicleId) {
-          await updateUserProfile(currentUid, { defaultVehicleId: created.id });
-        }
+        await addVehicleDoc(currentUid, input);
       }),
     [run],
   );
@@ -98,14 +93,8 @@ export function useVehicles(): UseVehiclesResult {
   const removeVehicle = useCallback(
     (vehicleId: string) =>
       run(async (currentUid) => {
-        await deleteVehicleDoc(currentUid, vehicleId);
-
-        // Silinen araç varsayılansa profildeki işaret ortada kalmasın:
-        // kalan araçlardan ilkine geçiyoruz, hiç kalmadıysa boşaltıyoruz.
-        if (useAuthStore.getState().profile?.defaultVehicleId === vehicleId) {
-          const next = vehicles.find((vehicle) => vehicle.id !== vehicleId) ?? null;
-          await updateUserProfile(currentUid, { defaultVehicleId: next?.id ?? null });
-        }
+        const next = vehicles.find((vehicle) => vehicle.id !== vehicleId) ?? null;
+        await deleteVehicleDoc(currentUid, vehicleId, next?.id ?? null);
       }),
     [run, vehicles],
   );

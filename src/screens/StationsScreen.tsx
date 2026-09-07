@@ -27,6 +27,7 @@ import { useLocation, useProvinceStations, useStations } from '@/hooks';
 import { MAX_SEARCH_RADIUS_M } from '@/services';
 import { SORT_PREFERENCE_LABELS, type SortPreference, type Station } from '@/types';
 import { distanceMeters } from '@/utils/geo';
+import { normalizeSearch as normalize } from '@/utils/text';
 import { colors, HIT_SLOP_MIN, radius, spacing, type as typeScale } from '@/theme';
 
 /** "Hepsi" seçeneğinin çip değeri. Gerçek bir güç eşiği olamayacağı için güvenli. */
@@ -75,12 +76,6 @@ function priceValue(price: string | null): number | null {
 }
 
 /** Türkçe arama: büyük/küçük ve aksan farkını yok sayar ("İ" ile "i" eşleşsin). */
-function normalize(metin: string): string {
-  return metin
-    .toLocaleLowerCase('tr')
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '');
-}
 
 /** Arama kutusunun altındaki "Sırala" / "Filtrele" düğmesi. */
 function BarButton({

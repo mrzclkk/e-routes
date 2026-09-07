@@ -85,7 +85,9 @@ export function validateVehicle(input: VehicleInput): Partial<Record<keyof Vehic
   const errors: Partial<Record<keyof VehicleInput, string>> = {};
 
   if (!input.make.trim()) errors.make = 'Marka gerekli.';
+  else if (input.make.trim().length > 60) errors.make = 'Marka en fazla 60 karakter olabilir.';
   if (!input.model.trim()) errors.model = 'Model gerekli.';
+  else if (input.model.trim().length > 60) errors.model = 'Model en fazla 60 karakter olabilir.';
 
   const { batteryCapacityKwh: battery, maxChargePowerKw: power } = VEHICLE_LIMITS;
   if (!Number.isFinite(input.batteryCapacityKwh)) {
@@ -102,6 +104,11 @@ export function validateVehicle(input: VehicleInput): Partial<Record<keyof Vehic
 
   if (input.connectorTypes.length === 0) {
     errors.connectorTypes = 'En az bir soket tipi seç.';
+  } else if (
+    input.connectorTypes.length > 5 ||
+    input.connectorTypes.some((type) => !CONNECTOR_TYPES.includes(type))
+  ) {
+    errors.connectorTypes = 'Geçerli soket tipleri seç.';
   }
 
   return errors;

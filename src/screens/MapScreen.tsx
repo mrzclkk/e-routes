@@ -253,7 +253,7 @@ export default function MapScreen() {
   // yine de çizersek uygulama çöker. Çökmek yerine ne yapılacağını söylüyoruz.
   // Bu, `.env` dosyası olmayan bir makinede (yeni klon, ekip arkadaşı) en sık
   // karşılaşılacak durum.
-  if (!env.googleMapsIosConfigured) {
+  if (!env.googleMapsConfigured) {
     return (
       <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
         <View style={styles.izinGovde}>

@@ -3,7 +3,7 @@ import {
   getDoc,
   onSnapshot,
   serverTimestamp,
-  setDoc,
+  runTransaction,
   updateDoc,
   type DocumentData,
   type DocumentSnapshot,
@@ -70,22 +70,20 @@ export async function ensureUserProfile(
   input: UserProfileInput,
 ): Promise<UserProfile> {
   const ref = userRef(uid);
-  const existing = await getDoc(ref);
-  const profile = fromDoc(existing);
-  if (profile) return profile;
-
-  await setDoc(ref, {
-    email: input.email.trim(),
-    displayName: input.displayName.trim(),
-    preferredSort: input.preferredSort ?? DEFAULT_SORT,
-    defaultVehicleId: null,
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
+  return runTransaction(getDb(), async (transaction) => {
+    const profile = fromDoc(await transaction.get(ref));
+    if (profile) return profile;
+    transaction.set(ref, {
+      email: input.email.trim(),
+      displayName: input.displayName.trim(),
+      preferredSort: input.preferredSort ?? DEFAULT_SORT,
+      defaultVehicleId: null,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    // Kesin zaman damgaları canlı profil aboneliğiyle gelir.
+    return fallbackProfile(uid, input);
   });
-
-  // Yazdıktan sonra geri okuyoruz: serverTimestamp'in gerçek değerini ancak
-  // sunucu koyduktan sonra öğrenebiliyoruz.
-  return fromDoc(await getDoc(ref)) ?? fallbackProfile(uid, input);
 }
 
 /** Sunucudan okuma başarısız olursa ekranı boş bırakmamak için son çare. */

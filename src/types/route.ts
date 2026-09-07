@@ -9,7 +9,7 @@ import type { Station } from '@/types/station';
  * kullanılabilir hâle çevriliyor.
  */
 export interface Route {
-  /** Yanıttaki sıraya göre üretiliyor: en hızlı alternatif `route-0`. */
+  /** Yanıttaki sıraya göre üretilir; en hızlı alternatif listenin ilk elemanıdır. */
   id: string;
   distanceMeters: number;
   durationSeconds: number;

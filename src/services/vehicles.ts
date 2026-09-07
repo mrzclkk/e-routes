@@ -1,19 +1,18 @@
 import {
-  addDoc,
   collection,
-  deleteDoc,
   doc,
   getDocs,
   onSnapshot,
   orderBy,
   query,
   serverTimestamp,
-  updateDoc,
+  runTransaction,
   type DocumentData,
   type QueryDocumentSnapshot,
   type Unsubscribe,
 } from 'firebase/firestore';
 import { getDb } from '@/services/firebase';
+import { UserError } from '@/services/errors';
 import { toMillis } from '@/services/timestamps';
 import { USERS_COLLECTION } from '@/services/users';
 import {
@@ -101,7 +100,7 @@ function assertValid(input: VehicleInput): void {
   const errors = validateVehicle(input);
   const messages = Object.values(errors);
   if (messages.length > 0) {
-    throw new Error(messages.join(' '));
+    throw new UserError(messages.join(' '));
   }
 }
 
@@ -109,11 +108,24 @@ export async function addVehicle(uid: string, input: VehicleInput): Promise<Vehi
   const normalized = normalize(input);
   assertValid(normalized);
 
-  const created = await addDoc(vehiclesRef(uid), {
-    ...normalized,
-    ownerId: uid,
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
+  const created = doc(vehiclesRef(uid));
+  const profileRef = doc(getDb(), USERS_COLLECTION, uid);
+  await runTransaction(getDb(), async (transaction) => {
+    const profile = await transaction.get(profileRef);
+    if (!profile.exists())
+      throw new UserError('Profil henüz hazır değil. Biraz bekleyip tekrar dene.');
+    transaction.set(created, {
+      ...normalized,
+      ownerId: uid,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    if (!profile.data().defaultVehicleId) {
+      transaction.update(profileRef, {
+        defaultVehicleId: created.id,
+        updatedAt: serverTimestamp(),
+      });
+    }
   });
 
   // Sunucudan geri okumak yerine yerel değerleri döndürüyoruz: çağıran taraf
@@ -142,11 +154,32 @@ export async function updateVehicle(
     cleaned.connectorTypes = toConnectorTypes(patch.connectorTypes);
   }
 
-  await updateDoc(vehicleRef(uid, vehicleId), { ...cleaned, updatedAt: serverTimestamp() });
+  const ref = vehicleRef(uid, vehicleId);
+  await runTransaction(getDb(), async (transaction) => {
+    const existing = await transaction.get(ref);
+    if (!existing.exists()) throw new UserError('Araç bulunamadı. Silinmiş olabilir.');
+    assertValid({ ...fromDoc(existing, uid), ...cleaned });
+    transaction.update(ref, { ...cleaned, updatedAt: serverTimestamp() });
+  });
 }
 
-export async function deleteVehicle(uid: string, vehicleId: string): Promise<void> {
-  await deleteDoc(vehicleRef(uid, vehicleId));
+export async function deleteVehicle(
+  uid: string,
+  vehicleId: string,
+  nextVehicleId: string | null = null,
+): Promise<void> {
+  const profileRef = doc(getDb(), USERS_COLLECTION, uid);
+  await runTransaction(getDb(), async (transaction) => {
+    const profile = await transaction.get(profileRef);
+    const next = nextVehicleId ? await transaction.get(vehicleRef(uid, nextVehicleId)) : null;
+    transaction.delete(vehicleRef(uid, vehicleId));
+    if (profile.exists() && profile.data().defaultVehicleId === vehicleId) {
+      transaction.update(profileRef, {
+        defaultVehicleId: next?.exists() && nextVehicleId !== vehicleId ? nextVehicleId : null,
+        updatedAt: serverTimestamp(),
+      });
+    }
+  });
 }
 
 /** Tek seferlik okuma. Ekranlar genelde `subscribeToVehicles` kullanmalı. */
