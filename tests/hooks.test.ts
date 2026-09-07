@@ -13,6 +13,7 @@ import { useStations } from '@/hooks/useStations';
 import { useStationAvailability } from '@/hooks/useStationAvailability';
 import { useLiveLocation } from '@/hooks/useLiveLocation';
 import { useProvinceStations } from '@/hooks/useProvinceStations';
+import { filterToViewport, useAreaStations } from '@/hooks/useAreaStations';
 
 vi.mock('@/services/routing', () => ({ computeRoutes: vi.fn() }));
 vi.mock('@/services/routeStations', () => ({
@@ -164,5 +165,40 @@ test('useProvinceStations seçim null ise boş döner, depoyu yüklemez', async 
   );
   expect(hook.result.stations).toEqual([]);
   expect(loadProvince).not.toHaveBeenCalled();
+  await hook.unmount();
+});
+
+const gridStations = [
+  { id: 'ic', coords: { latitude: 40.0, longitude: 30.0 } },
+  { id: 'kenar', coords: { latitude: 40.09, longitude: 30.09 } },
+  { id: 'disari', coords: { latitude: 41.0, longitude: 31.0 } },
+] as Station[];
+
+test('filterToViewport çerçeve dışını atar, merkeze yakınlığa göre sıralar', () => {
+  const region = { latitude: 40, longitude: 30, latitudeDelta: 0.2, longitudeDelta: 0.2 };
+  expect(filterToViewport(gridStations, region, 10).map((s) => s.id)).toEqual(['ic', 'kenar']);
+});
+
+test('filterToViewport limit uygular', () => {
+  const region = { latitude: 40, longitude: 30, latitudeDelta: 0.2, longitudeDelta: 0.2 };
+  expect(filterToViewport(gridStations, region, 1).map((s) => s.id)).toEqual(['ic']);
+});
+
+test('useAreaStations çok geniş çerçevede tooWide=true, yükleme yok', async () => {
+  const wide = { latitude: 39, longitude: 35, latitudeDelta: 8, longitudeDelta: 8 };
+  const hook = await renderHook((r: typeof wide | null) => useAreaStations(r), wide);
+  expect(hook.result.tooWide).toBe(true);
+  expect(loadProvince).not.toHaveBeenCalled();
+  await hook.unmount();
+});
+
+test('useAreaStations normal çerçevede kesişen iller için depoyu yükler', async () => {
+  vi.mocked(loadProvince).mockResolvedValue({ stations: gridStations, source: 'cache' });
+  const region = { latitude: 39.92, longitude: 32.85, latitudeDelta: 0.1, longitudeDelta: 0.1 };
+  const hook = await renderHook((r: typeof region | null) => useAreaStations(r), region);
+  await act(async () => {
+    await Promise.resolve();
+  });
+  expect(loadProvince).toHaveBeenCalledWith('Ankara');
   await hook.unmount();
 });

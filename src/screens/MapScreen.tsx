@@ -15,7 +15,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import MapView, { Marker, PROVIDER_GOOGLE, type Region } from 'react-native-maps';
 import { Badge, BottomDrawer, Button, Card, SearchField, StationListItem } from '@/components';
-import { useAuth, useLiveLocation, useLocation, useStations } from '@/hooks';
+import { useAreaStations, useAuth, useLiveLocation, useLocation } from '@/hooks';
 import type { PlaceResult } from '@/services';
 import type { Coords, Station } from '@/types';
 import { env } from '@/config/env';
@@ -141,15 +141,15 @@ export default function MapScreen() {
   const [cerceve, setCerceve] = useState<Region | null>(null);
   const [secili, setSecili] = useState<Station | null>(null);
 
-  // 1 derece enlem ≈ 111 km; çerçevenin yarısı yarıçap ediyor.
-  const yaricapM = cerceve ? (cerceve.latitudeDelta * 111_000) / 2 : null;
-  const merkez = cerceve ? { latitude: cerceve.latitude, longitude: cerceve.longitude } : null;
+  // İstasyonlar artık canlı TomTom aramasından değil, `stationStore`'dan
+  // (Firestore önbelleği). Çerçeveyle kesişen il(ler) bir kez yüklenip pin'ler
+  // istemcide süzülüyor — aynı il içinde kaydırmada ağ isteği yok.
   const {
     stations,
     loading: istasyonlarYukleniyor,
     tooWide,
     error: istasyonHatasi,
-  } = useStations(merkez, yaricapM);
+  } = useAreaStations(cerceve);
 
   // Haritanın çerçevesinden bağımsız: kullanıcının GERÇEK konumuna göre en
   // yakın istasyonlar (Faz 9). `stations` haritada görünen çerçeveyi
