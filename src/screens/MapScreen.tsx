@@ -215,11 +215,15 @@ export default function MapScreen() {
   // Çekmece: açık/kapalı durumu ve içindeki hangi kartın genişlediği.
   const [cekmeceAcik, setCekmeceAcik] = useState(false);
   const [acikId, setAcikId] = useState<string | null>(null);
-  // Yalnızca tutamaç + özet satırının kapladığı kadar -- fazlası olursa
-  // kapalıyken listenin ilk kartından bir dilim görünüp yarım kesilmiş gibi
-  // dururdu.
-  const CEKMECE_PEEK = 56;
   const cekmeceYuksekligi = Math.min(pencere.height * 0.62, 560);
+  // Kapalıyken de en yakın İKİ istasyon kartı görünüyor: kullanıcı hiçbir şey
+  // sürüklemeden "yakınımda ne var" sorusunun cevabını görüyor.
+  //
+  // Ekran oranı DEĞİL sabit yükseklik: kart yüksekliği içeriğe bağlı (~113pt),
+  // ekran boyuyla ölçeklenmiyor -- oran verilince büyük ekranda üçüncü kartın
+  // yarısı görünüyordu. 56 (tutamaç + özet satırı) + 113 + 12 + 113 ≈ 294.
+  // Küçük ekranda açık yüksekliği geçmesin diye alt sınır var.
+  const CEKMECE_PEEK = Math.min(294, cekmeceYuksekligi - 80);
 
   // Arama: yalnızca zaten elde olan istasyonlar arasında (harita
   // çerçevesindeki + kullanıcıya en yakın). Türkiye çapında tüm istasyonlar
