@@ -348,6 +348,18 @@ export default function MapScreen() {
         onRegionChangeComplete={setCerceve}
         // Haritanın boşluğuna dokununca seçili kart kapanıyor.
         onPress={() => setSecili(null)}
+        // Çekmece haritanın ALTINDA duruyor ama haritanın kendisi bunu
+        // bilmiyor: `animateToRegion`/`initialRegion` konumu her zaman TÜM
+        // ekranın ortasına alıyordu, çekmece açıkken (ekranın %62'sine kadarı)
+        // mavi nokta onun altında kalıyordu. `mapPadding` haritanın native
+        // katmanına "alttan bu kadarı kapalı" diyor; ondan sonra her ortalama
+        // (ilk açılış, "beni bul") kapanmayan üst kısma göre hesaplanıyor.
+        mapPadding={{
+          top: 0,
+          right: 0,
+          bottom: cekmeceAcik ? cekmeceYuksekligi : CEKMECE_PEEK,
+          left: 0,
+        }}
         showsUserLocation
         // Google'ın kendi konum butonunu kapatıyoruz; kendi butonumuz var,
         // ikisi birden görünürse hangisi hangisi belli olmuyor.
@@ -440,6 +452,11 @@ export default function MapScreen() {
           onPress={() => coords && konumaGit(coords)}
           style={({ pressed }) => [
             styles.beniBul,
+            // `beniBul`ün sabit alt boşluğu çekmeceyi bilmiyordu; çekmece
+            // açıkken (ekranın %62'sine kadar) butonun üstüne biniyordu.
+            // Çekmecenin görünür yüksekliği kadar yukarı itiyoruz — kapalıyken
+            // de (peek) az miktarda kayıyor, tutamaca yapışık durmasın diye.
+            { marginBottom: spacing.lg + (cekmeceAcik ? cekmeceYuksekligi : CEKMECE_PEEK) },
             pressed && styles.beniBulBasili,
             !coords && styles.beniBulPasif,
           ]}
