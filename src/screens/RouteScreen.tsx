@@ -11,10 +11,10 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import MapView, { Marker, Polyline, PROVIDER_GOOGLE } from 'react-native-maps';
+import MapView, { Marker, Polyline, PROVIDER_GOOGLE, type Region } from 'react-native-maps';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
-import { Button, Card, RouteCard, RouteStationList, SearchField } from '@/components';
-import { useLocation, useRouteStations, useRoutes } from '@/hooks';
+import { Button, Card, RouteCard, RouteStationList, SearchField, StationPin } from '@/components';
+import { useAreaStations, useLocation, useRouteStations, useRoutes } from '@/hooks';
 import { searchPlaces, type PlaceResult } from '@/services';
 import type { TabParamList } from '@/navigation/types';
 import type { Station } from '@/types';
@@ -42,6 +42,13 @@ export default function RouteScreen() {
   } = useRouteStations(selected);
 
   const [gorunum, setGorunum] = useState<Gorunum>('harita');
+
+  // Rota seçilmeden önce harita boş kalmasın: Harita sekmesindeki gibi
+  // çerçevedeki istasyonlar gösteriliyor (`stationStore` önbelleğinden, ağ
+  // isteği yok). Rota seçilince yerini koridor istasyonları alıyor -- ikisi
+  // birden çizilseydi koridordakiler kalabalıkta kaybolurdu.
+  const [cerceve, setCerceve] = useState<Region | null>(null);
+  const { stations: cevredekiIstasyonlar } = useAreaStations(selected ? null : cerceve);
 
   const mapRef = useRef<MapView>(null);
   const [sorgu, setSorgu] = useState('');
@@ -300,6 +307,9 @@ export default function RouteScreen() {
             provider={PROVIDER_GOOGLE}
             style={StyleSheet.absoluteFill}
             initialRegion={{ ...coords, latitudeDelta: 0.08, longitudeDelta: 0.08 }}
+            // Kaydırma bitince tetikleniyor; çerçevedeki istasyonlar buna göre
+            // süzülüyor (rota seçiliyken bu liste zaten kullanılmıyor).
+            onRegionChangeComplete={setCerceve}
             showsUserLocation
             showsMyLocationButton={false}
             toolbarEnabled={false}
@@ -321,20 +331,25 @@ export default function RouteScreen() {
               <Polyline coordinates={selected.points} strokeColor={colors.brand} strokeWidth={6} />
             ) : null}
 
-            {/* Koridordaki istasyonlar. Renk kodu uygulamanın geri kalanıyla
-                aynı: turuncu DC, teal AC. */}
-            {rotaIstasyonlari.map(({ station }) => (
-              <Marker
-                key={station.id}
-                coordinate={station.coords}
-                title={station.name}
-                description={
-                  station.maxPowerKw ? `${Math.round(station.maxPowerKw)} kW` : undefined
-                }
-                pinColor={station.currentType === 'dc' ? colors.dc : colors.ac}
-                onCalloutPress={() => detayaGit(station)}
-              />
-            ))}
+            {/* Rota seçiliyse koridordaki istasyonlar, değilse çerçevedekiler.
+                Pin Harita sekmesiyle aynı bileşen: turuncu DC, teal AC. */}
+            {(selected ? rotaIstasyonlari.map(({ station }) => station) : cevredekiIstasyonlar).map(
+              (station) => (
+                <Marker
+                  key={station.id}
+                  coordinate={station.coords}
+                  // Damlanın ucu koordinatı göstermeli, merkezi değil.
+                  anchor={{ x: 0.5, y: 1 }}
+                  title={station.name}
+                  description={
+                    station.maxPowerKw ? `${Math.round(station.maxPowerKw)} kW` : undefined
+                  }
+                  onCalloutPress={() => detayaGit(station)}
+                >
+                  <StationPin currentType={station.currentType} />
+                </Marker>
+              ),
+            )}
 
             {varis ? <Marker coordinate={varis.coords} title={varis.name} /> : null}
           </MapView>
