@@ -156,15 +156,12 @@ function StationListItem({
             }
           />
           <Detay etiket="Durum" deger={AVAILABILITY_LABEL[station.availability]} />
+          {/* Mesafenin ne olduğunu değerin yanındaki açıklama değil ETİKET
+              söylüyor: "Rotadan sapma" mı "Uzaklık" mı. Değere ayrıca
+              "(kuş uçuşu)" eklemek satırı uzatıyordu. */}
           <Detay
             etiket={sapma ? 'Rotadan sapma' : 'Uzaklık'}
-            deger={
-              distanceM === null
-                ? null
-                : sapma
-                  ? formatDistance(distanceM)
-                  : `${formatDistance(distanceM)} (kuş uçuşu)`
-            }
+            deger={distanceM === null ? null : formatDistance(distanceM)}
           />
 
           {station.connectors.length > 0 ? (
