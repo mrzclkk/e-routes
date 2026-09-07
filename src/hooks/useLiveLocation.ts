@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { searchStations } from '@/services/chargingStations';
 import { toUserMessage } from '@/services/errors';
+import { provinceForPoint } from '@/data/turkeyProvinces';
+import { ensureProvince, getStations } from '@/store/stationStore';
 import { distanceMeters } from '@/utils/geo';
 import type { Coords, Station } from '@/types';
 
@@ -9,13 +10,16 @@ import type { Coords, Station } from '@/types';
  *
  * `useLocation`, konumu `distanceInterval: 10` ile güncelliyor
  * (`services/location.ts`) — yani her 10 metrede bir yeni `coords` gelir. Her
- * gelişte TomTom'a sormak kotayı dakikalar içinde tüketirdi. Bu yüzden yeni
- * arama iki koşuldan biri sağlanmadan tetiklenmiyor: kullanıcı belirli bir
- * mesafeden fazla uzaklaşmış (şehir içi hareket) YA DA üstünden belirli bir
- * süre geçmiş (yerinde duruyor ama istasyon durumu değişmiş olabilir).
+ * gelişte yeniden hesaplamak gereksiz iş. Bu yüzden yeni hesap iki koşuldan
+ * biri sağlanmadan tetiklenmiyor: kullanıcı belirli bir mesafeden fazla
+ * uzaklaşmış (şehir içi hareket) YA DA üstünden belirli bir süre geçmiş.
+ *
+ * Veri kaynağı `stationStore` — kullanıcının bulunduğu ilin belgesi bir kez
+ * yükleniyor (`provinceForPoint` → `ensureProvince`), sonra 5 km içine
+ * istemcide süzülüyor. Canlı TomTom aramasına gidilmiyor.
  *
  * "En yakın 5 istasyon" gibi bir sayıya indirmek arayüzün işi; bu hook,
- * arama yarıçapındaki istasyonları uzaklığa göre sıralı döndürür.
+ * yarıçaptaki istasyonları uzaklığa göre sıralı döndürür.
  */
 
 /** Bu mesafeden fazla hareket edilince yeniden aranıyor. */
@@ -89,7 +93,18 @@ export function useLiveLocation(coords: Coords | null): UseLiveLocationResult {
 
     void (async () => {
       try {
-        const bulunan = await searchStations(merkez, SEARCH_RADIUS_M);
+        const il = provinceForPoint(merkez);
+        if (!il) {
+          if (canlıRef.current && kusak === kusakRef.current) {
+            setSnapshot({ center: merkez, list: [] });
+            setError(null);
+          }
+          return;
+        }
+        await ensureProvince(il);
+        const bulunan = getStations([il]).filter(
+          (s) => distanceMeters(merkez, s.coords) <= SEARCH_RADIUS_M,
+        );
         if (canlıRef.current && kusak === kusakRef.current) {
           setSnapshot({ center: merkez, list: bulunan });
           setError(null);

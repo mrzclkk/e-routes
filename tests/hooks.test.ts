@@ -132,15 +132,19 @@ test('a late availability response cannot overwrite another station', async () =
   await hook.unmount();
 });
 
-test('live station search refreshes even when the coordinates stay unchanged', async () => {
-  vi.useFakeTimers();
-  vi.mocked(searchStations).mockResolvedValue([station]);
-  const hook = await renderHook(() => useLiveLocation(coords), undefined);
-  expect(searchStations).toHaveBeenCalledTimes(1);
-  await act(async () => {
-    await vi.advanceTimersByTimeAsync(120000);
+test('useLiveLocation GPS ilinin istasyonlarını 5 km içine süzüp mesafeye göre sıralar', async () => {
+  vi.mocked(loadProvince).mockResolvedValue({
+    stations: [
+      { id: 'yakin', coords: { latitude: 40.001, longitude: 30.001 } },
+      { id: 'uzak', coords: { latitude: 41, longitude: 31 } },
+    ] as Station[],
+    source: 'cache',
   });
-  expect(searchStations).toHaveBeenCalledTimes(2);
+  const hook = await renderHook(() => useLiveLocation({ latitude: 40, longitude: 30 }), undefined);
+  await act(async () => {
+    await Promise.resolve();
+  });
+  expect(hook.result.nearestStations.map((n) => n.station.id)).toEqual(['yakin']);
   await hook.unmount();
 });
 
