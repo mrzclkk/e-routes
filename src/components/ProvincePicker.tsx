@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { Pressable, ScrollView, SectionList, StyleSheet, Text, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import Button from '@/components/Button';
+import SearchField from '@/components/SearchField';
 import Sheet from '@/components/Sheet';
 import { TURKEY_PROVINCES, type Province } from '@/data/turkeyProvinces';
 import type { ProvinceSelection } from '@/hooks';
@@ -42,6 +43,10 @@ function ProvincePickerContent({ visible, onClose, value, onChange }: Props) {
   // yansımıyor, "X"e basıp vazgeçebilsin.
   const [taslakIl, setTaslakIl] = useState<string | null>(value?.province ?? null);
   const [taslakIlceler, setTaslakIlceler] = useState<string[]>(value?.districts ?? []);
+  // Tek arama kutusu iki listeye birden hizmet ediyor: il görünümündeyken
+  // illeri, ilçe görünümündeyken ilçeleri süzüyor. Görünüm değişince
+  // sıfırlanıyor -- kalan sorgu yeni listeyi sessizce budardı.
+  const [arama, setArama] = useState('');
 
   const secilenIl = useMemo(
     () => TURKEY_PROVINCES.find((p) => p.name === taslakIl) ?? null,
@@ -50,12 +55,30 @@ function ProvincePickerContent({ visible, onClose, value, onChange }: Props) {
 
   const ilSec = useCallback((province: Province) => {
     setTaslakIlceler([]);
+    setArama('');
     setTaslakIl((onceki) => {
       // Aynı ile tekrar basmak ilçe listesini kapatıp ile geri dönüyor.
       if (onceki === province.name) return null;
       return province.name;
     });
   }, []);
+
+  /** Türkçe'ye duyarlı küçültme: "İzmir" araması "izmir" ile eşleşmeli. */
+  const sorgu = arama.trim().toLocaleLowerCase('tr');
+
+  const filtrelenmisBolumler = useMemo(() => {
+    if (!sorgu) return ILLER_BOLUMLU;
+    return ILLER_BOLUMLU.map((bolum) => ({
+      ...bolum,
+      data: bolum.data.filter((il) => il.name.toLocaleLowerCase('tr').includes(sorgu)),
+    })).filter((bolum) => bolum.data.length > 0);
+  }, [sorgu]);
+
+  const filtrelenmisIlceler = useMemo(() => {
+    if (!secilenIl) return [];
+    if (!sorgu) return secilenIl.districts;
+    return secilenIl.districts.filter((ilce) => ilce.toLocaleLowerCase('tr').includes(sorgu));
+  }, [secilenIl, sorgu]);
 
   const ilceyiCevir = useCallback((ilce: string) => {
     setTaslakIlceler((onceki) =>
@@ -87,34 +110,54 @@ function ProvincePickerContent({ visible, onClose, value, onChange }: Props) {
       // İlçe görünümü de tutarlılık için aynı yolu izliyor, kendi ScrollView'ı var.
       scrollable={false}
     >
+      <SearchField
+        value={arama}
+        onChangeText={setArama}
+        placeholder={secilenIl ? 'İlçe ara' : 'İl ara'}
+        accessibilityLabel={secilenIl ? 'İlçe ara' : 'İl ara'}
+      />
+
       {secilenIl ? (
         <ScrollView style={styles.sabitAlan} keyboardShouldPersistTaps="handled">
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="İl listesine geri dön"
-            onPress={() => setTaslakIl(null)}
+            onPress={() => {
+              setArama('');
+              setTaslakIl(null);
+            }}
             style={styles.geriSatiri}
           >
             <MaterialCommunityIcons name="chevron-left" size={20} color={colors.inkSoft} />
             <Text style={styles.geriMetni}>Tüm iller</Text>
           </Pressable>
 
-          <Pressable
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked: taslakIlceler.length === 0 }}
-            accessibilityLabel={`${secilenIl.name} ilinin tamamı`}
-            onPress={() => setTaslakIlceler([])}
-            style={[styles.ilceSatiri, taslakIlceler.length === 0 && styles.ilceSatiriSecili]}
-          >
-            <Text style={styles.ilceMetni}>İlin tamamı</Text>
-            {taslakIlceler.length === 0 ? (
-              <MaterialCommunityIcons name="check" size={18} color={colors.brand} />
-            ) : null}
-          </Pressable>
+          {/* Arama sırasında gizli: "Tümü" bir ilçe değil, sorguyla eşleşmesi
+              de beklenmiyor -- süzülmüş listenin başında durması kafa karıştırır. */}
+          {sorgu ? null : (
+            <>
+              <Pressable
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: taslakIlceler.length === 0 }}
+                accessibilityLabel={`${secilenIl.name} ilinin tamamı`}
+                onPress={() => setTaslakIlceler([])}
+                style={[styles.ilceSatiri, taslakIlceler.length === 0 && styles.ilceSatiriSecili]}
+              >
+                <Text style={styles.ilceMetni}>Tümü</Text>
+                {taslakIlceler.length === 0 ? (
+                  <MaterialCommunityIcons name="check" size={18} color={colors.brand} />
+                ) : null}
+              </Pressable>
 
-          <View style={styles.ayirac} />
+              <View style={styles.ayirac} />
+            </>
+          )}
 
-          {secilenIl.districts.map((ilce) => {
+          {filtrelenmisIlceler.length === 0 ? (
+            <Text style={styles.bosSonuc}>Eşleşen ilçe yok</Text>
+          ) : null}
+
+          {filtrelenmisIlceler.map((ilce) => {
             const secili = taslakIlceler.includes(ilce);
             return (
               <Pressable
@@ -135,11 +178,12 @@ function ProvincePickerContent({ visible, onClose, value, onChange }: Props) {
         </ScrollView>
       ) : (
         <SectionList
-          sections={ILLER_BOLUMLU}
+          sections={filtrelenmisBolumler}
           keyExtractor={(item) => item.name}
           style={styles.sabitAlan}
           stickySectionHeadersEnabled
           keyboardShouldPersistTaps="handled"
+          ListEmptyComponent={<Text style={styles.bosSonuc}>Eşleşen il yok</Text>}
           renderSectionHeader={({ section }) => (
             <Text style={styles.bolumBasligi}>{section.title}</Text>
           )}
@@ -180,7 +224,11 @@ const styles = StyleSheet.create({
   // Sabit yükseklik (maxHeight değil): VirtualizedList kendi görünüm
   // penceresini ölçebilmek için sınırlı ve kesin bir yüksekliğe ihtiyaç
   // duyuyor. İl listesi ve ilçe görünümü aynı alanı paylaşıyor.
-  sabitAlan: { height: 420 },
+  //
+  // Arama kutusu eklenince panelin toplam boyu aynı kalsın diye kısaltıldı
+  // (420 → 364): `Sheet` %85 ile sınırlı, taşarsa "Uygula" butonu kırpılırdı.
+  sabitAlan: { height: 364, marginTop: spacing.md },
+  bosSonuc: { ...typeScale.small, color: colors.inkSoft, paddingVertical: spacing.lg },
   bolumBasligi: {
     ...typeScale.caption,
     fontWeight: '700',
