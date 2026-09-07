@@ -35,6 +35,10 @@ yarn-error.*
 .env*.local
 !.env.example
 
+# Firebase Admin servis hesabi anahtari -- tam yonetici erisimi, ASLA commit'lenmez.
+scripts/.credentials/
+*firebase-adminsdk*.json
+
 # typescript
 *.tsbuildinfo
 
