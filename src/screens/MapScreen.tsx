@@ -23,7 +23,7 @@ import {
   StationListItem,
   StationPin,
 } from '@/components';
-import { useAreaStations, useAuth, useLiveLocation, useLocation } from '@/hooks';
+import { useAreaStations, useAuth, useLiveLocation, useLocation, useOperatorPrices } from '@/hooks';
 import type { PlaceResult } from '@/services';
 import type { Coords, Station } from '@/types';
 import { env } from '@/config/env';
@@ -136,6 +136,8 @@ function IstasyonKarti({
   onRoute: (station: Station) => void;
 }) {
   const navigation = useNavigation();
+  const { priceFor } = useOperatorPrices();
+  const tarife = priceFor(station);
 
   return (
     <View style={styles.kartSarmal} pointerEvents="box-none">
@@ -168,9 +170,14 @@ function IstasyonKarti({
         </View>
 
         <Text style={styles.fiyat}>
-          {/* Roadmap: fiyat varsa göster, yoksa "bilinmiyor" de. İki
-              sağlayıcı da bunu güvenilir vermiyor, o yüzden çoğunlukla boş. */}
-          {station.price ? `Fiyat: ${station.price}` : 'Fiyat bilgisi yok'}
+          {/* Fiyat sağlayıcıdan gelmiyor (TomTom `price`'ı hiç doldurmuyor);
+              operatörün ilan ettiği tarifeden geliyor ve YAKLAŞIK -- ayrıntılı
+              uyarı istasyon detayında. */}
+          {tarife
+            ? `≈ ${tarife.pricePerKwh.toLocaleString('tr')} ₺/kWh (${tarife.tier})`
+            : station.price
+              ? `Fiyat: ${station.price}`
+              : 'Fiyat bilgisi yok'}
         </Text>
 
         <Button
