@@ -76,8 +76,8 @@ function istasyonTipeUyuyor(istasyon: Station, tip: SarjTipi): boolean {
   });
 }
 
-/** İstasyon pin'i çapı: haritanın standart damla pin'inden daha küçük ve sade. */
-const PIN_BOYUTU = 24;
+/** İstasyon pin'i (damla ikonu) boyutu. */
+const PIN_BOYUTU = 36;
 
 /**
  * Pin'e dokununca açılan kart.
@@ -418,27 +418,29 @@ export default function MapScreen() {
         showsCompass={false}
         toolbarEnabled={false}
       >
-        {gorunenIstasyonlar.map((istasyon) => (
-          <Marker
-            key={istasyon.id}
-            coordinate={istasyon.coords}
-            anchor={{ x: 0.5, y: 0.5 }}
-            onPress={(olay) => {
-              // Aksi hâlde MapView'in onPress'i de tetiklenip kartı hemen kapatıyor.
-              olay.stopPropagation();
-              setSecili(istasyon);
-            }}
-          >
-            <View
-              style={[
-                styles.pinDaire,
-                { backgroundColor: istasyon.currentType === 'dc' ? colors.dc : colors.ac },
-              ]}
+        {gorunenIstasyonlar.map((istasyon) => {
+          const renk = istasyon.currentType === 'dc' ? colors.dc : colors.ac;
+          return (
+            <Marker
+              key={istasyon.id}
+              coordinate={istasyon.coords}
+              // Damla şeklinin ucu koordinatı göstermeli, merkezi değil.
+              anchor={{ x: 0.5, y: 1 }}
+              onPress={(olay) => {
+                // Aksi hâlde MapView'in onPress'i de tetiklenip kartı hemen kapatıyor.
+                olay.stopPropagation();
+                setSecili(istasyon);
+              }}
             >
-              <MaterialCommunityIcons name="lightning-bolt" size={13} color={colors.paper} />
-            </View>
-          </Marker>
-        ))}
+              <View style={styles.pinDamla}>
+                <MaterialCommunityIcons name="map-marker" size={PIN_BOYUTU} color={renk} />
+                <View style={styles.pinIcDaire}>
+                  <MaterialCommunityIcons name="lightning-bolt" size={11} color={renk} />
+                </View>
+              </View>
+            </Marker>
+          );
+        })}
       </MapView>
 
       {/* Faz 9: üstte arama çubuğu -- bilinen istasyonlar arasında isme göre
@@ -632,14 +634,22 @@ export default function MapScreen() {
 
 const styles = StyleSheet.create({
   dolu: { flex: 1, backgroundColor: colors.paper },
-  pinDaire: {
+  pinDamla: {
     width: PIN_BOYUTU,
     height: PIN_BOYUTU,
-    borderRadius: PIN_BOYUTU / 2,
+    alignItems: 'center',
+  },
+  // `map-marker` ikonunun yuvarlak gövdesi (damlanın sivri ucu hariç) üst
+  // ~%55'inde oturuyor -- iç daire onun ortasına, oranla hizalanmış.
+  pinIcDaire: {
+    position: 'absolute',
+    top: PIN_BOYUTU * 0.16,
+    width: PIN_BOYUTU * 0.5,
+    height: PIN_BOYUTU * 0.5,
+    borderRadius: PIN_BOYUTU * 0.25,
+    backgroundColor: colors.paper,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 2,
-    borderColor: colors.paper,
   },
   yukleniyor: {
     flex: 1,
