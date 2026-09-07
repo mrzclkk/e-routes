@@ -246,7 +246,17 @@ kullanıyor ve bu SDK Expo Go'nun içinde yok — Expo Go'da harita boş görün
 da vermez. `npm run ios` artık native derleme yapıyor (`expo run:ios`).
 
 İlk derleme birkaç dakika sürer. Sonrasında Fast Refresh normal çalışıyor; sadece
-**native bağımlılık eklendiğinde** yeniden derlemek gerekir.
+**native bağımlılık, uygulama ikonu, açılış görseli veya native yapılandırma
+değiştiğinde** yeniden derlemek gerekir. `npm run ios` ve `npm run android`,
+derlemeden önce `expo prebuild` çalıştırarak yerel native dosyaları günceller.
+Arkadaşının eklediği logo sende görünmüyorsa `npm start` ile yenilemek yerine
+ilgili platformun derleme komutunu çalıştır.
+
+Açılış ekranını iOS simülatöründe Metro'dan bağımsız test etmek için:
+
+```bash
+npm run ios -- --configuration Release --no-bundler
+```
 
 ### macOS'ta CocoaPods hatası alırsan
 
