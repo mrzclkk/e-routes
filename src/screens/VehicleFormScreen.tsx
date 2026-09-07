@@ -15,7 +15,11 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Button, Card, ChipSelect, Input, VehiclePicker } from '@/components';
 import { useVehicles } from '@/hooks';
 import { VEHICLE_CATALOG, type VehicleModel } from '@/data/vehicleCatalog';
+<<<<<<< Updated upstream
 import { CONNECTOR_TYPES, validateVehicle, type Vehicle, type ConnectorType } from '@/types';
+=======
+import { CONNECTOR_TYPES, type ConnectorType } from '@/types';
+>>>>>>> Stashed changes
 import type { RootStackParamList } from '@/navigation/types';
 import { colors, HIT_SLOP_MIN, radius, spacing, type as typeScale } from '@/theme';
 
@@ -31,6 +35,10 @@ import { colors, HIT_SLOP_MIN, radius, spacing, type as typeScale } from '@/them
  * kendi aracının donanım seviyesine göre düzeltebiliyor. Katalogda olmayan
  * bir araç için "Listede yok, elle gir" eski serbest metin akışına dönüyor.
  */
+
+/** Bir mod: henüz seçim yapılmadı / katalogdan seçildi / serbest girildi. */
+type Mod = 'secilecek' | 'ozet' | 'elle';
+
 export default function VehicleFormScreen() {
   const navigation = useNavigation();
   const route = useRoute<RouteProp<RootStackParamList, 'VehicleForm'>>();
@@ -62,8 +70,14 @@ function VehicleEditor({ duzenlenen }: { duzenlenen: Vehicle | undefined }) {
   // araçsa) doğrudan serbest alanlarla aç -- kullanıcının yazdığı değerleri
   // bir eşleşme aramasıyla kaybetmeyelim.
   const eslesenKatalogKaydi = duzenlenen
+<<<<<<< Updated upstream
     ? (VEHICLE_CATALOG.find((v) => v.make === duzenlenen.make && v.model === duzenlenen.model) ??
       null)
+=======
+    ? (VEHICLE_CATALOG.find(
+        (v) => v.make === duzenlenen.make && v.model === duzenlenen.model,
+      ) ?? null)
+>>>>>>> Stashed changes
     : null;
 
   const [mod, setMod] = useState<Mod>(() => {
@@ -102,6 +116,7 @@ function VehicleEditor({ duzenlenen }: { duzenlenen: Vehicle | undefined }) {
   };
 
   const dogrula = () => {
+<<<<<<< Updated upstream
     const h = validateVehicle({
       make: marka,
       model,
@@ -116,6 +131,26 @@ function VehicleEditor({ duzenlenen }: { duzenlenen: Vehicle | undefined }) {
       maksGuc: h.maxChargePowerKw ?? '',
       soketler: h.connectorTypes ?? '',
     });
+=======
+    const h: Record<string, string> = {};
+    if (mod === 'secilecek') h.marka = 'Marka ve model seç.';
+    if (!marka.trim()) h.marka = 'Marka gerekli.';
+    if (!model.trim()) h.model = 'Model gerekli.';
+
+    const kwh = sayiOku(batarya);
+    if (!batarya.trim()) h.batarya = 'Batarya kapasitesi gerekli.';
+    else if (!Number.isFinite(kwh) || kwh <= 0) h.batarya = 'Sayı olarak yaz, örneğin 58.';
+    else if (kwh > 250) h.batarya = 'Bu değer fazla görünüyor. kWh cinsinden mi yazdın?';
+
+    const kw = sayiOku(maksGuc);
+    if (!maksGuc.trim()) h.maksGuc = 'Maksimum şarj gücü gerekli.';
+    else if (!Number.isFinite(kw) || kw <= 0) h.maksGuc = 'Sayı olarak yaz, örneğin 150.';
+    else if (kw > 400) h.maksGuc = 'Bu değer fazla görünüyor. kW cinsinden mi yazdın?';
+
+    if (soketler.length === 0) h.soketler = 'En az bir soket tipi seç.';
+
+    setHatalar(h);
+>>>>>>> Stashed changes
     return Object.keys(h).length === 0;
   };
 
