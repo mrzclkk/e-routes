@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import Badge from '@/components/Badge';
 import Button from '@/components/Button';
+import { useOperatorPrices } from '@/hooks';
 import { formatDistance } from '@/utils/geo';
 import type { Station, StationConnector } from '@/types';
 import { colors, radius, spacing, type as typeScale } from '@/theme';
@@ -83,6 +84,10 @@ function StationListItem({
 }: Props) {
   const yer = placeLabel(station);
   const sapma = distanceKind === 'detour';
+  // Tarife tablosu oturumda bir kez okunuyor (useOperatorPrices modül
+  // seviyesinde önbellekliyor), yani her kart ayrı istek atmıyor.
+  const { priceFor } = useOperatorPrices();
+  const tarife = priceFor(station);
 
   return (
     <Pressable
@@ -139,7 +144,17 @@ function StationListItem({
           <View style={styles.ayirac} />
 
           <Detay etiket="İşletmeci" deger={station.operator} />
-          <Detay etiket="Fiyat" deger={station.price ?? 'Bilinmiyor'} />
+          {/* Operatör tarifesi (yaklaşık) -- ayrıntılı uyarı detay
+              ekranında; burada yer dar, "≈" işareti kesin olmadığını
+              taşıyor. Tarife yoksa eskisi gibi "Bilinmiyor". */}
+          <Detay
+            etiket="Fiyat"
+            deger={
+              tarife
+                ? `≈ ${tarife.pricePerKwh.toLocaleString('tr')} ₺/kWh (${tarife.tier})`
+                : (station.price ?? 'Bilinmiyor')
+            }
+          />
           <Detay etiket="Durum" deger={AVAILABILITY_LABEL[station.availability]} />
           <Detay
             etiket={sapma ? 'Rotadan sapma' : 'Uzaklık'}
