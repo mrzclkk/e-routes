@@ -46,6 +46,9 @@ function bolge(coords: Coords): Region {
 /** DC soketler turuncu, AC'ler teal — tema kuralı burada da geçerli. */
 const DC_SOKETLER = new Set(['CCS2', 'CHAdeMO', 'Tesla']);
 
+/** İstasyon pin'i çapı: haritanın standart damla pin'inden daha küçük ve sade. */
+const PIN_BOYUTU = 24;
+
 /**
  * Pin'e dokununca açılan kart.
  *
@@ -371,14 +374,22 @@ export default function MapScreen() {
           <Marker
             key={istasyon.id}
             coordinate={istasyon.coords}
-            // Turuncu DC, teal AC — tema kuralı haritada da geçerli.
-            pinColor={istasyon.currentType === 'dc' ? colors.dc : colors.ac}
+            anchor={{ x: 0.5, y: 0.5 }}
             onPress={(olay) => {
               // Aksi hâlde MapView'in onPress'i de tetiklenip kartı hemen kapatıyor.
               olay.stopPropagation();
               setSecili(istasyon);
             }}
-          />
+          >
+            <View
+              style={[
+                styles.pinDaire,
+                { backgroundColor: istasyon.currentType === 'dc' ? colors.dc : colors.ac },
+              ]}
+            >
+              <MaterialCommunityIcons name="lightning-bolt" size={13} color={colors.paper} />
+            </View>
+          </Marker>
         ))}
       </MapView>
 
@@ -540,6 +551,15 @@ export default function MapScreen() {
 
 const styles = StyleSheet.create({
   dolu: { flex: 1, backgroundColor: colors.paper },
+  pinDaire: {
+    width: PIN_BOYUTU,
+    height: PIN_BOYUTU,
+    borderRadius: PIN_BOYUTU / 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: colors.paper,
+  },
   yukleniyor: {
     flex: 1,
     alignItems: 'center',

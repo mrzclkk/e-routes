@@ -23,15 +23,16 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-font',
     // Yazı tipleri yüklenene kadar açılış ekranını açık tutar. Görsel ve
     // zemin rengi olmadan bu eklenti Expo'nun varsayılan beyaz ekranını
-    // kullanırdı -- burada tema tokenlarındaki `colors.ink` (bkz.
-    // src/theme/index.ts) ile aynı lacivert veriliyor.
+    // kullanırdı -- burada tema tokenlarındaki `colors.paper` (bkz.
+    // src/theme/index.ts) ile aynı açık ton veriliyor; logo bu zemin
+    // için tasarlandı (2026-09-07, açık temalı logo).
     [
       'expo-splash-screen',
       {
         image: './assets/splash-icon.png',
-        imageWidth: 160,
+        imageWidth: 220,
         resizeMode: 'contain',
-        backgroundColor: '#0D2233',
+        backgroundColor: '#F1F4F6',
       },
     ],
     // Konum izni metni burada tanımlanıyor: iOS izin penceresinde kullanıcıya
