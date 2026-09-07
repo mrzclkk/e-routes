@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { View } from 'react-native';
@@ -17,22 +17,36 @@ import { colors } from '@/theme';
 // kendimiz kapatıyoruz.
 SplashScreen.preventAutoHideAsync();
 
+// Fontlar önbellekten (özellikle dev client'ta) neredeyse anında yüklendiği
+// için açılış logosu göz açıp kapayana kadar kayboluyordu. Marka logosunun
+// görünür olması için asgari bir süre koyuyoruz; gerçek yükleme bundan uzun
+// sürerse zaten bu süre beklenmeden hazır olduğu an kapanır.
+const MIN_SPLASH_DURATION_MS = 1500;
+
 export default function App() {
   const [fontsLoaded, fontError] = useFonts({
     BarlowSemiCondensed_600SemiBold,
     BarlowSemiCondensed_700Bold,
   });
+  const [minDurationPassed, setMinDurationPassed] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setMinDurationPassed(true), MIN_SPLASH_DURATION_MS);
+    return () => clearTimeout(timer);
+  }, []);
+
+  const ready = (fontsLoaded || fontError) && minDurationPassed;
 
   // Yerleşim ilk kez ölçüldüğünde açılış ekranını kaldır -- böylece boş bir
   // kare görünmüyor. Font yüklenemezse de devam ediyoruz: sistem yazı tipiyle
   // çalışan bir uygulama, hiç açılmayan bir uygulamadan iyidir.
   const onLayoutRootView = useCallback(() => {
-    if (fontsLoaded || fontError) {
+    if (ready) {
       SplashScreen.hideAsync();
     }
-  }, [fontsLoaded, fontError]);
+  }, [ready]);
 
-  if (!fontsLoaded && !fontError) {
+  if (!ready) {
     return null;
   }
 

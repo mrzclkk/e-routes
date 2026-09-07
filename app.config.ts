@@ -30,7 +30,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       'expo-splash-screen',
       {
         image: './assets/splash-icon.png',
-        imageWidth: 220,
+        imageWidth: 300,
         resizeMode: 'contain',
         backgroundColor: '#F1F4F6',
       },
