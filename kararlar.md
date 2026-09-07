@@ -1012,6 +1012,37 @@ karşılığını bulacak.
 
 ---
 
+## Alınan Kararlar — İl/ilçe bölge araması (2026-09-07, Mirza)
+
+Selim Faz 10 sonrası Türkiye çapında il/ilçe filtresi ekledi
+(`ProvincePicker`, `turkeyProvinces.ts`) ama `src/gecici/regionSearch.ts`
+adıyla GEÇİCİ bıraktı: `searchStations` 25 km'nin üstünde boş liste dönüyor
+(`MAX_SEARCH_RADIUS_M`, TomTom'un 100 sonuç tavanı + kota için bilinçli
+sınır), bir il ise genelde çok daha geniş (Konya ~280 km). Tek merkez
+noktasından arama ilin yalnızca merkez civarını gösteriyordu. Üç seçenek
+bırakıp kararı bana devretti: (A) ızgara, (B) TomTom'un idari bölge sorgusu,
+(C) önbellek/toplu-indirme.
+
+| Konu            | Karar                                                                                                                                                                                                               | Gerekçe                                                                                                                                                                                                                                                                                                                               |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sınır verisi    | (B)'nin **verisi**, (A)'nın **yöntemiyle**: TomTom'un idari bölge sorgusu (`search/{il}.json?idxSet=Geo`) gerçek bir `boundingBox` veriyor — bunu bir kerelik çekip statik veriye gömdüm, ızgarayı buna göre kurdum | Saf (B) yok: TomTom'un `nearbySearch`'ü nokta+yarıçap dışında bölge/poligon sorgusu almıyor. Saf (A) (sabit boyutlu ızgara) hem küçük illerde gereksiz istek atar hem büyük illerde eksik kalırdı — gerçek sınır olmadan tahmin gerekirdi                                                                                             |
+| Izgara boyutu   | En fazla 3×3 = 9 hücre, ilin gerçek `boundingBox`'ına göre ölçekli                                                                                                                                                  | Konya'yı boşluksuz taramak ~100 istek gerektirir (tek il görüntülemesi için günlük kotanın %5'i). 9 hücre sınırı büyük illerde kısmi ama önemli bir iyileşme, küçük/orta illerde (Türkiye'nin çoğu) neredeyse tam kapsama                                                                                                             |
+| (C) neden değil | Önbellek/toplu-indirme reddedildi                                                                                                                                                                                   | Bu boyutta bir öğrenci projesinde arka planda çalışan bir sunucu yok; "bir kerelik tara, sakla" script'i ben çalıştırıp statik dosyaya gömmek gerekirdi — bu zaten `boundingBox` için yaptığım şey, istasyon listesi için aynısını yapmak veriyi güncel tutma sorunu ekler (istasyonlar TomTom'da değişiyor, il sınırları değişmiyor) |
+| Kota etkisi     | Ek maliyet YOK — her hücre `chargingStations.ts`'in kendi bütçe sayacından ve ~1 km ızgaralı 10 dk önbelleğinden geçiyor                                                                                            | Aynı il 10 dakika içinde tekrar açılırsa hücreler önbellekten gelir, Faz 8'in rota koridoru aramasıyla aynı mekanizma                                                                                                                                                                                                                 |
+| Dosya konumu    | `src/gecici/regionSearch.ts` → `src/services/regionSearch.ts` + `src/hooks/useProvinceStations.ts`                                                                                                                  | Artık geçici değil, kalıcı çözüm; proje mimarisine uyacak şekilde servis/hook ayrımı yapıldı                                                                                                                                                                                                                                          |
+
+### Doğrulama (2026-09-07, simülatörde, gerçek TomTom API'siyle)
+
+Konya seçilip Altınekin + Çumra ilçeleri işaretlendi: bar butonu
+"Konya (2)" gösterdi, **"1 istasyon · 16 içinden"** — 16, Konya'nın tüm
+ızgara aramasının bulduğu il-geneli toplam; 1, seçili iki ilçeye uyan
+sonuç (`Eşarj`, Çumra, 431 km — Serdivan'dan gerçek kuş uçuşu mesafe
+doğru hesaplandı). Eski tek-nokta yaklaşımıyla Çumra (Konya merkezden
+~40 km güney) ve Altınekin (~70 km kuzeydoğu) gibi merkeze uzak ilçeler
+25 km'lik tek aramaya hiç girmezdi.
+
+---
+
 ## Sonraki Adım
 
 **Faz 0–10'un servis tarafı bitti.** Faz 5 ayrıca yeniden yapılandırıldı
