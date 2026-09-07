@@ -91,10 +91,15 @@ function IstasyonKarti({ station, onClose }: { station: Station; onClose: () => 
 }
 
 export default function MapScreen() {
-  const { status, coords, error, canAskAgain, request } = useLocation();
+  const { status, coords, live, error, canAskAgain, request } = useLocation();
   const { isGuest, signOut } = useAuth();
   const mapRef = useRef<MapView>(null);
-  const ilkOdaklandi = useRef(false);
+  // İki ayrı kilit: önbellek konumuna bir kez, gerçek GPS'e bir kez. Tek
+  // kilit olsaydı ve ilk gelen değer önbellekten (bayat, `live: false`)
+  // gelseydi, harita o bayat konumda kalır, birkaç saniye sonra gelen
+  // gerçek sabiti hiç görmezdi — bkz. `useLocation`'daki `live` açıklaması.
+  const ilkOdaklandiOnizleme = useRef(false);
+  const ilkOdaklandiCanli = useRef(false);
   const [haritaHazir, setHaritaHazir] = useState(false);
 
   // Haritanın görünen çerçevesi. İstasyonlar buna göre çekiliyor: kullanıcı
@@ -114,11 +119,27 @@ export default function MapScreen() {
   // İlk konum geldiğinde bir kez otomatik odaklan. Sonrakilerde odaklamıyoruz:
   // kullanıcı haritayı elle kaydırmışken altından çekmek sinir bozucu olur --
   // ondan sonrası "beni bul" butonunun işi.
+  //
+  // "Bir kez" burada aslında en fazla İKİ odaklanma demek: ilk değer
+  // önbellekten (bayat) gelmişse hızlı bir önizleme için oraya gidiyoruz,
+  // gerçek GPS sabiti gelince (bkz. `useLocation`'daki `live`) DOĞRU konuma
+  // bir kez daha gidiyoruz. Önbellek hiç gelmez veya ilk değer zaten canlıysa
+  // (`live: true`) tek odaklanma yeterli. Bundan sonrası yine kullanıcının
+  // elindeki "beni bul" butonunun işi.
   useEffect(() => {
-    if (!haritaHazir || !coords || ilkOdaklandi.current) return;
-    ilkOdaklandi.current = true;
+    if (!haritaHazir || !coords) return;
+
+    if (live) {
+      if (ilkOdaklandiCanli.current) return;
+      ilkOdaklandiCanli.current = true;
+      konumaGit(coords, false);
+      return;
+    }
+
+    if (ilkOdaklandiOnizleme.current) return;
+    ilkOdaklandiOnizleme.current = true;
     konumaGit(coords, false);
-  }, [haritaHazir, coords, konumaGit]);
+  }, [haritaHazir, coords, live, konumaGit]);
 
   // Anahtar olmadan derlenmişse Google Maps SDK'sı binary'de yok; haritayı
   // yine de çizersek uygulama çöker. Çökmek yerine ne yapılacağını söylüyoruz.
