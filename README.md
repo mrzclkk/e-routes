@@ -233,7 +233,13 @@ koleksiyonda değil — bir araç her zaman tek bir kişinin. Gerekçe:
 npm run ios        # iOS Simulator'da derle ve aç
 npm run android    # Android emülatöründe derle ve aç
 npm start          # sunucu zaten derlenmiş uygulama için (Expo Go DEĞİL)
+npm run sim:tr      # simülatör konumunu Türkiye'ye (Serdivan) ayarla
 ```
+
+**iOS Simulator'da gerçek GPS yok.** Konum simülatör her yeniden açıldığında
+(Mac yeniden başladığında, Simulator.app kapanıp açıldığında) Apple'ın
+varsayılanına — ABD, San Francisco civarı — döner ve `npm run ios` bunu
+düzeltmez. Harita ABD'de/boş açılırsa önce `npm run sim:tr` çalıştır.
 
 **Expo Go artık yeterli değil.** Faz 3'ten itibaren uygulama Google Maps SDK'sını
 kullanıyor ve bu SDK Expo Go'nun içinde yok — Expo Go'da harita boş görünür, hata
