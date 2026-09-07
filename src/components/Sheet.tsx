@@ -125,10 +125,10 @@ const styles = StyleSheet.create({
     minHeight: 52,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.ink,
+    backgroundColor: colors.brand,
     borderRadius: radius.md,
     marginTop: spacing.md,
   },
-  kapatButonuBasili: { backgroundColor: colors.inkPressed },
+  kapatButonuBasili: { backgroundColor: colors.brandPressed },
   kapatMetni: { ...typeScale.subtitle, color: colors.onInk },
 });

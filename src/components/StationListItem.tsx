@@ -188,7 +188,7 @@ const styles = StyleSheet.create({
   },
   // Açık kart kenarlığıyla belli oluyor: gölge eklemek, tasarım kuralımızdaki
   // "kartlarda gölge yok" ilkesini bozardı.
-  kartAcik: { borderColor: colors.ink, borderWidth: 2 },
+  kartAcik: { borderColor: colors.brand, borderWidth: 2 },
   kartBasili: { backgroundColor: colors.surfaceSunken },
 
   ustSatir: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },

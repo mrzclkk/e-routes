@@ -72,7 +72,7 @@ const styles = StyleSheet.create({
   },
   // Odak, kenarlığın rengiyle ve kalınlığıyla belli oluyor -- klavyeyle
   // gezinen kullanıcı nerede olduğunu görebilmeli.
-  inputFocused: { borderColor: colors.ink, borderWidth: 2 },
+  inputFocused: { borderColor: colors.brand, borderWidth: 2 },
   inputError: { borderColor: colors.danger, borderWidth: 2 },
   error: { ...typeScale.caption, color: colors.danger },
   hint: { ...typeScale.caption },

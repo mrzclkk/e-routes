@@ -10,14 +10,31 @@ import { Platform, type TextStyle } from 'react-native';
  */
 
 export const colors = {
-  /** Otoyol tabelası lacivert-siyahı. Ana metin ve birincil buton zemini. */
+  /** Otoyol tabelası lacivert-siyahı. Ana metin — logodaki "route" ve harita
+   *  şekliyle aynı aile. Faz 1'de seçildi, logo (2026-09-07) geldiğinde
+   *  değiştirmeye gerek kalmadı: ikisi zaten örtüşüyordu. */
   ink: '#0D2233',
-  /** ink'in basılı hâli — birincil butonun dokunma geri bildirimi. */
+  /** ink'in basılı hâli. */
   inkPressed: '#081926',
   /** İkincil metin: yeterince okunur, ana metinle yarışmıyor. */
   inkSoft: '#5A7183',
   /** Üçüncül metin, devre dışı durumlar. */
   inkMuted: '#8DA0AD',
+
+  /**
+   * Marka vurgusu — logodaki pin/şimşek ve "e-" nane yeşili. Etkileşimli
+   * "seçili/aktif" durumlar için: birincil buton, sekme aktif rengi, seçili
+   * kart/çip/alan kenarlığı. Değer logo görselinden gözle tahmin edildi
+   * (piksel örneklenmedi); ton tutmadığı görülürse düzeltilecek.
+   *
+   * DC/AC renkleriyle (`dc`, `ac`) KARIŞTIRMA — onlar marka değil, gerçek
+   * şarj standardı anlamı taşıyor (bkz. aşağı), bu yüzden dokunulmadı.
+   */
+  brand: '#2E9E73',
+  /** brand'in basılı hâli. */
+  brandPressed: '#237A59',
+  /** Marka vurgusunun açık zemini (rozet, hafif vurgulu alan). */
+  brandSoft: '#E1F5EC',
 
   /** Uygulama zemini: soğuk, çok açık gri — yol haritası kâğıdı. */
   paper: '#F1F4F6',

@@ -49,7 +49,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.line,
   },
-  secili: { borderColor: colors.ink, borderWidth: 2 },
+  secili: { borderColor: colors.brand, borderWidth: 2 },
   basili: { backgroundColor: colors.surfaceSunken },
   sure: { ...typeScale.data, fontSize: 22, lineHeight: 26 },
 });
