@@ -48,8 +48,7 @@ interface Tarife {
 /**
  * 7 Eylül 2026'da operatörlerin kendi fiyat sayfalarından okundu.
  *
- * Yalnızca iki operatör var çünkü yalnızca bu ikisinin fiyatı açıkça ve
- * erişilebilir biçimde yayımlanmış durumda:
+ * Liste kısa çünkü her operatör fiyatını açıkça yayımlamıyor:
  *   - WAT Mobilite: fiyat menüsü JavaScript ile açılıyor, sayfa çekilemedi
  *   - Voltrun: site bot doğrulama ekranının arkasında
  *   - Otopriz, Sharz, En Yakıt vb.: tahmin edilen fiyat sayfaları 404
@@ -80,6 +79,19 @@ const TARIFELER: Tarife[] = [
     hpcPricePerKwh: null,
     currency: 'TRY',
     sourceUrl: 'https://trugo.com.tr/price',
+    checkedAt: '2026-09-07',
+  },
+  {
+    id: 'oncharge',
+    operator: 'Oncharge',
+    aliases: ['Oncharge', 'oncharge', 'OnCharge', 'On Charge'],
+    acPricePerKwh: 9.99,
+    dcPricePerKwh: 13.5,
+    // 720 kW'a kadar DC cihaz satıyorlar ama fiyat sayfasında tek bir DC
+    // tarifesi var, ayrı HPC fiyatı yok.
+    hpcPricePerKwh: null,
+    currency: 'TRY',
+    sourceUrl: 'https://oncharge.com.tr/fiyatlar',
     checkedAt: '2026-09-07',
   },
 ];
