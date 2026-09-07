@@ -505,21 +505,32 @@ export default function MapScreen() {
         showsCompass={false}
         toolbarEnabled={false}
       >
-        {stations.map((istasyon) => (
-          <Marker
-            key={istasyon.id}
-            coordinate={istasyon.coords}
-            // Damla şeklinin ucu koordinatı göstermeli, merkezi değil.
-            anchor={{ x: 0.5, y: 1 }}
-            onPress={(olay) => {
-              // Aksi hâlde MapView'in onPress'i de tetiklenip kartı hemen kapatıyor.
-              olay.stopPropagation();
-              setSecili(istasyon);
-            }}
-          >
-            <StationPin currentType={istasyon.currentType} />
-          </Marker>
-        ))}
+        {stations.map((istasyon) => {
+          const bu = secili?.id === istasyon.id;
+          return (
+            <Marker
+              // `key`e seçili durumu KATILIYOR: react-native-maps özel marker
+              // görünümünü native tarafta bitmap olarak önbelleklediği için
+              // `secili` prop'unun değişmesi tek başına haritayı güncellemiyor.
+              // Anahtar değişince marker yeniden kuruluyor ve büyük hâli
+              // çiziliyor. Seçim değiştiğinde yalnızca iki marker etkileniyor
+              // (eski ve yeni), yani `tracksViewChanges` açmaktan ucuz.
+              key={bu ? `${istasyon.id}-secili` : istasyon.id}
+              coordinate={istasyon.coords}
+              // Damla şeklinin ucu koordinatı göstermeli, merkezi değil.
+              anchor={{ x: 0.5, y: 1 }}
+              // Büyüyen pin komşularının altında kalmasın.
+              zIndex={bu ? 1 : 0}
+              onPress={(olay) => {
+                // Aksi hâlde MapView'in onPress'i de tetiklenip kartı hemen kapatıyor.
+                olay.stopPropagation();
+                setSecili(istasyon);
+              }}
+            >
+              <StationPin currentType={istasyon.currentType} secili={bu} />
+            </Marker>
+          );
+        })}
       </MapView>
 
       {/* Faz 9: üstte arama çubuğu -- bilinen istasyonlar arasında isme göre

@@ -1,10 +1,16 @@
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { colors } from '@/theme';
 import type { Station } from '@/types';
 
 /** İstasyon pin'i (damla ikonu) boyutu. */
 export const PIN_BOYUTU = 36;
+
+/**
+ * Seçili pin bu oranda büyüyor. Fark, kalabalık bir haritada gözün seçili
+ * olanı bulmasına yetecek kadar; komşularını ezecek kadar değil.
+ */
+const SECILI_OLCEK = 1.35;
 
 /**
  * Haritadaki istasyon pin'i: damla + içinde beyaz daireye oturan şimşek.
@@ -15,35 +21,49 @@ export const PIN_BOYUTU = 36;
  *
  * `Marker`'a çapa olarak `{ x: 0.5, y: 1 }` verilmeli: damlanın ucu koordinatı
  * göstermeli, merkezi değil.
+ *
+ * DİKKAT — `secili` değişince pin kendiliğinden büyümez: react-native-maps
+ * özel marker görünümünü native tarafta bitmap olarak önbelleklediği için
+ * çocuk yeniden çizilse de haritadaki görüntü eskisi kalıyor. Çağıran taraf
+ * `Marker`'ın `key`ine seçili durumunu katmalı (bkz. `MapScreen`), böylece
+ * marker yeniden kuruluyor ve yeni bitmap üretiliyor.
  */
-export default function StationPin({ currentType }: { currentType: Station['currentType'] }) {
+export default function StationPin({
+  currentType,
+  secili = false,
+}: {
+  currentType: Station['currentType'];
+  /** Seçili istasyonun pin'i büyük çiziliyor. */
+  secili?: boolean;
+}) {
   const renk = currentType === 'dc' ? colors.dc : colors.ac;
+  const boyut = secili ? PIN_BOYUTU * SECILI_OLCEK : PIN_BOYUTU;
+
+  // Stiller boyuta bağlı olduğu için `StyleSheet.create` yerine satır içi:
+  // seçili/seçili değil iki farklı ölçek var, sabit bir sayfa yetmiyor.
   return (
-    <View style={styles.damla}>
-      <MaterialCommunityIcons name="map-marker" size={PIN_BOYUTU} color={renk} />
-      <View style={styles.icDaire}>
-        <MaterialCommunityIcons name="lightning-bolt" size={11} color={renk} />
+    <View style={{ width: boyut, height: boyut, alignItems: 'center' }}>
+      <MaterialCommunityIcons name="map-marker" size={boyut} color={renk} />
+      {/* `map-marker` ikonunun yuvarlak gövdesi (damlanın sivri ucu hariç)
+          üst ~%55'inde oturuyor -- iç daire onun ortasına, oranla hizalı. */}
+      <View
+        style={{
+          position: 'absolute',
+          top: boyut * 0.16,
+          width: boyut * 0.5,
+          height: boyut * 0.5,
+          borderRadius: boyut * 0.25,
+          backgroundColor: colors.paper,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <MaterialCommunityIcons
+          name="lightning-bolt"
+          size={Math.round(boyut * 0.31)}
+          color={renk}
+        />
       </View>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  damla: {
-    width: PIN_BOYUTU,
-    height: PIN_BOYUTU,
-    alignItems: 'center',
-  },
-  // `map-marker` ikonunun yuvarlak gövdesi (damlanın sivri ucu hariç) üst
-  // ~%55'inde oturuyor -- iç daire onun ortasına, oranla hizalanmış.
-  icDaire: {
-    position: 'absolute',
-    top: PIN_BOYUTU * 0.16,
-    width: PIN_BOYUTU * 0.5,
-    height: PIN_BOYUTU * 0.5,
-    borderRadius: PIN_BOYUTU * 0.25,
-    backgroundColor: colors.paper,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});
