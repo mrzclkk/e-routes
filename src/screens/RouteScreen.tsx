@@ -12,10 +12,11 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import MapView, { Marker, Polyline, PROVIDER_GOOGLE } from 'react-native-maps';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { Button, Card, RouteCard, RouteStationList, SearchField } from '@/components';
 import { useLocation, useRouteStations, useRoutes } from '@/hooks';
 import { searchPlaces, type PlaceResult } from '@/services';
+import type { TabParamList } from '@/navigation/types';
 import type { Station } from '@/types';
 import { env } from '@/config/env';
 import { colors, radius, spacing, type as typeScale } from '@/theme';
@@ -30,6 +31,7 @@ type Gorunum = 'harita' | 'liste';
 
 export default function RouteScreen() {
   const navigation = useNavigation();
+  const route = useRoute<RouteProp<TabParamList, 'Route'>>();
   const { coords, status } = useLocation();
   const { routes, selected, loading, error, search, select, clear } = useRoutes();
   // Rota seçilmeden istek atılmıyor; koridor taraması tek çağrıda onlarca arama.
@@ -103,6 +105,22 @@ export default function RouteScreen() {
     },
     [coords, search],
   );
+
+  /**
+   * Harita ekranındaki istasyon aramasından "rota oluştur" ile geldiğimizde
+   * varış noktası `route.params`'ta duruyor. Aynı hedefi ikinci kez
+   * işlememek için kimliği bir ref'te tutuyoruz -- yoksa kullanıcı Rota
+   * sekmesinde başka bir şeyle uğraşırken sekme yeniden odaklandığında
+   * (params aynı kalsa da) arama tekrar tetiklenebilirdi. `coords` henüz
+   * gelmediyse bekliyor: `varisSec` konumsuz hiçbir şey aramıyor.
+   */
+  const islenenHedefRef = useRef<string | null>(null);
+  useEffect(() => {
+    const hedef = route.params?.destination;
+    if (!hedef || !coords || islenenHedefRef.current === hedef.id) return;
+    islenenHedefRef.current = hedef.id;
+    void varisSec(hedef);
+  }, [route.params?.destination, coords, varisSec]);
 
   const sifirla = useCallback(() => {
     setVaris(null);
