@@ -8,7 +8,8 @@ import { fetchJson } from '@/services/http';
 import * as tomtom from '@/services/providers/tomtom';
 import * as ocm from '@/services/providers/openChargeMap';
 import { searchStations } from '@/services/chargingStations';
-import { sampleAlongRoute } from '@/services/routeStations';
+import { findStationsAlongRoute, sampleAlongRoute } from '@/services/routeStations';
+import { ensureProvince, getStations } from '@/store/stationStore';
 
 vi.mock('@/config/env', () => ({ env: {}, requireEnv: () => 'test-key' }));
 vi.mock('@/services/providers/tomtom', () => ({
@@ -17,6 +18,7 @@ vi.mock('@/services/providers/tomtom', () => ({
   fetchAvailability: vi.fn(),
 }));
 vi.mock('@/services/providers/openChargeMap', () => ({ searchStations: vi.fn() }));
+vi.mock('@/store/stationStore', () => ({ ensureProvince: vi.fn(), getStations: vi.fn() }));
 
 afterEach(() => {
   vi.useRealTimers();
@@ -153,4 +155,25 @@ test('timeout also aborts a stalled response body', async () => {
   await vi.advanceTimersByTimeAsync(15000);
   await rejection;
   expect(signal.aborted).toBe(true);
+});
+
+test('findStationsAlongRoute koridor dışını eler, yol boyunca sıralar', async () => {
+  vi.mocked(ensureProvince).mockResolvedValue(undefined);
+  vi.mocked(getStations).mockReturnValue([
+    { id: 'basta', coords: { latitude: 40.0, longitude: 30.0 } },
+    { id: 'sonda', coords: { latitude: 40.0, longitude: 30.5 } },
+    { id: 'uzak', coords: { latitude: 40.5, longitude: 30.25 } },
+  ] as Station[]);
+  const route = {
+    id: 'route-0',
+    points: [
+      { latitude: 40, longitude: 30 },
+      { latitude: 40, longitude: 30.5 },
+    ],
+    encodedPolyline: 'x',
+    distanceMeters: 1000,
+    durationSeconds: 60,
+  };
+  const out = await findStationsAlongRoute(route as never, 1000);
+  expect(out.map((r) => r.station.id)).toEqual(['basta', 'sonda']);
 });

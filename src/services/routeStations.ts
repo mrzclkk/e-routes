@@ -1,14 +1,15 @@
-import { searchStations } from '@/services/chargingStations';
+import { provincesForPolyline } from '@/data/turkeyProvinces';
+import { ensureProvince, getStations } from '@/store/stationStore';
 import { distanceMeters, distanceToPolylineMeters, progressAlongPolyline } from '@/utils/geo';
-import type { Coords, Route, RouteStation, Station } from '@/types';
+import type { Coords, Route, RouteStation } from '@/types';
 
 /**
  * Seçilen rotanın çevresindeki şarj istasyonları (Faz 8).
  *
- * İki aşamalı: önce rota boyunca örnek noktalarda istasyon aranıyor, sonra
- * gelenler rotaya olan GERÇEK mesafelerine göre eleniyor. Tek aşamada
- * olmuyor çünkü arama servisi "şu noktanın N km çevresi" diye çalışıyor;
- * "şu çizginin N km çevresi" diye bir sorgu yok.
+ * Rotanın geçtiği iller `stationStore`'dan (Firestore önbelleği) yükleniyor,
+ * sonra koridora (rotaya `corridorMeters`'ten yakın) düşenler istemcide
+ * süzülüp yol boyunca sıralanıyor. Canlı TomTom aramasına gidilmiyor —
+ * eskiden rota boyunca örnek noktalarda arama yapılıyordu.
  */
 
 /**
@@ -32,14 +33,8 @@ import type { Coords, Route, RouteStation, Station } from '@/types';
  */
 export const DEFAULT_CORRIDOR_M = 1_000;
 
-/**
- * Arama noktaları arasındaki hedef aralık.
- *
- * Arama yarıçapı bunun üstünde seçiliyor ki daireler örtüşsün ve iki nokta
- * arasında taranmamış boşluk kalmasın.
- */
+/** `sampleAlongRoute` örnek noktaları arası hedef aralık (hâlâ dışa açık, test ediliyor). */
 const SAMPLE_SPACING_M = 15_000;
-const SEARCH_RADIUS_M = 10_000;
 
 /**
  * Bir rota için atılacak en fazla arama sayısı.
@@ -96,9 +91,9 @@ export function sampleAlongRoute(points: Coords[], cumulative: number[]): Coords
 /**
  * Rotanın koridorundaki istasyonları bulur, yol boyunca sıralı döndürür.
  *
- * Aramalar paralel yapılıyor ve biri patlarsa diğerleri kaybolmuyor: eksik
- * bir liste, boş listeden iyi. Hepsi birden patlarsa hata yukarı gidiyor —
- * o durumda elimizde sonuç yok, "istasyon yok" demek yanlış olur.
+ * Rotanın sınır kutusuyla kesişen illerin önbellekleri yükleniyor
+ * (`stationStore`), sonra rotaya `corridorMeters`'ten yakın olanlar
+ * istemcide süzülüyor. Örnek nokta / canlı arama yok.
  */
 export async function findStationsAlongRoute(
   route: Route,
@@ -107,33 +102,13 @@ export async function findStationsAlongRoute(
   if (route.points.length === 0) return [];
 
   const cumulative = cumulativeDistances(route.points);
-  const ornekler = sampleAlongRoute(route.points, cumulative);
 
-  const sonuclar = await Promise.all(
-    ornekler.map((nokta) =>
-      searchStations(nokta, SEARCH_RADIUS_M).then(
-        (liste): { liste: Station[]; hata?: unknown } => ({ liste }),
-        (hata: unknown) => ({ liste: [] as Station[], hata }),
-      ),
-    ),
-  );
-
-  // Tek tük arama patlarsa devam ediyoruz (eksik liste, boş listeden iyi) ama
-  // HEPSİ patladıysa elimizde bilgi yok demektir. Bunu boş liste diye geçmek
-  // kullanıcıya "rota üzerinde istasyon yok" dedirtirdi — oysa sorun bağlantı.
-  const basarisiz = sonuclar.filter((s) => s.hata !== undefined);
-  if (basarisiz.length === sonuclar.length && sonuclar.length > 0) {
-    throw basarisiz[0].hata;
-  }
-
-  // Örnek daireleri örtüştüğü için aynı istasyon birden çok kez geliyor.
-  const benzersiz = new Map<string, Station>();
-  for (const sonuc of sonuclar) {
-    for (const istasyon of sonuc.liste) benzersiz.set(istasyon.id, istasyon);
-  }
+  const iller = provincesForPolyline(route.points);
+  await Promise.all(iller.map((il) => ensureProvince(il)));
+  const adaylar = getStations(iller);
 
   const koridorda: RouteStation[] = [];
-  for (const istasyon of benzersiz.values()) {
+  for (const istasyon of adaylar) {
     const sapma = distanceToPolylineMeters(istasyon.coords, route.points);
     if (sapma > corridorMeters) continue;
 
