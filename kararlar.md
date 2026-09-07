@@ -546,6 +546,12 @@ yokken harita sessizce boş kalıyor. `StationsScreen` ve `RouteScreen` bunu
 zaten gösteriyor. Faz 10'un "tüm ekranlarda tutarlı hata durumu" maddesi
 kapsamında eklenmeli.
 
+**Düzeltildi (2026-09-07, Selim).** `error` artık okunuyor ve "beni bul"/
+"yükleniyor" haplarıyla aynı yerde, kırmızı bir hap olarak gösteriliyor
+(`colors.danger` / `colors.dangerSoft` — tasarım dilinde hata rengi zaten
+bu). Yükleniyor durumuyla çakışmasın diye öncelik sırası var: önce `tooWide`,
+sonra yükleniyor, sonra hata; kart açıkken (`secili`) hiçbiri görünmüyor.
+
 ---
 
 ## Alınan Kararlar — Çalışma akışı (2026-09-05, Mirza)
@@ -653,6 +659,55 @@ karta dokununca çizgi ve harita çerçevesi değişti.
 
 ---
 
+## Alınan Kararlar — Faz 5 yeniden yapılanma: Türkiye çapında il/ilçe (Selim)
+
+**Neden:** Faz 5'in ilk hâlinde il/ilçe filtresi **veriden türetiliyordu** —
+yalnızca yakındaki ~500 istasyonda hangi il/ilçe varsa çip olarak o
+çıkıyordu. Kullanıcı isteği farklıydı: Türkiye'nin **herhangi bir** ilini/
+ilçesini seçip oranın istasyonlarını görebilmek, kendi konumundan bağımsız.
+
+| Konu                          | Karar                                                                                                                       | Gerekçe                                                                                                                                                                                                                                                                                      |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| İl/ilçe verisi                | `src/data/turkeyProvinces.ts` — statik, 81 il + 973 ilçe + il merkezi koordinatı                                            | turkiyeapi.dev'den çekildi (2026-09-07), doğru Türkçe alfabetik sırayla (I/İ ayrımı: Iğdır/Isparta → İstanbul/İzmir). Ağ çağrısı yok, uygulamayla gömülü                                                                                                                                     |
+| Seçici tasarımı               | İki aşamalı tek panel: il listesi (harf gruplu `SectionList`) → ile basınca aynı panelde ilçe listesi açılıyor, çoklu seçim | Ayrı ekranlara bölünseydi "ili değiştir" işlemi geri tuşuna bağlı kalırdı. Boş ilçe seçimi = ilin tamamı — "önce hepsi sonra daralt" daha az dokunuş                                                                                                                                         |
+| Bölge seçiliyken veri kaynağı | `useStations`'a `null` veriliyor, `useProvinceStations` (geçici) devreye giriyor                                            | İki kaynağı aynı anda çalıştırmak boşuna TomTom isteği demekti; kullanıcı zaten başka bir bölgeyi görüntülüyor                                                                                                                                                                               |
+| İl karşılaştırması            | Normalize edilmiş (`normalize()`, aynı ekranın arama fonksiyonu)                                                            | TomTom bazı il adlarını Türkçe karaktersiz veriyor ("Istanbul"); ham karşılaştırma neredeyse hiçbir eşleşme bulamazdı                                                                                                                                                                        |
+| Mesafe anlamı                 | `StationListItem`'a `distanceKind` eklendi (`straight` / `detour`, Faz 8'de zaten vardı)                                    | Bölge taramasında gösterilen "uzaklık" kullanıcının GERÇEK konumuna kuş uçuşu — rotadaki "sapma"dan farklı, karıştırılmamalı                                                                                                                                                                 |
+| `Sheet` bileşeni              | `scrollable` prop eklendi (varsayılan `true`)                                                                               | `SectionList` kendi `VirtualizedList`'ini taşıyor; React Native bunu düz bir `ScrollView` içine sarmaya izin vermiyor (konsolda gerçek uyarı çıktı — "VirtualizedLists should never be nested"). `false` verilince Sheet kendi `ScrollView`'ını atlıyor, içerik kendi kaydırmasını yönetiyor |
+| Bar buton etiketi             | Sayı ayrı bir rozete değil, etiketin içine gömülüyor: `"Adana (2)"`                                                         | Üç butonlu dar sütunda rozet + ikon + il adı birlikte "Adana"yı tek harfe kırpıyordu (`"A… 2"`). Metne gömmek aynı bilgiyi daha az yer harcayarak veriyor — hâlâ kırpılabiliyor (`"Adana…"`) ama artık okunaklı                                                                              |
+
+### Geçici katman: `src/gecici/regionSearch.ts` — SİLİNECEK
+
+Mevcut `searchStations`'ın `MAX_SEARCH_RADIUS_M` (25 km) sınırı bir ili
+kapsamıyor (bazıları 200+ km). Bu yüzden **il merkezinden 25 km'lik bir
+arama** yapılıyor — kapsama tam değil, küçük iller için makul, büyük iller
+için eksik. Mirza için üç çözüm seçeneği dosyanın başında yazılı:
+
+A) `searchStations`'a bölge modu: il merkezini Faz 8'in `searchQuadrants`ı
+gibi ızgaraya böl (il boyutuna göre uyarlamalı).
+B) TomTom'un idari bölge sınırı sorgusu (varsa) — nokta+yarıçap yerine
+il/ilçe adını doğrudan vermek.
+C) İl bazlı önbellek/toplu indirme — büyük illeri arka planda bir kez tara.
+
+Üçünün de kota etkisi farklı; kararı ve bütçe hesabını Mirza yapmalı.
+
+`useProvinceStations` hook'u Faz 6/8'deki "loading sonsuza kadar açık kalma"
+hatasına düşmesin diye ayrı bir `sonuclananIl` (settled) izleyicisi kullanıyor
+— yalnızca `snapshot`a bakılsaydı, istek başarısız olduğunda `snapshot` hiç
+yazılmayacağı için `loading` sonsuza kadar `true` kalırdı. Mirza'nın Faz 10
+gözden geçirmesinde aynı sınıf hatayı üç hook'ta bağımsız olarak bulup
+düzeltmesi bu deseni doğruladı.
+
+### Doğrulama (2026-09-07, simülatör, gerçek TomTom verisi)
+
+Adana seçildi, Çukurova + Karaisalı ilçeleri işaretlendi: 154 il-geneli
+sonuçtan **39**'u süzüldü, hepsi doğru "Adana · Çukurova" etiketiyle geldi,
+uzaklıklar gerçek konumdan (İstanbul → Adana, ~686 km) hesaplandı. "Temizle"
+yakın-konum görünümüne (500 istasyon) doğru döndü. Panel yeniden açılınca
+önceki seçim (il + ilçeler) doğru hatırlandı.
+
+---
+
 ## Alınan Kararlar — Faz 6 arayüzü (detay + puanlama, Selim)
 
 | Konu                | Karar                                                | Gerekçe                                                                                                                                                                                                                                     |
@@ -716,17 +771,19 @@ eklersen ekran gösterir — tek satırlık iş, ama `src/types/` senin.
 Görev bölüşümündeki katman kuralı geçerli. Roadmap'in klasör listesinde
 olmayan, sonradan doğan dosyalar:
 
-| Dosya                       | Kim kurdu     | Kim sahiplenecek | Not                                                                                                                                                                                                                                                             |
-| --------------------------- | ------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/config/env.ts`         | Selim (Faz 0) | **Mirza**        | Görev bölüşümünde "API key yönetimi" Mirza'da, ama roadmap'te Faz 0 adımı olduğu için kurulumla birlikte yazıldı. **Mirza: Faz 2'de Firebase'i bağlarken bunu ikinci kez yazma, var olanı kullan/genişlet.**                                                    |
-| `app.config.ts`             | Selim (Faz 0) | Ortak            | Yeni bir native anahtar gerektiğinde (ör. Faz 3 harita) buraya eklenir                                                                                                                                                                                          |
-| `.env.example`              | Selim (Faz 0) | Ortak            | Yeni anahtar ekleyen, örneği de günceller                                                                                                                                                                                                                       |
-| `src/theme/`                | Selim (Faz 1) | **Selim**        | Renk/tipografi/boşluk belirteçleri. Bileşen değil, o yüzden `src/components/` altına konmadı. UI katmanı olduğu için Selim'de. **Ekran dosyalarına doğrudan hex renk yazılmaz**, renk buradan gelir.                                                            |
-| `src/utils/`                | Selim (Faz 5) | **Selim**        | Saf hesaplama yardımcıları (şimdilik sadece `geo.ts`: iki nokta arası mesafe ve Türkçe biçimleme). I/O yok, bu yüzden `src/services/` değil. Faz 8'de rota mesafesi gerekirse Mirza bunu temel alabilir.                                                        |
-| `src/gecici/`               | Selim (Faz 6) | **SİLİNECEK**    | Puanlama sözleşmesi + bellekte çalışan sahte katman. Mirza'nın `useStationRatings` hook'u gelince silinir. Faz 2'de aynısı yapılıp temizlenmişti.                                                                                                               |
-| `src/gecici/useLocation.ts` | Selim (Faz 3) | **Silindi**      | Mirza'nın hook'u gelene kadar harita ekranını ayakta tutan geçici katmandı. 2026-09-05'te `src/services/location.ts` + `src/hooks/useLocation.ts` ile değiştirilip kaldırıldı.                                                                                  |
-| `firestore.rules`           | Mirza (Faz 2) | **Mirza**        | Firestore güvenlik kuralları. Kod değil ama davranışı belirliyor: istemci doğrudan veritabanına yazdığı için "kim neyi yazabilir" sorusunun tek cevabı burası. Yeni koleksiyon ekleyen, kuralını da ekler ve Firebase Console → Firestore → Rules'a yapıştırır. |
-| `src/gecici/`               | Selim (Faz 2) | **Silindi**      | Mirza'nın hook'ları gelene kadar ekranları ayakta tutan geçici sahte katmandı. 2026-09-04'te gerçek hook'lara bağlanıp kaldırıldı; hikâyesi yukarıda "Faz 2 nasıl bağlandı" bölümünde.                                                                          |
+| Dosya                        | Kim kurdu     | Kim sahiplenecek | Not                                                                                                                                                                                                                                                              |
+| ---------------------------- | ------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/config/env.ts`          | Selim (Faz 0) | **Mirza**        | Görev bölüşümünde "API key yönetimi" Mirza'da, ama roadmap'te Faz 0 adımı olduğu için kurulumla birlikte yazıldı. **Mirza: Faz 2'de Firebase'i bağlarken bunu ikinci kez yazma, var olanı kullan/genişlet.**                                                     |
+| `app.config.ts`              | Selim (Faz 0) | Ortak            | Yeni bir native anahtar gerektiğinde (ör. Faz 3 harita) buraya eklenir                                                                                                                                                                                           |
+| `.env.example`               | Selim (Faz 0) | Ortak            | Yeni anahtar ekleyen, örneği de günceller                                                                                                                                                                                                                        |
+| `src/theme/`                 | Selim (Faz 1) | **Selim**        | Renk/tipografi/boşluk belirteçleri. Bileşen değil, o yüzden `src/components/` altına konmadı. UI katmanı olduğu için Selim'de. **Ekran dosyalarına doğrudan hex renk yazılmaz**, renk buradan gelir.                                                             |
+| `src/utils/`                 | Selim (Faz 5) | **Selim**        | Saf hesaplama yardımcıları (şimdilik sadece `geo.ts`: iki nokta arası mesafe ve Türkçe biçimleme). I/O yok, bu yüzden `src/services/` değil. Faz 8'de rota mesafesi gerekirse Mirza bunu temel alabilir.                                                         |
+| `src/gecici/`                | Selim (Faz 6) | **Silindi**      | Puanlama sözleşmesi + bellekte çalışan sahte katman. Mirza'nın `useStationRatings` hook'u gelince (2026-09-07) silindi.                                                                                                                                          |
+| `src/gecici/regionSearch.ts` | Selim (Faz 5) | **SİLİNECEK**    | İl/ilçe bölge araması sözleşmesi. `src/gecici/` klasörü aynı isimle yeniden doğdu — geçici katmanın kalıcı bir yeri değil, "şu an gerçek servis yok" durumunun adı. Mirza'nın gerçek bölge araması gelince silinecek. Üç çözüm seçeneği dosyanın başında yazılı. |
+| `src/data/`                  | Selim (Faz 5) | **Selim**        | Statik referans veri (şimdilik `turkeyProvinces.ts`). I/O yok, dış API'den ÇEKİLMİŞ ama derleme zamanında gömülü — `src/services/` (çalışma zamanı istekleri) ile karıştırılmasın.                                                                               |
+| `src/gecici/useLocation.ts`  | Selim (Faz 3) | **Silindi**      | Mirza'nın hook'u gelene kadar harita ekranını ayakta tutan geçici katmandı. 2026-09-05'te `src/services/location.ts` + `src/hooks/useLocation.ts` ile değiştirilip kaldırıldı.                                                                                   |
+| `firestore.rules`            | Mirza (Faz 2) | **Mirza**        | Firestore güvenlik kuralları. Kod değil ama davranışı belirliyor: istemci doğrudan veritabanına yazdığı için "kim neyi yazabilir" sorusunun tek cevabı burası. Yeni koleksiyon ekleyen, kuralını da ekler ve Firebase Console → Firestore → Rules'a yapıştırır.  |
+| `src/gecici/`                | Selim (Faz 2) | **Silindi**      | Mirza'nın hook'ları gelene kadar ekranları ayakta tutan geçici sahte katmandı. 2026-09-04'te gerçek hook'lara bağlanıp kaldırıldı; hikâyesi yukarıda "Faz 2 nasıl bağlandı" bölümünde.                                                                           |
 
 Hatırlatma: `src/types/` tiplerini **Mirza tanımlar**, Selim sadece kullanır.
 
@@ -886,26 +943,35 @@ konsolunda Anonymous açıldıktan ve kurallar yayınlandıktan sonra):
 
 ## Sonraki Adım
 
-**Faz 0–8 bitti, Faz 9'un servis tarafı da bitti.** Faz 7 ve 8'in her iki
-tarafı da simülatörde gerçek API'lerle doğrulandı.
+**Faz 0–10'un servis tarafı bitti.** Faz 5 ayrıca yeniden yapılandırıldı
+(Türkiye çapında il/ilçe, yukarıda) ve Mirza'nın Faz 10 gözden geçirmesinde
+işaret ettiği `MapScreen` hata eksikliği kapatıldı.
 
-### Faz 9 — canlı konum takibi
+### Selim — sırada: Faz 9 arayüzü
 
-Roadmap'e göre paylaşımlı:
+Harita ekranında "yakındaki istasyonlar" hızlı erişim bileşeni. Servis hazır:
 
-- **Mirza — bitti:** `useLiveLocation` hook'u (`src/hooks/useLiveLocation.ts`).
-  300 m / 2 dk eşiğiyle yeniden arıyor, yarıçaptaki istasyonları uzaklığa göre
-  sıralı döndürüyor. Kararlar yukarıda "Alınan Kararlar — Faz 9".
-- **Selim — sırada:** Harita ekranında "yakındaki istasyonlar" hızlı erişim
-  bileşeni. `useLiveLocation(coords)` çağırıp dönen listeden ilk 5'i (ya da
-  istediği kadarını) göstermesi yeterli; sıralama zaten uzaklığa göre geliyor.
-  İl/ilçe filtresi bu bileşene GİRMİYOR — o zaten İstasyonlar sekmesinde var
-  (Faz 5), burada tekrarı kafa karıştırır.
+```ts
+import { useLiveLocation } from '@/hooks'; // (coords) => { nearestStations, loading, error }
+```
+
+`useLiveLocation(coords)` çağırıp dönen listeden ilk 5'i (ya da istediği
+kadarını) göstermesi yeterli; sıralama zaten uzaklığa göre geliyor. İl/ilçe
+filtresi bu bileşene GİRMİYOR — o zaten İstasyonlar sekmesinde var (Faz 5),
+burada tekrarı kafa karıştırır.
 
 **Not:** "en yakın 5 istasyon" paneli için sürüklenebilir bir çekmece
 düşünülmüştü ama Faz 5'te ertelendi (üç native paket gerekiyordu:
-reanimated, gesture-handler, bottom-sheet). Faz 9'da karar verilecek —
-`Sheet` bileşeni yeterli olabilir.
+reanimated, gesture-handler, bottom-sheet). `Sheet` bileşeni yeterli
+olabilir — Faz 5'in il/ilçe panelinde `SectionList` ile iyi çalıştığı
+görüldü.
+
+### Selim — sırada: Faz 10 arayüzü
+
+Roadmap: "kendi ekranlarındaki loading/empty/error durumları tutarlı hâle
+getir, ikon/splash". `MapScreen` hata eksikliği kapatıldı; kalan ekranların
+(Profil, Rota'nın konum-yok durumu, vb.) aynı görsel dile uyup uymadığı
+gözden geçirilmeli. İkon/splash hiç başlanmadı.
 
 ### Mirza — bekleyen
 

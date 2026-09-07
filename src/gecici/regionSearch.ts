@@ -33,6 +33,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { MAX_SEARCH_RADIUS_M, searchStations } from '@/services';
+import { toUserMessage } from '@/services/errors';
 import type { Station } from '@/types';
 import { TURKEY_PROVINCES, type Province } from '@/data/turkeyProvinces';
 
@@ -94,7 +95,10 @@ export function useProvinceStations(selection: ProvinceSelection): {
         }
       } catch (hata) {
         if (canli && kusak === kusakRef.current) {
-          setError(hata instanceof Error ? hata.message : 'İstasyonlar alınamadı.');
+          // Mirza'nın Faz 10'da merkezîleştirdiği çevirmen: her hook artık
+          // aynı Türkçe cümleleri kullanıyor (ağ hatası, konum, Firebase...).
+          // Kendi ad-hoc çevirimi kaldırdım ki bu ekran da tutarlı olsun.
+          setError(toUserMessage(hata));
         }
       } finally {
         if (canli && kusak === kusakRef.current) setSonuclananIl(provinceName);
