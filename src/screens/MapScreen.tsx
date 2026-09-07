@@ -14,7 +14,15 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import MapView, { Marker, PROVIDER_GOOGLE, type Region } from 'react-native-maps';
-import { Badge, BottomDrawer, Button, Card, SearchField, StationListItem } from '@/components';
+import {
+  Badge,
+  BottomDrawer,
+  Button,
+  Card,
+  SearchField,
+  StationListItem,
+  StationPin,
+} from '@/components';
 import { useAreaStations, useAuth, useLiveLocation, useLocation } from '@/hooks';
 import type { PlaceResult } from '@/services';
 import type { Coords, Station } from '@/types';
@@ -75,9 +83,6 @@ function istasyonTipeUyuyor(istasyon: Station, tip: SarjTipi): boolean {
     return dc && (soket.powerKw ?? 0) >= HPC_ESIK_KW;
   });
 }
-
-/** İstasyon pin'i (damla ikonu) boyutu. */
-const PIN_BOYUTU = 36;
 
 /**
  * Pin'e dokununca açılan kart.
@@ -420,29 +425,21 @@ export default function MapScreen() {
         showsCompass={false}
         toolbarEnabled={false}
       >
-        {stations.map((istasyon) => {
-          const renk = istasyon.currentType === 'dc' ? colors.dc : colors.ac;
-          return (
-            <Marker
-              key={istasyon.id}
-              coordinate={istasyon.coords}
-              // Damla şeklinin ucu koordinatı göstermeli, merkezi değil.
-              anchor={{ x: 0.5, y: 1 }}
-              onPress={(olay) => {
-                // Aksi hâlde MapView'in onPress'i de tetiklenip kartı hemen kapatıyor.
-                olay.stopPropagation();
-                setSecili(istasyon);
-              }}
-            >
-              <View style={styles.pinDamla}>
-                <MaterialCommunityIcons name="map-marker" size={PIN_BOYUTU} color={renk} />
-                <View style={styles.pinIcDaire}>
-                  <MaterialCommunityIcons name="lightning-bolt" size={11} color={renk} />
-                </View>
-              </View>
-            </Marker>
-          );
-        })}
+        {stations.map((istasyon) => (
+          <Marker
+            key={istasyon.id}
+            coordinate={istasyon.coords}
+            // Damla şeklinin ucu koordinatı göstermeli, merkezi değil.
+            anchor={{ x: 0.5, y: 1 }}
+            onPress={(olay) => {
+              // Aksi hâlde MapView'in onPress'i de tetiklenip kartı hemen kapatıyor.
+              olay.stopPropagation();
+              setSecili(istasyon);
+            }}
+          >
+            <StationPin currentType={istasyon.currentType} />
+          </Marker>
+        ))}
       </MapView>
 
       {/* Faz 9: üstte arama çubuğu -- bilinen istasyonlar arasında isme göre
@@ -636,23 +633,6 @@ export default function MapScreen() {
 
 const styles = StyleSheet.create({
   dolu: { flex: 1, backgroundColor: colors.paper },
-  pinDamla: {
-    width: PIN_BOYUTU,
-    height: PIN_BOYUTU,
-    alignItems: 'center',
-  },
-  // `map-marker` ikonunun yuvarlak gövdesi (damlanın sivri ucu hariç) üst
-  // ~%55'inde oturuyor -- iç daire onun ortasına, oranla hizalanmış.
-  pinIcDaire: {
-    position: 'absolute',
-    top: PIN_BOYUTU * 0.16,
-    width: PIN_BOYUTU * 0.5,
-    height: PIN_BOYUTU * 0.5,
-    borderRadius: PIN_BOYUTU * 0.25,
-    backgroundColor: colors.paper,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   yukleniyor: {
     flex: 1,
     alignItems: 'center',
