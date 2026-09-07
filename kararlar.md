@@ -17,18 +17,21 @@ Kararlar"a taşınır ve gerekçesi yazılır. Karar değişirse eski satır sil
 
 ## Durum
 
-| Faz                                      | Durum                                                                  | Sorumlu                     |
-| ---------------------------------------- | ---------------------------------------------------------------------- | --------------------------- |
-| **0 — Ortam kurulumu ve proje iskeleti** | ✅ Tamamlandı (2026-09-04, Selim)                                      | Ortak                       |
-| **1 — Navigasyon iskeleti**              | ✅ Tamamlandı (2026-09-04, Selim)                                      | Selim                       |
-| **2 — Firebase, Auth, Profil**           | ✅ Tamamlandı (2026-09-04, Selim + Mirza)                              | Selim (UI) + Mirza (servis) |
-| **3 — Harita + konum izni**              | ✅ Tamamlandı (2026-09-05, Selim + Mirza)                              | Selim (UI) + Mirza (servis) |
-| **5 — İstasyon listesi ekranı**          | ✅ Tamamlandı (2026-09-06, Selim)                                      | Selim                       |
-| **4 — Şarj istasyonu verisi**            | ✅ Tamamlandı (2026-09-05, Mirza)                                      | Mirza                       |
-| **5 — İstasyon listesi**                 | ✅ Tamamlandı (2026-09-06, Selim)                                      | Selim                       |
-| **6 — İstasyon detay + puanlama**        | ✅ Tamamlandı (2026-09-06, Selim + Mirza)                              | Selim (UI) + Mirza (servis) |
-| **7 — Rota oluşturma**                   | 🟡 Servis tarafı bitti ve doğrulandı (2026-09-06, Mirza) — UI Selim'de | Selim (UI) + Mirza (servis) |
-| **8 — Rota üzerinde istasyon**           | 🟡 Servis tarafı başlandı (Mirza)                                      | Selim (UI) + Mirza (servis) |
+| Faz                                      | Durum                                                                                                           | Sorumlu                     |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| **0 — Ortam kurulumu ve proje iskeleti** | ✅ Tamamlandı (2026-09-04, Selim)                                                                               | Ortak                       |
+| **1 — Navigasyon iskeleti**              | ✅ Tamamlandı (2026-09-04, Selim)                                                                               | Selim                       |
+| **2 — Firebase, Auth, Profil**           | ✅ Tamamlandı (2026-09-04, Selim + Mirza)                                                                       | Selim (UI) + Mirza (servis) |
+| **3 — Harita + konum izni**              | ✅ Tamamlandı (2026-09-05, Selim + Mirza)                                                                       | Selim (UI) + Mirza (servis) |
+| **5 — İstasyon listesi ekranı**          | ✅ Tamamlandı (2026-09-06, Selim)                                                                               | Selim                       |
+| **4 — Şarj istasyonu verisi**            | ✅ Tamamlandı (2026-09-05, Mirza)                                                                               | Mirza                       |
+| **5 — İstasyon listesi**                 | ✅ Tamamlandı (2026-09-06, Selim)                                                                               | Selim                       |
+| **6 — İstasyon detay + puanlama**        | ✅ Tamamlandı (2026-09-06, Selim + Mirza)                                                                       | Selim (UI) + Mirza (servis) |
+| **7 — Rota oluşturma**                   | ✅ Servis + UI bitti (2026-09-06) — gerçek cihaz doğrulaması bekliyor                                           | Selim (UI) + Mirza (servis) |
+| **8 — Rota üzerinde istasyon**           | ✅ Servis + UI bitti (2026-09-06) — gerçek cihaz doğrulaması bekliyor                                           | Selim (UI) + Mirza (servis) |
+| **9 — Canlı konum / en yakın**           | ✅ Servis + UI bitti — Faz 9 çekmece etkileşimi elle denenmedi                                                  | Selim (UI) + Mirza (servis) |
+| **10 — Cila / yayına hazırlık**          | ✅ Servis + UI bitti — EAS build + gerçek cihaz kabul turu bekliyor                                             | Selim (UI) + Mirza (servis) |
+| **İstasyon verisi — DB öncelikli**       | ✅ Tarama (76/81 il) + okuma katmanı bitti (2026-09-07) — 5 il + Google enrichment + cihaz doğrulaması bekliyor | Ortak (Selim yönlendirdi)   |
 
 ---
 
@@ -818,19 +821,19 @@ eklersen ekran gösterir — tek satırlık iş, ama `src/types/` senin.
 Görev bölüşümündeki katman kuralı geçerli. Roadmap'in klasör listesinde
 olmayan, sonradan doğan dosyalar:
 
-| Dosya                        | Kim kurdu     | Kim sahiplenecek | Not                                                                                                                                                                                                                                                              |
-| ---------------------------- | ------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/config/env.ts`          | Selim (Faz 0) | **Mirza**        | Görev bölüşümünde "API key yönetimi" Mirza'da, ama roadmap'te Faz 0 adımı olduğu için kurulumla birlikte yazıldı. **Mirza: Faz 2'de Firebase'i bağlarken bunu ikinci kez yazma, var olanı kullan/genişlet.**                                                     |
-| `app.config.ts`              | Selim (Faz 0) | Ortak            | Yeni bir native anahtar gerektiğinde (ör. Faz 3 harita) buraya eklenir                                                                                                                                                                                           |
-| `.env.example`               | Selim (Faz 0) | Ortak            | Yeni anahtar ekleyen, örneği de günceller                                                                                                                                                                                                                        |
-| `src/theme/`                 | Selim (Faz 1) | **Selim**        | Renk/tipografi/boşluk belirteçleri. Bileşen değil, o yüzden `src/components/` altına konmadı. UI katmanı olduğu için Selim'de. **Ekran dosyalarına doğrudan hex renk yazılmaz**, renk buradan gelir.                                                             |
-| `src/utils/`                 | Selim (Faz 5) | **Selim**        | Saf hesaplama yardımcıları (şimdilik sadece `geo.ts`: iki nokta arası mesafe ve Türkçe biçimleme). I/O yok, bu yüzden `src/services/` değil. Faz 8'de rota mesafesi gerekirse Mirza bunu temel alabilir.                                                         |
-| `src/gecici/`                | Selim (Faz 6) | **Silindi**      | Puanlama sözleşmesi + bellekte çalışan sahte katman. Mirza'nın `useStationRatings` hook'u gelince (2026-09-07) silindi.                                                                                                                                          |
-| `src/gecici/regionSearch.ts` | Selim (Faz 5) | **SİLİNECEK**    | İl/ilçe bölge araması sözleşmesi. `src/gecici/` klasörü aynı isimle yeniden doğdu — geçici katmanın kalıcı bir yeri değil, "şu an gerçek servis yok" durumunun adı. Mirza'nın gerçek bölge araması gelince silinecek. Üç çözüm seçeneği dosyanın başında yazılı. |
-| `src/data/`                  | Selim (Faz 5) | **Selim**        | Statik referans veri (şimdilik `turkeyProvinces.ts`). I/O yok, dış API'den ÇEKİLMİŞ ama derleme zamanında gömülü — `src/services/` (çalışma zamanı istekleri) ile karıştırılmasın.                                                                               |
-| `src/gecici/useLocation.ts`  | Selim (Faz 3) | **Silindi**      | Mirza'nın hook'u gelene kadar harita ekranını ayakta tutan geçici katmandı. 2026-09-05'te `src/services/location.ts` + `src/hooks/useLocation.ts` ile değiştirilip kaldırıldı.                                                                                   |
-| `firestore.rules`            | Mirza (Faz 2) | **Mirza**        | Firestore güvenlik kuralları. Kod değil ama davranışı belirliyor: istemci doğrudan veritabanına yazdığı için "kim neyi yazabilir" sorusunun tek cevabı burası. Yeni koleksiyon ekleyen, kuralını da ekler ve Firebase Console → Firestore → Rules'a yapıştırır.  |
-| `src/gecici/`                | Selim (Faz 2) | **Silindi**      | Mirza'nın hook'ları gelene kadar ekranları ayakta tutan geçici sahte katmandı. 2026-09-04'te gerçek hook'lara bağlanıp kaldırıldı; hikâyesi yukarıda "Faz 2 nasıl bağlandı" bölümünde.                                                                           |
+| Dosya                        | Kim kurdu     | Kim sahiplenecek | Not                                                                                                                                                                                                                                                                                                                                |
+| ---------------------------- | ------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/config/env.ts`          | Selim (Faz 0) | **Mirza**        | Görev bölüşümünde "API key yönetimi" Mirza'da, ama roadmap'te Faz 0 adımı olduğu için kurulumla birlikte yazıldı. **Mirza: Faz 2'de Firebase'i bağlarken bunu ikinci kez yazma, var olanı kullan/genişlet.**                                                                                                                       |
+| `app.config.ts`              | Selim (Faz 0) | Ortak            | Yeni bir native anahtar gerektiğinde (ör. Faz 3 harita) buraya eklenir                                                                                                                                                                                                                                                             |
+| `.env.example`               | Selim (Faz 0) | Ortak            | Yeni anahtar ekleyen, örneği de günceller                                                                                                                                                                                                                                                                                          |
+| `src/theme/`                 | Selim (Faz 1) | **Selim**        | Renk/tipografi/boşluk belirteçleri. Bileşen değil, o yüzden `src/components/` altına konmadı. UI katmanı olduğu için Selim'de. **Ekran dosyalarına doğrudan hex renk yazılmaz**, renk buradan gelir.                                                                                                                               |
+| `src/utils/`                 | Selim (Faz 5) | **Selim**        | Saf hesaplama yardımcıları (şimdilik sadece `geo.ts`: iki nokta arası mesafe ve Türkçe biçimleme). I/O yok, bu yüzden `src/services/` değil. Faz 8'de rota mesafesi gerekirse Mirza bunu temel alabilir.                                                                                                                           |
+| `src/gecici/`                | Selim (Faz 6) | **Silindi**      | Puanlama sözleşmesi + bellekte çalışan sahte katman. Mirza'nın `useStationRatings` hook'u gelince (2026-09-07) silindi.                                                                                                                                                                                                            |
+| `src/gecici/regionSearch.ts` | Selim (Faz 5) | **SİLİNECEK**    | İl/ilçe bölge araması sözleşmesi. `src/gecici/` klasörü aynı isimle yeniden doğdu — geçici katmanın kalıcı bir yeri değil, "şu an gerçek servis yok" durumunun adı. Mirza'nın gerçek bölge araması gelince silinecek. Üç çözüm seçeneği dosyanın başında yazılı.                                                                   |
+| `src/data/`                  | Selim (Faz 5) | **Selim**        | Statik referans veri + saf coğrafi yardımcılar. `turkeyProvinces.ts` (81 il + ilçe + boundingBox), `vehicleCatalog.ts` (Mirza ekledi). `provinceForPoint`/`provincesForBounds`/`provincesForPolyline` de burada — I/O yok, hem uygulama hem `scripts/` kullanıyor. `src/services/` (çalışma zamanı istekleri) ile karıştırılmasın. |
+| `src/gecici/useLocation.ts`  | Selim (Faz 3) | **Silindi**      | Mirza'nın hook'u gelene kadar harita ekranını ayakta tutan geçici katmandı. 2026-09-05'te `src/services/location.ts` + `src/hooks/useLocation.ts` ile değiştirilip kaldırıldı.                                                                                                                                                     |
+| `firestore.rules`            | Mirza (Faz 2) | **Mirza**        | Firestore güvenlik kuralları. Kod değil ama davranışı belirliyor: istemci doğrudan veritabanına yazdığı için "kim neyi yazabilir" sorusunun tek cevabı burası. Yeni koleksiyon ekleyen, kuralını da ekler ve Firebase Console → Firestore → Rules'a yapıştırır.                                                                    |
+| `src/gecici/`                | Selim (Faz 2) | **Silindi**      | Mirza'nın hook'ları gelene kadar ekranları ayakta tutan geçici sahte katmandı. 2026-09-04'te gerçek hook'lara bağlanıp kaldırıldı; hikâyesi yukarıda "Faz 2 nasıl bağlandı" bölümünde.                                                                                                                                             |
 
 Hatırlatma: `src/types/` tiplerini **Mirza tanımlar**, Selim sadece kullanır.
 
@@ -1343,6 +1346,44 @@ okuyor (öncesinde izin hatası sessizce yutulup canlı ızgaraya düşülüyord
 **Sahiplik:** `scripts/` + `src/data/` değişti; `src/data/` sahiplik satırı
 (Selim) geçerli. DB-öncelikli okuma tarafı ayrı iş — bkz.
 `docs/superpowers/specs/2026-09-07-db-oncelikli-istasyon-verisi-tasarim.md`.
+
+---
+
+## Alınan Kararlar — DB öncelikli istasyon verisi, okuma tarafı (2026-09-07, Selim yönlendirdi)
+
+Spec: `docs/superpowers/specs/2026-09-07-db-oncelikli-istasyon-verisi-tasarim.md`
+Plan: `docs/superpowers/plans/2026-09-07-db-oncelikli-istasyon-verisi.md`
+
+Harita, İstasyonlar listesi, en yakın çekmecesi ve rota koridoru artık canlı
+TomTom aramasından değil, `provinceStations/{il}` Firestore önbelleğinden bir
+bellek deposuyla okuyor. Amaç: harita bir il içinde kaydırılırken sıfır ağ
+isteği (kaydırma gecikmesi çözüldü) + il/ilçe listesinin Türkiye'nin tamamını
+kapsaması.
+
+| Konu                          | Karar                                                                                                                                       | Gerekçe                                                                                  |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Katman                        | `stationRepository.loadProvince` (Firestore → yoksa canlı ızgara) → `stationStore` (Zustand, il başına önbellek, oturum boyunca) → hook'lar | Tek "il istasyonlarını getir" kapısı; il bir kez yükleniyor, oturum boyunca duruyor      |
+| Hangi il(ler)                 | `provinceForPoint` (mevcut) + yeni `provincesForBounds` / `provincesForPolyline` — saf, `src/data/turkeyProvinces.ts`                       | Harita çerçevesi / GPS / rota kutusu → hangi il belgeleri yüklenecek. Ağ yok             |
+| Harita pin sınırı             | Çerçeveye düşen + merkeze en yakın **150** pin (`useAreaStations`)                                                                          | İstanbul 1.386 istasyon; hepsini çizmek haritayı kilitler. Kümeleme ayrı iş              |
+| Canlı kalan                   | `chargingStations.searchStations` yalnızca taranmamış il yedeği (`liveGridSearch`) ve canlı doluluk için; ekranlar doğrudan çağırmıyor      | 5 il henüz taranmadı; onlar için canlı ızgara devrede                                    |
+| İl seçili değilse ("yakınım") | GPS'ten `provinceForPoint` ile il türetilip aynı `useProvinceStations` yoluna                                                               | İki ayrı veri kaynağı yerine tek yol; `StationsScreen`'deki `useStations` çağrısı kalktı |
+| `StationDetailScreen`         | Değişmedi (Station'ı navigasyon parametresiyle alıyor); doluluk canlı kalıyor                                                               |                                                                                          |
+
+**Yeni dosyalar:** `src/services/stationRepository.ts`, `src/store/stationStore.ts`,
+`src/hooks/useAreaStations.ts`. **Değişen:** `useProvinceStations`,
+`useLiveLocation`, `routeStations.findStationsAlongRoute`, `regionSearch`
+(`liveGridSearch` ayrıldı), `MapScreen`, `StationsScreen`.
+
+**Sahiplik:** `MapScreen`/`StationsScreen` Selim'in alanı; kullanıcı
+yönlendirdi. `src/data/` içindeki saf coğrafi yardımcılar (`provinceForPoint`,
+`provincesForBounds`, `provincesForPolyline`) de burada.
+
+**Doğrulama:** `typecheck`/`lint`/`format:check` temiz, `npm test` (57 → +
+yeni testlerle) geçiyor. Gerçek cihaz + tam tarama sonrası simülatör kabul
+turu ayrı (kaydırma gecikmesi, il seçimi, rota koridoru, taranmamış il canlı
+yedeği).
+
+---
 
 ### Açık sorular
 

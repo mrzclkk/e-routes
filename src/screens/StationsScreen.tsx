@@ -23,8 +23,8 @@ import {
   StationListItem,
   type ProvinceSelection,
 } from '@/components';
-import { useLocation, useProvinceStations, useStations } from '@/hooks';
-import { MAX_SEARCH_RADIUS_M } from '@/services';
+import { useLocation, useProvinceStations } from '@/hooks';
+import { provinceForPoint } from '@/data/turkeyProvinces';
 import { SORT_PREFERENCE_LABELS, type SortPreference, type Station } from '@/types';
 import { distanceMeters } from '@/utils/geo';
 import { normalizeSearch as normalize } from '@/utils/text';
@@ -115,25 +115,17 @@ export default function StationsScreen() {
 
   const [bolge, setBolge] = useState<ProvinceSelection>(null);
 
-  // İki ayrı veri kaynağı, aynı anda yalnızca biri aktif:
-  //   - bölge seçilmemişse: kullanıcının konumu çevresi (mevcut davranış)
-  //   - bölge seçilmişse: o ilin merkezi çevresi
-  // Bölge seçiliyken `useStations`e `null` veriyoruz ki konum değiştikçe
-  // boşuna TomTom isteği atmasın -- kullanıcı zaten başka bir ili görüntülüyor.
-  const {
-    stations: yakindakiler,
-    loading: yakinYukleniyor,
-    error: yakinHata,
-  } = useStations(bolge ? null : coords, bolge ? null : MAX_SEARCH_RADIUS_M);
-  const {
-    stations: bolgedekiler,
-    loading: bolgeYukleniyor,
-    error: bolgeHata,
-  } = useProvinceStations(bolge);
+  // Tek veri yolu: il seçilmemişse kullanıcının konumundan ilini türetip aynı
+  // `useProvinceStations`e veriyoruz. "Yakınım" da artık `stationStore`
+  // (Firestore önbelleği) üzerinden okuyor, canlı TomTom aramasından değil.
+  // Mesafe sütunu zaten `coords`'tan hesaplanıyor.
+  const yakinIl = coords ? provinceForPoint(coords) : null;
+  const etkinBolge = useMemo<ProvinceSelection>(
+    () => (bolge ? bolge : yakinIl ? { province: yakinIl, districts: [] } : null),
+    [bolge, yakinIl],
+  );
 
-  const stations = bolge ? bolgedekiler : yakindakiler;
-  const loading = bolge ? bolgeYukleniyor : yakinYukleniyor;
-  const error = bolge ? bolgeHata : yakinHata;
+  const { stations, loading, error } = useProvinceStations(etkinBolge);
 
   const [arama, setArama] = useState('');
   const [siralama, setSiralama] = useState<Siralama>({ anahtar: 'distance', yon: 'asc' });
@@ -157,13 +149,14 @@ export default function StationsScreen() {
 
   const gosterilen = useMemo(() => {
     const aranan = normalize(arama.trim());
-    const seciliIlceler = bolge?.districts.map(normalize) ?? [];
+    const seciliIlceler = etkinBolge?.districts.map(normalize) ?? [];
 
     const suzulmus = mesafeli.filter(({ station }) => {
-      // TomTom bazı il adlarını Türkçe karaktersiz veriyor ("Istanbul"),
-      // o yüzden karşılaştırma normalize edilmiş hâliyle yapılıyor (bkz.
-      // kararlar.md — TomTom il/ilçe eşlemesi notu).
-      if (bolge && normalize(station.province ?? '') !== normalize(bolge.province)) return false;
+      // Belge zaten il-atamalı olduğu için bu filtre çoğunlukla gereksiz;
+      // yalnızca taranmamış ilin canlı ızgara yedeği komşu istasyon
+      // döndürürse işe yarıyor (bkz. kararlar.md — il/ilçe eşlemesi).
+      if (etkinBolge && normalize(station.province ?? '') !== normalize(etkinBolge.province))
+        return false;
       if (seciliIlceler.length > 0 && !seciliIlceler.includes(normalize(station.town ?? ''))) {
         return false;
       }
@@ -194,7 +187,7 @@ export default function StationsScreen() {
           return karsilastir(priceValue(a.station.price), priceValue(b.station.price));
       }
     });
-  }, [mesafeli, arama, bolge, akim, minKw, siralama]);
+  }, [mesafeli, arama, etkinBolge, akim, minKw, siralama]);
 
   const fiyatBilgisiVar = useMemo(
     () => gosterilen.some(({ station }) => priceValue(station.price) !== null),

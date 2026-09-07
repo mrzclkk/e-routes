@@ -10,6 +10,7 @@ module.exports = defineConfig([
   expoConfig,
   prettierConfig,
   {
-    ignores: ['node_modules/', '.expo/', 'dist/', 'web-build/', 'ios/', 'android/'],
+    // `.claude/` — Claude Code'un çalışma alanı (worktree'ler dahil); repo kodu değil.
+    ignores: ['node_modules/', '.expo/', 'dist/', 'web-build/', 'ios/', 'android/', '.claude/'],
   },
 ]);

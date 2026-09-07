@@ -6,6 +6,8 @@ ios/
 android/
 package-lock.json
 assets/
+# Claude Code'un çalışma alanı (worktree'ler dahil) — repo kodu değil.
+.claude/
 # Ortak koordinasyon belgeleri: Mirza'yla paylaşıldığı için biçimlendirmeye
 # dokunmuyoruz -- gereksiz diff/çakışma çıkmasın.
 docs/
