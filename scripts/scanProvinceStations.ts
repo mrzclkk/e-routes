@@ -145,6 +145,8 @@ function toStation(result: TomTomResult): StoredStation | null {
   };
 }
 
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
 let tomtomRequestCount = 0;
 
 async function tomtomSearch(
@@ -158,10 +160,24 @@ async function tomtomSearch(
     `&lat=${center.latitude}&lon=${center.longitude}` +
     `&radius=${Math.round(radiusMeters)}` +
     `&categorySet=${EV_CATEGORY}&limit=${TOMTOM_MAX_RESULTS}`;
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`TomTom HTTP ${response.status}`);
-  const body = (await response.json()) as { results?: TomTomResult[] };
-  return body.results ?? [];
+
+  // TomTom günlük kotanın çok altında bile saniyelik hız sınırına takılıyor
+  // (429) — ardışık hücreler arada beklemeden gidince. Kota tükenmesi değil,
+  // hız sınırı olduğu için burada yeniden deneniyor (üstel bekleme ile);
+  // ana döngüdeki HATA yakalama sadece kalıcı hatalar için kalıyor.
+  for (let deneme = 0; deneme < 5; deneme += 1) {
+    const response = await fetch(url);
+    if (response.ok) {
+      const body = (await response.json()) as { results?: TomTomResult[] };
+      return body.results ?? [];
+    }
+    if (response.status === 429 && deneme < 4) {
+      await sleep(1000 * 2 ** deneme);
+      continue;
+    }
+    throw new Error(`TomTom HTTP ${response.status}`);
+  }
+  throw new Error('TomTom HTTP 429 (yeniden denemeler tükendi)');
 }
 
 // ─── Izgara — regionSearch.ts'in KAPSAMLI sürümü (hücre sayısı sınırsız) ──
@@ -211,6 +227,7 @@ async function scanProvince(key: string, province: Province): Promise<StoredStat
   const benzersiz = new Map<string, StoredStation>();
 
   for (const nokta of noktalar) {
+    await sleep(150);
     const sonuc = await tomtomSearch(key, nokta, CELL_RADIUS_M);
     for (const r of sonuc) {
       const s = toStation(r);
@@ -218,6 +235,7 @@ async function scanProvince(key: string, province: Province): Promise<StoredStat
     }
     if (sonuc.length >= TOMTOM_MAX_RESULTS) {
       for (const alt of quadrantsOf(nokta)) {
+        await sleep(150);
         const altSonuc = await tomtomSearch(key, alt, CELL_RADIUS_M / 2);
         for (const r of altSonuc) {
           const s = toStation(r);
