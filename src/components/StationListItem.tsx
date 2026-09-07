@@ -24,6 +24,16 @@ type Props = {
   onToggle: (station: Station) => void;
   /** Genişlemiş kartta "Detay ve puanlar" butonuna basılınca. */
   onOpenDetail: (station: Station) => void;
+  /**
+   * Verilirse "Haritada göster" butonu çıkıyor. Opsiyonel: rota koridoru
+   * listesinde kullanıcı zaten rotanın haritasında, oraya koymak anlamsız.
+   */
+  onShowOnMap?: (station: Station) => void;
+  /**
+   * Verilirse "Rota oluştur" butonu çıkıyor. Bu da opsiyonel: rota
+   * listesindeki bir istasyona rota kurmak mevcut rotayı bozardı.
+   */
+  onCreateRoute?: (station: Station) => void;
 };
 
 /** Güç etiketi: bilgi yoksa uydurmuyoruz, "—" diyoruz. */
@@ -81,6 +91,8 @@ function StationListItem({
   expanded,
   onToggle,
   onOpenDetail,
+  onShowOnMap,
+  onCreateRoute,
 }: Props) {
   const yer = placeLabel(station);
   const sapma = distanceKind === 'detour';
@@ -175,12 +187,29 @@ function StationListItem({
             </View>
           ) : null}
 
+          {onCreateRoute ? (
+            <Button
+              label="Rota oluştur"
+              block
+              onPress={() => onCreateRoute(station)}
+              style={styles.detayButonu}
+            />
+          ) : null}
+          {onShowOnMap ? (
+            <Button
+              label="Haritada göster"
+              variant="secondary"
+              block
+              onPress={() => onShowOnMap(station)}
+              style={styles.ikinciButon}
+            />
+          ) : null}
           <Button
             label="Detay ve puanlar"
-            variant="secondary"
+            variant={onCreateRoute ? 'quiet' : 'secondary'}
             block
             onPress={() => onOpenDetail(station)}
-            style={styles.detayButonu}
+            style={onCreateRoute ? styles.ikinciButon : styles.detayButonu}
           />
         </View>
       ) : null}
@@ -217,4 +246,5 @@ const styles = StyleSheet.create({
   soketler: { gap: 2, marginTop: spacing.xs },
   soketSatiri: { ...typeScale.small, color: colors.ink },
   detayButonu: { marginTop: spacing.md },
+  ikinciButon: { marginTop: spacing.sm },
 });

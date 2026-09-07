@@ -24,6 +24,7 @@ import {
   type ProvinceSelection,
 } from '@/components';
 import { useLocation, useProvinceStations } from '@/hooks';
+import { stationToPlace } from '@/services';
 import { provinceForPoint } from '@/data/turkeyProvinces';
 import { SORT_PREFERENCE_LABELS, type SortPreference, type Station } from '@/types';
 import { distanceMeters } from '@/utils/geo';
@@ -213,6 +214,23 @@ export default function StationsScreen() {
     [navigation],
   );
 
+  /** Harita sekmesine geç ve haritayı bu istasyona odakla. */
+  const haritadaGoster = useCallback(
+    (station: Station) =>
+      navigation.navigate('Tabs', { screen: 'Map', params: { focusStation: station } }),
+    [navigation],
+  );
+
+  /** Rota sekmesine geç, varış noktası bu istasyon olsun. */
+  const rotaOlustur = useCallback(
+    (station: Station) =>
+      navigation.navigate('Tabs', {
+        screen: 'Route',
+        params: { destination: stationToPlace(station) },
+      }),
+    [navigation],
+  );
+
   // Konum izni yalnızca "yakınımdaki istasyonlar" modunda şart. Bir il
   // seçilmişse kullanıcı zaten kendi konumundan bağımsız bir bölgeye
   // bakıyor -- mesafe sütunu boş kalır, ama liste engellenmemeli.
@@ -262,6 +280,8 @@ export default function StationsScreen() {
             expanded={acikId === item.station.id}
             onToggle={kartiCevir}
             onOpenDetail={detayaGit}
+            onShowOnMap={haritadaGoster}
+            onCreateRoute={rotaOlustur}
           />
         )}
         ListHeaderComponent={

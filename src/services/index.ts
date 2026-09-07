@@ -63,7 +63,7 @@ export {
   subscribeToRatings,
 } from '@/services/ratings';
 
-export { computeRoutes } from '@/services/routing';
+export { computeRoutes, stationToPlace } from '@/services/routing';
 export { decodePolyline } from '@/services/polyline';
 
 export { searchPlaces, type PlaceResult } from '@/services/providers/tomtom';
