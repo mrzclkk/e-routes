@@ -23,6 +23,7 @@ import { dirname, join } from 'node:path';
 import { cert, initializeApp } from 'firebase-admin/app';
 import { getFirestore, Timestamp } from 'firebase-admin/firestore';
 import { mergeNearDuplicates, type DedupStation } from './stationDedup';
+import { readProvince, writeProvince } from './provinceStore';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const serviceAccountPath = join(__dirname, '.credentials', 'firebase-adminsdk.json');
@@ -38,21 +39,22 @@ async function main() {
   let toplamElenen = 0;
   let degisenIl = 0;
 
-  for (const doc of snap.docs) {
-    if (ilArg && doc.id !== ilArg) continue;
-    const veri = doc.data();
-    const stations = (Array.isArray(veri.stations) ? veri.stations : []) as DedupStation[];
-    if (stations.length === 0) continue;
+  for (const parent of snap.docs) {
+    if (ilArg && parent.id !== ilArg) continue;
+    const { data, stations: ham } = await readProvince(db, parent.id);
+    const stations = ham as DedupStation[];
+    if (!data || stations.length === 0) continue;
 
     const { kept, removed } = mergeNearDuplicates(stations);
     if (removed === 0) continue;
 
     toplamElenen += removed;
     degisenIl += 1;
-    console.log(`${doc.id}: ${stations.length} -> ${kept.length}  (${removed} kopya)`);
+    console.log(`${parent.id}: ${stations.length} -> ${kept.length}  (${removed} kopya)`);
 
     if (!dry) {
-      await doc.ref.update({ stations: kept, dedupedAt: Timestamp.now() });
+      const { province: _p, stations: _s, partCount: _pc, ...digerAlanlar } = data;
+      await writeProvince(db, parent.id, kept, { ...digerAlanlar, dedupedAt: Timestamp.now() });
     }
   }
 

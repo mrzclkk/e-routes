@@ -27,6 +27,7 @@ import { cert, initializeApp } from 'firebase-admin/app';
 import { getFirestore, Timestamp } from 'firebase-admin/firestore';
 import { provinceForPoint, TURKEY_PROVINCES, type Province } from '../src/data/turkeyProvinces';
 import { mergeNearDuplicates } from './stationDedup';
+import { readProvince, writeProvince } from './provinceStore';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -322,10 +323,10 @@ async function main() {
       break;
     }
 
-    // Var olan belgeyi her durumda okuyoruz: --force değilse atlamak için,
-    // --force ise içindeki (istek başına ödenmiş) Google istasyonlarını
-    // korumak için.
-    const mevcut = await db.collection('provinceStations').doc(province.name).get();
+    // Var olan belgeyi (ve büyük illerde parçalarını) her durumda okuyoruz:
+    // --force değilse atlamak için, --force ise içindeki (istek başına
+    // ödenmiş) Google istasyonlarını korumak için.
+    const mevcut = await readProvince(db, province.name);
     // `filteredAt` = bu ilin en son ne zaman "il-atamalı" (provinceForPoint
     // filtreli) taramadan geçtiği. --force bugün zaten filtreli taranmış bir
     // ili atlıyor: günlük istek sınırına takılan bir --force çalıştırması,
@@ -333,9 +334,9 @@ async function main() {
     // 30 gün sonraki tazeleme turunda `filteredAt` bugünden eski olacağı için
     // atlama devreye girmez, hepsi yeniden taranır.
     const filtreliBugun =
-      (mevcut.data()?.filteredAt as Timestamp | undefined)?.toDate().toDateString() ===
+      (mevcut.data?.filteredAt as Timestamp | undefined)?.toDate().toDateString() ===
       new Date().toDateString();
-    if (mevcut.exists && (!force || filtreliBugun)) {
+    if (mevcut.data && (!force || filtreliBugun)) {
       atlandi += 1;
       continue;
     }
@@ -357,7 +358,7 @@ async function main() {
       // --force belgeyi baştan yazıyor; içindeki Google istasyonları
       // (scanGoogleStations.ts) kaybolmasın diye bu ile ait ve bir TomTom
       // istasyonuyla çakışmayanları geri koyuyoruz.
-      const eskiGoogle = ((mevcut.data()?.stations as StoredStation[] | undefined) ?? []).filter(
+      const eskiGoogle = (mevcut.stations as StoredStation[]).filter(
         (s) =>
           (s.source as string) === 'google' &&
           // Bozuk bir kayıt (coords yok) tüm ilin taramasını çökertmesin.
@@ -366,23 +367,27 @@ async function main() {
           !tomtom.some((t) => distanceMeters(s.coords, t.coords) < GOOGLE_DEDUP_M),
       );
 
-      const doc: Record<string, unknown> = {
-        province: province.name,
-        stations: [...tomtom, ...eskiGoogle],
+      const meta: Record<string, unknown> = {
         fetchedAt: Timestamp.now(),
         // İl-atamalı taramadan geçtiğinin işareti — üstteki resume mantığı
         // ve "bu belge temiz mi" kontrolü buna bakıyor.
         filteredAt: Timestamp.now(),
       };
-      const eskiGoogleZamani = mevcut.data()?.googleEnrichedAt;
-      if (eskiGoogle.length > 0 && eskiGoogleZamani) doc.googleEnrichedAt = eskiGoogleZamani;
+      const eskiGoogleZamani = mevcut.data?.googleEnrichedAt;
+      if (eskiGoogle.length > 0 && eskiGoogleZamani) meta.googleEnrichedAt = eskiGoogleZamani;
 
-      await db.collection('provinceStations').doc(province.name).set(doc);
+      const { partCount } = await writeProvince(
+        db,
+        province.name,
+        [...tomtom, ...eskiGoogle],
+        meta,
+      );
       console.log(
         `${tomtom.length} TomTom` +
           (eskiGoogle.length ? ` + ${eskiGoogle.length} Google (korundu)` : '') +
-          ` — ${hamTomtom.length - ileAit.length} komşu-il, ${kopyaElenen} yakın-kopya elendi ` +
-          `(toplam istek: ${tomtomRequestCount})`,
+          ` — ${hamTomtom.length - ileAit.length} komşu-il, ${kopyaElenen} yakın-kopya elendi` +
+          (partCount ? ` — ${partCount} parçaya bölündü` : '') +
+          ` (toplam istek: ${tomtomRequestCount})`,
       );
       tarandi += 1;
     } catch (hata) {

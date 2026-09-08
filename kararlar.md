@@ -1378,6 +1378,29 @@ okuyor (öncesinde izin hatası sessizce yutulup canlı ızgaraya düşülüyord
 (Selim) geçerli. DB-öncelikli okuma tarafı ayrı iş — bkz.
 `docs/superpowers/specs/2026-09-07-db-oncelikli-istasyon-verisi-tasarim.md`.
 
+### EPDK karşılaştırması → özyinelemeli ızgara + yakın-kopya + parçalı belge (2026-09-08)
+
+EPDK'nın Eylül 2026 halka açık istasyon listesiyle (16.759 kayıt = 13.055
+halka açık + 3.704 özel; **koordinat yok**, sadece adres+ilçe+il)
+karşılaştırıldı. İki sorun çıktı, ikisi de düzeltildi.
+
+| Konu                      | Karar                                                                                                                                                                                                                                                                               | Gerekçe                                                                                                                                                                                                                                                                                                                  |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Yoğun ilçelerde eksik     | **Özyinelemeli ızgara** — `scanProvinceStations.collectCircle`: daire 100'e çarptıkça 0.75 yarıçaplı 4 alt daireye özyinelemeli iniyor (`MAX_SPLIT_DEPTH=4`, `MIN_CELL_RADIUS_M=4000`)                                                                                              | TomTom istek başına 100 sonuç veriyor, sayfalama yok. Tek çeyrek bölme Çankaya (439)/Kadıköy/Üsküdar gibi ilçelerde yetmiyordu: İstanbul %50, Ankara %73 kapsanmıştı. Sonra: İstanbul 1.335 → **3.349**, Ankara 953 → **1.781**; Kadıköy/Üsküdar/Ümraniye önceden **0**'dı, şimdi 179/164/346                            |
+| DB fazlası (~40 il >%100) | **Yakın-kopya birleştirme** — `scripts/stationDedup.ts` → `mergeNearDuplicates`: aynı işletmecinin 50 m içindeki kayıtları tek kayda indiriyor, `id` sabit (puanlar ona bağlı), zengin ayrıntılar emiliyor                                                                          | Bindiren daireler aynı istasyonu farklı `id` + birkaç metre kaymış koordinatla döndürüyor. Farklı/boş işletmeci **birleşmiyor** (akaryakıt forecourt'unda ZES+Trugo ayrı). Tarama artık yazımdan önce çalıştırıyor; tek seferlik `dedupeProvinceStations.ts` yeniden taranmayan illeri temizledi (**50 ilde 319 kopya**) |
+| Halka açık / özel         | **Ayrım yapılmıyor** (Selim kararı)                                                                                                                                                                                                                                                 | TomTom/Google verisinde halka açık/özel alanı yok; ayırmanın tek yolu EPDK listesini geocode edip konuma göre eşleştirmek — istenmedi. TomTom pratikte sürücünün şarj ettiği yerleri listeliyor, EPDK-"Özel"lerin çoğu fiilen halka açık. Kapsama > kesinlik: Ankara %136, İstanbul %122 (halka açığa göre) kabul        |
+| 1 MiB belge sınırı        | **Parçalı belge** — `scripts/provinceStore.ts`: >800 istasyonlu il `provinceStations/{il}` ana belgesinde `partCount` + `provinceStations/{il}/parts/{n}` alt koleksiyonu. Okuma: `provinceStationsCache` (Web SDK) ve `provinceStore.readProvince` (Admin) parçaları birleştiriyor | İstanbul 3.349 istasyon = ~1,7 MB, Firestore'un belge başına 1 MiB sınırını aşıyor. İzmir/Ankara da yaklaşıyor. Şema değişmedi, veri kaybı yok. **Şu an yalnızca İstanbul parçalı (5 parça).**                                                                                                                           |
+
+**Sonuç (2026-09-08):** DB **15.165 istasyon** (14.460 TomTom + 705 Google),
+81/81 il. DB / EPDK-halka açık = **%116** (fazla = kabul edilen özel
+istasyonlar). Kalan tek gerçek eksik **Kayseri %67** — eksik ~110 istasyon
+TomTom'da yok.
+
+> **ELLE YAPILACAK:** `firestore.rules`'a eklenen
+> `match /provinceStations/{il}/parts/{n}` bloğu Firebase Console → Firestore
+> → Rules'a publish edilmeli. Yapılmazsa uygulama İstanbul parçalarını
+> okuyamaz (izin hatası → canlı ızgaraya düşer).
+
 ---
 
 ## Alınan Kararlar — DB öncelikli istasyon verisi, okuma tarafı (2026-09-07, Selim yönlendirdi)
