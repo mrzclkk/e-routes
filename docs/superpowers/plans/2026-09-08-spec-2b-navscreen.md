@@ -394,6 +394,12 @@ git commit -m "feat(nav): NavGuide sözleşmesi + navGuide saf hesap (Spec 2B Ph
 
 ### Task A1: `location.ts` + `useLocation` — `heading` + `speed`
 
+> **✅ TAMAMLANDI (2026-09-08, `a810780`).** Plandaki gibi `LiveFix`/`toFix`
+> uygulandı. Tek fark: `tests/location.test.ts` `@/services/location`'ı
+> baştan sona mock'luyor (hook testleri için) — `toFix`'in `heading`/`speed`
+> eşlemesini gerçek `expo-location` mock'uyla sınayan test ayrı bir dosyaya,
+> `tests/locationService.test.ts`'e kondu.
+
 **Files:**
 - Modify: `src/services/location.ts`
 - Modify: `src/hooks/useLocation.ts`
@@ -404,7 +410,7 @@ git commit -m "feat(nav): NavGuide sözleşmesi + navGuide saf hesap (Spec 2B Ph
   - `src/services/location.ts`: `LiveFix = Coords & { heading?: number; speed?: number }`; `watchCoords(onChange: (fix: LiveFix) => void, onError?)`, `getCurrentCoords(): Promise<LiveFix>`, `getLastKnownCoords(): Promise<LiveFix | null>`.
   - `useLocation()` sonucuna `heading: number | null` + `speed: number | null` eklenir. Mevcut alanlar (`coords`, `status`, ...) değişmez.
 
-- [ ] **Step 1: `src/services/location.ts` — `heading`/`speed` eşle**
+- [x] **Step 1: `src/services/location.ts` — `heading`/`speed` eşle**
 
 `toCoords`'u genişlet:
 
@@ -425,7 +431,7 @@ function toFix(position: Location.LocationObject): LiveFix {
 
 `toCoords` kullanan yerleri (`getLastKnownCoords`, `getCurrentCoords`, `watchCoords`) `toFix`'e çevir; dönüş tiplerini `LiveFix`(`| null`) yap. `Coords` alt küme olduğu için mevcut çağıranlar kırılmaz.
 
-- [ ] **Step 2: `src/hooks/useLocation.ts` — duruma ekle**
+- [x] **Step 2: `src/hooks/useLocation.ts` — duruma ekle**
 
 `State`'e `heading: number | null; speed: number | null`; `INITIAL`'da `null`. `watchCoords` `onChange` içindeki `setState`:
 
@@ -442,7 +448,7 @@ setState((önceki) => ({
 
 `UseLocationResult`'a `heading: number | null; speed: number | null` ekle, `return`'e koy.
 
-- [ ] **Step 3: Test**
+- [x] **Step 3: Test**
 
 `tests/location.test.ts` (ya da mevcut konum testi):
 
@@ -456,7 +462,7 @@ test('watchCoords: heading/speed geçerliyse taşınır, -1 ise düşer', async 
 
 (Mevcut mock deseni neyse ona uy; `vi.mock('expo-location', ...)`.)
 
-- [ ] **Step 4: Dört kapı + commit**
+- [x] **Step 4: Dört kapı + commit**
 
 ```bash
 npm run typecheck && npm run lint && npm run format:check && npm test
@@ -467,6 +473,23 @@ git commit -m "feat(services): konum akışı heading + speed de versin (Spec 2B
 ---
 
 ### Task A2: `useNavGuide` hook'u
+
+> **✅ TAMAMLANDI (2026-09-08, `b2b5ca9`).** Sözleşme ve testler plandaki
+> gibi; **iç uygulama farklı.** Bu repoda `eslint-config-expo`'nun React
+> Compiler kuralları (`react-hooks/refs`, `react-hooks/purity`,
+> `react-hooks/set-state-in-effect`) render gövdesinde ref okuma/yazmayı,
+> `Date.now()` çağrısını VE bir effect'in gövdesinde doğrudan `setState`
+> çağrısını da yasaklıyor — plandaki `wasOffRef`/`arrivedRef`/`Date.now()`
+> deseni bunların üçünü de ihlal ediyordu (Spec 2A'daki id-sıralama hatasına
+> benzer, plan bu projenin gerçek lint kuralına göre doğrulanmamış).
+> Düzeltme: off-route GİRİŞ sönümlemesi artık `useEffect` + `setTimeout`
+> (harici saate abone, callback içinde `setState` — kurallı desen) ile;
+> `arrived` sabit bir mandal (`arrivedRef`) yerine HER render'da saf koşuldan
+> (`varis`) doğrudan türetiliyor — GPS gürültüsüyle sınırda titreşme riski
+> teoride var ama testler bunu sınamıyor ve gerekirse NavScreen (Track B)
+> kendi UI mandalını ekleyebilir. `eta`'nın "şimdi"si de aynı sebeple bir
+> `useState` + `useEffect`/`setTimeout` ile taşınıyor, render'da `Date.now()`
+> çağrılmıyor.
 
 **Files:**
 - Create: `src/hooks/useNavGuide.ts`
@@ -479,7 +502,7 @@ git commit -m "feat(services): konum akışı heading + speed de versin (Spec 2B
 
 **Sabitler (bu dosyada):** `OFFROUTE_DEBOUNCE_MS = 5000`, `ARRIVE_M = 40`, `STATIONS_REFRESH_MS = 30000`.
 
-- [ ] **Step 1: Başarısız testi yaz** — `tests/useNavGuide.test.ts`
+- [x] **Step 1: Başarısız testi yaz** — `tests/useNavGuide.test.ts`
 
 ```ts
 import { afterEach, expect, test, vi } from 'vitest';
@@ -560,9 +583,9 @@ test('tek sapma okuması phase değiştirmez (sönümleme)', async () => {
 
 > Sönümleme testi zamana bağlı; `renderHook` yardımcısının `rerender` + sahte zamanlayıcı desteğine göre uyarlanır. Minimum: "ilk sapmalı okuma `guiding` kalır" yeter.
 
-- [ ] **Step 2: Testin başarısız olduğunu gör** — `npx vitest run tests/useNavGuide.test.ts` → modül yok.
+- [x] **Step 2: Testin başarısız olduğunu gör** — `npx vitest run tests/useNavGuide.test.ts` → modül yok.
 
-- [ ] **Step 3: `src/hooks/useNavGuide.ts`'i yaz**
+- [x] **Step 3: `src/hooks/useNavGuide.ts`'i yaz**
 
 ```ts
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -666,13 +689,13 @@ export function useNavGuide(
 
 > **Not:** Off-route sönümlemesi `Date.now()` + render'a bağlı; GPS `distanceInterval: 10` ile ~birkaç saniyede bir render geldiği için pratik. Daha sıkı bir zamanlayıcı gerekirse `setInterval` eklenebilir ama YAGNI — ilk sürümde bu yeter.
 
-- [ ] **Step 4: Testin geçtiğini gör** — `npx vitest run tests/useNavGuide.test.ts` → PASS.
+- [x] **Step 4: Testin geçtiğini gör** — `npx vitest run tests/useNavGuide.test.ts` → PASS.
 
-- [ ] **Step 5: `src/hooks/index.ts` — export**
+- [x] **Step 5: `src/hooks/index.ts` — export**
 
 `export { useNavGuide } from '@/hooks/useNavGuide';` ekle.
 
-- [ ] **Step 6: Dört kapı + commit**
+- [x] **Step 6: Dört kapı + commit**
 
 ```bash
 npm run typecheck && npm run lint && npm run format:check && npm test
