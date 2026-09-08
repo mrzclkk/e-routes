@@ -3,6 +3,7 @@ export { default as BottomDrawer } from '@/components/BottomDrawer';
 export { default as Button } from '@/components/Button';
 export { default as Card } from '@/components/Card';
 export { default as ChipSelect } from '@/components/ChipSelect';
+export { default as DestinationBar } from '@/components/DestinationBar';
 export { default as Input } from '@/components/Input';
 export { default as MapAppButtons } from '@/components/MapAppButtons';
 export { default as MapControls } from '@/components/MapControls';
