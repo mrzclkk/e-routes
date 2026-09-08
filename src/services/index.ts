@@ -75,6 +75,10 @@ export { decodePolyline } from '@/services/polyline';
 
 export { searchPlaces, type PlaceResult } from '@/services/providers/tomtom';
 
-export { DEFAULT_CORRIDOR_M, findStationsAlongRoute } from '@/services/routeStations';
+export {
+  DEFAULT_CORRIDOR_M,
+  findStationsAlongRoute,
+  type FindRouteStationsOptions,
+} from '@/services/routeStations';
 
 export { loadProvince } from '@/services/stationRepository';

@@ -50,9 +50,20 @@
 
 ## PHASE 0 — Sözleşme (önce, `main`'e merge; A ve B buradan dallanır)
 
-> **✅ TAMAMLANDI (2026-09-08).** P0.1 (`64f8999`) + P0.2 (`c535815`) `main`'e
-> fast-forward merge edildi. Dört kapı temiz. Track A (Mirza) ve Track B (Selim)
-> artık `main`'den dallanıp paralel ilerleyebilir.
+> **✅ TAMAMLANDI (2026-09-08).** P0.1 (`64f8999`) + P0.2 (`c535815`) + P0.3
+> (imza sözleşmesi) `main`'e fast-forward merge edildi. Dört kapı temiz. Track A
+> (Mirza) ve Track B (Selim) artık `main`'den dallanıp paralel ilerleyebilir.
+>
+> **P0.3 — neden eklendi:** B1 ve A2 ikisi de `findStationsAlongRoute` imzasını
+> `(route, opts)` şekline çeviriyordu; hangisi önce merge edilirse diğerinin
+> dosyası `main`'de derlenmezdi (karşılıklı bağımlılık). Çözüm: imzayı +
+> `FindRouteStationsOptions` tipini + `useRouteStations`'ın çağrısını
+> **mekanik** olarak Phase 0'da değiştirmek. Gövdeler değişmedi: `routeStations.ts`
+> hâlâ stub `detour`/`connectorMatch` döndürüyor (A2 doldurur), `useRouteStations`
+> hâlâ `corridorMeters` parametreli (B1 `connectorTypes`'a çevirir). Yani A2 Step 3
+> ve B1 Step 3 artık "imza zaten `opts`" varsayımıyla başlıyor; A2'nin
+> `FindRouteStationsOptions` tanımı P0.3'tekiyle birebir aynı (yeniden tanım
+> değil, dosya tam yeniden yazıldığı için sorunsuz).
 
 ### Task P0.1: `projectOntoPolyline` + `cumulativeAlong` (geo.ts)
 
