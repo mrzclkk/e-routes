@@ -15,7 +15,7 @@ import OptionRow from '@/components/OptionRow';
 import SearchField from '@/components/SearchField';
 import Sheet from '@/components/Sheet';
 import StationListItem from '@/components/StationListItem';
-import type { RouteStation, Station } from '@/types';
+import { compareRouteStations, formatDetourLabel, type RouteStation, type Station } from '@/types';
 import { normalizeSearch as normalize } from '@/utils/text';
 import { colors, HIT_SLOP_MIN, radius, spacing, type as typeScale } from '@/theme';
 
@@ -24,7 +24,7 @@ type Akim = 'all' | 'ac' | 'dc';
 
 const SIRALAMA_SECENEKLERI: { deger: Siralama; label: string; hint: string }[] = [
   { deger: 'progress', label: 'Yol boyunca', hint: 'başlangıçtan varışa doğru' },
-  { deger: 'detour', label: 'Sapmaya göre', hint: 'rotaya en yakın önce' },
+  { deger: 'detour', label: 'Sapmaya göre', hint: 'sapma süresi en az önce' },
   { deger: 'power', label: 'Güce göre', hint: 'yüksekten düşüğe' },
 ];
 
@@ -74,23 +74,7 @@ export default function RouteStationList({ stations, loading, error, onOpenDetai
       return true;
     });
 
-    return [...suzulmus].sort((a, b) => {
-      switch (siralama) {
-        case 'progress':
-          return a.progressMeters - b.progressMeters;
-        case 'detour':
-          return a.perpendicularMeters - b.perpendicularMeters;
-        case 'power': {
-          // Gücü bilinmeyenler hangi yönde olursa olsun sona gider.
-          const ag = a.station.maxPowerKw;
-          const bg = b.station.maxPowerKw;
-          if (ag === null && bg === null) return 0;
-          if (ag === null) return 1;
-          if (bg === null) return -1;
-          return bg - ag;
-        }
-      }
-    });
+    return [...suzulmus].sort((a, b) => compareRouteStations(a, b, siralama));
   }, [stations, arama, siralama, akim, minKw]);
 
   const etkinFiltre = (akim !== 'all' ? 1 : 0) + (minKw !== null ? 1 : 0);
@@ -127,8 +111,8 @@ export default function RouteStationList({ stations, loading, error, onOpenDetai
         renderItem={({ item }) => (
           <StationListItem
             station={item.station}
-            distanceM={item.perpendicularMeters}
-            distanceKind="detour"
+            detourLabel={formatDetourLabel(item.detour)}
+            connectorFit={item.connectorMatch === 'unknown' ? undefined : item.connectorMatch}
             expanded={acikId === item.station.id}
             onToggle={kartiCevir}
             onOpenDetail={onOpenDetail}
@@ -181,7 +165,7 @@ export default function RouteStationList({ stations, loading, error, onOpenDetai
               <Text style={styles.bosAciklama}>
                 {filtreVar
                   ? 'Aramayı veya filtreleri değiştirmeyi dene.'
-                  : 'Koridor 1 km; güzergâh üzerinde kayıtlı şarj istasyonu görünmüyor.'}
+                  : "Rotaya 600 m'den yakın ve 10 dk'dan az sapmalı istasyon bulunamadı."}
               </Text>
             </Card>
           )

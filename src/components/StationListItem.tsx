@@ -10,8 +10,11 @@ import { colors, radius, spacing, type as typeScale } from '@/theme';
 
 type Props = {
   station: Station;
-  /** Gösterilecek mesafe, metre. `null` ise satır mesafesiz çizilir. */
-  distanceM: number | null;
+  /**
+   * Gösterilecek mesafe, metre. `null`/verilmemiş ise satır mesafesiz çizilir
+   * (rota ekranı `detourLabel` verdiğinde mesafe satırını o devralır).
+   */
+  distanceM?: number | null;
   /**
    * Mesafenin ne anlama geldiği.
    *
@@ -34,6 +37,17 @@ type Props = {
    * listesindeki bir istasyona rota kurmak mevcut rotayı bozardı.
    */
   onCreateRoute?: (station: Station) => void;
+  /**
+   * Rota ekranı: hazır biçimlenmiş sapma etiketi ("+4 km · +6 dk sapma",
+   * belirsizse "~..."). Verilirse `distanceM`/`distanceKind`'in ürettiği
+   * detay satırının yerine bu gösterilir.
+   */
+  detourLabel?: string;
+  /**
+   * Rota ekranı: seçili araca soket uyumu. `'match'` → yeşil rozet;
+   * `'mismatch'` → kart soluk. Verilmezse nötr.
+   */
+  connectorFit?: 'match' | 'mismatch';
 };
 
 /** Güç etiketi: bilgi yoksa uydurmuyoruz, "—" diyoruz. */
@@ -86,13 +100,15 @@ function Detay({ etiket, deger }: { etiket: string; deger: string | null }) {
  */
 function StationListItem({
   station,
-  distanceM,
+  distanceM = null,
   distanceKind = 'straight',
   expanded,
   onToggle,
   onOpenDetail,
   onShowOnMap,
   onCreateRoute,
+  detourLabel,
+  connectorFit,
 }: Props) {
   const yer = placeLabel(station);
   const sapma = distanceKind === 'detour';
@@ -110,6 +126,7 @@ function StationListItem({
       onPress={() => onToggle(station)}
       style={({ pressed }) => [
         styles.kart,
+        connectorFit === 'mismatch' && styles.soluk,
         expanded && styles.kartAcik,
         pressed && !expanded && styles.kartBasili,
       ]}
@@ -138,7 +155,9 @@ function StationListItem({
 
         <View style={styles.meta}>
           <Text style={typeScale.data}>{powerLabel(station.maxPowerKw)}</Text>
-          {distanceM !== null ? (
+          {detourLabel ? (
+            <Text style={styles.detourMetni}>{detourLabel}</Text>
+          ) : distanceM !== null ? (
             <Text style={styles.mesafe}>
               {sapma ? `+${formatDistance(distanceM)}` : formatDistance(distanceM)}
             </Text>
@@ -169,12 +188,19 @@ function StationListItem({
           />
           <Detay etiket="Durum" deger={AVAILABILITY_LABEL[station.availability]} />
           {/* Mesafenin ne olduğunu değerin yanındaki açıklama değil ETİKET
-              söylüyor: "Rotadan sapma" mı "Uzaklık" mı. Değere ayrıca
-              "(kuş uçuşu)" eklemek satırı uzatıyordu. */}
+              söylüyor: "Rota sapması" mı "Rotadan sapma" mı "Uzaklık" mı.
+              Değere ayrıca "(kuş uçuşu)" eklemek satırı uzatıyordu. */}
           <Detay
-            etiket={sapma ? 'Rotadan sapma' : 'Uzaklık'}
-            deger={distanceM === null ? null : formatDistance(distanceM)}
+            etiket={detourLabel ? 'Rota sapması' : sapma ? 'Rotadan sapma' : 'Uzaklık'}
+            deger={detourLabel ?? (distanceM === null ? null : formatDistance(distanceM))}
           />
+
+          {connectorFit === 'match' ? (
+            <View style={styles.uygunRozet}>
+              <MaterialCommunityIcons name="check-circle" size={12} color={colors.brand} />
+              <Text style={styles.uygunRozetMetni}>Aracına uygun</Text>
+            </View>
+          ) : null}
 
           {station.connectors.length > 0 ? (
             <View style={styles.soketler}>
@@ -232,11 +258,29 @@ const styles = StyleSheet.create({
   kartAcik: { borderColor: colors.brand, borderWidth: 2 },
   kartBasili: { backgroundColor: colors.surfaceSunken },
 
+  // Araç soketi rotanınkiyle uyuşmuyor: kartı silikleştiriyoruz ama gizlemiyoruz
+  // (sürücü yine de "acil durumda buraya girerim" diyebilmeli).
+  soluk: { opacity: 0.6 },
+
   ustSatir: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
   main: { flex: 1, gap: 2 },
   rozetler: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.sm },
-  meta: { alignItems: 'flex-end', gap: 2 },
+  meta: { alignItems: 'flex-end', gap: 2, maxWidth: '46%' },
   mesafe: { ...typeScale.caption, color: colors.inkSoft },
+  // Sapma etiketi mesafeden uzun ("+4,2 km · +6 dk sapma"); sağa yaslı,
+  // gerekirse iki satıra sarar.
+  detourMetni: { ...typeScale.caption, color: colors.inkSoft, textAlign: 'right' },
+  uygunRozet: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 2,
+    borderRadius: radius.pill,
+    backgroundColor: colors.brandSoft,
+  },
+  uygunRozetMetni: { ...typeScale.caption, color: colors.brand, fontWeight: '700' },
 
   detaylar: { marginTop: spacing.lg, gap: spacing.sm },
   ayirac: { height: 1, backgroundColor: colors.line, marginBottom: spacing.sm },
