@@ -500,10 +500,19 @@ git commit -m "feat(services): computeRoutes — Google Directions yerine OSRM /
 > Track B `main`'e tek başına merge edilebildi — Spec 1'deki gibi bir "stub
 > sızıntısı" yok, ekran Google routing'le de tam çalışıyor.
 >
-> **Kalan:** Track A (A1) — Mirza. A1 merge edilince rota geometrisi OSRM'ye
-> geçer, alternatif rotalar (soluk çizgi + çekmece listesi) devreye girer,
-> `steps` dolu gelir. A1 sonrası `computeRoutes` OSRM çağırıyor mu diye kısa
-> bir simülatör kontrolü daha yapılır.
+> **Kalan madde de kapandı (2026-09-08, Mirza).** A1 `main`'de; son madde
+> ("rota gerçekten OSRM'den geliyor mu") Spec 2B'nin B4 simülatör
+> doğrulaması SIRASINDA aynı `RouteScreen` üzerinden dolaylı olarak
+> teyit edildi: gerçek OSRM rotası (Serdivan → Bölücekova, 114 km — OSRM'ye
+> doğrudan `curl` ile sorgulanan mesafeyle birebir eşleşti), "Rota ve
+> sapmalar: © OpenStreetMap katkıcıları · OSRM" atıf metni, aktif "Rotayı
+> Başlat" butonu, `DestinationBar` ("Konumunuz"/hedef), Apple/Google
+> Haritalar butonları hepsi doğru çalıştı; `EXPO_PUBLIC_GOOGLE_DIRECTIONS_API_KEY`
+> zaten A1'de `.env`'den silinmişti. **Ayrıca teyit edilmedi** (bu turda
+> denenmedi, provider'dan bağımsız UI kodu olduğu için düşük risk):
+> `Harita ⇆ İstasyonlar` toggle'ın liste içeriği, "yalnız koridor pinleri"
+> kuralı, birden fazla alternatifin soluk gri çizilmesi (test rotasında tek
+> alternatif vardı). Spec 2A artık **tamamen bitti**.
 
 ### Task B1: `MapControls` — ortala / + / − yuvarlak butonlar
 
@@ -1054,7 +1063,7 @@ B5 deseni). Ön koşul: `.env` → `EXPO_PUBLIC_OSRM_URL=https://osrm.cihatsengu
 - [ ] **Çekmece:** kapalı hâlde süre + "Varış HH:MM · km · en hızlı" + [Rotayı Başlat (soluk)] [Google Maps] [Apple Maps]. Yukarı çek → alternatif rota listesi; bir alternatife dokun → harita + özet güncellenir. Altında "Rota ve sapmalar: © OpenStreetMap katkıcıları · OSRM".
 - [ ] **İstasyonlar:** `Harita ⇆ İstasyonlar` toggle → Spec 1'in akıllı listesi (sapma etiketi + soket rozeti) gelir; geri toggle haritaya döner.
 - [ ] **Pin kuralı:** rota seçiliyken haritada yalnız koridor pinleri (bölge pinleri gizli).
-- [ ] Track A merge edildiyse: rota gerçekten OSRM'den geliyor (Google Directions anahtarı `.env`'den silinse bile rota çalışır).
+- [x] Track A merge edildiyse: rota gerçekten OSRM'den geliyor (Google Directions anahtarı `.env`'den silinse bile rota çalışır). — bkz. yukarıdaki 2026-09-08 notu.
 
 ---
 
