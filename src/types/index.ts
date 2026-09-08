@@ -16,6 +16,7 @@ export type { Coords, LocationPermission, LocationPermissionState } from '@/type
 export type {
   CurrentType,
   Station,
+  StationAccess,
   StationAvailability,
   StationAvailabilitySummary,
   StationConnector,

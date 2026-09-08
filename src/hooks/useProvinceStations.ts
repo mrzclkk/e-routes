@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { ensureProvince, getStations, useStationStore } from '@/store/stationStore';
+import { passesAccessFilter, useStationFilters } from '@/store/stationFilters';
 import { TURKEY_PROVINCES } from '@/data/turkeyProvinces';
 import type { Station } from '@/types';
 
@@ -28,17 +29,19 @@ export function useProvinceStations(selection: ProvinceSelection): {
 
   // Store değişince yeniden render olmak için abone ol.
   const entry = useStationStore((s) => (provinceName ? s.provinces[provinceName] : undefined));
+  const showRestricted = useStationFilters((s) => s.showRestricted);
 
   // `getStations` her çağrıda yeni dizi döndürüyor; `entry` değişmedikçe aynı
   // referansı vermek için memoluyoruz — yoksa `StationsScreen`'in
   // filtre/sıralama zinciri (`mesafeli` → `gosterilen`) her render'da baştan
-  // çalışıyor (İstanbul'da ~1400 istasyonluk map + sort).
+  // çalışıyor (İstanbul'da ~1400 istasyonluk map + sort). Özel istasyon süzmesi
+  // de burada — `restricted` olanlar tercih kapalıysa hiç görünmüyor.
   const stations = useMemo(
     () =>
       provinceName && known && entry?.status === 'ready'
-        ? getStations([provinceName])
+        ? getStations([provinceName]).filter((s) => passesAccessFilter(s, showRestricted))
         : NO_STATIONS,
-    [provinceName, known, entry],
+    [provinceName, known, entry, showRestricted],
   );
 
   if (!provinceName || !known) {

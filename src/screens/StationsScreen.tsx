@@ -24,7 +24,7 @@ import {
   StationListItem,
   type ProvinceSelection,
 } from '@/components';
-import { useLocation, useProvinceStations } from '@/hooks';
+import { useLocation, useProvinceStations, useStationFilters } from '@/hooks';
 import { stationToPlace } from '@/services';
 import { provinceForPoint } from '@/data/turkeyProvinces';
 import { SORT_PREFERENCE_LABELS, type SortPreference, type Station } from '@/types';
@@ -63,6 +63,11 @@ const AKIM_ETIKETLERI: Record<Akim, string> = {
   ac: 'AC (yavaş)',
   dc: 'DC (hızlı)',
 };
+
+/** EPDK'nın "Özel" (şirket/şantiye/site) işaretlediği istasyonlar — varsayılan gizli. */
+type OzelSecim = 'gizli' | 'goster';
+const OZEL_SECENEKLERI: OzelSecim[] = ['gizli', 'goster'];
+const OZEL_ETIKETLERI: Record<OzelSecim, string> = { gizli: 'Gizli', goster: 'Göster' };
 
 /**
  * Serbest metin fiyattan sayı çıkarmayı dener: `"7,49 TL/kWh"` → `7.49`.
@@ -133,6 +138,8 @@ export default function StationsScreen() {
   const [siralama, setSiralama] = useState<Siralama>({ anahtar: 'distance', yon: 'asc' });
   const [akim, setAkim] = useState<Akim>('all');
   const [minKw, setMinKw] = useState<number | null>(null);
+  const showRestricted = useStationFilters((s) => s.showRestricted);
+  const setShowRestricted = useStationFilters((s) => s.setShowRestricted);
 
   const [siralamaAcik, setSiralamaAcik] = useState(false);
   const [filtreAcik, setFiltreAcik] = useState(false);
@@ -196,13 +203,15 @@ export default function StationsScreen() {
     [gosterilen],
   );
 
-  const etkinFiltreSayisi = (akim !== 'all' ? 1 : 0) + (minKw !== null ? 1 : 0);
+  const etkinFiltreSayisi =
+    (akim !== 'all' ? 1 : 0) + (minKw !== null ? 1 : 0) + (showRestricted ? 1 : 0);
   const filtreVar = etkinFiltreSayisi > 0 || arama.length > 0 || bolge !== null;
 
   const filtreleriTemizle = useCallback(() => {
     setAkim('all');
     setMinKw(null);
-  }, []);
+    setShowRestricted(false);
+  }, [setShowRestricted]);
 
   const kartiCevir = useCallback((station: Station) => {
     // Açılıp kapanma anlık zıplamasın diye yerleşim değişimi yumuşatılıyor.
@@ -417,6 +426,15 @@ export default function StationsScreen() {
             const secim = next[0];
             setMinKw(!secim || secim === TUMU ? null : Number.parseInt(secim, 10));
           }}
+        />
+
+        <ChipSelect
+          label="Özel istasyonlar"
+          single
+          options={OZEL_SECENEKLERI}
+          labels={OZEL_ETIKETLERI}
+          selected={[showRestricted ? 'goster' : 'gizli']}
+          onChange={(next) => setShowRestricted(next[0] === 'goster')}
         />
       </Sheet>
 
