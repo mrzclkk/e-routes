@@ -82,12 +82,17 @@ test('a new geometry with the same route id triggers a fresh station search', as
   await hook.unmount();
 });
 
-test('changing the corridor hides the previous result while loading', async () => {
+test('connectorTypes değişince yeniden arar', async () => {
   vi.mocked(findStationsAlongRoute).mockResolvedValue([]);
-  const hook = await renderHook((width: number) => useRouteStations(route, width), 1000);
-  vi.mocked(findStationsAlongRoute).mockReturnValue(new Promise(() => {}));
-  await hook.rerender(2000);
-  expect(hook.result.loading).toBe(true);
+  const hook = await renderHook(
+    (conn: string[] | undefined) => useRouteStations(route, conn as never),
+    ['CCS2'],
+  );
+  expect(findStationsAlongRoute).toHaveBeenCalledWith(route, { connectorTypes: ['CCS2'] });
+  await hook.rerender(['CCS2', 'Type 2']);
+  expect(findStationsAlongRoute).toHaveBeenLastCalledWith(route, {
+    connectorTypes: ['CCS2', 'Type 2'],
+  });
   await hook.unmount();
 });
 
