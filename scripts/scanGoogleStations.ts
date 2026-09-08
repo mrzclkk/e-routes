@@ -36,6 +36,7 @@ import { dirname, join } from 'node:path';
 import { cert, initializeApp } from 'firebase-admin/app';
 import { getFirestore, Timestamp } from 'firebase-admin/firestore';
 import { provinceForPoint, TURKEY_PROVINCES, type Province } from '../src/data/turkeyProvinces';
+import { readProvince, writeProvince } from './provinceStore';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -246,14 +247,13 @@ async function main() {
       break;
     }
 
-    const belge = await db.collection('provinceStations').doc(province.name).get();
-    const veri = belge.data();
-    if (!belge.exists || !Array.isArray(veri?.stations)) {
+    const belge = await readProvince(db, province.name);
+    if (!belge.data || belge.stations.length === 0) {
       atlandiTomtomYok += 1;
       continue;
     }
 
-    const tumIstasyonlar = veri.stations as StoredStation[];
+    const tumIstasyonlar = belge.stations as StoredStation[];
     const tomtomIstasyonlar = tumIstasyonlar.filter((s) => s.source !== 'google');
     const zatenZenginlestirildi = tumIstasyonlar.some((s) => s.source === 'google');
 
@@ -272,13 +272,14 @@ async function main() {
           provinceForPoint(g.coords) === province.name && !isCoveredByTomTom(g, tomtomIstasyonlar),
       );
 
-      await db
-        .collection('provinceStations')
-        .doc(province.name)
-        .update({
-          stations: [...tomtomIstasyonlar, ...yeniOlanlar],
-          googleEnrichedAt: Timestamp.now(),
-        });
+      // Ana belgedeki diğer alanları (fetchedAt/filteredAt/dedupedAt) koru;
+      // yalnızca stations + googleEnrichedAt güncelleniyor. Büyük illerde
+      // writeProvince gerekirse parçalara bölüyor.
+      const { province: _p, stations: _s, partCount: _pc, ...digerAlanlar } = belge.data;
+      await writeProvince(db, province.name, [...tomtomIstasyonlar, ...yeniOlanlar], {
+        ...digerAlanlar,
+        googleEnrichedAt: Timestamp.now(),
+      });
 
       console.log(
         `${googleIstasyonlari.length} Google sonucu, ${yeniOlanlar.length} yeni ` +

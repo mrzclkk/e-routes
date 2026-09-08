@@ -111,6 +111,15 @@ service cloud.firestore {
     match /provinceStations/{il} {
       allow read: if request.auth != null;
       allow write: if false;
+
+      // parts/{n} — büyük iller (İstanbul ~2.700 istasyon) Firestore'un
+      // 1 MiB belge sınırını aşıyor; istasyonlar bu alt koleksiyona
+      // dilimleniyor (bkz. scripts/provinceStore.ts). Ana belgeyle aynı
+      // erişim: herkes okur, yalnızca Admin SDK yazar.
+      match /parts/{n} {
+        allow read: if request.auth != null;
+        allow write: if false;
+      }
     }
 
     // vehicleCatalog/{modelId} — araç formundaki marka/model seçicisinin
