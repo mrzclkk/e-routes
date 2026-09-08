@@ -51,6 +51,7 @@
     "typecheck": "tsc --noEmit",
     "scan-provinces": "node --env-file=.env --import tsx scripts/scanProvinceStations.ts",
     "scan-google-stations": "node --env-file=.env --import tsx scripts/scanGoogleStations.ts",
+    "dedupe-provinces": "node --env-file=.env --import tsx scripts/dedupeProvinceStations.ts",
     "seed-vehicle-catalog": "node --env-file=.env --import tsx scripts/seedVehicleCatalog.ts",
     "seed-operator-prices": "node --env-file=.env --import tsx scripts/seedOperatorPrices.ts",
     "sim:tr": "xcrun simctl location booted set 40.7594,30.3444"
