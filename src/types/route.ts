@@ -5,9 +5,8 @@ import { formatDistance } from '@/utils/geo';
 /**
  * Bir rota alternatifi.
  *
- * Google'ın yanıt şekli doğrudan sızdırılmıyor: `duration` orada `"1234s"`
- * gibi bir metin, `polyline` ise sıkıştırılmış tek satır. İkisi de sınırda
- * kullanılabilir hâle çevriliyor.
+ * Sağlayıcının (Spec 2A'dan itibaren OSRM `/route`) yanıt şekli doğrudan
+ * sızdırılmıyor; sınırda kullanılabilir hâle çevriliyor.
  */
 export interface Route {
   /** Yanıttaki sıraya göre üretilir; en hızlı alternatif listenin ilk elemanıdır. */
@@ -23,6 +22,35 @@ export interface Route {
    * geometriyi yeniden istemek yerine burada saklıyoruz.
    */
   encodedPolyline: string;
+  /**
+   * Dönüş adımları (OSRM `/route` `steps`). Spec 2A doldurur ama kullanmaz;
+   * Spec 2B (NavScreen) manevra banner'ı için tüketir.
+   */
+  steps: RouteStep[];
+}
+
+/**
+ * Rota üzerinde tek bir sürüş adımı — OSRM `/route` `steps` öğesi.
+ *
+ * `maneuver.type` / `modifier` OSRM string sıralı değerleri: type ∈
+ * {turn, "new name", depart, arrive, merge, "on ramp", "off ramp", fork,
+ *  "end of road", roundabout, rotary, "roundabout turn", continue, ...};
+ * modifier ∈ {left, right, "slight left", "slight right", "sharp left",
+ *  "sharp right", straight, uturn}. Spec 2B daraltıp ikon eşler.
+ */
+export interface RouteStep {
+  maneuver: {
+    type: string;
+    modifier?: string;
+    /** Manevranın gerçekleştiği nokta. */
+    location: Coords;
+  };
+  /** Adımın üzerinde ilerlenen yol/sokak adı. `""` olabilir. */
+  name: string;
+  /** Bu adımın uzunluğu, metre. */
+  distanceMeters: number;
+  /** Bu adımın süresi, saniye. */
+  durationSeconds: number;
 }
 
 /**

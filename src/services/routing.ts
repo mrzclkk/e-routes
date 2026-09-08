@@ -137,6 +137,8 @@ export async function computeRoutes(origin: Coords, destination: Coords): Promis
         durationSeconds,
         points,
         encodedPolyline: encoded,
+        // Spec 2A Phase 0 stub — gövde A1'de OSRM `steps`'e bağlanacak.
+        steps: [],
       };
     })
     .filter((r): r is Route => r !== null)
