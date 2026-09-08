@@ -14,7 +14,6 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import MapView, { Marker, Polyline, PROVIDER_GOOGLE, type Region } from 'react-native-maps';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import {
-  Button,
   Card,
   MapAppButtons,
   RouteCard,
@@ -119,12 +118,6 @@ export default function RouteScreen() {
     [baslangicArama, varis, rotayiHesapla],
   );
 
-  /** Başlangıcı "bulunduğun konum"a döndür. */
-  const baslangiciKonumaAl = useCallback(async () => {
-    baslangicArama.reset();
-    await rotayiHesapla(coords ?? null, varis);
-  }, [baslangicArama, coords, varis, rotayiHesapla]);
-
   /**
    * Harita ekranındaki istasyon aramasından "rota oluştur" ile geldiğimizde
    * varış noktası `route.params`'ta duruyor. Aynı hedefi ikinci kez
@@ -140,14 +133,6 @@ export default function RouteScreen() {
     islenenHedefRef.current = hedef;
     void varisSec(hedef);
   }, [route.params?.destination, coords, varisSec]);
-
-  const sifirla = useCallback(() => {
-    baslangicArama.reset();
-    varisArama.reset();
-    setAktifKutu(null);
-    setGorunum('harita');
-    clear();
-  }, [baslangicArama, varisArama, clear]);
 
   const detayaGit = useCallback(
     (station: Station) => navigation.navigate('StationDetail', { station }),
@@ -178,9 +163,9 @@ export default function RouteScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+      {/* Ekran başlığı YOK: sekme çubuğu zaten "Rota" diyor, ikinci kez
+          yazmak haritadan ~50pt çalıyordu. */}
       <View style={styles.baslikAlani}>
-        <Text style={typeScale.display}>Rota</Text>
-
         {/* İki uç: başlangıç boş bırakılırsa bulunduğun konum. */}
         <View style={styles.uclar}>
           <View style={styles.ucSatiri}>
@@ -216,23 +201,10 @@ export default function RouteScreen() {
           </View>
         </View>
 
-        {baslangicArama.selected ? (
-          <View style={styles.varisSatiri}>
-            <Text style={styles.varisAdres} numberOfLines={1}>
-              {baslangicArama.selected.address}
-            </Text>
-            <Button label="Konumumu kullan" variant="quiet" onPress={baslangiciKonumaAl} />
-          </View>
-        ) : null}
-
-        {varis ? (
-          <View style={styles.varisSatiri}>
-            <Text style={styles.varisAdres} numberOfLines={1}>
-              {varis.address}
-            </Text>
-            <Button label="Temizle" variant="quiet" onPress={sifirla} />
-          </View>
-        ) : null}
+        {/* "Temizle" / "Konumumu kullan" satırı KALDIRILDI: her iki arama
+            kutusunun kendi × düğmesi zaten aynı işi yapıyor -- metni siler,
+            seçimi düşürür, rotayı temizler; başlangıçtaki × ayrıca "bulunduğun
+            konum"a döndürür. İki ayrı satır (~90pt) haritadan çalıyordu. */}
 
         {/* Rota bulunduğunda harita ile liste arasında geçiş. Roadmap ikisini
             de istiyor; aynı anda göstermek ikisini de dar bırakırdı. */}
@@ -456,12 +428,11 @@ export default function RouteScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.paper },
-  baslikAlani: { paddingHorizontal: spacing.xl, paddingTop: spacing.lg, gap: spacing.md },
+  // Boşluklar bilinçli dar: bu ekranın işi haritayı göstermek.
+  baslikAlani: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.sm },
   uclar: { gap: spacing.sm },
   ucSatiri: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   ucAlani: { flex: 1 },
-  varisSatiri: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  varisAdres: { ...typeScale.caption, flex: 1 },
   sekmeler: {
     flexDirection: 'row',
     gap: spacing.xs,
@@ -473,7 +444,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: spacing.md,
+    paddingVertical: spacing.sm,
     borderRadius: radius.sm,
   },
   sekmeEtkin: { backgroundColor: colors.surface },
@@ -495,7 +466,7 @@ const styles = StyleSheet.create({
   sonucBasili: { backgroundColor: colors.surfaceSunken },
   sonucMetin: { flex: 1, gap: 2 },
 
-  haritaAlani: { flex: 1, marginTop: spacing.lg },
+  haritaAlani: { flex: 1, marginTop: spacing.sm },
   yukleniyorKatmani: {
     position: 'absolute',
     top: spacing.lg,
@@ -514,11 +485,11 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 0,
     right: 0,
-    bottom: spacing.lg,
-    paddingHorizontal: spacing.xl,
-    gap: spacing.sm,
+    bottom: spacing.md,
+    paddingHorizontal: spacing.lg,
+    gap: spacing.xs,
   },
-  kartlar: { gap: spacing.md, paddingRight: spacing.xl },
+  kartlar: { gap: spacing.sm, paddingRight: spacing.lg },
   tekRotaNotu: { ...typeScale.caption, textAlign: 'center' },
 
   durum: { flex: 1, paddingHorizontal: spacing.xl, paddingTop: spacing.xxl, gap: spacing.lg },
