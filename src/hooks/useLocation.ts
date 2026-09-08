@@ -46,6 +46,10 @@ export interface UseLocationResult {
    * önbellekte takılı kalır.
    */
   live: boolean;
+  /** Gidiş yönü, derece (0 = kuzey). Cihaz vermiyorsa `null` (Spec 2B). */
+  heading: number | null;
+  /** Yer hızı, m/s. Cihaz vermiyorsa `null` (Spec 2B). */
+  speed: number | null;
   /** Gösterilebilir Türkçe hata; yoksa `null`. */
   error: string | null;
   /**
@@ -65,6 +69,8 @@ interface State {
   status: LocationStatus;
   coords: Coords | null;
   live: boolean;
+  heading: number | null;
+  speed: number | null;
   error: string | null;
   canAskAgain: boolean;
 }
@@ -73,6 +79,8 @@ const INITIAL: State = {
   status: 'checking',
   coords: null,
   live: false,
+  heading: null,
+  speed: null,
   error: null,
   canAskAgain: true,
 };
@@ -127,9 +135,16 @@ export function useLocation(): UseLocationResult {
     }
 
     const durdur = await watchCoords(
-      (coords) => {
+      (fix) => {
         if (canlıRef.current && kusak === kusakRef.current) {
-          setState((önceki) => ({ ...önceki, coords, live: true, error: null }));
+          setState((önceki) => ({
+            ...önceki,
+            coords: { latitude: fix.latitude, longitude: fix.longitude },
+            heading: fix.heading ?? önceki.heading,
+            speed: fix.speed ?? önceki.speed,
+            live: true,
+            error: null,
+          }));
         }
       },
       (hata) => {
@@ -170,6 +185,8 @@ export function useLocation(): UseLocationResult {
               status: 'denied',
               coords: null,
               live: false,
+              heading: null,
+              speed: null,
               error: null,
               canAskAgain: izin.canAskAgain,
             });
@@ -188,6 +205,8 @@ export function useLocation(): UseLocationResult {
               status: 'denied',
               coords: null,
               live: false,
+              heading: null,
+              speed: null,
               error: SERVICES_OFF,
               // İzin zaten var; tekrar sormak bu durumu düzeltmez.
               canAskAgain: false,
@@ -249,9 +268,16 @@ export function useLocation(): UseLocationResult {
     const generation = kusakRef.current;
     try {
       // Tek seferlik ama YİNE DE gerçek bir GPS okuması — önbellek değil.
-      const coords = await getCurrentCoords();
+      const fix = await getCurrentCoords();
       if (canlıRef.current && generation === kusakRef.current) {
-        setState((önceki) => ({ ...önceki, coords, live: true, error: null }));
+        setState((önceki) => ({
+          ...önceki,
+          coords: { latitude: fix.latitude, longitude: fix.longitude },
+          heading: fix.heading ?? önceki.heading,
+          speed: fix.speed ?? önceki.speed,
+          live: true,
+          error: null,
+        }));
       }
     } catch (hata) {
       if (canlıRef.current && generation === kusakRef.current) {
@@ -264,6 +290,8 @@ export function useLocation(): UseLocationResult {
     status: state.status,
     coords: state.coords,
     live: state.live,
+    heading: state.heading,
+    speed: state.speed,
     error: state.error,
     canAskAgain: state.canAskAgain,
     request,
