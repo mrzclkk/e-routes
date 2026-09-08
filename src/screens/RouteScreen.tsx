@@ -229,8 +229,8 @@ export default function RouteScreen() {
                 if (varisArama.selected) clear();
               }
             }}
-            placeholder={duzenleAktif ? 'Başlangıç noktası' : 'Burada arayın'}
-            accessibilityLabel={duzenleAktif ? 'Başlangıç noktası ara' : 'Nereye gideceğini ara'}
+            placeholder={duzenleAktif ? 'Başlangıç noktası' : 'Rotanı oluştur'}
+            accessibilityLabel={duzenleAktif ? 'Başlangıç noktası ara' : 'Varış noktası ara'}
           />
         </View>
       )}
@@ -380,19 +380,20 @@ export default function RouteScreen() {
         {varis ? <Marker coordinate={varis.coords} title={varis.name} /> : null}
       </MapView>
 
-      <MapControls
-        onRecenter={ortala}
-        onZoomIn={yakinlas}
-        onZoomOut={uzaklas}
-        style={styles.kontroller}
-      />
-
       <SafeAreaView
         style={styles.ustKatman}
         edges={['top', 'left', 'right']}
         pointerEvents="box-none"
       >
         {aramaBlogu}
+        {aramaSonuclari ? null : (
+          <MapControls
+            onRecenter={ortala}
+            onZoomIn={yakinlas}
+            onZoomOut={uzaklas}
+            style={styles.kontroller}
+          />
+        )}
         {aramaSonuclari}
       </SafeAreaView>
 
@@ -428,16 +429,6 @@ export default function RouteScreen() {
           destinationLabel={varis.name}
           origin={baslangicArama.selected?.coords ?? null}
         />
-      ) : !varis ? (
-        <View style={styles.altKatman}>
-          <Card>
-            <Text style={typeScale.body}>Nereye gideceğini yaz.</Text>
-            <Text style={styles.bosAciklama}>
-              Başlangıç boş bırakılırsa bulunduğun konumdan hesaplanır; alternatifler haritada
-              gösterilir.
-            </Text>
-          </Card>
-        </View>
       ) : null}
     </View>
   );
@@ -473,7 +464,8 @@ const styles = StyleSheet.create({
   toggleMetni: { ...typeScale.small, color: colors.inkSoft },
   toggleMetniEtkin: { color: colors.onInk, fontWeight: '600' },
 
-  kontroller: { position: 'absolute', right: spacing.lg, top: '40%' },
+  // Arama bloğunun hemen altında, sağa yaslı — ortada yüzmesin.
+  kontroller: { alignSelf: 'flex-end' },
 
   sonucKatmani: {
     maxHeight: 320,
