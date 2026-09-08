@@ -1629,6 +1629,29 @@ denemesi hâlâ açık.
 
 ---
 
+### Rota-üzeri istasyon + canlı yol tarifi — routing sağlayıcı (2026-09-08)
+
+Kullanıcı "rota üzerinde ara"yı Google/Apple Maps'ten üstün yapmak +
+uygulama içinde sessiz canlı rehber istiyor. İki spec'e bölündü:
+**Spec 1** — statik rota planlamada akıllı istasyon araması
+(`docs/superpowers/specs/2026-09-08-akilli-rota-uzeri-istasyon-tasarim.md`).
+**Spec 2** (sonra) — sessiz canlı rehber (takip kamerası + sıradaki dönüş +
+yeniden hesaplama).
+
+| Konu                           | Karar                                                                                                                                                     | Gerekçe                                                                                                                                                                                                                                  |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sapma metriği                  | **Hibrit** — istemcide dik geçit (≤600 m) → `<150 m` "2×dik" formülü, `150–600 m` gerçek sürüş süresi ölçülür; gidiş-dönüş sapma > 10 dk → listeden düşer | Bugünkü dik-mesafe sıralaması Google'ın "uzak istasyon" hatasını tekrarlıyor (800 m dik = 15 dk sapma olabilir)                                                                                                                          |
+| Routing motoru                 | **Self-host OSRM** (`osrm.cihatsengun.com`, patron kurdu; OpenStreetMap yol verisi, Türkiye extract). Google Route Matrix **değil**                       | Google Matrix istek başına ücretli (10k/ay sonrası $5/1.000 element) + ToS sonucu önbelleğe almayı/paylaşmayı yasaklıyor. OSRM $0, önbelleğe alınabilir, ToS-temiz (OSM ODbL — atıf yeter). `routeMatrix.ts` sağlayıcı arayüzü arkasında |
+| DB önbelleği                   | **Yok**                                                                                                                                                   | OSRM ücretsiz olunca "bir kez hesapla, DB'ye at" gereksiz karmaşa (Firestore okuması `/table`'dan yavaş, precompute job bayatlıyor). Oturum-içi bellek önbelleği + "2×dik" yedeği yeter                                                  |
+| Harita gösterimi               | **Google Maps SDK'da kalıyor**                                                                                                                            | Mobilde ücretsiz + sınırsız; MapLibre göçü haftalar götürür, ~0 TL kazandırır. Routing OSRM'ye geçince Google'a bağlılık zaten çözülüyor (rota bilgisi yanında "© OSM · OSRM" atıfı)                                                     |
+| Maliyet                        | OSRM sunucusu: ~€5-10/ay sabit (patron karşılıyor). İstek başı $0                                                                                         | Google'ın "şimdi $0 ama 500 kullanıcıda ~$450/ay"ına karşı                                                                                                                                                                               |
+| `computeRoutes` (sürülen rota) | Şimdilik Google Directions; OSRM `/route`'a taşınması **ayrı iş**                                                                                         | Spec 1 kapsamı dışı; OSRM zaten kurulu olduğu için sonradan kolay                                                                                                                                                                        |
+
+**Ön koşul:** OSRM URL'si `.env` → `EXPO_PUBLIC_OSRM_URL`. Halka açık
+lansmandan önce patron API anahtarı / rate-limit koymalı (şu an açık).
+
+---
+
 Açık maddeler: **S7** (TomTom saklama şartları, kısmi cevaplı) → "## Açık
 Sorular". S3'ün kararı alındı ("Maliyet ve misafir girişi" tablosu) ama
 Cloud Console'da anahtar kısıtı + bütçe uyarısını uygulamak → "Sıradaki iş".
