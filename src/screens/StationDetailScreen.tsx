@@ -1,17 +1,9 @@
 import { useCallback, useLayoutEffect, useState } from 'react';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
-import {
-  ActivityIndicator,
-  Linking,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { Badge, Button, Card, Input, StarRating } from '@/components';
+import { Badge, Button, Card, Input, MapAppPicker, StarRating } from '@/components';
 import {
   useAuth,
   useLocation,
@@ -200,15 +192,11 @@ export default function StationDetailScreen() {
    * içine gelecek; o zamana kadar kullanıcıyı çıkmaza sokmamak için dışarı
    * yönlendiriyoruz.
    */
-  const haritadaAc = () => {
-    const { latitude, longitude } = station.coords;
-    const etiket = encodeURIComponent(station.name);
-    const url = Platform.select({
-      ios: `maps://?q=${etiket}&ll=${latitude},${longitude}`,
-      default: `geo:${latitude},${longitude}?q=${latitude},${longitude}(${etiket})`,
-    });
-    void Linking.openURL(url);
-  };
+  // Hangi harita uygulamasında açılacağını kullanıcı seçiyor; eskiden
+  // iOS'ta doğrudan Apple Haritalar açılıyordu, Google Haritalar seçeneği
+  // hiç yoktu. Ayrıca artık konumu göstermekle kalmıyor, YOL TARİFİ
+  // başlatıyor -- buton "rota" bağlamında duruyor.
+  const [haritaSecici, setHaritaSecici] = useState(false);
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
@@ -309,10 +297,10 @@ export default function StationDetailScreen() {
             uygulamanın kendi Rota sekmesini kuruyor -- ikisi farklı iş. */}
         <Button label="Rota oluştur" block onPress={rotaOlustur} style={styles.haritaButonu} />
         <Button
-          label="Harita uygulamasında aç"
+          label="Harita uygulamasında yol tarifi"
           variant="secondary"
           block
-          onPress={haritadaAc}
+          onPress={() => setHaritaSecici(true)}
           style={styles.ikinciButon}
         />
       </Card>
@@ -388,6 +376,12 @@ export default function StationDetailScreen() {
           &apos;ten geliyor.
         </Text>
       </View>
+      <MapAppPicker
+        visible={haritaSecici}
+        onClose={() => setHaritaSecici(false)}
+        destination={station.coords}
+        destinationLabel={station.name}
+      />
     </ScrollView>
   );
 }
