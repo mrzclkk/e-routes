@@ -79,7 +79,7 @@ export default function RouteStationList({ stations, loading, error, onOpenDetai
         case 'progress':
           return a.progressMeters - b.progressMeters;
         case 'detour':
-          return a.detourMeters - b.detourMeters;
+          return a.perpendicularMeters - b.perpendicularMeters;
         case 'power': {
           // Gücü bilinmeyenler hangi yönde olursa olsun sona gider.
           const ag = a.station.maxPowerKw;
@@ -127,7 +127,7 @@ export default function RouteStationList({ stations, loading, error, onOpenDetai
         renderItem={({ item }) => (
           <StationListItem
             station={item.station}
-            distanceM={item.detourMeters}
+            distanceM={item.perpendicularMeters}
             distanceKind="detour"
             expanded={acikId === item.station.id}
             onToggle={kartiCevir}

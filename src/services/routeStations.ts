@@ -76,8 +76,10 @@ export async function findStationsAlongRoute(
 
     koridorda.push({
       station: istasyon,
-      detourMeters: Math.round(sapma),
+      perpendicularMeters: Math.round(sapma),
       progressMeters: Math.round(progressAlongPolyline(istasyon.coords, route.points, cumulative)),
+      detour: { addedSeconds: 0, addedMeters: 0, approximate: true },
+      connectorMatch: 'unknown',
     });
   }
 
