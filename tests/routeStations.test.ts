@@ -18,6 +18,7 @@ const rota: Route = {
   encodedPolyline: 'x',
   distanceMeters: 42600,
   durationSeconds: 1800,
+  steps: [],
 };
 
 const st = (o: Partial<Station> & { id: string; coords: Station['coords'] }): Station =>

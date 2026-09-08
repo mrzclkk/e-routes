@@ -33,6 +33,7 @@ const route: Route = {
   encodedPolyline: 'a',
   distanceMeters: 100,
   durationSeconds: 30,
+  steps: [],
 };
 const station = { id: 'one', availabilityId: 'live-one', coords } as Station;
 afterEach(() => {
