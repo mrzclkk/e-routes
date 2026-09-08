@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, PanResponder, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { colors, elevation, radius, spacing, type as typeScale } from '@/theme';
+import { colors, radius, spacing, type as typeScale } from '@/theme';
 import type { ReactNode } from 'react';
 
 type Props = {
@@ -159,14 +159,15 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     backgroundColor: colors.surface,
-    // Köşeler DÜZ ve kenar çizgisi yalnızca üstte: panel ekranın altına
-    // yapışık duruyor. Yuvarlak üst köşeler kavisin altından harita
-    // sızdırıyordu; "ekrana birleşik" istenen görünüm bu.
+    // Üst köşeler yuvarlak (istenen görsel bu) ama GÖLGE YOK: `elevation.floating`
+    // haritanın üzerinde ayrık duran bir kart izlenimi veriyordu. Yalnızca ince
+    // bir üst çizgi var, panel haritaya yapışık bir sayfa gibi duruyor.
+    borderTopLeftRadius: radius.lg,
+    borderTopRightRadius: radius.lg,
     borderTopWidth: 1,
     borderColor: colors.line,
     // Liste içeriği panelin dışına taşmasın.
     overflow: 'hidden',
-    ...elevation.floating,
   },
   tutamacAlani: {
     alignItems: 'center',
