@@ -96,6 +96,33 @@ export async function getCurrentCoords(): Promise<LiveFix> {
 }
 
 /**
+ * Bir koordinatı kısa, gösterilebilir bir yer adına çevirir — haritaya uzun
+ * basıp hedef seçme için.
+ *
+ * `Location.reverseGeocodeAsync` platform servisine gidiyor (ağ + gecikme).
+ * Dönen alanlar bölgeye göre boş gelebiliyor; Türkiye'de `city` ≈ il,
+ * `district`/`subregion` ≈ ilçe. Dolu olanları ilçe→il sırasıyla, en çok iki
+ * parça birleştiriyoruz. Hiçbir şey gelmezse boş string — çağıran kendi
+ * yedeğini ("Haritada seçilen nokta") koyuyor.
+ */
+export async function reverseGeocode(coords: Coords): Promise<string> {
+  try {
+    const [yer] = await Location.reverseGeocodeAsync({
+      latitude: coords.latitude,
+      longitude: coords.longitude,
+    });
+    if (!yer) return '';
+    const parcalar = [yer.district ?? yer.subregion, yer.city ?? yer.region].filter(
+      (p): p is string => !!p && p.trim().length > 0,
+    );
+    const benzersiz = [...new Set(parcalar)];
+    return benzersiz.join(', ') || yer.name || yer.street || '';
+  } catch {
+    return '';
+  }
+}
+
+/**
  * Konumu dinlemeye başlar; aboneliği kapatan fonksiyonu döndürür.
  *
  * Dönen fonksiyon MUTLAKA çağrılmalı — çağrılmazsa GPS ekran kapandıktan

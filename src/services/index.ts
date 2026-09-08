@@ -44,6 +44,7 @@ export {
   getPermission,
   locationErrorMessage,
   requestPermission,
+  reverseGeocode,
   servicesEnabled,
   watchCoords,
 } from '@/services/location';

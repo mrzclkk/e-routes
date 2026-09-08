@@ -10,7 +10,13 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import MapView, { Marker, Polyline, PROVIDER_GOOGLE, type Region } from 'react-native-maps';
+import MapView, {
+  Marker,
+  Polyline,
+  PROVIDER_GOOGLE,
+  type LongPressEvent,
+  type Region,
+} from 'react-native-maps';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import {
   Card,
@@ -29,7 +35,7 @@ import {
   useRoutes,
   useVehicles,
 } from '@/hooks';
-import type { PlaceResult } from '@/services';
+import { reverseGeocode, type PlaceResult } from '@/services';
 import type { TabParamList } from '@/navigation/types';
 import type { Coords, Station } from '@/types';
 import { env } from '@/config/env';
@@ -65,8 +71,12 @@ export default function RouteScreen() {
   } = useRouteStations(selected, defaultVehicle?.connectorTypes);
 
   const [gorunum, setGorunum] = useState<Gorunum>('harita');
-  /** Rota varken "Konumunuz" satırına dokunulunca başlangıç arama alanı açılır. */
-  const [baslangicDuzenle, setBaslangicDuzenle] = useState(false);
+  /**
+   * Hangi ucun arama alanı açık. Rota yokken `'varis'` (hedef kutusu);
+   * rota varken `null` → DestinationBar; kullanıcı bir satıra dokununca
+   * `'baslangic'` / `'varis'`.
+   */
+  const [duzenle, setDuzenle] = useState<'baslangic' | 'varis' | null>('varis');
 
   // Rota seçilmeden önce harita boş kalmasın: Harita sekmesindeki gibi
   // çerçevedeki istasyonlar gösteriliyor (`stationStore` önbelleğinden, ağ
@@ -83,8 +93,10 @@ export default function RouteScreen() {
 
   const baslangicKoordinati: Coords | null = baslangicArama.selected?.coords ?? coords ?? null;
   const varis = varisArama.selected;
-  /** Başlangıç düzenleme yalnız rota varken anlamlı. */
-  const duzenleAktif = baslangicDuzenle && !!selected;
+  /** Başlangıç arama alanı yalnız rota varken (DestinationBar açıkken) anlamlı. */
+  const baslangicDuzenle = duzenle === 'baslangic' && !!selected;
+  /** DestinationBar yerine bir arama alanı gösterilecek mi? */
+  const aramaModu = !selected || duzenle !== null;
 
   // Seçili rota değiştiğinde haritayı ona sığdır.
   useEffect(() => {
@@ -113,6 +125,7 @@ export default function RouteScreen() {
     async (yer: PlaceResult) => {
       Keyboard.dismiss();
       setAktifKutu(null);
+      setDuzenle(null);
       varisArama.select(yer);
       await rotayiHesapla(baslangicKoordinati, yer);
     },
@@ -123,12 +136,39 @@ export default function RouteScreen() {
     async (yer: PlaceResult) => {
       Keyboard.dismiss();
       setAktifKutu(null);
-      setBaslangicDuzenle(false);
+      setDuzenle(null);
       baslangicArama.select(yer);
       // Varış zaten seçiliyse rotayı yeni başlangıca göre yeniden hesapla.
       await rotayiHesapla(yer.coords, varis);
     },
     [baslangicArama, varis, rotayiHesapla],
+  );
+
+  /**
+   * Haritaya uzun basınca o nokta hedef olur ve rota HEMEN hesaplanır;
+   * ters geocode adı ("Atakum, Samsun") arka planda gelir, gelmezse
+   * "Haritada seçilen nokta" kalır. `reverseGeocode`'u beklemiyoruz —
+   * `expo-location` bazen (özellikle simülatörde) geç/hiç dönmüyor.
+   */
+  const haritayaUzunBasildi = useCallback(
+    (olay: LongPressEvent) => {
+      const nokta = olay.nativeEvent.coordinate;
+      Keyboard.dismiss();
+      setAktifKutu(null);
+      setDuzenle(null);
+      const yer: PlaceResult = {
+        id: `harita:${nokta.latitude.toFixed(5)},${nokta.longitude.toFixed(5)}`,
+        name: 'Haritada seçilen nokta',
+        address: '',
+        coords: nokta,
+      };
+      varisArama.select(yer);
+      void rotayiHesapla(baslangicKoordinati, yer);
+      void reverseGeocode(nokta).then((ad) => {
+        if (ad) varisArama.select({ ...yer, name: ad });
+      });
+    },
+    [varisArama, baslangicKoordinati, rotayiHesapla],
   );
 
   /** Başlangıç ve varışı takas et, rotayı yeniden hesapla. */
@@ -144,9 +184,19 @@ export default function RouteScreen() {
     };
     baslangicArama.select(oncekiVaris);
     varisArama.select(oncekiBas);
-    setBaslangicDuzenle(false);
+    setDuzenle(null);
     await rotayiHesapla(oncekiVaris.coords, oncekiBas);
   }, [baslangicArama, varisArama, coords, rotayiHesapla]);
+
+  /** ✕ — rotayı ve seçimleri temizle, "Rotanı oluştur" arama durumuna dön. */
+  const rotayiKapat = useCallback(() => {
+    clear();
+    varisArama.reset();
+    baslangicArama.reset();
+    setDuzenle('varis');
+    setAktifKutu(null);
+    setGorunum('harita');
+  }, [clear, varisArama, baslangicArama]);
 
   /**
    * Harita ekranındaki istasyon aramasından "rota oluştur" ile geldiğimizde
@@ -204,22 +254,12 @@ export default function RouteScreen() {
    */
   const aramaBlogu = (
     <>
-      {selected && !duzenleAktif ? (
-        <DestinationBar
-          originLabel={baslangicArama.selected?.name ?? 'Konumunuz'}
-          destinationLabel={varis?.name ?? ''}
-          onEditOrigin={() => {
-            setBaslangicDuzenle(true);
-            setAktifKutu('baslangic');
-          }}
-          onSwap={() => void swapUclar()}
-        />
-      ) : (
+      {aramaModu ? (
         <View style={styles.aramaSarmal}>
           <SearchField
-            value={duzenleAktif ? baslangicArama.query : varisArama.query}
+            value={baslangicDuzenle ? baslangicArama.query : varisArama.query}
             onChangeText={(metin) => {
-              if (duzenleAktif) {
+              if (baslangicDuzenle) {
                 setAktifKutu('baslangic');
                 baslangicArama.setQuery(metin);
                 if (baslangicArama.selected) clear();
@@ -229,10 +269,26 @@ export default function RouteScreen() {
                 if (varisArama.selected) clear();
               }
             }}
-            placeholder={duzenleAktif ? 'Başlangıç noktası' : 'Rotanı oluştur'}
-            accessibilityLabel={duzenleAktif ? 'Başlangıç noktası ara' : 'Varış noktası ara'}
+            placeholder={
+              baslangicDuzenle ? 'Başlangıç noktası' : selected ? 'Varış noktası' : 'Rotanı oluştur'
+            }
+            accessibilityLabel={baslangicDuzenle ? 'Başlangıç noktası ara' : 'Varış noktası ara'}
           />
         </View>
+      ) : (
+        <DestinationBar
+          originLabel={baslangicArama.selected?.name ?? 'Konumunuz'}
+          destinationLabel={varis?.name ?? ''}
+          onEditOrigin={() => {
+            setDuzenle('baslangic');
+            setAktifKutu('baslangic');
+          }}
+          onEditDestination={() => {
+            setDuzenle('varis');
+            setAktifKutu('varis');
+          }}
+          onSwap={() => void swapUclar()}
+        />
       )}
 
       {selected ? (
@@ -338,6 +394,9 @@ export default function RouteScreen() {
           longitudeDelta: 0.08,
         }}
         onRegionChangeComplete={setCerceve}
+        // Haritaya uzun bas → o nokta hedef (Google/Apple deseni; kısa dokunuş
+        // kaydırırken kazara tetiklenirdi).
+        onLongPress={haritayaUzunBasildi}
         mapPadding={HARITA_KENARI}
         showsUserLocation
         showsMyLocationButton={false}
@@ -428,6 +487,7 @@ export default function RouteScreen() {
           onStart={() => {
             if (selected) navigation.navigate('Navigation', { route: selected });
           }}
+          onClose={rotayiKapat}
           destination={varis.coords}
           destinationLabel={varis.name}
           origin={baslangicArama.selected?.coords ?? null}

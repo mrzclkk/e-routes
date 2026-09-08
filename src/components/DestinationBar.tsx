@@ -6,19 +6,21 @@ type Props = {
   originLabel: string;
   destinationLabel: string;
   onEditOrigin: () => void;
+  onEditDestination: () => void;
   onSwap: () => void;
 };
 
 /**
  * Google Maps'teki "Konumunuz / hedef" iki satırlık paneli.
  *
- * İlk satıra dokununca başlangıç araması açılır (ekran yönetir); ⇅ takas eder.
+ * Satırlara dokununca ilgili arama açılır (ekran yönetir); ⇅ takas eder.
  * Salt sunum — arama alanı `RouteScreen`'de koşullu render ediliyor.
  */
 export default function DestinationBar({
   originLabel,
   destinationLabel,
   onEditOrigin,
+  onEditDestination,
   onSwap,
 }: Props) {
   return (
@@ -36,12 +38,17 @@ export default function DestinationBar({
           </Text>
         </Pressable>
         <View style={styles.cizgi} />
-        <View style={styles.satir}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Varış: ${destinationLabel}. Değiştir.`}
+          onPress={onEditDestination}
+          style={styles.satir}
+        >
           <MaterialCommunityIcons name="map-marker" size={16} color={colors.dc} />
           <Text style={typeScale.body} numberOfLines={1}>
             {destinationLabel}
           </Text>
-        </View>
+        </Pressable>
       </View>
       <Pressable
         accessibilityRole="button"

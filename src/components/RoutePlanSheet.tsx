@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import BottomDrawer from '@/components/BottomDrawer';
 import Button from '@/components/Button';
 import MapAppButtons from '@/components/MapAppButtons';
@@ -11,7 +12,10 @@ type Props = {
   routes: Route[];
   selected: Route;
   onSelect: (id: string) => void;
+  /** "Rotayı Başlat" → NavScreen (Spec 2B). */
   onStart: () => void;
+  /** ✕ — rotayı temizle, arama durumuna dön. */
+  onClose: () => void;
   destination: Coords;
   destinationLabel: string;
   origin: Coords | null;
@@ -43,6 +47,7 @@ export default function RoutePlanSheet({
   selected,
   onSelect,
   onStart,
+  onClose,
   destination,
   destinationLabel,
   origin,
@@ -65,7 +70,18 @@ export default function RoutePlanSheet({
       peekLabel=""
     >
       <View style={styles.govde}>
-        <Text style={typeScale.title}>{formatDuration(selected.durationSeconds)}</Text>
+        <View style={styles.baslikSatiri}>
+          <Text style={typeScale.title}>{formatDuration(selected.durationSeconds)}</Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Rotayı kapat"
+            onPress={onClose}
+            hitSlop={8}
+            style={({ pressed }) => [styles.kapat, pressed && styles.kapatBasili]}
+          >
+            <MaterialCommunityIcons name="close" size={22} color={colors.inkSoft} />
+          </Pressable>
+        </View>
         <Text style={styles.altSatir}>
           {`Varış ${varisSaati(selected.durationSeconds)} · ${formatDistance(selected.distanceMeters)}`}
           {selected.id === 'route-0' ? ' · en hızlı' : ''}
@@ -105,6 +121,15 @@ export default function RoutePlanSheet({
 
 const styles = StyleSheet.create({
   govde: { paddingHorizontal: spacing.xl },
+  baslikSatiri: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  kapat: {
+    width: 32,
+    height: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 16,
+  },
+  kapatBasili: { backgroundColor: colors.surfaceSunken },
   altSatir: { ...typeScale.small, marginTop: spacing.xs, marginBottom: spacing.md },
   mapButtons: { marginTop: spacing.sm },
   atif: {
