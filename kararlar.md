@@ -1171,18 +1171,18 @@ oturumların kayıtları; en üstte **şu an ne kaldığı**.
 
 ### Sıradaki iş
 
-- **TomTom kredisi bitti** (2026-09-07 akşamı ölçüldü) — 403
-  `InsufficientFunds`. Bu GÜNLÜK KOTA DEĞİL, gün dönünce sıfırlanmıyor;
-  ücretsiz katman kredisi tükenmiş. Çözülene kadar yer araması, taranmamış
-  il canlı yedeği ve canlı doluluk çalışmıyor. Ayrıntı: "TomTom: günlük
-  kota değil, kredi bitti".
-- **Kalan 5 il taraması** (Uşak, Van, Yalova, Yozgat, Zonguldak) — yukarıdaki
-  krediye bağlı. Çözülünce `--force`'lu `scan-provinces` (76'yı `filteredAt`
-  ile atlar). Bunlar bitince "İl-atama ve dedup"taki 253 iller-arası kopya da
-  sıfırlanır.
+- **TomTom kredisi — ÇÖZÜLDÜ (2026-09-08).** Eski hesabın ücretsiz katman
+  kredisi tükenmişti (403 `InsufficientFunds`, aynı hesapta yeni anahtar da
+  çözmedi — kredi anahtar başına değil hesap başına). Yeni bir TomTom
+  hesabıyla taze anahtar alındı, `.env` güncellendi. Not: anahtar hesap
+  başına; bu hesabın da aylık payı bitince aynı hata döner.
+- **5 il taraması — BİTTİ (2026-09-08).** Uşak/Van/Yalova/Yozgat/Zonguldak
+  yeni anahtarla `--force --il=<ad>` ile tek tek tarandı (98 istek). Artık
+  81/81 il `filteredAt`'li temiz belgeyle duruyor; "İl-atama ve dedup"taki
+  253 iller-arası kopya sıfırlandı.
 - **Rota başlangıç/varış akışı uçtan uca denenmedi** — kutular ve sonuç
   listesi doğrulandı ama "yer seç → rota hesaplansın" gerçek veriyle hiç
-  çalışmadı (TomTom kredisi). Kredi gelince ilk iş bu.
+  çalışmadı. Artık TomTom anahtarı çalıştığına göre simülatörde denenebilir.
 - **Kalan operatörlerin tarifeleri** — şu an yalnızca ZES, Trugo, Oncharge
   girili (~2.575 istasyon). WAT, Voltrun, Otopriz, Sharz, En Yakıt vb. elle
   bakılıp Firebase Console → `operatorPrices` koleksiyonuna eklenmeli; kod
@@ -1358,9 +1358,13 @@ kayıt (%60 şişme)**, 6.014 istasyon 2+ ilde tekrar, 11.347 kayıtta
 **Sonuç (2026-09-07):** 76/81 il temizlendi → benzersiz **12.571** istasyon
 (11.874 TomTom + 697 Google), iller-arası kopya 7.901 → **253**. Kalan 253
 kopya yalnızca henüz taranamayan 5 ilden (Uşak, Van, Yalova, Yozgat,
-Zonguldak — bugünkü TomTom günlük kotası ~2500 doldu, HTTP 403). Yarın
-`npm run scan-provinces -- --force` (o 5 ili bitirir, diğer 76'yı atlar),
-sonra kalan ~40 il için `npm run scan-google-stations`.
+Zonguldak — TomTom kredisi bitmişti, HTTP 403).
+
+**Kapanış (2026-09-08):** yeni TomTom anahtarıyla o 5 il de `--force
+--il=<ad>` ile tarandı — Uşak 46, Van 43, Yalova 99, Yozgat 43, Zonguldak
+56 TomTom (+ korunan 12 Google), 253 komşu-il kaydı elendi. Artık **81/81
+il** `filteredAt`'li; iller-arası kopya **253 → 0**. Kalan iş yalnızca
+~40 il için `npm run scan-google-stations`.
 
 **Firestore kuralları:** `firestore.rules` bu tarihte Firebase Console'a
 publish edildi — uygulama artık `provinceStations` önbelleğini gerçekten
@@ -1558,6 +1562,12 @@ Bunun doğrudan sonucu: **rota başlangıç/varış seçimi uçtan uca
 denenemedi.** Kutuların aramayı tetiklediği ve sonuç alanının doğru kutuya
 bağlandığı doğrulandı, ama "yer seç → rota hesaplansın" akışı gerçek veriyle
 hiç çalışmadı. Kredi yenilenince ilk iş bu.
+
+**Güncelleme (2026-09-08):** yeni bir TomTom hesabından taze anahtar alınıp
+`.env`'e konuldu; API yeniden çalışıyor. Aynı hesapta ikinci bir anahtar
+üretmenin faydası olmadı — `InsufficientFunds` hesap bazlı, anahtar bazlı
+değil. 5 il taraması bu anahtarla tamamlandı. Rota akışının simülatör
+denemesi hâlâ açık.
 
 ---
 
