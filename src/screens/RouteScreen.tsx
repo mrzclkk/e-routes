@@ -4,7 +4,6 @@ import {
   FlatList,
   Keyboard,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -15,8 +14,9 @@ import MapView, { Marker, Polyline, PROVIDER_GOOGLE, type Region } from 'react-n
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import {
   Card,
-  MapAppButtons,
-  RouteCard,
+  DestinationBar,
+  MapControls,
+  RoutePlanSheet,
   RouteStationList,
   SearchField,
   StationPin,
@@ -37,10 +37,10 @@ import { colors, elevation, radius, spacing, type as typeScale } from '@/theme';
 
 /**
  * Rota haritaya sığdırılırken kenarlarda bırakılan boşluk. Aynı değer
- * `mapPadding` olarak da veriliyor: arama kutuları üstte, rota kartı altta
+ * `mapPadding` olarak da veriliyor: hedef kutusu üstte, özet çekmecesi altta
  * haritanın ÜSTÜNDE durduğu için ortalama açıkta kalan alana göre yapılmalı.
  */
-const HARITA_KENARI = { top: 150, right: 24, bottom: 190, left: 24 };
+const HARITA_KENARI = { top: 150, right: 24, bottom: 240, left: 24 };
 
 /** Başlangıç da konum da yokken haritanın açılacağı yer. */
 const TURKIYE_MERKEZI = { latitude: 39.0, longitude: 35.0 };
@@ -52,7 +52,7 @@ type AktifKutu = 'baslangic' | 'varis' | null;
 export default function RouteScreen() {
   const navigation = useNavigation();
   const route = useRoute<RouteProp<TabParamList, 'Route'>>();
-  const { coords, status } = useLocation();
+  const { coords } = useLocation();
   const { routes, selected, loading, error, search, select, clear } = useRoutes();
   // Seçili aracın soketleri koridor listesinde "aracına uygun" rozetini ve
   // uyuşmayan istasyonların soluk gösterimini besliyor. Araç yoksa nötr.
@@ -65,32 +65,28 @@ export default function RouteScreen() {
   } = useRouteStations(selected, defaultVehicle?.connectorTypes);
 
   const [gorunum, setGorunum] = useState<Gorunum>('harita');
+  /** Rota varken "Konumunuz" satırına dokunulunca başlangıç arama alanı açılır. */
+  const [baslangicDuzenle, setBaslangicDuzenle] = useState(false);
 
   // Rota seçilmeden önce harita boş kalmasın: Harita sekmesindeki gibi
   // çerçevedeki istasyonlar gösteriliyor (`stationStore` önbelleğinden, ağ
-  // isteği yok). Rota seçilince yerini koridor istasyonları alıyor -- ikisi
-  // birden çizilseydi koridordakiler kalabalıkta kaybolurdu.
+  // isteği yok). Rota seçilince yerini koridor istasyonları alıyor.
   const [cerceve, setCerceve] = useState<Region | null>(null);
   const { stations: cevredekiIstasyonlar } = useAreaStations(selected ? null : cerceve);
 
   const mapRef = useRef<MapView>(null);
 
-  // İki bağımsız arama kutusu, aynı davranış (geciktirme, yarış koruması,
-  // seçim sonrası susma) -- ikisi de `usePlaceSearch`'ten geliyor.
+  // İki bağımsız arama kutusu, aynı davranış -- ikisi de `usePlaceSearch`'ten.
   const baslangicArama = usePlaceSearch(coords);
   const varisArama = usePlaceSearch(coords);
   const [aktifKutu, setAktifKutu] = useState<AktifKutu>(null);
 
-  /**
-   * Başlangıç noktası: kullanıcı bir yer seçmediyse bulunduğu konum.
-   * Roadmap'in varsayılanı buydu; artık üzerine yazılabiliyor ama boş
-   * bırakmak hâlâ "buradan" demek.
-   */
   const baslangicKoordinati: Coords | null = baslangicArama.selected?.coords ?? coords ?? null;
   const varis = varisArama.selected;
+  /** Başlangıç düzenleme yalnız rota varken anlamlı. */
+  const duzenleAktif = baslangicDuzenle && !!selected;
 
-  // Seçili rota değiştiğinde haritayı ona sığdır: kullanıcı alternatife
-  // dokununca hangi yolu seçtiğini görmeli.
+  // Seçili rota değiştiğinde haritayı ona sığdır.
   useEffect(() => {
     if (!selected || selected.points.length === 0) return;
     mapRef.current?.fitToCoordinates(selected.points, {
@@ -100,8 +96,7 @@ export default function RouteScreen() {
   }, [selected, gorunum]);
 
   /**
-   * Rotayı hesapla. İki uçtan biri eksikse hiçbir şey yapmıyor -- ücretli bir
-   * çağrı, kullanıcı ikisini de belirlemeden tetiklenmemeli.
+   * Rotayı hesapla. İki uçtan biri eksikse hiçbir şey yapmıyor.
    *
    * Effect DEĞİL, olay işleyicisi: `coords` canlı konumla değiştiği için
    * effect'e bağlansaydı kullanıcı yürüdükçe rota tekrar tekrar hesaplanırdı.
@@ -128,6 +123,7 @@ export default function RouteScreen() {
     async (yer: PlaceResult) => {
       Keyboard.dismiss();
       setAktifKutu(null);
+      setBaslangicDuzenle(false);
       baslangicArama.select(yer);
       // Varış zaten seçiliyse rotayı yeni başlangıca göre yeniden hesapla.
       await rotayiHesapla(yer.coords, varis);
@@ -135,13 +131,27 @@ export default function RouteScreen() {
     [baslangicArama, varis, rotayiHesapla],
   );
 
+  /** Başlangıç ve varışı takas et, rotayı yeniden hesapla. */
+  const swapUclar = useCallback(async () => {
+    const oncekiVaris = varisArama.selected;
+    if (!oncekiVaris) return;
+    if (!baslangicArama.selected && !coords) return;
+    const oncekiBas: PlaceResult = baslangicArama.selected ?? {
+      id: 'konum',
+      name: 'Konumunuz',
+      address: '',
+      coords: coords as Coords,
+    };
+    baslangicArama.select(oncekiVaris);
+    varisArama.select(oncekiBas);
+    setBaslangicDuzenle(false);
+    await rotayiHesapla(oncekiVaris.coords, oncekiBas);
+  }, [baslangicArama, varisArama, coords, rotayiHesapla]);
+
   /**
    * Harita ekranındaki istasyon aramasından "rota oluştur" ile geldiğimizde
    * varış noktası `route.params`'ta duruyor. Aynı hedefi ikinci kez
-   * işlememek için kimliği bir ref'te tutuyoruz -- yoksa kullanıcı Rota
-   * sekmesinde başka bir şeyle uğraşırken sekme yeniden odaklandığında
-   * (params aynı kalsa da) arama tekrar tetiklenebilirdi. `coords` henüz
-   * gelmediyse bekliyor: `varisSec` konumsuz hiçbir şey aramıyor.
+   * işlememek için kimliği bir ref'te tutuyoruz.
    */
   const islenenHedefRef = useRef<PlaceResult | null>(null);
   useEffect(() => {
@@ -156,11 +166,21 @@ export default function RouteScreen() {
     [navigation],
   );
 
-  const konumYok = status === 'denied' || !coords;
+  const ortala = useCallback(() => {
+    if (coords) mapRef.current?.animateCamera({ center: coords }, { duration: 300 });
+  }, [coords]);
+
+  const zoomla = useCallback(async (delta: number) => {
+    const cam = await mapRef.current?.getCamera();
+    if (!cam) return;
+    mapRef.current?.animateCamera({ ...cam, zoom: (cam.zoom ?? 12) + delta }, { duration: 200 });
+  }, []);
+  const yakinlas = useCallback(() => void zoomla(1), [zoomla]);
+  const uzaklas = useCallback(() => void zoomla(-1), [zoomla]);
+
   /** Ne konum ne de elle seçilmiş bir başlangıç var -- rota hesaplanamaz. */
   const baslangicYok = !baslangicKoordinati;
 
-  /** Sonuç listesi hangi kutunun aramasını gösteriyor. */
   const aktifArama =
     aktifKutu === 'baslangic' ? baslangicArama : aktifKutu === 'varis' ? varisArama : null;
 
@@ -179,44 +199,44 @@ export default function RouteScreen() {
   }
 
   /**
-   * Arama kutuları + sekmeler. Harita görünümünde haritanın ÜSTÜNDE yüzüyor
-   * (Harita sekmesindeki desen), liste görünümünde normal başlık olarak.
+   * Üst blok: hedef kutusu / DestinationBar + Harita⇆İstasyonlar toggle.
+   * Harita görünümünde haritanın ÜSTÜNDE yüzüyor, liste görünümünde başlık.
    */
   const aramaBlogu = (
     <>
-      {/* Kutular ayrı ayrı yüzüyor; her biri kendi gölgesiyle haritadan
-          ayrılıyor. Yanlarındaki ikonlar kaldırıldı: harita zemininde
-          okunmuyorlardı ve yer tutuyorlardı -- hangi kutunun ne olduğunu
-          zaten yer tutucu metni söylüyor. */}
-      <View style={styles.aramaSarmal}>
-        <SearchField
-          value={baslangicArama.query}
-          onChangeText={(metin) => {
+      {selected && !duzenleAktif ? (
+        <DestinationBar
+          originLabel={baslangicArama.selected?.name ?? 'Konumunuz'}
+          destinationLabel={varis?.name ?? ''}
+          onEditOrigin={() => {
+            setBaslangicDuzenle(true);
             setAktifKutu('baslangic');
-            baslangicArama.setQuery(metin);
-            if (baslangicArama.selected) clear();
           }}
-          placeholder={konumYok ? 'Nereden?' : 'Nereden? (bulunduğun konum)'}
-          accessibilityLabel="Başlangıç noktası ara"
+          onSwap={() => void swapUclar()}
         />
-      </View>
+      ) : (
+        <View style={styles.aramaSarmal}>
+          <SearchField
+            value={duzenleAktif ? baslangicArama.query : varisArama.query}
+            onChangeText={(metin) => {
+              if (duzenleAktif) {
+                setAktifKutu('baslangic');
+                baslangicArama.setQuery(metin);
+                if (baslangicArama.selected) clear();
+              } else {
+                setAktifKutu('varis');
+                varisArama.setQuery(metin);
+                if (varisArama.selected) clear();
+              }
+            }}
+            placeholder={duzenleAktif ? 'Başlangıç noktası' : 'Burada arayın'}
+            accessibilityLabel={duzenleAktif ? 'Başlangıç noktası ara' : 'Nereye gideceğini ara'}
+          />
+        </View>
+      )}
 
-      <View style={styles.aramaSarmal}>
-        <SearchField
-          value={varisArama.query}
-          onChangeText={(metin) => {
-            setAktifKutu('varis');
-            varisArama.setQuery(metin);
-            if (varisArama.selected) clear();
-          }}
-          placeholder="Nereye gidiyorsun?"
-          accessibilityLabel="Varış noktası ara"
-        />
-      </View>
-
-      {/* Rota bulunduğunda harita ile liste arasında geçiş. */}
       {selected ? (
-        <View style={styles.sekmeler}>
+        <View style={styles.toggle}>
           {(['harita', 'liste'] as const).map((secenek) => {
             const etkin = gorunum === secenek;
             return (
@@ -225,9 +245,9 @@ export default function RouteScreen() {
                 accessibilityRole="tab"
                 accessibilityState={{ selected: etkin }}
                 onPress={() => setGorunum(secenek)}
-                style={[styles.sekme, etkin && styles.sekmeEtkin]}
+                style={[styles.toggleSecenek, etkin && styles.toggleEtkin]}
               >
-                <Text style={[styles.sekmeMetni, etkin && styles.sekmeMetniEtkin]}>
+                <Text style={[styles.toggleMetni, etkin && styles.toggleMetniEtkin]}>
                   {secenek === 'harita'
                     ? 'Harita'
                     : `İstasyonlar${rotaIstasyonlari.length > 0 ? ` (${rotaIstasyonlari.length})` : ''}`}
@@ -242,11 +262,9 @@ export default function RouteScreen() {
 
   const aramaSonuclari =
     aktifArama && (aktifArama.results.length > 0 || aktifArama.loading || aktifArama.error) ? (
-      /* Sonuçlar da yüzen bir katman: haritanın yerini almıyor, üstüne
-         biniyor. Hangi kutunun sonuçları -- en son yazılan kutununki. */
       <View style={styles.sonucKatmani}>
         {aktifArama.loading && aktifArama.results.length === 0 ? (
-          <View style={styles.ortala}>
+          <View style={styles.ortalaKutu}>
             <ActivityIndicator color={colors.ink} />
           </View>
         ) : aktifArama.error ? (
@@ -284,8 +302,7 @@ export default function RouteScreen() {
       </View>
     ) : null;
 
-  // Liste görünümü: harita yerine tam ekran liste, arama bloğu üstte normal
-  // (yüzen değil) başlık olarak duruyor.
+  // Liste görünümü: harita yerine tam ekran liste, üst blok normal başlık.
   if (selected && gorunum === 'liste') {
     return (
       <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
@@ -315,24 +332,19 @@ export default function RouteScreen() {
         }}
         provider={PROVIDER_GOOGLE}
         style={StyleSheet.absoluteFill}
-        // Konum izni yokken de harita çizilebiliyor (başlangıç elle seçilmiş
-        // olabilir), o yüzden `coords` değil başlangıç noktası.
         initialRegion={{
           ...(baslangicKoordinati ?? TURKIYE_MERKEZI),
           latitudeDelta: 0.08,
           longitudeDelta: 0.08,
         }}
-        // Kaydırma bitince tetikleniyor; çerçevedeki istasyonlar buna göre
-        // süzülüyor (rota seçiliyken bu liste zaten kullanılmıyor).
         onRegionChangeComplete={setCerceve}
-        // Arama kutuları ve rota kartı haritanın üstünde duruyor; ortalama
-        // yalnızca açıkta kalan dikdörtgene göre yapılsın.
         mapPadding={HARITA_KENARI}
         showsUserLocation
         showsMyLocationButton={false}
         toolbarEnabled={false}
       >
-        {/* Seçili olmayanlar önce çiziliyor ki seçili olan üstte kalsın. */}
+        {/* Alternatifler soluk gri, dokununca seçilir; seçili rota dolu mint,
+            en üstte çizilir. */}
         {routes
           .filter((r) => r.id !== selected?.id)
           .map((r) => (
@@ -355,7 +367,6 @@ export default function RouteScreen() {
             <Marker
               key={station.id}
               coordinate={station.coords}
-              // Damlanın ucu koordinatı göstermeli, merkezi değil.
               anchor={{ x: 0.5, y: 1 }}
               title={station.name}
               description={station.maxPowerKw ? `${Math.round(station.maxPowerKw)} kW` : undefined}
@@ -369,8 +380,13 @@ export default function RouteScreen() {
         {varis ? <Marker coordinate={varis.coords} title={varis.name} /> : null}
       </MapView>
 
-      {/* Üst katman: `box-none` sayesinde aradaki boşluklardan haritaya
-          dokunulabiliyor, yalnızca kutuların kendisi dokunmayı yakalıyor. */}
+      <MapControls
+        onRecenter={ortala}
+        onZoomIn={yakinlas}
+        onZoomOut={uzaklas}
+        style={styles.kontroller}
+      />
+
       <SafeAreaView
         style={styles.ustKatman}
         edges={['top', 'left', 'right']}
@@ -392,8 +408,8 @@ export default function RouteScreen() {
           <Card>
             <Text style={typeScale.body}>Başlangıç noktası gerekli</Text>
             <Text style={styles.bosAciklama}>
-              Konum izni verilmemiş. Yukarıdaki &quot;Nereden?&quot; kutusuna bir yer yazabilir ya
-              da izni Harita sekmesinden verebilirsin.
+              Konum izni verilmemiş. Üstteki kutuya bir yer yazabilir ya da izni Harita sekmesinden
+              verebilirsin.
             </Text>
           </Card>
         </View>
@@ -403,46 +419,15 @@ export default function RouteScreen() {
             <Text style={styles.hata}>{error}</Text>
           </Card>
         </View>
-      ) : routes.length > 0 ? (
-        <View style={styles.altKatman}>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.kartlar}
-          >
-            {routes.map((r, i) => (
-              <RouteCard
-                key={r.id}
-                route={r}
-                selected={selected?.id === r.id}
-                fastest={i === 0}
-                onPress={select}
-                actions={
-                  selected?.id === r.id && varis ? (
-                    <MapAppButtons
-                      yon="dikey"
-                      destination={varis.coords}
-                      destinationLabel={varis.name}
-                      // Başlangıç elle seçildiyse onu geçiyoruz; boşsa harita
-                      // uygulaması mevcut konumdan başlatıyor.
-                      origin={baslangicArama.selected?.coords ?? null}
-                    />
-                  ) : null
-                }
-              />
-            ))}
-          </ScrollView>
-          {routes.length === 1 ? (
-            // Harita zemininde düz metin okunmuyordu (harita etiketleriyle
-            // iç içe geçiyor); kendi zemini olan bir hapın içinde.
-            <View style={styles.notHap}>
-              <Text style={styles.tekRotaNotu}>Bu mesafe için tek sürülebilir rota bulundu.</Text>
-            </View>
-          ) : null}
-          {/* İstasyon sapma süreleri OSRM'den (OpenStreetMap yol verisi)
-              hesaplanıyor; lisans atfı gerekli. */}
-          <Text style={styles.atif}>İstasyon sapmaları: © OpenStreetMap katkıcıları · OSRM</Text>
-        </View>
+      ) : selected && varis ? (
+        <RoutePlanSheet
+          routes={routes}
+          selected={selected}
+          onSelect={select}
+          destination={varis.coords}
+          destinationLabel={varis.name}
+          origin={baslangicArama.selected?.coords ?? null}
+        />
       ) : !varis ? (
         <View style={styles.altKatman}>
           <Card>
@@ -462,12 +447,33 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.paper },
   dolu: { flex: 1, backgroundColor: colors.paper },
 
-  // Harita görünümünde arama bloğu haritanın üstünde yüzüyor.
   ustKatman: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.sm },
-  // Her kutu kendi gölgesiyle haritadan ayrılıyor.
-  // SearchField artık tam yuvarlak; sarmalayıcının yarıçapı aynı olmalı,
-  // yoksa gölge köşeli bir kutunun şeklini alır.
   aramaSarmal: { ...elevation.floating, borderRadius: radius.pill },
+
+  // Harita⇆İstasyonlar: ortada duran yüzen bir pill (segmentli).
+  toggle: {
+    alignSelf: 'center',
+    flexDirection: 'row',
+    gap: spacing.xs,
+    padding: spacing.xs,
+    backgroundColor: colors.surface,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.line,
+    ...elevation.floating,
+  },
+  toggleSecenek: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radius.pill,
+  },
+  toggleEtkin: { backgroundColor: colors.brand },
+  toggleMetni: { ...typeScale.small, color: colors.inkSoft },
+  toggleMetniEtkin: { color: colors.onInk, fontWeight: '600' },
+
+  kontroller: { position: 'absolute', right: spacing.lg, top: '40%' },
 
   sonucKatmani: {
     maxHeight: 320,
@@ -479,34 +485,7 @@ const styles = StyleSheet.create({
     ...elevation.floating,
   },
   sonucHatasi: { ...typeScale.small, color: colors.danger, padding: spacing.md },
-  // Boşluklar bilinçli dar: bu ekranın işi haritayı göstermek.
   baslikAlani: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.sm },
-  // Dış kap: arama kutuları ve HPC/DC/AC çipleriyle aynı dil -- beyaz zemin,
-  // ince kenarlık, tam yuvarlak, hafif gölge. Eskiden gri zeminli (surfaceSunken)
-  // ve köşesi az yuvarlaktı (radius.md); üstündeki beyaz pill kutularla
-  // uyuşmuyordu.
-  sekmeler: {
-    flexDirection: 'row',
-    gap: spacing.xs,
-    padding: spacing.xs,
-    backgroundColor: colors.surface,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.line,
-    ...elevation.floating,
-  },
-  sekme: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: spacing.sm,
-    borderRadius: radius.pill,
-  },
-  // Seçili sekme: ChipSelect'teki `chipActive` ile aynı ikili (brand dolgu +
-  // onInk yazı) -- uygulamada "seçili" her yerde aynı renk anlamına geliyor.
-  sekmeEtkin: { backgroundColor: colors.brand },
-  sekmeMetni: { ...typeScale.small, color: colors.inkSoft },
-  sekmeMetniEtkin: { color: colors.onInk, fontWeight: '600' },
 
   sonucListesi: { gap: spacing.sm, paddingBottom: spacing.xl },
   sonuc: {
@@ -522,7 +501,6 @@ const styles = StyleSheet.create({
   sonucBasili: { backgroundColor: colors.surfaceSunken },
   sonucMetin: { flex: 1, gap: 2 },
 
-  haritaAlani: { flex: 1, marginTop: spacing.sm },
   yukleniyorKatmani: {
     position: 'absolute',
     top: spacing.lg,
@@ -545,27 +523,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     gap: spacing.xs,
   },
-  kartlar: { gap: spacing.sm, paddingRight: spacing.lg },
-  notHap: {
-    alignSelf: 'center',
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
-    borderRadius: radius.pill,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.line,
-  },
-  tekRotaNotu: { ...typeScale.caption, textAlign: 'center' },
-  atif: {
-    ...typeScale.caption,
-    color: colors.inkMuted,
-    textAlign: 'center',
-    marginTop: spacing.xs,
-  },
 
   durum: { flex: 1, paddingHorizontal: spacing.xl, paddingTop: spacing.xxl, gap: spacing.lg },
   durumAciklama: { ...typeScale.bodySoft, maxWidth: 340 },
-  ortala: { paddingVertical: spacing.xxl, alignItems: 'center' },
+  ortalaKutu: { paddingVertical: spacing.xxl, alignItems: 'center' },
   hata: { ...typeScale.small, color: colors.danger },
   bosAciklama: { ...typeScale.small, marginTop: spacing.xs },
 });
