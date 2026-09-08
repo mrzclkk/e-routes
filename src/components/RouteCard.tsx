@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, Text } from 'react-native';
+import type { ReactNode } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Badge from '@/components/Badge';
 import { formatDuration, type Route } from '@/types';
 import { formatDistance } from '@/utils/geo';
@@ -10,6 +11,12 @@ type Props = {
   /** Listedeki ilk rota — Google'ın en hızlı bulduğu. */
   fastest: boolean;
   onPress: (routeId: string) => void;
+  /**
+   * Kartın altında gösterilecek eylemler (yol tarifi butonları).
+   * Yalnızca SEÇİLİ karta veriliyor: seçili olmayan rotanın navigasyonunu
+   * başlatmak anlamsız olurdu.
+   */
+  actions?: ReactNode;
 };
 
 /**
@@ -19,7 +26,7 @@ type Props = {
  * mesafe ikincil. Seçili kart kenarlıkla belli oluyor — gölge yok, çünkü
  * tasarım kuralımız kartlarda gölge kullanmıyor (kararlar.md, Faz 1).
  */
-export default function RouteCard({ route, selected, fastest, onPress }: Props) {
+export default function RouteCard({ route, selected, fastest, onPress, actions }: Props) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -35,6 +42,10 @@ export default function RouteCard({ route, selected, fastest, onPress }: Props) 
       <Text style={styles.sure}>{formatDuration(route.durationSeconds)}</Text>
       <Text style={typeScale.small}>{formatDistance(route.distanceMeters)}</Text>
       {fastest ? <Badge label="En hızlı" /> : null}
+      {/* Eylemler kartın İÇİNDE: ayrı bir blok açmak ekranın altında ikinci
+          bir kart izlenimi veriyordu. İç içe Pressable'da dokunmayı içteki
+          alıyor, yani butona basmak kartı yeniden seçmiyor. */}
+      {actions ? <View style={styles.eylemler}>{actions}</View> : null}
     </Pressable>
   );
 }
@@ -50,6 +61,8 @@ const styles = StyleSheet.create({
     borderColor: colors.line,
   },
   secili: { borderColor: colors.brand, borderWidth: 2 },
+  // Eylemler varken kart iki butonu yan yana alacak kadar genişliyor.
+  eylemler: { marginTop: spacing.sm, minWidth: 240 },
   basili: { backgroundColor: colors.surfaceSunken },
   sure: { ...typeScale.data, fontSize: 22, lineHeight: 26 },
 });
