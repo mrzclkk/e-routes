@@ -1,0 +1,35 @@
+import type { Coords } from '@/types/location';
+import type { RouteStation } from '@/types/route';
+
+export type NavPhase = 'guiding' | 'offRoute' | 'arrived';
+
+/** Banner için sıradaki manevra. */
+export interface NextManeuver {
+  /** OSRM step.maneuver.type. */
+  type: string;
+  /** OSRM step.maneuver.modifier ("left" / "slight right" / "uturn" ...). */
+  modifier?: string;
+  /** Dönülecek yol/sokak adı. `""` olabilir. */
+  streetName: string;
+  /** Kullanıcının konumundan bu manevraya kalan mesafe, metre. */
+  distanceMeters: number;
+}
+
+/** `useNavGuide` çıktısı — NavScreen'in tek veri kaynağı (Spec 2B). */
+export interface NavGuide {
+  phase: NavPhase;
+  /** Rotaya oturtulmuş konum — kamera merkezi. */
+  snapped: Coords;
+  /** Gidiş yönü, derece (0 = kuzey). Konum vermiyorsa son bilinen ya da 0. */
+  heading: number;
+  /** Sıradaki manevra. `arrived` fazında ya da `steps` boşsa `null`. */
+  nextManeuver: NextManeuver | null;
+  /** Hedefe kalan yol mesafesi, metre. */
+  remainingMeters: number;
+  /** Hedefe kalan süre, saniye. */
+  remainingSeconds: number;
+  /** Tahmini varış (cihaz saati + `remainingSeconds`). */
+  eta: Date;
+  /** Çekmece açıkken dolu; önümüzdeki rota-üstü istasyonlar, yakın→uzak. */
+  stationsAhead: RouteStation[];
+}

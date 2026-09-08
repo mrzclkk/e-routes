@@ -1,0 +1,118 @@
+import { cumulativeAlong, projectOntoPolyline } from '@/utils/geo';
+import type { Coords, Route, RouteStation } from '@/types';
+import type { NextManeuver } from '@/types/nav';
+
+/**
+ * Sessiz canlı rehberin saf hesabı (Spec 2B).
+ *
+ * Ağ/GPS yok — hepsi `Route` + `Coords` üzerinden. `useNavGuide` bu
+ * fonksiyonları konum akışıyla birleştirir. Spec 1'in `projectOntoPolyline`'ı
+ * rotaya snap + ilerleme için yeniden kullanılıyor.
+ */
+
+/** Rotadan bu kadar uzaklaşınca "rotadan çıktın"; geri girmek için 30 m. */
+export const OFFROUTE_ENTER_M = 50;
+export const OFFROUTE_EXIT_M = 30;
+
+export interface RouteMetrics {
+  /** Rota köşelerinin kümülatif kuş uçuşu mesafeleri. */
+  cumulative: number[];
+  totalMeters: number;
+  /** Her adımın rota başından BİTİŞİNE kadarki kümülatif mesafesi. */
+  stepEndMeters: number[];
+}
+
+/** Bir kez hesapla (route sabit), her konum güncellemesinde yeniden kullan. */
+export function routeMetrics(route: Route): RouteMetrics {
+  const cumulative = cumulativeAlong(route.points);
+  const totalMeters = cumulative[cumulative.length - 1] ?? 0;
+  const stepEndMeters: number[] = [];
+  let acc = 0;
+  for (const s of route.steps) {
+    acc += s.distanceMeters;
+    stepEndMeters.push(acc);
+  }
+  return { cumulative, totalMeters, stepEndMeters };
+}
+
+export function progressOnRoute(
+  route: Route,
+  coords: Coords,
+  m: RouteMetrics,
+): { progressMeters: number; perpendicularMeters: number; snapped: Coords } {
+  const p = projectOntoPolyline(coords, route.points, m.cumulative);
+  return {
+    progressMeters: p.progressMeters,
+    perpendicularMeters: p.perpendicularMeters,
+    snapped: p.snapped,
+  };
+}
+
+/** İçinde bulunulan adımın indeksi: ilk `stepEndMeters[i] > progress`. */
+function currentStepIndex(m: RouteMetrics, progressMeters: number): number {
+  for (let i = 0; i < m.stepEndMeters.length; i += 1) {
+    if (m.stepEndMeters[i] > progressMeters) return i;
+  }
+  return m.stepEndMeters.length - 1;
+}
+
+/**
+ * Sıradaki manevra: içinde bulunulan adım `i` bitince `steps[i + 1]`'e
+ * giriliyor; OSRM'de manevra adımın BAŞINDA. Kalan mesafe = adım `i`'nin
+ * sonuna kalan. `steps` boş / `i + 1` yok / sıradaki `arrive` (varış, banner
+ * yerine `phase: 'arrived'` gösterilir) → `null`.
+ */
+export function nextManeuver(
+  route: Route,
+  progressMeters: number,
+  m: RouteMetrics,
+): NextManeuver | null {
+  if (route.steps.length === 0) return null;
+  const i = currentStepIndex(m, progressMeters);
+  const sonraki = route.steps[i + 1];
+  if (!sonraki || sonraki.maneuver.type === 'arrive') return null;
+  return {
+    type: sonraki.maneuver.type,
+    modifier: sonraki.maneuver.modifier,
+    streetName: sonraki.name,
+    distanceMeters: Math.max(0, m.stepEndMeters[i] - progressMeters),
+  };
+}
+
+/**
+ * Kalan m = `totalMeters - progress` (0'a kırpılı). Kalan sn: `steps` varsa
+ * `i`'den sonraki adımların süreleri + adım `i`'nin kalan oranı; yoksa
+ * `route.durationSeconds` orantısal.
+ */
+export function remaining(
+  route: Route,
+  progressMeters: number,
+  m: RouteMetrics,
+): { meters: number; seconds: number } {
+  const meters = Math.max(0, m.totalMeters - progressMeters);
+  if (route.steps.length === 0 || m.totalMeters === 0) {
+    return { meters, seconds: route.durationSeconds * (meters / (m.totalMeters || 1)) };
+  }
+  const i = currentStepIndex(m, progressMeters);
+  const adimBasi = i === 0 ? 0 : m.stepEndMeters[i - 1];
+  const adimUzunluk = m.stepEndMeters[i] - adimBasi || 1;
+  const adimKalanOran = Math.max(
+    0,
+    Math.min(1, (m.stepEndMeters[i] - progressMeters) / adimUzunluk),
+  );
+  let seconds = route.steps[i].durationSeconds * adimKalanOran;
+  for (let j = i + 1; j < route.steps.length; j += 1) seconds += route.steps[j].durationSeconds;
+  return { meters, seconds };
+}
+
+/** Histerezis: `wasOff` ise çıkış eşiği, değilse giriş eşiği. */
+export function isOffRoute(perpendicularMeters: number, wasOff: boolean): boolean {
+  return wasOff ? perpendicularMeters > OFFROUTE_EXIT_M : perpendicularMeters > OFFROUTE_ENTER_M;
+}
+
+/** `findStationsAlongRoute` çıktısını ilerideye süz + rota boyunca sırala. */
+export function aheadStations(all: RouteStation[], progressMeters: number): RouteStation[] {
+  return all
+    .filter((r) => r.progressMeters >= progressMeters)
+    .sort((a, b) => a.progressMeters - b.progressMeters);
+}

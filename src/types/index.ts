@@ -28,3 +28,5 @@ export { RATING_LIMITS, summarize, validateRating } from '@/types/rating';
 
 export type { Route, RouteStation, RouteStep } from '@/types/route';
 export { compareRouteStations, formatDetourLabel, formatDuration } from '@/types/route';
+
+export type { NavGuide, NavPhase, NextManeuver } from '@/types/nav';

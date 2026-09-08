@@ -1,0 +1,110 @@
+import { expect, test } from 'vitest';
+import {
+  aheadStations,
+  isOffRoute,
+  nextManeuver,
+  OFFROUTE_ENTER_M,
+  progressOnRoute,
+  remaining,
+  routeMetrics,
+} from '@/utils/navGuide';
+import type { Route, RouteStation, RouteStep } from '@/types';
+
+const step = (name: string, distanceMeters: number, durationSeconds: number): RouteStep => ({
+  maneuver: { type: 'turn', modifier: 'right', location: { latitude: 0, longitude: 0 } },
+  name,
+  distanceMeters,
+  durationSeconds,
+});
+
+const arriveStep: RouteStep = {
+  maneuver: { type: 'arrive', location: { latitude: 40, longitude: 31 } },
+  name: '',
+  distanceMeters: 0,
+  durationSeconds: 0,
+};
+
+// 40. enlemde batı→doğu düz rota (~85 km). 3 "adım": her biri geometrinin bir dilimi.
+const rota: Route = {
+  id: 'r',
+  points: [
+    { latitude: 40, longitude: 30.0 },
+    { latitude: 40, longitude: 30.5 },
+    { latitude: 40, longitude: 31.0 },
+  ],
+  encodedPolyline: 'x',
+  distanceMeters: 85000,
+  durationSeconds: 3600,
+  steps: [step('Başlangıç Cd.', 42000, 1800), step('Orta Blv.', 43000, 1800), arriveStep],
+};
+
+test('routeMetrics: stepEndMeters artan, sonuncu geometriye yakın (%2 içinde)', () => {
+  const m = routeMetrics(rota);
+  expect(m.stepEndMeters[0]).toBeGreaterThan(0);
+  expect(m.stepEndMeters[1]).toBeGreaterThan(m.stepEndMeters[0]);
+  const son = m.stepEndMeters[m.stepEndMeters.length - 1];
+  expect(Math.abs(son - m.totalMeters) / m.totalMeters).toBeLessThan(0.02);
+});
+
+test('progressOnRoute: rota başındaki konum → ilerleme ~0, snap rota üzerinde', () => {
+  const m = routeMetrics(rota);
+  const r = progressOnRoute(rota, { latitude: 40, longitude: 30.01 }, m);
+  expect(r.progressMeters).toBeLessThan(2000);
+  expect(r.snapped.latitude).toBeCloseTo(40, 3);
+  expect(r.perpendicularMeters).toBeLessThan(50);
+});
+
+test('nextManeuver: ilk dilimde → 2. adımın manevrası, kalan mesafe azalıyor', () => {
+  const m = routeMetrics(rota);
+  const yakin = nextManeuver(rota, 1000, m);
+  const ileri = nextManeuver(rota, 40000, m);
+  expect(yakin?.streetName).toBe('Orta Blv.');
+  expect(ileri?.streetName).toBe('Orta Blv.');
+  expect(ileri!.distanceMeters).toBeLessThan(yakin!.distanceMeters);
+});
+
+test('nextManeuver: steps boş → null', () => {
+  const bos = { ...rota, steps: [] };
+  const m = routeMetrics(bos);
+  expect(nextManeuver(bos, 1000, m)).toBeNull();
+});
+
+test('nextManeuver: son adıma girince → null (arrive)', () => {
+  const m = routeMetrics(rota);
+  expect(nextManeuver(rota, 84999, m)).toBeNull();
+});
+
+test('remaining: başta ≈ tüm rota, ortada ≈ yarısı', () => {
+  const m = routeMetrics(rota);
+  const bas = remaining(rota, 0, m);
+  const orta = remaining(rota, m.totalMeters / 2, m);
+  expect(bas.meters).toBeCloseTo(m.totalMeters, -2);
+  expect(orta.meters).toBeCloseTo(m.totalMeters / 2, -2);
+  expect(orta.seconds).toBeLessThan(bas.seconds);
+});
+
+test('remaining: steps boş → durationSeconds orantısal', () => {
+  const bos = { ...rota, steps: [] };
+  const m = routeMetrics(bos);
+  expect(remaining(bos, m.totalMeters / 2, m).seconds).toBeCloseTo(1800, -2);
+});
+
+test('isOffRoute: histerezis', () => {
+  expect(isOffRoute(45, false)).toBe(false);
+  expect(isOffRoute(OFFROUTE_ENTER_M + 5, false)).toBe(true);
+  expect(isOffRoute(40, true)).toBe(true); // girdikten sonra 30-50 arası hâlâ off
+  expect(isOffRoute(25, true)).toBe(false);
+});
+
+test('aheadStations: progressMeters altındakiler düşer, kalan sıralı', () => {
+  const s = (id: string, p: number): RouteStation =>
+    ({
+      station: { id },
+      progressMeters: p,
+      perpendicularMeters: 0,
+      detour: { addedSeconds: 0, addedMeters: 0, approximate: true },
+      connectorMatch: 'unknown',
+    }) as RouteStation;
+  const out = aheadStations([s('a', 1000), s('b', 5000), s('c', 3000)], 2000);
+  expect(out.map((r) => r.station.id)).toEqual(['c', 'b']);
+});
