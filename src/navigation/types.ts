@@ -1,5 +1,5 @@
 import type { NavigatorScreenParams } from '@react-navigation/native';
-import type { Station } from '@/types';
+import type { Route, Station } from '@/types';
 import type { PlaceResult } from '@/services';
 
 /**
@@ -52,6 +52,8 @@ export type RootStackParamList = {
   StationDetail: { station: Station };
   /** Araç ekleme/düzenleme. `vehicleId` varsa düzenleme, yoksa ekleme. */
   VehicleForm: { vehicleId?: string };
+  /** Sessiz canlı rehber (Spec 2B). Seçili rota parametre olarak taşınır. */
+  Navigation: { route: Route };
 };
 
 declare global {

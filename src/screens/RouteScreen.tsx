@@ -425,6 +425,9 @@ export default function RouteScreen() {
           routes={routes}
           selected={selected}
           onSelect={select}
+          onStart={() => {
+            if (selected) navigation.navigate('Navigation', { route: selected });
+          }}
           destination={varis.coords}
           destinationLabel={varis.name}
           origin={baslangicArama.selected?.coords ?? null}

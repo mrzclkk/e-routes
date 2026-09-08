@@ -5,6 +5,7 @@ import LoginScreen from '@/screens/auth/LoginScreen';
 import RegisterScreen from '@/screens/auth/RegisterScreen';
 import StationDetailScreen from '@/screens/StationDetailScreen';
 import VehicleFormScreen from '@/screens/VehicleFormScreen';
+import NavScreen from '@/screens/NavScreen';
 import TabNavigator from '@/navigation/TabNavigator';
 import type { RootStackParamList } from '@/navigation/types';
 import { useAuth } from '@/hooks';
@@ -92,6 +93,11 @@ export default function RootNavigator() {
               component={VehicleFormScreen}
               // Başlık ekranın kendisi tarafından ayarlanıyor (ekleme/düzenleme).
               options={{ title: 'Araç' }}
+            />
+            <Stack.Screen
+              name="Navigation"
+              component={NavScreen}
+              options={{ headerShown: false, animation: 'fade' }}
             />
           </Stack.Group>
         ) : (
