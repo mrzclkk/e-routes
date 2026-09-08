@@ -93,11 +93,18 @@ export function useNavGuide(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [route, stationsActive, (connectorTypes ?? []).join(',')]);
 
-  // Varış saf bir koşul; GPS gürültüsüyle sınırda titreşse bile NavScreen'in
-  // kendi UI mandalı (varsa) bunu yumuşatabilir — burada ekstra durum YOK.
-  const arrived =
+  // Varış bir MANDAL: hedefe ~ARRIVE_M kadar yaklaşılınca `true` olur ve öyle
+  // kalır. Kilitlemezsek GPS gürültüsü sınırda "Vardınız" ekranı ile banner
+  // arasında titretiyordu (Spec 2B §4.3). Koşul aynı render'da hemen geçerli
+  // olmalı (off-route gibi ertelenmez); mandalı render sırasında setState ile
+  // kuruyoruz — React bunu destekliyor (anında yeniden render, döngü yok).
+  // Yeni rota = NavScreen yeniden mount, o yüzden sıfırlamaya gerek yok.
+  const [arrivedLatch, setArrivedLatch] = useState(false);
+  const varisaUlasildi =
     (coords ? distanceMeters(coords, son) < ARRIVE_M : false) ||
     p.progressMeters >= metrics.totalMeters - ARRIVE_M;
+  if (varisaUlasildi && !arrivedLatch) setArrivedLatch(true);
+  const arrived = arrivedLatch || varisaUlasildi;
 
   const phase: NavPhase = arrived ? 'arrived' : offRoute ? 'offRoute' : 'guiding';
   const nm = phase === 'guiding' ? nextManeuver(route, p.progressMeters, metrics) : null;
