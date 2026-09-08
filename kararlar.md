@@ -17,23 +17,23 @@ Kararlar"a taşınır ve gerekçesi yazılır. Karar değişirse eski satır sil
 
 ## Durum
 
-| Faz                                       | Durum                                                                                                                  | Sorumlu                           |
-| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
-| **0 — Ortam kurulumu ve proje iskeleti**  | ✅ Tamamlandı (2026-09-04, Selim)                                                                                      | Ortak                             |
-| **1 — Navigasyon iskeleti**               | ✅ Tamamlandı (2026-09-04, Selim)                                                                                      | Selim                             |
-| **2 — Firebase, Auth, Profil**            | ✅ Tamamlandı (2026-09-04, Selim + Mirza)                                                                              | Selim (UI) + Mirza (servis)       |
-| **3 — Harita + konum izni**               | ✅ Tamamlandı (2026-09-05, Selim + Mirza)                                                                              | Selim (UI) + Mirza (servis)       |
-| **4 — Şarj istasyonu verisi**             | ✅ Tamamlandı (2026-09-05, Mirza)                                                                                      | Mirza                             |
-| **5 — İstasyon listesi**                  | ✅ Tamamlandı (2026-09-06, Selim); sonra Türkiye çapı il/ilçe için yeniden yapılandırıldı                              | Selim                             |
-| **6 — İstasyon detay + puanlama**         | ✅ Tamamlandı (2026-09-06, Selim + Mirza)                                                                              | Selim (UI) + Mirza (servis)       |
-| **7 — Rota oluşturma**                    | ✅ Servis + UI bitti (2026-09-06) — gerçek cihaz doğrulaması bekliyor                                                  | Selim (UI) + Mirza (servis)       |
-| **8 — Rota üzerinde istasyon**            | ✅ Servis + UI bitti (2026-09-06) — gerçek cihaz doğrulaması bekliyor                                                  | Selim (UI) + Mirza (servis)       |
-| **9 — Canlı konum / en yakın**            | ✅ Servis + UI bitti — Faz 9 çekmece etkileşimi elle denenmedi                                                         | Selim (UI) + Mirza (servis)       |
-| **10 — Cila / yayına hazırlık**           | ✅ Servis + UI bitti — EAS build + gerçek cihaz kabul turu bekliyor                                                    | Selim (UI) + Mirza (servis)       |
-| **İstasyon verisi — DB öncelikli**        | ✅ Tarama (81/81 il) + Google enrichment (81/81) + okuma katmanı bitti (2026-09-08) — gerçek cihaz kabul turu bekliyor | Ortak (Selim yönlendirdi)         |
-| **Spec 1 — Rota-üzeri istasyon (akıllı)** | ✅ Phase 0 + Track A + Track B `main`'de — gerçek cihaz/simülatör doğrulaması bekliyor                                 | Selim (Track B) + Mirza (Track A) |
-| **Spec 2A — Rota ekranı + OSRM `/route`** | ⏳ Phase 0 ✅ + Track A ✅ `main`'de — Track B (Selim) devam ediyor, B5 simülatör doğrulaması bekliyor                 | Selim (Track B) + Mirza (Track A) |
-| **Spec 2B — NavScreen (sessiz rehber)**   | ⏳ Phase 0 ✅ + Track A ✅ (`mirza/nav-hook`, merge onayı bekliyor) — Track B henüz başlamadı                          | Selim (Track B) + Mirza (Track A) |
+| Faz                                       | Durum                                                                                                                           | Sorumlu                           |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| **0 — Ortam kurulumu ve proje iskeleti**  | ✅ Tamamlandı (2026-09-04, Selim)                                                                                               | Ortak                             |
+| **1 — Navigasyon iskeleti**               | ✅ Tamamlandı (2026-09-04, Selim)                                                                                               | Selim                             |
+| **2 — Firebase, Auth, Profil**            | ✅ Tamamlandı (2026-09-04, Selim + Mirza)                                                                                       | Selim (UI) + Mirza (servis)       |
+| **3 — Harita + konum izni**               | ✅ Tamamlandı (2026-09-05, Selim + Mirza)                                                                                       | Selim (UI) + Mirza (servis)       |
+| **4 — Şarj istasyonu verisi**             | ✅ Tamamlandı (2026-09-05, Mirza)                                                                                               | Mirza                             |
+| **5 — İstasyon listesi**                  | ✅ Tamamlandı (2026-09-06, Selim); sonra Türkiye çapı il/ilçe için yeniden yapılandırıldı                                       | Selim                             |
+| **6 — İstasyon detay + puanlama**         | ✅ Tamamlandı (2026-09-06, Selim + Mirza)                                                                                       | Selim (UI) + Mirza (servis)       |
+| **7 — Rota oluşturma**                    | ✅ Servis + UI bitti (2026-09-06) — gerçek cihaz doğrulaması bekliyor                                                           | Selim (UI) + Mirza (servis)       |
+| **8 — Rota üzerinde istasyon**            | ✅ Servis + UI bitti (2026-09-06) — gerçek cihaz doğrulaması bekliyor                                                           | Selim (UI) + Mirza (servis)       |
+| **9 — Canlı konum / en yakın**            | ✅ Servis + UI bitti — Faz 9 çekmece etkileşimi elle denenmedi                                                                  | Selim (UI) + Mirza (servis)       |
+| **10 — Cila / yayına hazırlık**           | ✅ Servis + UI bitti — EAS build + gerçek cihaz kabul turu bekliyor                                                             | Selim (UI) + Mirza (servis)       |
+| **İstasyon verisi — DB öncelikli**        | ✅ Tarama (81/81 il) + Google enrichment (81/81) + okuma katmanı bitti (2026-09-08) — gerçek cihaz kabul turu bekliyor          | Ortak (Selim yönlendirdi)         |
+| **Spec 1 — Rota-üzeri istasyon (akıllı)** | ✅ Phase 0 + Track A + Track B `main`'de — gerçek cihaz/simülatör doğrulaması bekliyor                                          | Selim (Track B) + Mirza (Track A) |
+| **Spec 2A — Rota ekranı + OSRM `/route`** | ⏳ Phase 0 ✅ + Track A ✅ `main`'de — Track B (Selim) devam ediyor, B5 simülatör doğrulaması bekliyor                          | Selim (Track B) + Mirza (Track A) |
+| **Spec 2B — NavScreen (sessiz rehber)**   | ⏳ Phase 0 ✅ + Track A ✅ `main`'de + Track B ✅ (`mirza/navscreen`, merge onayı bekliyor) — B4 simülatör doğrulaması bekliyor | Mirza (Track A + Track B)         |
 
 ---
 
@@ -880,6 +880,14 @@ değişti; iki track (Mirza = servis, Selim = UI) buradan dallanıyor. Bu
 dosyalara Phase 0 merge'ünden sonra hiçbir track dokunmuyor. Ayrıntı:
 "Rota-üzeri istasyon + canlı yol tarifi" kaydı + `docs/superpowers/plans/`.
 
+**İstisna — Spec 2B Track B (2026-09-08):** ekip kararıyla Track B
+(`src/screens/NavScreen.tsx`, `src/navigation/types.ts`,
+`src/navigation/RootNavigator.tsx`, `src/components/RoutePlanSheet.tsx`,
+`src/screens/RouteScreen.tsx`, `src/theme/index.ts` → `colors.scrim`) da
+Mirza'ya geçti — normalde Selim'in katmanı. Selim'in kendi `selim/navscreen`
+dalındaki B1 (`ManeuverBanner`) commit'i cherry-pick'lendi, üstüne B2/B3
+Mirza tarafından yazıldı. Plan: `docs/superpowers/plans/2026-09-08-spec-2b-navscreen.md`.
+
 ---
 
 ## Açık Sorular
@@ -1707,16 +1715,17 @@ Cloud Console'da anahtar kısıtı + bütçe uyarısını uygulamak → "Sırada
 
 ---
 
-### Ek — Spec 2A/2B Track A (Mirza), 2026-09-08
+### Ek — Spec 2A/2B (Mirza), 2026-09-08
 
 Selim iki yeni spec açtı (rota ekranı yeniden düzeni + OSRM `/route`; sessiz
 canlı rehber/NavScreen). İkisinde de Phase 0 `main`'de, Track A bana
-devredildi. Ayrıntı ve tam TDD kodu plan dosyalarında; burada yalnız özet.
+devredildi; Spec 2B'de sonradan Track B de bana geçti (aşağıya bak). Ayrıntı
+ve tam TDD kodu plan dosyalarında; burada yalnız özet.
 
-| Spec                                 | Track A durumu                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Plan                                                            |
-| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| **2A** — rota ekranı + OSRM `/route` | ✅ **bitti, main'de** (`23b569d`). `computeRoutes` Google Directions yerine OSRM `/route`; `steps` (Spec 2B için dönüş talimatları) dolduruluyor; `googleDirectionsApiKey` env'den silindi. Plandaki id atama sırası hatalıydı (sort'tan önce veriyordu, "sıralama sonrası yeniden ver" testiyle çelişiyordu) — düzeltildi. Dört kapı temiz, 124 test.                                                                                                                                                                                                               | `docs/superpowers/plans/2026-09-08-spec-2a-rota-ekrani-osrm.md` |
-| **2B** — NavScreen (sessiz rehber)   | ✅ **Track A bitti** (`mirza/nav-hook`, main'e merge onayı bekleniyor). Task A1: `location.ts`/`useLocation`'a `heading`+`speed` (`LiveFix`/`toFix`). Task A2: `useNavGuide` hook'u (sıradaki dönüş, "rotadan saptın" tespiti, 30 sn istasyon tazeleme). Plandaki `useRef`/`Date.now()` render-içi deseni bu projenin `eslint-config-expo` React Compiler kurallarını (`react-hooks/refs`/`purity`/`set-state-in-effect`) ihlal ediyordu — off-route sönümleme `useEffect`+`setTimeout`'a, "vardı" durumu render-saf bir koşula çevrildi. Dört kapı temiz, 129 test. | `docs/superpowers/plans/2026-09-08-spec-2b-navscreen.md`        |
+| Spec                                 | Durum                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Plan                                                            |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| **2A** — rota ekranı + OSRM `/route` | ✅ **Track A bitti, main'de** (`23b569d`). `computeRoutes` Google Directions yerine OSRM `/route`; `steps` (Spec 2B için dönüş talimatları) dolduruluyor; `googleDirectionsApiKey` env'den silindi. Plandaki id atama sırası hatalıydı (sort'tan önce veriyordu, "sıralama sonrası yeniden ver" testiyle çelişiyordu) — düzeltildi. Dört kapı temiz, 124 test. Track B (Selim) devam ediyor.                                                                                                                                                                                                                                                                                                                                                                                                                                                                | `docs/superpowers/plans/2026-09-08-spec-2a-rota-ekrani-osrm.md` |
+| **2B** — NavScreen (sessiz rehber)   | ✅ **Track A bitti, main'de** (`ba1312e`). Task A1: `location.ts`/`useLocation`'a `heading`+`speed` (`LiveFix`/`toFix`). Task A2: `useNavGuide` hook'u (sıradaki dönüş, "rotadan saptın" tespiti, 30 sn istasyon tazeleme). Plandaki `useRef`/`Date.now()` render-içi deseni bu projenin `eslint-config-expo` React Compiler kurallarını (`react-hooks/refs`/`purity`/`set-state-in-effect`) ihlal ediyordu — off-route sönümleme `useEffect`+`setTimeout`'a, "vardı" durumu render-saf bir koşula çevrildi. **Track B de sonradan bana geçti** (`mirza/navscreen`, merge onayı bekliyor): B1 (`ManeuverBanner`) Selim'in `selim/navscreen` dalından cherry-pick, B2 (`NavScreen`) + B3 (navigasyon teli) yeni. B4 (simülatör doğrulaması) hâlâ açık — insan/ajan adımı, `expo-keep-awake`'in native derlemesi kontrol edilmeli. Dört kapı temiz, 129 test. | `docs/superpowers/plans/2026-09-08-spec-2b-navscreen.md`        |
 
 **Not:** ikisinde de "GERÇEK OSRM/harici API çağrısı YAPILMAZ, tüm testler
 mock" kısıtı var — uçtan uca simülatör doğrulaması (2A → B5, 2B → B4) insan

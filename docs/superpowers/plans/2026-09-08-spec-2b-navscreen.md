@@ -705,8 +705,21 @@ git commit -m "feat(hooks): useNavGuide — konum + navGuide + 30 sn istasyon ta
 
 ---
 
-## TRACK B — NavScreen + bileşenler + navigasyon (Selim)
+## TRACK B — NavScreen + bileşenler + navigasyon
 
+> **✅ B1-B3 TAMAMLANDI (2026-09-08, `mirza/navscreen`).** Mirza, Selim'in
+> `selim/navscreen` dalındaki B1'i (`8aaa9ff`, `ManeuverBanner`) main'in
+> güncel hâline cherry-pick'leyip B2 + B3'ü de tamamladı — ekip kararıyla
+> Track B de Mirza'ya geçti. **B4 (simülatör doğrulaması) hâlâ açık** — bu
+> plan `expo-keep-awake`'in native derlemesinin kontrolünü ("ajan yapmaz,
+> kullanıcı çalıştırır") ve uçtan uca simülatör adımlarını insan/ajan işi
+> olarak ayırıyor; ajan burada durdu.
+>
+> `selim/navscreen` dalı artık main'e göre GERİDE (Spec 2A/2B Track A'dan
+> önceki bir noktadan dallanmış) — kendi B1 commit'i main'de zaten var,
+> dalın kendisi silinebilir/rebase edilebilir, Selim'e haber verildi mi
+> kontrol edilmeli.
+>
 > B1 Phase 0'dan sonra hemen yapılabilir. **B2 (NavScreen) A2'yi bekler**
 > (`useNavGuide`). B3 B2'yi bekler.
 
@@ -720,7 +733,7 @@ git commit -m "feat(hooks): useNavGuide — konum + navGuide + 30 sn istasyon ta
 - Consumes: `NextManeuver` (`@/types`), `formatDistance` (`@/utils/geo`).
 - Produces: `ManeuverBanner` — props `{ maneuver: NextManeuver | null; offRoute: boolean }`.
 
-- [ ] **Step 1: `src/components/ManeuverBanner.tsx`'i yaz**
+- [x] **Step 1: `src/components/ManeuverBanner.tsx`'i yaz**
 
 ```tsx
 import { StyleSheet, Text, View } from 'react-native';
@@ -816,9 +829,9 @@ const styles = StyleSheet.create({
 
 > **Not:** `typeScale.subtitle`/`small` `color`'ı token'da `colors.ink`; üstüne `color: colors.onInk` yazıldığı için sorun yok (yayılım sonrası override). Lint hex uyarısı vermez (token kullanılıyor).
 
-- [ ] **Step 2: `src/components/index.ts` — export** (`ManeuverBanner`, alfabetik).
+- [x] **Step 2: `src/components/index.ts` — export** (`ManeuverBanner`, alfabetik).
 
-- [ ] **Step 3: Dört kapı + commit**
+- [x] **Step 3: Dört kapı + commit**
 
 ```bash
 npm run typecheck && npm run lint && npm run format:check && npm test
@@ -831,6 +844,18 @@ git commit -m "feat(ui): ManeuverBanner — manevra ikonu + sokak + mesafe/yön"
 ### Task B2: `NavScreen`
 
 > **A2 (`useNavGuide`) `main`'de olmalı.**
+>
+> **✅ TAMAMLANDI (2026-09-08, `e934a48`).** Kamera efekti baştan Step 2'nin
+> önerdiği hâliyle (`useEffect`) yazıldı — plandaki Step 1 kodu render
+> sırasında `mapRef.current?.animateCamera(...)` çağırıyordu, bu proje artık
+> `react-hooks/refs` kuralını uyguluyor (bkz. Task A2 notu). Ayrıca: plandaki
+> kod kullanılmayan bir `Pressable` import'u içeriyordu (silindi);
+> `StyleSheet.absoluteFillObject` bu RN sürümünde yok, `StyleSheet.absoluteFill`
+> kullanıldı (ikisi de düz nesne, spread edilebilir); `expo-keep-awake`
+> `package.json`'da vardı ama `node_modules`'ta değildi — `npm install` ile
+> senkronlandı (lockfile değişmedi). Plandaki `onToggle={() => {}}` (ölü
+> dokunma hedefi) yerine `RouteStationList`'teki gibi gerçek bir
+> genişlet/daralt state'i (`acikId`) eklendi.
 
 **Files:**
 - Create: `src/screens/NavScreen.tsx`
@@ -840,7 +865,7 @@ git commit -m "feat(ui): ManeuverBanner — manevra ikonu + sokak + mesafe/yön"
 - Consumes: `useNavGuide` (A2), `useLocation`, `useVehicles`, `useKeepAwake` (`expo-keep-awake`), `ManeuverBanner` (B1), `MapControls`, `BottomDrawer`, `StationListItem`, `Button` (`@/components`); `RootStackParamList` `Navigation` route param (B3'te eklenecek — B2 kendi içinde `route: Route` bekler, tip B3'te bağlanır).
 - Produces: default export `NavScreen` (React bileşeni).
 
-- [ ] **Step 1: `src/screens/NavScreen.tsx`'i yaz**
+- [x] **Step 1: `src/screens/NavScreen.tsx`'i yaz**
 
 ```tsx
 import { useCallback, useRef, useState } from 'react';
@@ -1044,7 +1069,7 @@ const styles = StyleSheet.create({
 });
 ```
 
-- [ ] **Step 1a: `src/theme/index.ts` — `colors.scrim`**
+- [x] **Step 1a: `src/theme/index.ts` — `colors.scrim`**
 
 `colors` nesnesine ekle (karartma katmanı; `colors.ink` #0D2233'ün yarı saydamı):
 
@@ -1055,11 +1080,11 @@ const styles = StyleSheet.create({
 
 Selim `src/theme` sahibi (kararlar.md istisna listesi). Bu, B2'nin tek tema dokunuşu.
 
-- [ ] **Step 2: Kamera `animateCamera`'yı render'da çağırmak — React uyarısı**
+- [x] **Step 2: Kamera `animateCamera`'yı render'da çağırmak — React uyarısı**
 
 Render sırasında `mapRef.current?.animateCamera(...)` yan etki; React strict/compiler uyarabilir. **Doğrusu:** `useEffect(() => { if (takip) mapRef.current?.animateCamera(...); }, [takip, guide.snapped.latitude, guide.snapped.longitude, guide.heading])`. Step 1'deki satırı bu effect'e taşı.
 
-- [ ] **Step 3: Dört kapı**
+- [x] **Step 3: Dört kapı**
 
 ```bash
 npm run typecheck && npm run lint && npm run format:check && npm test
@@ -1067,7 +1092,7 @@ npm run typecheck && npm run lint && npm run format:check && npm test
 
 > `RootStackParamList`'te `Navigation` henüz yok → `useRoute<RouteProp<..., 'Navigation'>>` typecheck hatası verir. **B3 Step 1** bu tipi ekliyor; B2 ve B3 tek turda (aynı dalda) yapıldığı için B3 Step 1'i B2'den ÖNCE uygulamak da olur. Sıra: B3 Step 1 (tip) → B2 (ekran) → B3 kalan (kayıt + tel). Aşağıdaki B3 bunu varsayıyor.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add src/screens/NavScreen.tsx
@@ -1078,13 +1103,18 @@ git commit -m "feat(ui): NavScreen — sessiz canlı rehber (kamera + banner + a
 
 ### Task B3: navigasyon kaydı + `RoutePlanSheet`/`RouteScreen` teli
 
+> **✅ TAMAMLANDI (2026-09-08, `1c7f53e`).** Plandaki gibi; ek olarak
+> `RoutePlanSheet`'in artık ölü olan `disabled`/"yakında" stilleri
+> (`baslat`, `yakinda`) ve üstteki dosya-başı yorumdaki eski "Spec 2B'ye
+> kadar devre dışı" notu temizlendi.
+
 **Files:**
 - Modify: `src/navigation/types.ts`
 - Modify: `src/navigation/RootNavigator.tsx`
 - Modify: `src/components/RoutePlanSheet.tsx`
 - Modify: `src/screens/RouteScreen.tsx`
 
-- [ ] **Step 1: `src/navigation/types.ts` — `Navigation` param**
+- [x] **Step 1: `src/navigation/types.ts` — `Navigation` param**
 
 `RootStackParamList`'e (`StationDetail` yakınına):
 
@@ -1095,7 +1125,7 @@ git commit -m "feat(ui): NavScreen — sessiz canlı rehber (kamera + banner + a
 
 `import type { Route } from '@/types';` ekle (dosyada `Station` zaten import).
 
-- [ ] **Step 2: `src/navigation/RootNavigator.tsx` — ekran kaydı**
+- [x] **Step 2: `src/navigation/RootNavigator.tsx` — ekran kaydı**
 
 `import NavScreen from '@/screens/NavScreen';` ekle. `user ?` grubunda, `StationDetail`'in yanına:
 
@@ -1107,11 +1137,11 @@ git commit -m "feat(ui): NavScreen — sessiz canlı rehber (kamera + banner + a
             />
 ```
 
-- [ ] **Step 3: `src/components/RoutePlanSheet.tsx` — `onStart` prop'u**
+- [x] **Step 3: `src/components/RoutePlanSheet.tsx` — `onStart` prop'u**
 
 `Props`'a `onStart: () => void` ekle. "Rotayı Başlat" butonundan `disabled` kaldır, `opacity: 0.5` stilini kaldır, `onPress={onStart}`. "Rotayı Başlat yakında …" ipucu `<Text>` satırını sil.
 
-- [ ] **Step 4: `src/screens/RouteScreen.tsx` — `onStart` bağla**
+- [x] **Step 4: `src/screens/RouteScreen.tsx` — `onStart` bağla**
 
 `RoutePlanSheet` çağrısına:
 
@@ -1123,7 +1153,7 @@ git commit -m "feat(ui): NavScreen — sessiz canlı rehber (kamera + banner + a
 
 (`navigation` zaten `useNavigation()` ile var; `selected` de var.)
 
-- [ ] **Step 5: Dört kapı**
+- [x] **Step 5: Dört kapı**
 
 ```bash
 npm run typecheck && npm run lint && npm run format:check && npm test
@@ -1131,7 +1161,7 @@ npm run typecheck && npm run lint && npm run format:check && npm test
 
 `hooks.test.ts` / `route.test.ts` `Route` fixture'ları `steps: []`'i Spec 2A Phase 0'da aldı — ek yok.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add src/navigation/types.ts src/navigation/RootNavigator.tsx src/components/RoutePlanSheet.tsx src/screens/RouteScreen.tsx
