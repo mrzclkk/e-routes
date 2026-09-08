@@ -3,7 +3,7 @@ import { useNavigation, useRoute, type RouteProp } from '@react-navigation/nativ
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { Badge, Button, Card, Input, MapAppPicker, StarRating } from '@/components';
+import { Badge, Button, Card, Input, MapAppButtons, StarRating } from '@/components';
 import {
   useAuth,
   useLocation,
@@ -192,11 +192,6 @@ export default function StationDetailScreen() {
    * içine gelecek; o zamana kadar kullanıcıyı çıkmaza sokmamak için dışarı
    * yönlendiriyoruz.
    */
-  // Hangi harita uygulamasında açılacağını kullanıcı seçiyor; eskiden
-  // iOS'ta doğrudan Apple Haritalar açılıyordu, Google Haritalar seçeneği
-  // hiç yoktu. Ayrıca artık konumu göstermekle kalmıyor, YOL TARİFİ
-  // başlatıyor -- buton "rota" bağlamında duruyor.
-  const [haritaSecici, setHaritaSecici] = useState(false);
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
@@ -296,12 +291,14 @@ export default function StationDetailScreen() {
             "Harita uygulamasında aç" HARİCİ uygulamayı açıyor, bu ise
             uygulamanın kendi Rota sekmesini kuruyor -- ikisi farklı iş. */}
         <Button label="Rota oluştur" block onPress={rotaOlustur} style={styles.haritaButonu} />
-        <Button
-          label="Harita uygulamasında yol tarifi"
-          variant="secondary"
-          block
-          onPress={() => setHaritaSecici(true)}
-          style={styles.ikinciButon}
+        {/* Yol tarifini harita uygulamasına devretme: iki seçenek de kartın
+            içinde, tek dokunuş. Eskiden tek buton + alttan açılan seçici
+            vardı, "hangi uygulama" sorusu fazladan iki dokunuş demekti. */}
+        <Text style={styles.haritaEtiketi}>Yol tarifi</Text>
+        <MapAppButtons
+          destination={station.coords}
+          destinationLabel={station.name}
+          style={styles.haritaButonlari}
         />
       </Card>
 
@@ -376,12 +373,6 @@ export default function StationDetailScreen() {
           &apos;ten geliyor.
         </Text>
       </View>
-      <MapAppPicker
-        visible={haritaSecici}
-        onClose={() => setHaritaSecici(false)}
-        destination={station.coords}
-        destinationLabel={station.name}
-      />
     </ScrollView>
   );
 }
@@ -415,7 +406,8 @@ const styles = StyleSheet.create({
   soketler: { gap: 2, marginTop: spacing.sm },
   soketSatiri: { ...typeScale.small, color: colors.ink },
   haritaButonu: { marginTop: spacing.lg },
-  ikinciButon: { marginTop: spacing.sm },
+  haritaEtiketi: { ...typeScale.small, color: colors.inkSoft, marginTop: spacing.lg },
+  haritaButonlari: { marginTop: spacing.sm },
 
   bolum: { gap: spacing.md },
   ozet: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },

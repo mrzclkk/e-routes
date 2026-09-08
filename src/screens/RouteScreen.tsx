@@ -16,7 +16,7 @@ import { useNavigation, useRoute, type RouteProp } from '@react-navigation/nativ
 import {
   Button,
   Card,
-  MapAppPicker,
+  MapAppButtons,
   RouteCard,
   RouteStationList,
   SearchField,
@@ -64,7 +64,6 @@ export default function RouteScreen() {
   const baslangicArama = usePlaceSearch(coords);
   const varisArama = usePlaceSearch(coords);
   const [aktifKutu, setAktifKutu] = useState<AktifKutu>(null);
-  const [haritaSecici, setHaritaSecici] = useState(false);
 
   /**
    * Başlangıç noktası: kullanıcı bir yer seçmediyse bulunduğu konum.
@@ -427,13 +426,17 @@ export default function RouteScreen() {
                 <Text style={styles.tekRotaNotu}>Bu mesafe için tek sürülebilir rota bulundu.</Text>
               ) : null}
               {/* Uygulama rotayı gösteriyor ama sesli yönlendirme yapmıyor;
-                  sürüş için işi harita uygulamasına devrediyoruz. */}
-              <Button
-                label="Harita uygulamasında başlat"
-                variant="secondary"
-                block
-                onPress={() => setHaritaSecici(true)}
-              />
+                  sürüş için işi harita uygulamasına devrediyoruz. İki seçenek
+                  de burada, tek dokunuş. */}
+              {varis ? (
+                <MapAppButtons
+                  destination={varis.coords}
+                  destinationLabel={varis.name}
+                  // Başlangıç elle seçildiyse onu geçiyoruz; boşsa harita
+                  // uygulaması kullanıcının o anki konumundan başlatıyor.
+                  origin={baslangicArama.selected?.coords ?? null}
+                />
+              ) : null}
             </View>
           ) : !varis ? (
             <View style={styles.altKatman}>
@@ -448,17 +451,6 @@ export default function RouteScreen() {
           ) : null}
         </View>
       )}
-      {varis ? (
-        <MapAppPicker
-          visible={haritaSecici}
-          onClose={() => setHaritaSecici(false)}
-          destination={varis.coords}
-          destinationLabel={varis.name}
-          // Başlangıç elle seçildiyse onu geçiyoruz; boşsa harita uygulaması
-          // kullanıcının o anki konumundan başlatıyor.
-          origin={baslangicArama.selected?.coords ?? null}
-        />
-      ) : null}
     </SafeAreaView>
   );
 }
