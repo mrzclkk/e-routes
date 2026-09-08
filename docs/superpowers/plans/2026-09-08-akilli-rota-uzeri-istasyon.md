@@ -1034,6 +1034,16 @@ git commit -m "feat(services): rota-üzeri istasyon — iki aşamalı boru hatt�
 > Phase 0'dan hazır. Track A henüz merge edilmediyse `useRouteStations`
 > testlerindeki `findStationsAlongRoute` zaten `vi.mock`'lu — mock, Phase 0
 > şeklinde `RouteStation[]` döndürür.
+>
+> **✅ Track B tamamlandı (2026-09-08) — `selim/rota-uzeri-istasyon` dalında.**
+> B1 (`a08def2`) + B2 (`7e0cd3a`) + B3 (`8330402`). Dört kapı temiz.
+> **Merge sırası:** bu dal `main`'e TEK BAŞINA merge EDİLMEZ — Track A (A1+A2)
+> önce/birlikte gitmeli. Sebep: mekanik stub `routeStations.ts` hâlâ
+> `detour:{0,0,approximate:true}` + `connectorMatch:'unknown'` döndürüyor
+> (liste "~+0 m · +1 dk" gösterir) ve access filtresini uygulamıyor (özel
+> istasyonlar koridor listesine sızar). A2 ikisini de çözüyor. Sıra:
+> A1 → A2 `main`'e → `selim/rota-uzeri-istasyon` rebase → merge → B3 Step 5
+> (insan simülatör doğrulaması).
 
 ### Task B1: `useRouteStations.ts` — yeni imza `(route, connectorTypes?)`
 
