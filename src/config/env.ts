@@ -35,11 +35,11 @@ export const env = {
    * Sebep: `.env` içindeki `GOOGLE_MAPS_API_KEY_IOS` boş bırakılmış demektir.
    */
   googleMapsIosConfigured: extra.googleMapsIosConfigured === true,
-  googleDirectionsApiKey: process.env.EXPO_PUBLIC_GOOGLE_DIRECTIONS_API_KEY,
   /**
-   * Self-host OSRM taban URL'si (rota-üzeri istasyon sapma hesabı, Spec 1).
-   * OpenStreetMap yol verisi; istek başına ücretsiz. `kararlar.md` →
-   * "Rota-üzeri istasyon". Boşsa `routeMatrix` sessizce heuristic'e düşer.
+   * Self-host OSRM taban URL'si (rota hesabı + rota-üzeri istasyon sapması,
+   * Spec 1 & 2A). OpenStreetMap yol verisi; istek başına ücretsiz.
+   * `kararlar.md` → "Rota-üzeri istasyon". Boşsa `computeRoutes` `UserError`
+   * fırlatır, `routeMatrix` sessizce heuristic'e düşer.
    */
   osrmUrl: process.env.EXPO_PUBLIC_OSRM_URL,
   /**
