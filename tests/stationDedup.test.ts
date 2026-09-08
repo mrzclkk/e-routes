@@ -39,9 +39,48 @@ test('farklı işletmeci aynı noktada birleşmez', () => {
   expect(mergeNearDuplicates([a, b]).removed).toBe(0);
 });
 
-test('işletmecisi bilinmeyen kayıtlar birleşmez', () => {
-  const a = st({ id: 'a', operator: null, coords: { latitude: 41, longitude: 29 } });
-  const b = st({ id: 'b', operator: null, coords: { latitude: 41, longitude: 29 } });
+test('işletmecisi ve adı farklı olan yakın kayıtlar birleşmez (forecourt: ZES + Trugo yan yana)', () => {
+  const a = st({ id: 'a', operator: 'ZES', name: 'ZES', coords: { latitude: 41, longitude: 29 } });
+  const b = st({
+    id: 'b',
+    operator: 'Trugo',
+    name: 'Trugo',
+    coords: { latitude: 41.0001, longitude: 29 },
+  });
+  expect(mergeNearDuplicates([a, b]).removed).toBe(0);
+});
+
+test('işletmeci null ama aynı isim → birleşir (TomTom markasız kopyası)', () => {
+  const a = st({
+    id: 'a',
+    operator: null,
+    name: 'Astor Şarj',
+    coords: { latitude: 41, longitude: 29 },
+  });
+  const b = st({
+    id: 'b',
+    operator: null,
+    name: 'astor şarj',
+    coords: { latitude: 41.0002, longitude: 29 },
+  });
+  const { kept, removed } = mergeNearDuplicates([a, b]);
+  expect(removed).toBe(1);
+  expect(kept.map((s) => s.id)).toEqual(['a']);
+});
+
+test('jenerik "Şarj istasyonu" adı eşleştirme yapmaz', () => {
+  const a = st({
+    id: 'a',
+    operator: null,
+    name: 'Şarj istasyonu',
+    coords: { latitude: 41, longitude: 29 },
+  });
+  const b = st({
+    id: 'b',
+    operator: null,
+    name: 'Şarj istasyonu',
+    coords: { latitude: 41.0002, longitude: 29 },
+  });
   expect(mergeNearDuplicates([a, b]).removed).toBe(0);
 });
 

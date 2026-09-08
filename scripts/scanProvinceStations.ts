@@ -13,6 +13,7 @@
  *   node --env-file=.env --import tsx scripts/scanProvinceStations.ts
  *   node --env-file=.env --import tsx scripts/scanProvinceStations.ts --il=Konya   (tek il)
  *   node --env-file=.env --import tsx scripts/scanProvinceStations.ts --force      (var olanı da yeniden tara)
+ *   node --env-file=.env --import tsx scripts/scanProvinceStations.ts --redo       (--force + bugün taranmış olanı da tekrar tara)
  *
  * KOTA: TomTom ücretsiz katman günde 2500 istek veriyor (kararlar.md). Bu
  * script kendi isteklerini sayıp `MAX_REQUESTS_PER_RUN`'a (1800, pay bırakır)
@@ -303,7 +304,10 @@ const MAX_REQUESTS_PER_RUN = 1800;
 
 async function main() {
   const args = process.argv.slice(2);
-  const force = args.includes('--force');
+  // --redo: --force gibi ama "bugün zaten filtreli tarandı" atlamasını da
+  // yok sayar. Kotası bitip yarım kalmış bir günü baştan taramak için.
+  const redo = args.includes('--redo');
+  const force = redo || args.includes('--force');
   const ilArg = args.find((a) => a.startsWith('--il='))?.split('=')[1];
 
   const key = process.env.EXPO_PUBLIC_TOMTOM_API_KEY;
@@ -334,8 +338,9 @@ async function main() {
     // 30 gün sonraki tazeleme turunda `filteredAt` bugünden eski olacağı için
     // atlama devreye girmez, hepsi yeniden taranır.
     const filtreliBugun =
+      !redo &&
       (mevcut.data?.filteredAt as Timestamp | undefined)?.toDate().toDateString() ===
-      new Date().toDateString();
+        new Date().toDateString();
     if (mevcut.data && (!force || filtreliBugun)) {
       atlandi += 1;
       continue;
