@@ -203,12 +203,14 @@ test('findStationsAlongRoute koridor dışını eler, yol boyunca sıralar', asy
     { id: 'sonda', coords: { latitude: 40.0, longitude: 30.5 } },
     { id: 'uzak', coords: { latitude: 40.5, longitude: 30.25 } },
   ] as Station[]);
-  const out = await findStationsAlongRoute(rota as never, 1000);
+  const out = await findStationsAlongRoute(rota as never, { corridorMeters: 1000 });
   expect(out.map((r) => r.station.id)).toEqual(['basta', 'sonda']);
 });
 
 test('findStationsAlongRoute rotanın illeri HEPSİ patlarsa fırlatır (boş liste değil)', async () => {
   vi.mocked(ensureProvince).mockResolvedValue('error');
   vi.mocked(getStations).mockReturnValue([]);
-  await expect(findStationsAlongRoute(rota as never, 1000)).rejects.toThrow(/alınamadı/);
+  await expect(findStationsAlongRoute(rota as never, { corridorMeters: 1000 })).rejects.toThrow(
+    /alınamadı/,
+  );
 });

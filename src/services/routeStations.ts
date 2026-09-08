@@ -2,7 +2,7 @@ import { provincesForPolyline } from '@/data/turkeyProvinces';
 import { UserError } from '@/services/errors';
 import { ensureProvince, getStations } from '@/store/stationStore';
 import { distanceMeters, distanceToPolylineMeters, progressAlongPolyline } from '@/utils/geo';
-import type { Coords, Route, RouteStation } from '@/types';
+import type { ConnectorType, Coords, Route, RouteStation } from '@/types';
 
 /**
  * Seçilen rotanın çevresindeki şarj istasyonları (Faz 8).
@@ -44,18 +44,33 @@ function cumulativeDistances(points: Coords[]): number[] {
 }
 
 /**
+ * `findStationsAlongRoute` seçenekleri.
+ *
+ * Phase 0'da tanımlandı ki `useRouteStations` (Track B) ve iki aşamalı boru
+ * hattı (Track A / A2) aynı imzayı paylaşsın. Mekanik stub gövde şimdilik
+ * yalnız `corridorMeters`'i okuyor; `connectorTypes` A2'de devreye giriyor.
+ */
+export interface FindRouteStationsOptions {
+  /** Aşama-1 dik geçidi (m). Varsayılan `DEFAULT_CORRIDOR_M`. */
+  corridorMeters?: number;
+  /** Seçili aracın soket tipleri. Soket uyumu (`connectorMatch`) için. */
+  connectorTypes?: ConnectorType[];
+}
+
+/**
  * Rotanın koridorundaki istasyonları bulur, yol boyunca sıralı döndürür.
  *
  * Rotanın sınır kutusuyla kesişen illerin önbellekleri yükleniyor
- * (`stationStore`), sonra rotaya `corridorMeters`'ten yakın olanlar
+ * (`stationStore`), sonra rotaya `opts.corridorMeters`'ten yakın olanlar
  * istemcide süzülüyor. Örnek nokta / canlı arama yok.
  */
 export async function findStationsAlongRoute(
   route: Route,
-  corridorMeters: number = DEFAULT_CORRIDOR_M,
+  opts: FindRouteStationsOptions = {},
 ): Promise<RouteStation[]> {
   if (route.points.length === 0) return [];
 
+  const corridorMeters = opts.corridorMeters ?? DEFAULT_CORRIDOR_M;
   const cumulative = cumulativeDistances(route.points);
 
   const iller = provincesForPolyline(route.points);

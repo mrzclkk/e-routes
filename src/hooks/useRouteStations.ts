@@ -27,7 +27,7 @@ export function useRouteStations(
   useEffect(() => {
     if (!route) return;
     let active = true;
-    void findStationsAlongRoute(route, corridorMeters).then(
+    void findStationsAlongRoute(route, { corridorMeters }).then(
       (list) => {
         if (active) setSnapshot({ route, corridorMeters, list, error: null });
       },
