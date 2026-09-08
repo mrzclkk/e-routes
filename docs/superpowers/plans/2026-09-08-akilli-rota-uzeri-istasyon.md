@@ -10,6 +10,35 @@
 
 **Spec:** [`docs/superpowers/specs/2026-09-08-akilli-rota-uzeri-istasyon-tasarim.md`](../specs/2026-09-08-akilli-rota-uzeri-istasyon-tasarim.md)
 
+## DURUM — nerede kaldık (2026-09-08)
+
+Yeni bir oturum bu planı açtığında ilk buraya baksın.
+
+| Aşama | Durum | Nerede |
+| --- | --- | --- |
+| **Phase 0** (P0.1 geo, P0.2 `RouteStation` şekli, P0.3 `opts` imzası) | ✅ **bitti, `main`'de** | `main` @ `e22b78a` — `git log --oneline` → "Spec 1 Phase 0" |
+| **Track B** (B1 hook, B2 kart, B3 ekran) | ✅ **bitti, dalda** | `origin/selim/rota-uzeri-istasyon` — `main`'in 4 commit önünde. Dört kapı temiz. |
+| **Track A** (A1 `routeMatrix.ts`, A2 `routeStations.ts` yeniden yazım) | ⏳ **YAPILMADI — sıradaki iş (Mirza)** | Bu plan, Task A1 + A2 (tam TDD kodu aşağıda) |
+
+**Mirza / Track A ne yapacak:**
+1. `main`'den (`e22b78a` veya üstü) `mirza/rota-uzeri-istasyon` dalı aç.
+2. Bu plandaki **Task A1** → **Task A2**'yi sırayla uygula (adım adım kod + test hazır).
+3. Her görevden sonra dört kapı: `npm run typecheck && npm run lint && npm run format:check && npm test`.
+
+**Birleştirme sırası (önemli):** Track B dalı `main`'e TEK BAŞINA merge EDİLMEZ.
+Şu an `routeStations.ts` mekanik stub — `detour:{0,0,approximate:true}` +
+`connectorMatch:'unknown'` döndürüyor ve access filtresini uygulamıyor. A2 ikisini
+de çözüyor. Doğru sıra: **A1 → A2 → `main`** ; sonra `selim/rota-uzeri-istasyon`
+dalını güncel `main` üzerine `rebase` → merge → **B3 Step 5** (insan simülatör
+doğrulaması).
+
+**Track A ↔ Track B teması:** yok denecek kadar az. A1 yeni dosya + `env.ts`/
+`.env.example`. A2 `routeStations.ts`'i **tamamen** yeniden yazıyor (P0.3 stub'ı
+üzerine yazılır, sorun değil) ve `tests/services.test.ts`'ten eski
+`findStationsAlongRoute` testlerini siliyor (A2 Step 5). `FindRouteStationsOptions`
+tipi P0.3'te tanımlı; A2 dosyayı tam yeniden yazdığı için aynı tipi tekrar
+tanımlaması sorun çıkarmaz.
+
 ## Global Constraints
 
 - **Sürüm yükseltme YOK.** Yeni bağımlılık yok; RN/React/TS sürümleri Expo SDK 57 matrisinden. (`kararlar.md` → "Bu projeye özgü tuzaklar")

@@ -1674,8 +1674,22 @@ lansmandan önce patron API anahtarı / rate-limit koymalı (şu an açık).
   soket rozeti. `src/services/`'e DOKUNMAZ (mock ile çalışır).
 - Çakışma yüzeyi yalnız Phase 0'daki `route.ts` + `geo.ts`; sonrası paralel.
 - **Test:** pure-logic birim testleri Vitest'te (TDD + `npm test` kapısı,
-  minimum). Akış/E2E doğrulaması **TestSprite**'a bırakıldı (kullanıcı
-  aboneliği + CLI kurdu).
+  minimum). TestSprite bu RN uygulamasına oturmadı (web URL / sahip olunan
+  HTTP API yok); plan Vitest testleriyle ilerliyor. E2E = elle simülatör
+  (B3 son adım, insan işi).
+
+**Durum (2026-09-08):**
+
+- **Phase 0 → `main`'de bitti** (`e22b78a`): P0.1 geo, P0.2 `RouteStation`
+  şekli, **P0.3** — `findStationsAlongRoute(route, opts)` imzası +
+  `FindRouteStationsOptions` (B1 ve A2 aynı imzayı beklediği için sözleşmeye
+  eklendi; gövde hâlâ stub).
+- **Track B → `origin/selim/rota-uzeri-istasyon` dalında bitti** (B1+B2+B3,
+  dört kapı temiz). `main`'e **tek başına merge edilmez** — `routeStations.ts`
+  hâlâ stub (`detour` sıfır, access filtresi yok); Track A/A2 onu dolduruyor.
+- **Track A → sıradaki iş (Mirza).** Plandaki Task A1 + A2. Birleştirme
+  sırası: A1→A2→`main`, sonra Track B dalı rebase → merge → simülatör
+  doğrulaması. Ayrıntı: plan → "DURUM — nerede kaldık".
 
 ---
 
