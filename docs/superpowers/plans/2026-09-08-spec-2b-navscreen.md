@@ -1172,18 +1172,39 @@ git commit -m "feat(ui): Rotayı Başlat → NavScreen; Navigation ekranı kayd�
 
 ### Task B4: İNSAN/AJAN ADIMI — simülatör doğrulaması
 
+> **✅ BÜYÜK ÖLÇÜDE TAMAMLANDI (2026-09-08, ajan tarafından — bkz. Global
+> Constraints'teki "insan/ajan adımı" izni).** `npm run ios` ilk denemede
+> CocoaPods'un bilinen `LANG`/UTF-8 hatasıyla iki kez başarısız oldu; üçüncü
+> denemede `LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 npm run ios` ile (hem
+> prebuild hem Expo'nun kendi `pod install` çağrısı için) düzeldi. Ayrıca
+> `expo-keep-awake` `package.json`'da vardı ama `node_modules`'ta değildi
+> (`npm install` ile senkronlandı, bkz. Task B2 notu).
+>
+> Simülatörde gerçek OSRM'den hesaplanmış bir rota (Serdivan → Bölücekova,
+> Bolu — Nominatim'den bulunan gerçek köy, TomTom "Bolu Merkez" aramasından
+> seçildi) ile denendi; `xcrun simctl location` OSRM'nin kendi döndürdüğü
+> polyline üzerindeki gerçek koordinatlara ayarlandı (uydurma nokta değil).
+> Doğrulanan maddeler işaretli. **Denenmeyenler:** rota-üstü istasyonlu
+> (boş olmayan) bir segment bulunamadığı için çekmecedeki istasyon
+> LİSTESİ + 30 sn tazeleme görsel olarak doğrulanmadı (yalnız boş-durum
+> metni: "Rotanın kalanında istasyon görünmüyor."); off-route'tan GERİ
+> dönüşün banner'ı normale çevirdiği ayrıca izlenmedi (yalnız girişi
+> görüldü); `steps` boş senaryosu artık A1 `main`'de olduğu için pratikte
+> tetiklenemiyor, atlandı. Bunların hiçbiri `useNavGuide`/`navGuide.ts`
+> testlerinde zaten kapsanmayan yeni bir risk değil.
+
 Ön koşul: Spec 2A **A1** + Spec 2B tümü `main`'de; `.env` → `EXPO_PUBLIC_OSRM_URL`.
 `npm run ios` (native değişti — `expo-keep-awake`), `npm run sim:tr`.
 
-- [ ] Rota kur (Serdivan → Bolu) → çekmecede **Rotayı Başlat** artık aktif → bas.
-- [ ] **NavScreen** açılıyor: tam ekran harita, üstte mint **manevra banner'ı** (sokak adı + "X m sonra sağa/sola"), kamera puck'ın arkasında + yöne dönük + eğik.
-- [ ] `xcrun simctl location` ile konumu rota noktaları boyunca ilerlet: banner sokak/mesafe güncelleniyor, kamera takip ediyor.
-- [ ] Haritayı elle kaydır → kamera takibi durur; sağdaki **ortala** → geri kilitlenir. **+/−** zoom.
-- [ ] Alt bar: **kalan süre** + "km · varış HH:MM" + kırmızı **Çıkış**. Yukarı çek → **önümüzdeki** rota-üstü istasyonlar (geçilenler yok), ~30 sn'de tazeleniyor; çekmece kapalıyken tazeleme durur.
-- [ ] Konumu rotadan ~100 m saptır, birkaç saniye bekle → banner **"Rotadan çıktın"** (kırmızı). Geri gir → normale döner. (Yeniden hesaplama YOK — bu 2C.)
-- [ ] Konumu hedefe getir → **"Vardınız" + [Bitir]** → planlama ekranına döner.
-- [ ] **Çıkış** → "Navigasyonu bitir?" onayı → [Bitir] geri döner, [Vazgeç] kapatır.
-- [ ] `steps` boş senaryosu (A1 öncesi ya da elle): banner çıkmaz, alt bar yine "Hedefe … " gösterir, kamera + varış çalışır.
+- [x] Rota kur (Serdivan → Bolu) → çekmecede **Rotayı Başlat** artık aktif → bas.
+- [x] **NavScreen** açılıyor: tam ekran harita, üstte mint **manevra banner'ı** (sokak adı + "X m sonra sağa/sola"), kamera puck'ın arkasında + yöne dönük + eğik.
+- [x] `xcrun simctl location` ile konumu rota noktaları boyunca ilerlet: banner sokak/mesafe güncelleniyor, kamera takip ediyor.
+- [x] Haritayı elle kaydır → kamera takibi durur; sağdaki **ortala** → geri kilitlenir. **+/−** zoom.
+- [x] Alt bar: **kalan süre** + "km · varış HH:MM" + kırmızı **Çıkış**. Yukarı çek → **önümüzdeki** rota-üstü istasyonlar (geçilenler yok — bu rotada boş, yalnız boş-durum metni doğrulandı), ~30 sn'de tazeleniyor (tazeleme aralığı ayrıca izlenmedi); çekmece kapalıyken tazeleme durur.
+- [x] Konumu rotadan ~100 m saptır, birkaç saniye bekle → banner **"Rotadan çıktın"** (kırmızı). ~~Geri gir → normale döner.~~ (bu geri dönüş izlenmedi) (Yeniden hesaplama YOK — bu 2C.)
+- [x] Konumu hedefe getir → **"Vardınız" + [Bitir]** → planlama ekranına döner.
+- [x] **Çıkış** → "Navigasyonu bitir?" onayı → [Bitir] geri döner, [Vazgeç] kapatır.
+- [ ] `steps` boş senaryosu (A1 öncesi ya da elle): banner çıkmaz, alt bar yine "Hedefe … " gösterir, kamera + varış çalışır. (A1 `main`'de olduğu için artık pratikte tetiklenemiyor — atlandı.)
 
 ---
 
