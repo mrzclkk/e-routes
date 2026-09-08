@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { toUserMessage } from '@/services/errors';
-import { passesAccessFilter, useStationFilters } from '@/store/stationFilters';
-import { DEFAULT_CORRIDOR_M, findStationsAlongRoute } from '@/services/routeStations';
-import type { Route, RouteStation } from '@/types';
+import { useStationFilters } from '@/store/stationFilters';
+import { findStationsAlongRoute } from '@/services/routeStations';
+import type { ConnectorType, Route, RouteStation } from '@/types';
 
 export interface UseRouteStationsResult {
   stations: RouteStation[];
@@ -12,50 +12,55 @@ export interface UseRouteStationsResult {
 
 const NO_STATIONS: RouteStation[] = [];
 
+/**
+ * Seçili rotanın koridorundaki istasyonlar (Spec 1 — akıllı sürüm).
+ *
+ * Özel istasyon süzmesi artık SERVİSTE (`findStationsAlongRoute`,
+ * `useStationFilters.getState()` okuyor). Hook, tercih değişince aramanın
+ * yeniden koşması için `showRestricted`'ı effect bağımlılığında tutuyor.
+ *
+ * `corridorMeters` parametresi kaldırıldı — hiç kullanılmıyordu. Yerine
+ * `connectorTypes`: seçili aracın soketleri, sonuçta `connectorMatch` için.
+ */
 export function useRouteStations(
   route: Route | null,
-  corridorMeters: number = DEFAULT_CORRIDOR_M,
+  connectorTypes?: ConnectorType[],
 ): UseRouteStationsResult {
   // route-0 kimliği her hesapta tekrar kullanılır; gerçek rotayı eşleştir.
   const [snapshot, setSnapshot] = useState<{
     route: Route;
-    corridorMeters: number;
     list: RouteStation[];
     error: string | null;
   } | null>(null);
 
+  const showRestricted = useStationFilters((s) => s.showRestricted);
+  // Araç soketleri obje kimliği her render değişebilir; sabit bir anahtarla
+  // effect bağımlılığına giriyor.
+  const connKey = connectorTypes ? [...connectorTypes].sort().join(',') : '';
+
   useEffect(() => {
     if (!route) return;
     let active = true;
-    void findStationsAlongRoute(route, { corridorMeters }).then(
+    void findStationsAlongRoute(route, { connectorTypes }).then(
       (list) => {
-        if (active) setSnapshot({ route, corridorMeters, list, error: null });
+        if (active) setSnapshot({ route, list, error: null });
       },
       (error) => {
-        if (active) setSnapshot({ route, corridorMeters, list: [], error: toUserMessage(error) });
+        if (active) setSnapshot({ route, list: [], error: toUserMessage(error) });
       },
     );
     return () => {
       active = false;
     };
-  }, [route, corridorMeters]);
+    // connectorTypes yerine connKey; showRestricted servis tarafında okunuyor,
+    // burada yalnız yeniden tetiklemek için.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [route, connKey, showRestricted]);
 
-  const current =
-    route && snapshot?.route === route && snapshot.corridorMeters === corridorMeters
-      ? snapshot
-      : null;
-
-  const showRestricted = useStationFilters((s) => s.showRestricted);
-  const stations = useMemo(
-    () =>
-      current
-        ? current.list.filter((r) => passesAccessFilter(r.station, showRestricted))
-        : NO_STATIONS,
-    [current, showRestricted],
-  );
+  const current = route && snapshot?.route === route ? snapshot : null;
 
   return {
-    stations,
+    stations: current?.list ?? NO_STATIONS,
     loading: route !== null && current === null,
     error: current?.error ?? null,
   };
