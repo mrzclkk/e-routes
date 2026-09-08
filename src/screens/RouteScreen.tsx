@@ -419,23 +419,22 @@ export default function RouteScreen() {
                     selected={selected?.id === r.id}
                     fastest={i === 0}
                     onPress={select}
+                    actions={
+                      selected?.id === r.id && varis ? (
+                        <MapAppButtons
+                          destination={varis.coords}
+                          destinationLabel={varis.name}
+                          // Başlangıç elle seçildiyse onu geçiyoruz; boşsa
+                          // harita uygulaması mevcut konumdan başlatıyor.
+                          origin={baslangicArama.selected?.coords ?? null}
+                        />
+                      ) : null
+                    }
                   />
                 ))}
               </ScrollView>
               {routes.length === 1 ? (
                 <Text style={styles.tekRotaNotu}>Bu mesafe için tek sürülebilir rota bulundu.</Text>
-              ) : null}
-              {/* Uygulama rotayı gösteriyor ama sesli yönlendirme yapmıyor;
-                  sürüş için işi harita uygulamasına devrediyoruz. İki seçenek
-                  de burada, tek dokunuş. */}
-              {varis ? (
-                <MapAppButtons
-                  destination={varis.coords}
-                  destinationLabel={varis.name}
-                  // Başlangıç elle seçildiyse onu geçiyoruz; boşsa harita
-                  // uygulaması kullanıcının o anki konumundan başlatıyor.
-                  origin={baslangicArama.selected?.coords ?? null}
-                />
               ) : null}
             </View>
           ) : !varis ? (
