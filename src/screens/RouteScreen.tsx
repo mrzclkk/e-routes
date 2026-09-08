@@ -466,13 +466,18 @@ const styles = StyleSheet.create({
   sonucHatasi: { ...typeScale.small, color: colors.danger, padding: spacing.md },
   // Boşluklar bilinçli dar: bu ekranın işi haritayı göstermek.
   baslikAlani: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.sm },
+  // Dış kap: arama kutuları ve HPC/DC/AC çipleriyle aynı dil -- beyaz zemin,
+  // ince kenarlık, tam yuvarlak, hafif gölge. Eskiden gri zeminli (surfaceSunken)
+  // ve köşesi az yuvarlaktı (radius.md); üstündeki beyaz pill kutularla
+  // uyuşmuyordu.
   sekmeler: {
     flexDirection: 'row',
     gap: spacing.xs,
     padding: spacing.xs,
-    backgroundColor: colors.surfaceSunken,
-    borderRadius: radius.md,
-    // Harita üstünde yüzerken zeminden ayrılsın.
+    backgroundColor: colors.surface,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.line,
     ...elevation.floating,
   },
   sekme: {
@@ -480,11 +485,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: spacing.sm,
-    borderRadius: radius.sm,
+    borderRadius: radius.pill,
   },
-  sekmeEtkin: { backgroundColor: colors.surface },
+  // Seçili sekme: ChipSelect'teki `chipActive` ile aynı ikili (brand dolgu +
+  // onInk yazı) -- uygulamada "seçili" her yerde aynı renk anlamına geliyor.
+  sekmeEtkin: { backgroundColor: colors.brand },
   sekmeMetni: { ...typeScale.small, color: colors.inkSoft },
-  sekmeMetniEtkin: { color: colors.ink, fontWeight: '600' },
+  sekmeMetniEtkin: { color: colors.onInk, fontWeight: '600' },
 
   sonucListesi: { gap: spacing.sm, paddingBottom: spacing.xl },
   sonuc: {
