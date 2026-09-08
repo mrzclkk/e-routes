@@ -26,6 +26,7 @@ import { dirname, join } from 'node:path';
 import { cert, initializeApp } from 'firebase-admin/app';
 import { getFirestore, Timestamp } from 'firebase-admin/firestore';
 import { provinceForPoint, TURKEY_PROVINCES, type Province } from '../src/data/turkeyProvinces';
+import { mergeNearDuplicates } from './stationDedup';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -205,6 +206,18 @@ const CELL_RADIUS_M = 25_000;
 /** r√2 ≈ 35 km; aralığı bunun altında tutmak köşe boşluğu bırakmıyor. */
 const CELL_SPACING_KM = 32;
 const KM_PER_DEGREE_LAT = 111;
+const M_PER_DEGREE_LAT = 111_000;
+
+/**
+ * Bir daire 100 sonuç tavanına çarpınca (yani kırpılmışsa) kaç kez daha küçük
+ * dairelere bölünebilir. 25 km → ~18.75 → 14 → 10.5 → 7.9 km. İstanbul
+ * Kadıköy/Üsküdar veya Ankara Çankaya gibi ilçelerde tek daire de, tek
+ * seferlik çeyrek bölme de 100'e çarpıp eksik liste bırakıyordu (EPDK halka
+ * açık listesiyle karşılaştırıldı: İstanbul %50, Ankara %73 kapsanmış).
+ */
+const MAX_SPLIT_DEPTH = 4;
+/** Bu yarıçapın altında 100'e çarpsa bile bölmüyoruz — o yoğunluk gerçekçi değil. */
+const MIN_CELL_RADIUS_M = 4_000;
 
 function provinceGrid(province: Province): { latitude: number; longitude: number }[] {
   const { north, south, east, west } = province.boundingBox;
@@ -227,18 +240,49 @@ function provinceGrid(province: Province): { latitude: number; longitude: number
   return noktalar;
 }
 
-/** Bir hücre 100 sonuca çarparsa (kırpılmış demektir) 4 alt noktaya bölünüyor — bir kez, özyinelemesiz. */
-function quadrantsOf(center: { latitude: number; longitude: number }): {
-  latitude: number;
-  longitude: number;
-}[] {
-  const d = 0.15; // ~16 km — çeyrek merkezlerini orijinal daireden ayırmaya yeter
-  return [
-    { latitude: center.latitude + d, longitude: center.longitude + d },
-    { latitude: center.latitude + d, longitude: center.longitude - d },
-    { latitude: center.latitude - d, longitude: center.longitude + d },
-    { latitude: center.latitude - d, longitude: center.longitude - d },
-  ];
+/**
+ * Bir daireyi tarar; TomTom 100 sonuç tavanına çarptıysa (sonuç kırpılmış)
+ * daireyi 4 alt daireye bölüp özyinelemeli iner (`MAX_SPLIT_DEPTH` /
+ * `MIN_CELL_RADIUS_M` sınırına kadar). Alt daireler: yarıçapın 0.75'i,
+ * merkezleri ana yarıçapın ±0.5'i kadar kaydırılmış — ana daireyi bol
+ * örtüşmeyle kaplıyorlar (merkezde ve kenarda boşluk kalmıyor).
+ */
+async function collectCircle(
+  key: string,
+  center: { latitude: number; longitude: number },
+  radiusMeters: number,
+  depth: number,
+  out: Map<string, StoredStation>,
+): Promise<void> {
+  await sleep(150);
+  const sonuc = await tomtomSearch(key, center, radiusMeters);
+  for (const r of sonuc) {
+    const s = toStation(r);
+    if (s) out.set(s.id, s);
+  }
+
+  const kirpildi = sonuc.length >= TOMTOM_MAX_RESULTS;
+  if (!kirpildi || depth >= MAX_SPLIT_DEPTH || radiusMeters <= MIN_CELL_RADIUS_M) return;
+
+  const altYaricap = radiusMeters * 0.75;
+  const offLat = (radiusMeters * 0.5) / M_PER_DEGREE_LAT;
+  const lonBozunma = Math.max(0.2, Math.cos((center.latitude * Math.PI) / 180));
+  const offLon = offLat / lonBozunma;
+
+  for (const [dLat, dLon] of [
+    [offLat, offLon],
+    [offLat, -offLon],
+    [-offLat, offLon],
+    [-offLat, -offLon],
+  ] as const) {
+    await collectCircle(
+      key,
+      { latitude: center.latitude + dLat, longitude: center.longitude + dLon },
+      altYaricap,
+      depth + 1,
+      out,
+    );
+  }
 }
 
 async function scanProvince(key: string, province: Province): Promise<StoredStation[]> {
@@ -246,22 +290,7 @@ async function scanProvince(key: string, province: Province): Promise<StoredStat
   const benzersiz = new Map<string, StoredStation>();
 
   for (const nokta of noktalar) {
-    await sleep(150);
-    const sonuc = await tomtomSearch(key, nokta, CELL_RADIUS_M);
-    for (const r of sonuc) {
-      const s = toStation(r);
-      if (s) benzersiz.set(s.id, s);
-    }
-    if (sonuc.length >= TOMTOM_MAX_RESULTS) {
-      for (const alt of quadrantsOf(nokta)) {
-        await sleep(150);
-        const altSonuc = await tomtomSearch(key, alt, CELL_RADIUS_M / 2);
-        for (const r of altSonuc) {
-          const s = toStation(r);
-          if (s) benzersiz.set(s.id, s);
-        }
-      }
-    }
+    await collectCircle(key, nokta, CELL_RADIUS_M, 0, benzersiz);
   }
 
   return [...benzersiz.values()];
@@ -318,7 +347,12 @@ async function main() {
       // istasyonlarını da döndürüyor. Yalnızca gerçekten bu ile ait olanları
       // yazıyoruz — yoksa aynı istasyon 3-4 il belgesine kopyalanıyor
       // (bkz. provinceForPoint açıklaması).
-      const tomtom = hamTomtom.filter((s) => provinceForPoint(s.coords) === province.name);
+      const ileAit = hamTomtom.filter((s) => provinceForPoint(s.coords) === province.name);
+      // Bindiren daireler aynı fiziksel istasyonu farklı id + birkaç metre
+      // kaymış koordinatla döndürebiliyor; id farklı olduğu için üstteki
+      // `Map<id>` dedup'ı yakalamıyor. Aynı işletmecinin 50 m içindekileri
+      // tek kayda indiriyoruz (bkz. scripts/stationDedup.ts).
+      const { kept: tomtom, removed: kopyaElenen } = mergeNearDuplicates(ileAit);
 
       // --force belgeyi baştan yazıyor; içindeki Google istasyonları
       // (scanGoogleStations.ts) kaybolmasın diye bu ile ait ve bir TomTom
@@ -347,7 +381,7 @@ async function main() {
       console.log(
         `${tomtom.length} TomTom` +
           (eskiGoogle.length ? ` + ${eskiGoogle.length} Google (korundu)` : '') +
-          ` — ${hamTomtom.length - tomtom.length} komşu-il kaydı elendi ` +
+          ` — ${hamTomtom.length - ileAit.length} komşu-il, ${kopyaElenen} yakın-kopya elendi ` +
           `(toplam istek: ${tomtomRequestCount})`,
       );
       tarandi += 1;
