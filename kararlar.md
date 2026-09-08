@@ -1771,3 +1771,24 @@ manevra banner'ına geri sektiriyordu.
 **Kapsam dışı (hatırlatma, bunlar karar maddesi değil):** rotadan sapınca
 yeniden hesaplama = Spec 2C (başlanmadı); sesli yönlendirme, şerit rehberi,
 canlı trafik, geçilen rotayı soluklaştırma, uygulama geneli görsel inceltme.
+
+### Rota oluştururken kasma — inceleme (2026-09-09)
+
+Belirti: varış seçip rota oluşturunca (veya alternatif rotaya dokununca)
+uygulama saniyelerce donuyor/kare atlıyor. **Ağ değil**, OSRM cevabı geldikten
+sonra JS thread'i bloke eden CPU işi.
+
+Kök neden: `findStationsAlongRoute` Aşama-1 dik-mesafe döngüsü —
+`havuz.length × route.points.length` maliyet, ön-eleme yok. OSRM
+`overview=full` binlerce nokta veriyor, il havuzu binlerce istasyon; ölçümde
+İstanbul→Ankara senaryosu telefonda ~8–20 sn bloke. Yan etkenler: rota bbox'ı
+(koridor değil) havuzu şişiriyor; koridor marker'larında `MAX_PINS` yok;
+`RouteScreen`'de Polyline/Marker `useMemo`'suz; `fitToCoordinates` tüm noktaları
+bridge'den geçiriyor.
+
+Çözümler (öncelik): (A) Aşama-1'e bbox ön-filtresi, (B) hesap için polyline'ı
+seyrekleştir — ikisi birlikte ~50× — (C) koridor bazlı il seçimi, (D) döngüyü
+parçala/ertele, (E) marker üst sınırı, (F) render memo'lama, (G/H/I) ayrıntı.
+
+**Yalnız araştırıldı ve belgelendi, kod değişikliği yok.** Tam analiz + ölçüm +
+satır referansları: [`docs/perf-rota-olusturma-2026-09-09.md`](docs/perf-rota-olusturma-2026-09-09.md).
