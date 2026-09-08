@@ -888,6 +888,13 @@ Mirza'ya geçti — normalde Selim'in katmanı. Selim'in kendi `selim/navscreen`
 dalındaki B1 (`ManeuverBanner`) commit'i cherry-pick'lendi, üstüne B2/B3
 Mirza tarafından yazıldı. Plan: `docs/superpowers/plans/2026-09-08-spec-2b-navscreen.md`.
 
+**Not — Selim'e:** `selim/navscreen` dalı silindi (2026-09-08). İçindeki tek
+gerçek kod commit'in (`8aaa9ff`, `ManeuverBanner`) `main`'e zaten cherry-pick
+ile girmiş olduğu için kaybolan bir şey yok; docs commit'in (`6c1c170`) de bu
+bölümdeki ve plan dosyasındaki güncel notlarla süperset olarak karşılanıyor.
+Track B tamamen bitip B4 simülatör doğrulamasından da geçtiği için o dal
+üzerinde devam etmeye gerek kalmadı.
+
 ---
 
 ## Açık Sorular
