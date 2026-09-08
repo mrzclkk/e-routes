@@ -37,10 +37,17 @@ function toPermission(response: Location.LocationPermissionResponse): LocationPe
   };
 }
 
-function toCoords(position: Location.LocationObject): Coords {
+/** `coords` + Spec 2B (NavScreen) rehberliğinin ihtiyaç duyduğu yön/hız. */
+export type LiveFix = Coords & { heading?: number; speed?: number };
+
+function toFix(position: Location.LocationObject): LiveFix {
+  const { latitude, longitude, heading, speed } = position.coords;
   return {
-    latitude: position.coords.latitude,
-    longitude: position.coords.longitude,
+    latitude,
+    longitude,
+    // expo-location: geçersizse `heading` `-1` (iOS) ya da `null`; `speed` de aynı.
+    heading: typeof heading === 'number' && heading >= 0 ? heading : undefined,
+    speed: typeof speed === 'number' && speed >= 0 ? speed : undefined,
   };
 }
 
@@ -78,14 +85,14 @@ export async function servicesEnabled(): Promise<boolean> {
  * genelinde duruyor. Bu değer varsa haritayı hemen doğru yere alıp, gerçek
  * sabit gelince üstüne yazıyoruz.
  */
-export async function getLastKnownCoords(): Promise<Coords | null> {
+export async function getLastKnownCoords(): Promise<LiveFix | null> {
   const position = await Location.getLastKnownPositionAsync();
-  return position ? toCoords(position) : null;
+  return position ? toFix(position) : null;
 }
 
 /** Taze, tek seferlik konum okuması — "beni bul" butonu için. */
-export async function getCurrentCoords(): Promise<Coords> {
-  return toCoords(await Location.getCurrentPositionAsync(WATCH_OPTIONS));
+export async function getCurrentCoords(): Promise<LiveFix> {
+  return toFix(await Location.getCurrentPositionAsync(WATCH_OPTIONS));
 }
 
 /**
@@ -95,12 +102,12 @@ export async function getCurrentCoords(): Promise<Coords> {
  * sonra da çalışmaya ve pil harcamaya devam eder.
  */
 export async function watchCoords(
-  onChange: (coords: Coords) => void,
+  onChange: (fix: LiveFix) => void,
   onError?: (error: Error) => void,
 ): Promise<() => void> {
   const subscription = await Location.watchPositionAsync(
     WATCH_OPTIONS,
-    (position) => onChange(toCoords(position)),
+    (position) => onChange(toFix(position)),
     // Üçüncü parametre hata geri çağrısı. Verilmezse konum akışı sessizce
     // ölür ve ekran boşuna bekler. `expo-location` buraya bir `Error` değil düz
     // metin veriyor; diğer servislerle aynı biçimde taşınsın diye sarıyoruz.
