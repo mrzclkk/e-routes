@@ -249,7 +249,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.line,
-    borderRadius: radius.md,
+    borderRadius: radius.pill,
   },
   panelBasili: { backgroundColor: colors.surfaceSunken },
   panelMetni: { ...typeScale.small, color: colors.ink, fontWeight: '600' },
