@@ -54,9 +54,12 @@
 > `steps: []` aldı. Dört kapı temiz (108 test). Track A (Mirza) ve Track B
 > (Selim) artık `main`'den dallanıp paralel ilerleyebilir.
 >
-> **Mirza / Track A:** `main`'den (`f3ee6a6` veya üstü) `mirza/rota-ekrani-osrm`
-> dalı aç; bu plandaki **Task A1**'i uygula (tam TDD kodu aşağıda). Track B
-> `src/services`'e dokunmuyor — çakışma yok.
+> **Track A → `mirza/rota-ekrani-osrm` dalında bitti (2026-09-08).** Task A1:
+> `computeRoutes` OSRM `/route`'a geçti, `steps` dolduruluyor, id'ler sıralama
+> SONRASI veriliyor (plandaki kod id'yi sort'tan önce veriyordu — test
+> "id yeniden verilir" bekliyor, düzeltildi). `googleDirectionsApiKey` env'den
+> silindi. Dört kapı temiz, 124 test (routing 8). **Sıradaki iş:** `main`'e
+> merge, sonra Track B ile birlikte simülatör doğrulaması (B5, insan adımı).
 
 ### Task P0.1: `RouteStep` + `Route.steps` + mekanik yeşil derleme
 
@@ -161,7 +164,7 @@ git commit -m "feat(types): RouteStep + Route.steps sözleşmesi (Spec 2A Phase 
   - `computeRoutes(origin: Coords, destination: Coords): Promise<Route[]>` — imza değişmez, gövde OSRM.
   - `stationToPlace` — değişmez (dokunulmaz).
 
-- [ ] **Step 1: Başarısız testi yaz** — `tests/routing.test.ts`'i tamamen değiştir
+- [x] **Step 1: Başarısız testi yaz** — `tests/routing.test.ts`'i tamamen değiştir
 
 ```ts
 import { expect, test, vi } from 'vitest';
@@ -279,12 +282,12 @@ test('geometrisi çözülemeyen rota atlanır, geçerli olan kalır', async () =
 });
 ```
 
-- [ ] **Step 2: Testin başarısız olduğunu gör**
+- [x] **Step 2: Testin başarısız olduğunu gör**
 
 Run: `npx vitest run tests/routing.test.ts`
 Expected: FAIL — gövde hâlâ Google şeklinde.
 
-- [ ] **Step 3: `src/services/routing.ts`'i yeniden yaz**
+- [x] **Step 3: `src/services/routing.ts`'i yeniden yaz**
 
 Dosyanın tamamını şununla değiştir:
 
@@ -454,25 +457,25 @@ export function stationToPlace(station: Station): PlaceResult {
 }
 ```
 
-- [ ] **Step 4: Testin geçtiğini gör**
+- [x] **Step 4: Testin geçtiğini gör**
 
 Run: `npx vitest run tests/routing.test.ts`
 Expected: PASS (8 test).
 
-- [ ] **Step 5: `src/config/env.ts` — Directions anahtarı sil**
+- [x] **Step 5: `src/config/env.ts` — Directions anahtarı sil**
 
 `googleDirectionsApiKey: process.env.EXPO_PUBLIC_GOOGLE_DIRECTIONS_API_KEY,` satırını (ve varsa yorumunu) sil. `osrmUrl` satırının yorumunu güncelle: "(rota-üzeri istasyon sapma hesabı, Spec 1)" → "(rota hesabı + rota-üzeri istasyon sapması, Spec 1 & 2A)". Boşsa `computeRoutes` `UserError` fırlatır.
 
-- [ ] **Step 6: `.env.example` — Directions satırı sil**
+- [x] **Step 6: `.env.example` — Directions satırı sil**
 
 `# --- Google Directions API (...) ---` başlığını ve `EXPO_PUBLIC_GOOGLE_DIRECTIONS_API_KEY=` satırını sil. `EXPO_PUBLIC_OSRM_URL` satırı zaten var.
 
-- [ ] **Step 7: Kalan `googleDirectionsApiKey` referansı var mı doğrula**
+- [x] **Step 7: Kalan `googleDirectionsApiKey` referansı var mı doğrula**
 
 Run: `grep -rn "googleDirectionsApiKey\|GOOGLE_DIRECTIONS" src/`
 Expected: çıktı yok. Varsa (ör. `requireEnv` çağrısı) — A1 kapsamında temizle.
 
-- [ ] **Step 8: Dört kapı + commit**
+- [x] **Step 8: Dört kapı + commit**
 
 ```bash
 npm run typecheck && npm run lint && npm run format:check && npm test

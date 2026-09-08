@@ -31,7 +31,9 @@ Kararlar"a taşınır ve gerekçesi yazılır. Karar değişirse eski satır sil
 | **9 — Canlı konum / en yakın**            | ✅ Servis + UI bitti — Faz 9 çekmece etkileşimi elle denenmedi                                                         | Selim (UI) + Mirza (servis)       |
 | **10 — Cila / yayına hazırlık**           | ✅ Servis + UI bitti — EAS build + gerçek cihaz kabul turu bekliyor                                                    | Selim (UI) + Mirza (servis)       |
 | **İstasyon verisi — DB öncelikli**        | ✅ Tarama (81/81 il) + Google enrichment (81/81) + okuma katmanı bitti (2026-09-08) — gerçek cihaz kabul turu bekliyor | Ortak (Selim yönlendirdi)         |
-| **Spec 1 — Rota-üzeri istasyon (akıllı)** | ⏳ Phase 0 ✅ + Track A ✅ (dalda) + Track B ✅ (dalda) — **main'e merge + simülatör doğrulaması bekliyor**            | Selim (Track B) + Mirza (Track A) |
+| **Spec 1 — Rota-üzeri istasyon (akıllı)** | ✅ Phase 0 + Track A + Track B `main`'de — gerçek cihaz/simülatör doğrulaması bekliyor                                 | Selim (Track B) + Mirza (Track A) |
+| **Spec 2A — Rota ekranı + OSRM `/route`** | ⏳ Phase 0 ✅ + Track A ✅ `main`'de — Track B (Selim) devam ediyor, B5 simülatör doğrulaması bekliyor                 | Selim (Track B) + Mirza (Track A) |
+| **Spec 2B — NavScreen (sessiz rehber)**   | ⏳ Phase 0 ✅ `main`'de — **Track A (Mirza) sıradaki iş**, Track B henüz başlamadı                                     | Selim (Track B) + Mirza (Track A) |
 
 ---
 
@@ -40,30 +42,31 @@ Kararlar"a taşınır ve gerekçesi yazılır. Karar değişirse eski satır sil
 Dosya uzun; bir konuyu tümünü okumadan bulmak için. Başlıklar `## Alınan
 Kararlar — …` biçiminde, aşağıda kısaltıldı.
 
-| Konu                                                                                | Bölüm                                                                    |
-| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| Proje yönü, yığın (Firebase / Google Maps / RN Navigation seçimi)                   | "Proje yönü", "Faz 0", "Faz 1"                                           |
-| Firebase, Auth, araç profili, `firestore.rules`                                     | "Faz 2 (servis)", "Faz 2 nasıl bağlandı"                                 |
-| Harita, konum izni akışı                                                            | "Faz 3"                                                                  |
-| Simülatör GPS sahte / `sim:tr` / kalıcı değil                                       | "`npm run sim:tr` — simülatör konumu kalıcı değil"                       |
-| İstasyon sağlayıcı seçimi (TomTom birincil, OCM yedek), kota, misafir girişi        | "Faz 4", "Maliyet ve misafir girişi"                                     |
-| İl/ilçe bölge araması, `provinceStations/{il}` Firestore önbelleği, tarama script'i | "İl/ilçe bölge araması", "Ek — Firestore önbelleği"                      |
-| **Tarama şişmesi (iller-arası kopya), `provinceForPoint`, il-atama filtresi**       | "İl-atama ve dedup — tarama şişmesi düzeltmesi"                          |
-| **Harita / liste / rota'nın DB'den okuması, `stationRepository` + `stationStore`**  | "DB öncelikli istasyon verisi, okuma tarafı"                             |
-| Puanlama servisi + istasyon detay + canlı doluluk                                   | "Faz 6 (servis)", "Faz 6 eki: adres ve canlı doluluk", "Faz 6 arayüzü"   |
-| Rota hesaplama + rota koridoru istasyonları                                         | "Faz 7", "Faz 8" (+ arayüz bölümleri)                                    |
-| Canlı konum / en yakın çekmecesi                                                    | "Faz 9", "Faz 9 arayüzü: çekmece + arama"                                |
-| Hata yönetimi, EAS build, ikon/splash, marka rengi                                  | "Faz 10", "Logoya göre marka rengi", "2026-09-07 — değişiklik kayıtları" |
-| Harita pin şekli + HPC/DC/AC soket filtreleri (+ 150 pin sınırı etkileşimi)         | "Harita filtreleri + pin/splash iterasyonu"                              |
-| **Araç kataloğu + operatör fiyatları (Firestore referans koleksiyonları)**          | "Firestore referans koleksiyonları + arayüz cilası"                      |
-| **İstasyon fiyatı neden "yaklaşık" ve operatör bazlı**                              | ↳ "İstasyon fiyatı — neden operatör + tip ve neden yaklaşık"             |
-| **Harita ölçeği / çekmece yüksekliği / `mapPadding`**                               | ↳ "Harita ölçeği, çekmece yüksekliği, `mapPadding`"                      |
-| **Rota başlangıç noktası seçimi, `usePlaceSearch`**                                 | ↳ "Rota — başlangıç noktası artık seçilebiliyor"                         |
-| **Ekranlar arası bağlantı (haritada göster / rota oluştur)**                        | ↳ "Ekranlar arası bağlantı denetimi"                                     |
-| **TomTom kredisinin bitmesi (403 InsufficientFunds)**                               | ↳ "TomTom: günlük kota değil, kredi bitti"                               |
-| Kim hangi klasöre dokunuyor                                                         | "Sahiplik — kim neye dokunuyor"                                          |
-| Cevaplanmamış sorular (S3 anahtar kısıtlaması, S7 TomTom şartları)                  | "Açık Sorular"                                                           |
-| **Şu an ne kaldı**                                                                  | "2026-09-07 — değişiklik kayıtları + sıradaki iş" → "Sıradaki iş"        |
+| Konu                                                                                | Bölüm                                                                                                                                                  |
+| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Proje yönü, yığın (Firebase / Google Maps / RN Navigation seçimi)                   | "Proje yönü", "Faz 0", "Faz 1"                                                                                                                         |
+| Firebase, Auth, araç profili, `firestore.rules`                                     | "Faz 2 (servis)", "Faz 2 nasıl bağlandı"                                                                                                               |
+| Harita, konum izni akışı                                                            | "Faz 3"                                                                                                                                                |
+| Simülatör GPS sahte / `sim:tr` / kalıcı değil                                       | "`npm run sim:tr` — simülatör konumu kalıcı değil"                                                                                                     |
+| İstasyon sağlayıcı seçimi (TomTom birincil, OCM yedek), kota, misafir girişi        | "Faz 4", "Maliyet ve misafir girişi"                                                                                                                   |
+| İl/ilçe bölge araması, `provinceStations/{il}` Firestore önbelleği, tarama script'i | "İl/ilçe bölge araması", "Ek — Firestore önbelleği"                                                                                                    |
+| **Tarama şişmesi (iller-arası kopya), `provinceForPoint`, il-atama filtresi**       | "İl-atama ve dedup — tarama şişmesi düzeltmesi"                                                                                                        |
+| **Harita / liste / rota'nın DB'den okuması, `stationRepository` + `stationStore`**  | "DB öncelikli istasyon verisi, okuma tarafı"                                                                                                           |
+| Puanlama servisi + istasyon detay + canlı doluluk                                   | "Faz 6 (servis)", "Faz 6 eki: adres ve canlı doluluk", "Faz 6 arayüzü"                                                                                 |
+| Rota hesaplama + rota koridoru istasyonları                                         | "Faz 7", "Faz 8" (+ arayüz bölümleri)                                                                                                                  |
+| Canlı konum / en yakın çekmecesi                                                    | "Faz 9", "Faz 9 arayüzü: çekmece + arama"                                                                                                              |
+| Hata yönetimi, EAS build, ikon/splash, marka rengi                                  | "Faz 10", "Logoya göre marka rengi", "2026-09-07 — değişiklik kayıtları"                                                                               |
+| Harita pin şekli + HPC/DC/AC soket filtreleri (+ 150 pin sınırı etkileşimi)         | "Harita filtreleri + pin/splash iterasyonu"                                                                                                            |
+| **Araç kataloğu + operatör fiyatları (Firestore referans koleksiyonları)**          | "Firestore referans koleksiyonları + arayüz cilası"                                                                                                    |
+| **İstasyon fiyatı neden "yaklaşık" ve operatör bazlı**                              | ↳ "İstasyon fiyatı — neden operatör + tip ve neden yaklaşık"                                                                                           |
+| **Harita ölçeği / çekmece yüksekliği / `mapPadding`**                               | ↳ "Harita ölçeği, çekmece yüksekliği, `mapPadding`"                                                                                                    |
+| **Rota başlangıç noktası seçimi, `usePlaceSearch`**                                 | ↳ "Rota — başlangıç noktası artık seçilebiliyor"                                                                                                       |
+| **Ekranlar arası bağlantı (haritada göster / rota oluştur)**                        | ↳ "Ekranlar arası bağlantı denetimi"                                                                                                                   |
+| **TomTom kredisinin bitmesi (403 InsufficientFunds)**                               | ↳ "TomTom: günlük kota değil, kredi bitti"                                                                                                             |
+| **Rota hesabı Google'dan OSRM'e geçiş (Spec 2A), sessiz canlı rehber (Spec 2B)**    | ↳ "Rota-üzeri istasyon + canlı yol tarifi — routing sağlayıcı" (alt not) — ayrıntı `docs/superpowers/plans/2026-09-08-spec-2a-*.md` ve `-spec-2b-*.md` |
+| Kim hangi klasöre dokunuyor                                                         | "Sahiplik — kim neye dokunuyor"                                                                                                                        |
+| Cevaplanmamış sorular (S3 anahtar kısıtlaması, S7 TomTom şartları)                  | "Açık Sorular"                                                                                                                                         |
+| **Şu an ne kaldı**                                                                  | "2026-09-07 — değişiklik kayıtları + sıradaki iş" → "Sıradaki iş"                                                                                      |
 
 ---
 
@@ -1701,3 +1704,20 @@ lansmandan önce patron API anahtarı / rate-limit koymalı (şu an açık).
 Açık maddeler: **S7** (TomTom saklama şartları, kısmi cevaplı) → "## Açık
 Sorular". S3'ün kararı alındı ("Maliyet ve misafir girişi" tablosu) ama
 Cloud Console'da anahtar kısıtı + bütçe uyarısını uygulamak → "Sıradaki iş".
+
+---
+
+### Ek — Spec 2A/2B Track A (Mirza), 2026-09-08
+
+Selim iki yeni spec açtı (rota ekranı yeniden düzeni + OSRM `/route`; sessiz
+canlı rehber/NavScreen). İkisinde de Phase 0 `main`'de, Track A bana
+devredildi. Ayrıntı ve tam TDD kodu plan dosyalarında; burada yalnız özet.
+
+| Spec                                 | Track A durumu                                                                                                                                                                                                                                                                                                                                                                      | Plan                                                            |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| **2A** — rota ekranı + OSRM `/route` | ✅ **bitti** (`mirza/rota-ekrani-osrm`, main'e merge edilecek). `computeRoutes` Google Directions yerine OSRM `/route`; `steps` (Spec 2B için dönüş talimatları) dolduruluyor; `googleDirectionsApiKey` env'den silindi. Plandaki id atama sırası hatalıydı (sort'tan önce veriyordu, "sıralama sonrası yeniden ver" testiyle çelişiyordu) — düzeltildi. Dört kapı temiz, 124 test. | `docs/superpowers/plans/2026-09-08-spec-2a-rota-ekrani-osrm.md` |
+| **2B** — NavScreen (sessiz rehber)   | ⏳ **sıradaki iş** — Task A1 (`location.ts`/`useLocation`'a `heading`+`speed`) → Task A2 (`useNavGuide` hook'u: sıradaki dönüş, "rotadan saptın" tespiti). Spec 2B'nin gerçek rehberliği Spec 2A'nın dolu `steps`'ine dayandığı için sıralama böyle.                                                                                                                                | `docs/superpowers/plans/2026-09-08-spec-2b-navscreen.md`        |
+
+**Not:** ikisinde de "GERÇEK OSRM/harici API çağrısı YAPILMAZ, tüm testler
+mock" kısıtı var — uçtan uca simülatör doğrulaması (2A → B5, 2B → B4) insan
+adımı, ajan yapmıyor.
