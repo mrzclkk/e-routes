@@ -1737,3 +1737,37 @@ ve tam TDD kodu plan dosyalarında; burada yalnız özet.
 **Not:** ikisinde de "GERÇEK OSRM/harici API çağrısı YAPILMAZ, tüm testler
 mock" kısıtı var — uçtan uca simülatör doğrulaması (2A → B5, 2B → B4) insan
 adımı, ajan yapmıyor.
+
+### Spec 2B — NavScreen: yarın karar verilecek cila maddeleri (2026-09-08)
+
+Selim "Rotayı Başlat" ekranını simülatörde gezdi, "tam istediğim gibi
+olmamış" dedi. Plan işaretli olsa da spec ↔ uygulama arasında şu boşluklar
+var. **Karar yarın** — hangileri bu turda yapılacak, hangileri sonraya:
+
+1. **Konum yok / izin reddi ekranı — spec §3.5, YAPILMADI.** `useNavGuide`
+   `coords == null` iken `snapped`'i `route.points[0]`'a düşürüyor; ekran
+   kamerası rota başında donmuş + ilk manevra banner'ı ile hiçbir açıklama
+   olmadan kalıyor (simülatörde konum ayarlı değilken "bitmemiş" hissinin en
+   olası sebebi bu). Spec: "Konum gerekli" kartı + [Bitir]. NavScreen
+   doğrudan `useLocation()` kullanabilir (`status: 'denied'` / uzun süre
+   `coords == null`) — Mirza'nın hook'una dokunmadan Track B'de yapılır.
+2. **`route.points.length < 2` savunması — spec §3.5, YAPILMADI.** Bozuk rota
+   param'ıyla açılırsa hemen [Bitir]'e düşmeli (minör).
+3. **`MapControls` konumu.** `NavScreen.tsx` içindeki `styles.kontroller`
+   `top: '38%'` ile ekranın ortasında yüzüyor. Spec 2A'da "yakınlaştırma/
+   uzaklaştırma ve konum düğmesi öyle ortada durmasın" denmişti — aynı tercih
+   burada da; çekmecenin (peek 132) hemen üstüne sabitlenmeli.
+4. **Manevra ikonları.** `ManeuverBanner.tsx` genel çapraz oklar kullanıyor
+   (`arrow-right-top` vb.); spec §3.3 `turn-right`/`turn-left` ailesini +
+   `flag-checkered` (arrive), rampa/kavşak eşlemesini istiyor. Rampa/kavşak/
+   döner-ada şu an düz oka düşüyor.
+5. **İstasyon listesi "yükleniyor" göstergesi — spec §3.4.** Çekmecede şu an
+   yalnız boş + dolu hâli var.
+
+**Bugün yapılan (bağlam):** `useNavGuide` `arrived` fazı artık kilitleniyor
+(`0101fe3`, `main`'de) — spec §4.3 gereği; GPS titremesi "Vardınız" ekranını
+manevra banner'ına geri sektiriyordu.
+
+**Kapsam dışı (hatırlatma, bunlar karar maddesi değil):** rotadan sapınca
+yeniden hesaplama = Spec 2C (başlanmadı); sesli yönlendirme, şerit rehberi,
+canlı trafik, geçilen rotayı soluklaştırma, uygulama geneli görsel inceltme.
