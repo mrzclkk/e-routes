@@ -11,6 +11,7 @@ type Props = {
   routes: Route[];
   selected: Route;
   onSelect: (id: string) => void;
+  onStart: () => void;
   destination: Coords;
   destinationLabel: string;
   origin: Coords | null;
@@ -33,14 +34,15 @@ function varisSaati(durationSeconds: number): string {
  *
  * `BottomDrawer`'ı sarar (o zaten 2 kademeli, elle yazılmış sürüklenen panel;
  * `kararlar.md` "sürümleri elle yükseltme" tuzağı yüzünden hazır çekmece
- * paketi eklenmiyor). Kapalı: özet + `[Rotayı Başlat]` (Spec 2B'ye kadar
- * devre dışı) + Apple/Google Haritalar + atıf. Açık (yukarı çek): +
- * alternatif rota listesi.
+ * paketi eklenmiyor). Kapalı: özet + `[Rotayı Başlat]` (NavScreen'e yönlendirir,
+ * Spec 2B) + Apple/Google Haritalar + atıf. Açık (yukarı çek): + alternatif
+ * rota listesi.
  */
 export default function RoutePlanSheet({
   routes,
   selected,
   onSelect,
+  onStart,
   destination,
   destinationLabel,
   origin,
@@ -69,9 +71,7 @@ export default function RoutePlanSheet({
           {selected.id === 'route-0' ? ' · en hızlı' : ''}
         </Text>
 
-        <Button label="Rotayı Başlat" block disabled onPress={() => {}} style={styles.baslat} />
-        {/* Spec 2B: `disabled` kalkar, NavScreen'e yönlendirir. */}
-        <Text style={styles.yakinda}>Rotayı Başlat yakında — şimdilik Google/Apple ile.</Text>
+        <Button label="Rotayı Başlat" block onPress={onStart} />
         <MapAppButtons
           destination={destination}
           destinationLabel={destinationLabel}
@@ -106,8 +106,6 @@ export default function RoutePlanSheet({
 const styles = StyleSheet.create({
   govde: { paddingHorizontal: spacing.xl },
   altSatir: { ...typeScale.small, marginTop: spacing.xs, marginBottom: spacing.md },
-  baslat: { opacity: 0.5 },
-  yakinda: { ...typeScale.caption, color: colors.inkMuted, marginTop: spacing.sm },
   mapButtons: { marginTop: spacing.sm },
   atif: {
     ...typeScale.caption,
