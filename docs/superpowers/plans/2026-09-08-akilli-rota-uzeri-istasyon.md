@@ -50,6 +50,10 @@
 
 ## PHASE 0 — Sözleşme (önce, `main`'e merge; A ve B buradan dallanır)
 
+> **✅ TAMAMLANDI (2026-09-08).** P0.1 (`64f8999`) + P0.2 (`c535815`) `main`'e
+> fast-forward merge edildi. Dört kapı temiz. Track A (Mirza) ve Track B (Selim)
+> artık `main`'den dallanıp paralel ilerleyebilir.
+
 ### Task P0.1: `projectOntoPolyline` + `cumulativeAlong` (geo.ts)
 
 **Files:**
