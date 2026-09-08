@@ -6,6 +6,7 @@ import {
   LayoutAnimation,
   Linking,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -29,7 +30,7 @@ import { provinceForPoint } from '@/data/turkeyProvinces';
 import { SORT_PREFERENCE_LABELS, type SortPreference, type Station } from '@/types';
 import { distanceMeters } from '@/utils/geo';
 import { normalizeSearch as normalize } from '@/utils/text';
-import { colors, HIT_SLOP_MIN, radius, spacing, type as typeScale } from '@/theme';
+import { colors, elevation, HIT_SLOP_MIN, radius, spacing, type as typeScale } from '@/theme';
 
 /** "Hepsi" seçeneğinin çip değeri. Gerçek bir güç eşiği olamayacağı için güvenli. */
 const TUMU = 'Tümü';
@@ -295,7 +296,15 @@ export default function StationsScreen() {
               accessibilityLabel="İstasyon adına göre ara"
             />
 
-            <View style={styles.bar}>
+            {/* Google Haritalar'ın arama kutusu altındaki "Ev / Restoranlar /
+                Alışveriş" hapları gibi: içerik kadar geniş, tam yuvarlak,
+                hafif gölgeli, taşarsa yana kayan tek satır -- üç eşit
+                sütuna zorlanmıyor. */}
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.bar}
+            >
               <BarButton
                 icon="swap-vertical"
                 label={SORT_PREFERENCE_LABELS[siralama.anahtar]}
@@ -303,10 +312,6 @@ export default function StationsScreen() {
               />
               <BarButton
                 icon="map-marker-radius-outline"
-                // Sayıyı ayrı bir rozete değil, etiketin içine gömüyoruz:
-                // üç butonlu dar sütunda rozet + ikon + il adı birlikte
-                // "Adana"yı tek harfe kırpıyordu ("A… 2"). Metne gömmek
-                // aynı bilgiyi daha az yer harcayarak veriyor.
                 label={
                   bolge
                     ? bolge.districts.length
@@ -322,7 +327,7 @@ export default function StationsScreen() {
                 badge={etkinFiltreSayisi || undefined}
                 onPress={() => setFiltreAcik(true)}
               />
-            </View>
+            </ScrollView>
 
             {siralama.anahtar === 'price' && !fiyatBilgisiVar ? (
               <Text style={styles.not}>
@@ -435,19 +440,18 @@ const styles = StyleSheet.create({
   },
   baslikAlani: { gap: spacing.lg, marginBottom: spacing.xs },
 
-  bar: { flexDirection: 'row', gap: spacing.md },
+  bar: { flexDirection: 'row', gap: spacing.sm },
   barButon: {
-    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
     gap: spacing.sm,
     minHeight: HIT_SLOP_MIN,
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: spacing.lg,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.line,
-    borderRadius: radius.md,
+    borderRadius: radius.pill,
+    ...elevation.floating,
   },
   barButonBasili: { backgroundColor: colors.surfaceSunken },
   barButonMetni: { ...typeScale.small, color: colors.ink, fontWeight: '600', flexShrink: 1 },
