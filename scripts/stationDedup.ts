@@ -50,10 +50,23 @@ export function haversineMeters(a: DedupCoords, b: DedupCoords): number {
   return 2 * EARTH_RADIUS_M * Math.asin(Math.sqrt(Math.max(0, Math.min(1, h))));
 }
 
-/** İşletmeci adı eşleştirme için sadeleştirme: büyük/küçük, boşluk, nokta/çizgi. */
+/** İşletmeci/istasyon adı eşleştirme için sadeleştirme: büyük/küçük, boşluk, nokta/çizgi. */
 export function normalizeOperator(name: string | null | undefined): string {
   return (name ?? '').toLocaleLowerCase('tr').replace(/[\s.\-_/&]+/g, '');
 }
+
+/**
+ * Ayırt edici olmayan (jenerik) istasyon adları — bunlar üzerinden eşleştirme
+ * yapmıyoruz, yoksa gerçekten farklı iki "Şarj istasyonu" birleşirdi.
+ * `toStation` isim yoksa "Şarj istasyonu" yazıyor (scanProvinceStations.ts).
+ */
+const JENERIK_ADLAR = new Set([
+  '',
+  normalizeOperator('Şarj istasyonu'),
+  normalizeOperator('Şarj noktası'),
+  normalizeOperator('EV şarj istasyonu'),
+  normalizeOperator('Elektrikli araç şarj istasyonu'),
+]);
 
 /** Bir kaydın "zenginliği" — çift bulununca hangi ayrıntıları koruyacağımızı seçer. */
 function richness(s: DedupStation): number {
@@ -85,12 +98,22 @@ export interface MergeResult<T> {
 }
 
 /**
- * Aynı işletmecinin `thresholdMeters` (varsayılan 50 m) içindeki kayıtlarını
- * tek kayda indirir. Girdi dizisini bozmaz; yeni bir dizi döndürür (tutulan
- * kayıtlar aynı nesne referansları — ayrıntı emilirse yerinde güncellenir).
+ * `thresholdMeters` (varsayılan 50 m) içindeki **aynı istasyonun** kopyalarını
+ * tek kayda indirir. İki kayıt "aynı" sayılıyorsa:
+ *   - normalize işletmeci adları eşit (ikisi de dolu), YA DA
+ *   - normalize istasyon adları eşit (jenerik "Şarj istasyonu" hariç).
  *
- * Kova (grid bucket) ile O(n) civarı: her kayıt yalnızca komşu 9 kovadaki
- * kayıtlarla karşılaştırılıyor.
+ * NEDEN İSİM DE: TomTom bindiren dairelerden aynı istasyonu bazen markasız
+ * ("Astor Şarj", operator=null) bazen markalı döndürüyor; yalnızca işletmeci
+ * eşleşmesi bunları kaçırıyordu (Ankara'da fazla sayının başlıca kaynağı).
+ * Ama FARKLI işletmeci + FARKLI ad olan yakın çiftler DOKUNULMUYOR — TR'de
+ * akaryakıt forecourt'unda ZES + Trugo yan yana ayrı ayrı kullanılabilen
+ * gerçek istasyonlar; onları silmek "istasyon sayısı doğru olsun" hedefini
+ * ters yönde bozardı.
+ *
+ * Girdi dizisini bozmaz; yeni bir dizi döndürür (tutulan kayıtlar aynı nesne
+ * referansları — ayrıntı emilirse yerinde güncellenir). Kova (grid bucket)
+ * ile O(n) civarı.
  */
 export function mergeNearDuplicates<T extends DedupStation>(
   stations: readonly T[],
@@ -111,17 +134,18 @@ export function mergeNearDuplicates<T extends DedupStation>(
       continue;
     }
     const opKey = normalizeOperator(s.operator);
+    const adKey = normalizeOperator(s.name);
+    const adEslesebilir = adKey && !JENERIK_ADLAR.has(adKey);
     let dup: T | undefined;
 
-    if (opKey) {
+    if (opKey || adEslesebilir) {
       for (let di = -1; di <= 1 && !dup; di += 1) {
         for (let dj = -1; dj <= 1 && !dup; dj += 1) {
           for (const t of buckets.get(bk(s.coords, di, dj)) ?? []) {
-            if (
-              t.coords &&
-              normalizeOperator(t.operator) === opKey &&
-              haversineMeters(s.coords, t.coords) < thresholdMeters
-            ) {
+            if (!t.coords) continue;
+            const opEsit = opKey !== '' && normalizeOperator(t.operator) === opKey;
+            const adEsit = adEslesebilir && normalizeOperator(t.name) === adKey;
+            if ((opEsit || adEsit) && haversineMeters(s.coords, t.coords) < thresholdMeters) {
               dup = t;
               break;
             }
