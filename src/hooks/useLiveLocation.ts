@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { toUserMessage } from '@/services/errors';
 import { provinceForPoint } from '@/data/turkeyProvinces';
 import { ensureProvince, getStations } from '@/store/stationStore';
+import { passesAccessFilter, useStationFilters } from '@/store/stationFilters';
 import { distanceMeters } from '@/utils/geo';
 import type { Coords, Station } from '@/types';
 
@@ -133,12 +134,15 @@ export function useLiveLocation(coords: Coords | null): UseLiveLocationResult {
     };
   }, [lat, lon, tick]);
 
+  const showRestricted = useStationFilters((s) => s.showRestricted);
+
   const nearestStations = useMemo(() => {
     if (!coords || !snapshot) return NO_NEAREST;
     return snapshot.list
+      .filter((station) => passesAccessFilter(station, showRestricted))
       .map((station) => ({ station, distanceMeters: distanceMeters(coords, station.coords) }))
       .sort((a, b) => a.distanceMeters - b.distanceMeters);
-  }, [snapshot, coords]);
+  }, [snapshot, coords, showRestricted]);
 
   return {
     nearestStations,

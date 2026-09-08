@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { toUserMessage } from '@/services/errors';
+import { passesAccessFilter, useStationFilters } from '@/store/stationFilters';
 import { DEFAULT_CORRIDOR_M, findStationsAlongRoute } from '@/services/routeStations';
 import type { Route, RouteStation } from '@/types';
 
@@ -43,8 +44,18 @@ export function useRouteStations(
     route && snapshot?.route === route && snapshot.corridorMeters === corridorMeters
       ? snapshot
       : null;
+
+  const showRestricted = useStationFilters((s) => s.showRestricted);
+  const stations = useMemo(
+    () =>
+      current
+        ? current.list.filter((r) => passesAccessFilter(r.station, showRestricted))
+        : NO_STATIONS,
+    [current, showRestricted],
+  );
+
   return {
-    stations: current?.list ?? NO_STATIONS,
+    stations,
     loading: route !== null && current === null,
     error: current?.error ?? null,
   };

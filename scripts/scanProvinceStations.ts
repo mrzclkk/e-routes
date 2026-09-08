@@ -99,6 +99,8 @@ interface StoredStation {
   province: string | null;
   availability: 'unknown';
   availabilityId: string | null;
+  /** EPDK halka açık/özel — applyEpdkAccess.ts işliyor, tarama sadece koruyor. */
+  access?: string;
 }
 
 function toConnectors(raw: TomTomConnector[]): StationConnector[] {
@@ -381,12 +383,22 @@ async function main() {
       const eskiGoogleZamani = mevcut.data?.googleEnrichedAt;
       if (eskiGoogle.length > 0 && eskiGoogleZamani) meta.googleEnrichedAt = eskiGoogleZamani;
 
-      const { partCount } = await writeProvince(
-        db,
-        province.name,
-        [...tomtom, ...eskiGoogle],
-        meta,
-      );
+      // `access` (EPDK halka açık/özel) ayrı bir script'le işleniyor
+      // (applyEpdkAccess.ts). --force yeniden tarama, hâlâ var olan
+      // istasyonların bu etiketini KORUYOR; yeni gelenler etiketsiz kalıp
+      // sonraki eşleştirme turunda alıyor.
+      const eskiAccess = new Map<string, string>();
+      for (const s of mevcut.stations as StoredStation[]) {
+        if (s.id && s.access) eskiAccess.set(s.id, s.access);
+      }
+      const eskiAccessZamani = mevcut.data?.accessTaggedAt;
+      if (eskiAccessZamani) meta.accessTaggedAt = eskiAccessZamani;
+      const hepsi = [...tomtom, ...eskiGoogle].map((s) => {
+        const a = eskiAccess.get(s.id);
+        return a ? { ...s, access: a } : s;
+      });
+
+      const { partCount } = await writeProvince(db, province.name, hepsi, meta);
       console.log(
         `${tomtom.length} TomTom` +
           (eskiGoogle.length ? ` + ${eskiGoogle.length} Google (korundu)` : '') +

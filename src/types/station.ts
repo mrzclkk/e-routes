@@ -25,6 +25,20 @@ export type StationSource = 'tomtom' | 'ocm' | 'google';
 export type CurrentType = 'ac' | 'dc' | 'unknown';
 
 /**
+ * Erişim türü — EPDK'nın "Hizmet Şekli"nden geliyor.
+ *
+ * `public` (Halka Açık) / `restricted` (Özel: şirket filosu, şantiye, bazı
+ * otel-AVM otoparkları). TomTom/Google bu ayrımı vermiyor; `scripts/matchEpdk.ts`
+ * EPDK listesini geocode edip konumdan eşleştirerek `provinceStations`
+ * belgelerine işliyor (bkz. kararlar.md → "EPDK geocode-eşleştirme").
+ *
+ * `unknown`: EPDK'da karşılığı bulunamadı (eşleşemedi ya da henüz taranmadı).
+ * Alan hiç yoksa da `unknown` gibi davranılıyor — uygulama yalnızca
+ * `restricted` olanları gizliyor, gerisini gösteriyor.
+ */
+export type StationAccess = 'public' | 'restricted' | 'unknown';
+
+/**
  * Müsaitlik. Roadmap bunu ileri bir faza bırakıyordu ama TomTom ücretsiz
  * katmanda veriyor, o yüzden alan şimdiden burada. Arama sonucunda daima
  * `unknown` geliyor; ayrı bir çağrıyla doldurulacak (bkz. `stationAvailability`).
@@ -70,6 +84,12 @@ export interface Station {
    * yoksa bilinmiyor de" diyor, o yüzden serbest metin ve çoğunlukla `null`.
    */
   price: string | null;
+
+  /**
+   * Halka açık mı, özel mi (EPDK). Yoksa `unknown` gibi ele alınıyor.
+   * Yalnızca `restricted` olanlar varsayılan görünümde gizleniyor.
+   */
+  access?: StationAccess;
 
   /**
    * Açık adres (sokak/mahalle dahil). Detay ekranı bunu gösteriyor.

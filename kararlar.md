@@ -1403,33 +1403,34 @@ farklı operatörler). Kalan tek gerçek eksik **Kayseri %73** (230 → Google
 3.334), Ankara (3, 1.769), Antalya (2, 851) okunuyor; uygulamada İstasyonlar
 → İl: İstanbul "3.334 içinden" gösteriyor (canlı ızgaraya düşmüyor).
 
-### EPDK geocode-eşleştirme — halka açık/özel etiketi (2026-09-08, RAPOR)
+### EPDK geocode-eşleştirme — halka açık/özel etiketi (2026-09-08, UYGULANDI)
 
 TomTom/Google verisinde "halka açık / özel" alanı yok. EPDK'nın listesinde
 var ama koordinat yok. Çözüm: EPDK'nın 16.759 adresini Google Geocoding ile
 koordinata çevir, il il en yakın DB istasyonuyla eşle, EPDK'nın
-`Hizmet Şekli`'ni istasyona taşı. **Şu an yalnızca RAPOR** — şemaya/uygulamaya
-dokunulmadı.
+`Hizmet Şekli`'ni istasyona `access` alanı olarak taşı; uygulama varsayılan
+görünümde `restricted` olanları gizlesin.
 
-| Konu          | Karar                                                                                                                                                                                 | Not                                                                                                                                                             |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Geocode       | Google Geocoding API, `scripts/geocodeEpdk.ts` — önbellekli (`scripts/.cache/`), retry'lı                                                                                             | 16.759 adres, 0 hata. Kesinlik: %56 bina (ROOFTOP/interp), %19 sokak, %25 mahalle merkezi (APPROXIMATE). Maliyet: ilk 10k/ay ücretsiz → 6.759 ücretli ≈ **$34** |
-| Eşleştirme    | `scripts/epdkMatch.ts` (saf, test'li) + `matchEpdk.ts` — marka aynıysa 1200 m yarıçap, değilse geocode kesinliğine göre 300-1000 m; açgözlü atama, skor = yakınlık + marka + ad + güç | EPDK "Marka" sütunu bizim `operator` ile eşleşiyor ("zes"→"ZES")                                                                                                |
-| Sonuç dosyası | `scripts/.cache/epdk-match.json` — DB id → `public`/`restricted` + il özetleri                                                                                                        | Uygulama süzmesine hazır ama uygulanmadı                                                                                                                        |
+| Konu       | Karar                                                                                                                                                                                       | Not                                                                                                                                                             |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Geocode    | Google Geocoding API, `scripts/geocodeEpdk.ts` — önbellekli (`scripts/.cache/`), retry'lı                                                                                                   | 16.759 adres, 0 hata. Kesinlik: %56 bina (ROOFTOP/interp), %19 sokak, %25 mahalle merkezi (APPROXIMATE). Maliyet: ilk 10k/ay ücretsiz → 6.759 ücretli ≈ **$34** |
+| Eşleştirme | `scripts/epdkMatch.ts` (saf, test'li) + `matchEpdk.ts` — marka aynıysa 1200 m yarıçap, değilse geocode kesinliğine göre 300-1000 m; açgözlü atama, skor = yakınlık + marka + ad + güç       | EPDK "Marka" sütunu bizim `operator` ile eşleşiyor ("zes"→"ZES")                                                                                                |
+| Şema       | `Station.access?: 'public' \| 'restricted' \| 'unknown'` (`src/types/station.ts`). `scripts/applyEpdkAccess.ts` `epdk-match.json`'u `provinceStations` belgelerine işliyor                  | `--force` yeniden tarama var olan istasyonların `access`'ini KORUYOR; yeni gelen etiketsiz → sonraki eşleştirmede alır. `firestore.rules` değişmedi (alan)      |
+| Süzme      | `src/store/stationFilters.ts` — `showRestricted` (varsayılan `false`). 4 okuma yolu da (`useAreaStations`/`useProvinceStations`/`useLiveLocation`/`useRouteStations`) `restricted`'i eliyor | `unknown` ve alansız HER ZAMAN görünür — yalnızca kesin `restricted` gizli. StationsScreen → Filtrele → "Özel istasyonlar: Gizli/Göster"                        |
 
-**Sonuç (DB 15.098):** eşleşen halka açık **7.678 (%51)**, eşleşen özel
-**2.190 (%15)**, EPDK'de bulunamadı **5.230 (%35)**.
-
-**"Özel eşleşenleri gizlersek" projeksiyonu:** 15.098 → **12.908** gösterilir,
-EPDK-halka açık toplamı 13.055 → **%99**. İl bazında: **Ankara 1.769 →
-1.295** (EPDK-halka 1.312, %99 — çeneye çarpan asıl sorun çözülür),
-İstanbul 3.334 → 2.406 (%87), Antalya %95, İzmir %88.
+**Sonuç (DB 15.098):** halka açık **7.678 (%51)**, özel **2.190 (%15)**,
+bilinmiyor **5.230 (%35)**. Varsayılan görünümde **12.908** istasyon (özel
+gizli) → EPDK-halka açık 13.055 ile **%99**. **Ankara 1.769 → 1.295**
+(EPDK-halka 1.312, %99 — çeneye çarpan sorun çözüldü). İstanbul 3.334 →
+2.406, Antalya %95, İzmir %88. Simülatörde doğrulandı (İstanbul listesi
+"3.334 içinden" → "2.406 içinden", Filtrele anahtarı geri getiriyor).
 
 **Sınırlar:** %35 "bilinmiyor" gizlenmez (bir kısmı aslında özel — Muğla
 gizleme sonrası hâlâ %133, Diyarbakır %128; kıyı/kırsal illerde geocode
-zayıf, özel istasyonlar tespit edilemedi). Güven büyük şehirlerde yüksek
-(İstanbul/Ankara %75-84 eşleşme), turistik illerde düşük (Muğla/Antalya
-%45-64). `restricted` sayısı **alt sınır**.
+zayıf). Güven büyük şehirlerde yüksek (İstanbul/Ankara %75-84 eşleşme),
+turistik illerde düşük (Muğla/Antalya %45-64). `restricted` sayısı **alt
+sınır**. EPDK listesi ~aylık yenileniyor: `geocode-epdk` (önbellekli, ~$0) →
+`match-epdk` → `applyEpdkAccess` tekrar çalıştırılır.
 
 ---
 

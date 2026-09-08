@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { provincesForBounds } from '@/data/turkeyProvinces';
 import { ensureProvince, getStations, useStationStore } from '@/store/stationStore';
+import { passesAccessFilter, useStationFilters } from '@/store/stationFilters';
 import { MAX_SEARCH_RADIUS_M } from '@/services/chargingStations';
 import { distanceMeters } from '@/utils/geo';
 import type { Station } from '@/types';
@@ -86,6 +87,7 @@ export function useAreaStations(
   }, [provinceNames]);
 
   const provinces = useStationStore((s) => s.provinces);
+  const showRestricted = useStationFilters((s) => s.showRestricted);
 
   return useMemo(() => {
     if (!region || tooWide) {
@@ -96,7 +98,7 @@ export function useAreaStations(
     const anyReady = entries.some((e) => e?.status === 'ready');
     const firstError = entries.find((e) => e?.status === 'error');
 
-    const havuz = getStations(provinceNames);
+    const havuz = getStations(provinceNames).filter((s) => passesAccessFilter(s, showRestricted));
     const suzulmus = filter ? havuz.filter(filter) : havuz;
     const stations = anyReady ? filterToViewport(suzulmus, region, MAX_PINS) : [];
 
@@ -106,5 +108,5 @@ export function useAreaStations(
       tooWide,
       error: !anyReady && firstError?.status === 'error' ? firstError.message : null,
     };
-  }, [region, tooWide, provinceNames, provinces, filter]);
+  }, [region, tooWide, provinceNames, provinces, filter, showRestricted]);
 }
