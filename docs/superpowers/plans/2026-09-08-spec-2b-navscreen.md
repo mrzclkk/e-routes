@@ -53,6 +53,16 @@
 
 ## PHASE 0 — Sözleşme (önce, `main`'e; A ve B buradan dallanır)
 
+> **✅ TAMAMLANDI (2026-09-08)** — P0.1 `expo-keep-awake` (`277829e`) + P0.2
+> `NavGuide` tipleri + `navGuide.ts` (`4607204`) `main`'e merge edildi. Dört
+> kapı temiz (117 test; navGuide 9 test). `ios`/`android` git-ignore'da —
+> native linking sonraki `npm run ios` derlemesinde.
+>
+> **Mirza / Track A:** `main`'den `mirza/nav-hook` dalı aç; **Task A1** (konum
+> servisi heading/speed) → **Task A2** (`useNavGuide`). Tam TDD kodu aşağıda.
+> Track B `src/services`/`src/hooks`'a dokunmuyor (B2 `useNavGuide`'ı tüketir
+> ama A2 `main`'de değilken B1 yapılır, B2 A2'yi bekler).
+
 ### Task P0.1: `expo-keep-awake` bağımlılığı
 
 **Files:**
