@@ -151,6 +151,12 @@ export default function RouteStationList({ stations, loading, error, onOpenDetai
             </Text>
           </View>
         }
+        ListFooterComponent={
+          gosterilen.length > 0 ? (
+            /* Sapma süreleri OSRM'den (OpenStreetMap yol verisi); ODbL atfı. */
+            <Text style={styles.atif}>Sapma süreleri: © OpenStreetMap katkıcıları · OSRM</Text>
+          ) : null
+        }
         ListEmptyComponent={
           error ? (
             <Card>
@@ -252,4 +258,10 @@ const styles = StyleSheet.create({
   ortala: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md },
   hata: { ...typeScale.small, color: colors.danger, marginTop: spacing.xs },
   bosAciklama: { ...typeScale.small, marginTop: spacing.xs },
+  atif: {
+    ...typeScale.caption,
+    color: colors.inkMuted,
+    textAlign: 'center',
+    paddingTop: spacing.md,
+  },
 });

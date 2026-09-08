@@ -21,7 +21,14 @@ import {
   SearchField,
   StationPin,
 } from '@/components';
-import { useAreaStations, useLocation, usePlaceSearch, useRouteStations, useRoutes } from '@/hooks';
+import {
+  useAreaStations,
+  useLocation,
+  usePlaceSearch,
+  useRouteStations,
+  useRoutes,
+  useVehicles,
+} from '@/hooks';
 import type { PlaceResult } from '@/services';
 import type { TabParamList } from '@/navigation/types';
 import type { Coords, Station } from '@/types';
@@ -47,12 +54,15 @@ export default function RouteScreen() {
   const route = useRoute<RouteProp<TabParamList, 'Route'>>();
   const { coords, status } = useLocation();
   const { routes, selected, loading, error, search, select, clear } = useRoutes();
+  // Seçili aracın soketleri koridor listesinde "aracına uygun" rozetini ve
+  // uyuşmayan istasyonların soluk gösterimini besliyor. Araç yoksa nötr.
+  const { defaultVehicle } = useVehicles();
   // Rota seçilmeden istek atılmıyor; koridor taraması tek çağrıda onlarca arama.
   const {
     stations: rotaIstasyonlari,
     loading: istasyonlarYukleniyor,
     error: istasyonHatasi,
-  } = useRouteStations(selected);
+  } = useRouteStations(selected, defaultVehicle?.connectorTypes);
 
   const [gorunum, setGorunum] = useState<Gorunum>('harita');
 
@@ -429,6 +439,9 @@ export default function RouteScreen() {
               <Text style={styles.tekRotaNotu}>Bu mesafe için tek sürülebilir rota bulundu.</Text>
             </View>
           ) : null}
+          {/* İstasyon sapma süreleri OSRM'den (OpenStreetMap yol verisi)
+              hesaplanıyor; lisans atfı gerekli. */}
+          <Text style={styles.atif}>İstasyon sapmaları: © OpenStreetMap katkıcıları · OSRM</Text>
         </View>
       ) : !varis ? (
         <View style={styles.altKatman}>
@@ -543,6 +556,12 @@ const styles = StyleSheet.create({
     borderColor: colors.line,
   },
   tekRotaNotu: { ...typeScale.caption, textAlign: 'center' },
+  atif: {
+    ...typeScale.caption,
+    color: colors.inkMuted,
+    textAlign: 'center',
+    marginTop: spacing.xs,
+  },
 
   durum: { flex: 1, paddingHorizontal: spacing.xl, paddingTop: spacing.xxl, gap: spacing.lg },
   durumAciklama: { ...typeScale.bodySoft, maxWidth: 340 },
