@@ -18,19 +18,13 @@ Yeni bir oturum bu planı açtığında ilk buraya baksın.
 | --- | --- | --- |
 | **Phase 0** (P0.1 geo, P0.2 `RouteStation` şekli, P0.3 `opts` imzası) | ✅ **bitti, `main`'de** | `main` @ `e22b78a` — `git log --oneline` → "Spec 1 Phase 0" |
 | **Track B** (B1 hook, B2 kart, B3 ekran) | ✅ **bitti, dalda** | `origin/selim/rota-uzeri-istasyon` — `main`'in 4 commit önünde. Dört kapı temiz. |
-| **Track A** (A1 `routeMatrix.ts`, A2 `routeStations.ts` yeniden yazım) | ⏳ **YAPILMADI — sıradaki iş (Mirza)** | Bu plan, Task A1 + A2 (tam TDD kodu aşağıda) |
+| **Track A** (A1 `routeMatrix.ts`, A2 `routeStations.ts` yeniden yazım) | ✅ **bitti, dalda** | `mirza/rota-uzeri-istasyon` — `main`'in 2 commit önünde (`a7161ea`, `eeb7c4c`). Dört kapı temiz, 107 test. |
 
-**Mirza / Track A ne yapacak:**
-1. `main`'den (`e22b78a` veya üstü) `mirza/rota-uzeri-istasyon` dalı aç.
-2. Bu plandaki **Task A1** → **Task A2**'yi sırayla uygula (adım adım kod + test hazır).
-3. Her görevden sonra dört kapı: `npm run typecheck && npm run lint && npm run format:check && npm test`.
-
-**Birleştirme sırası (önemli):** Track B dalı `main`'e TEK BAŞINA merge EDİLMEZ.
-Şu an `routeStations.ts` mekanik stub — `detour:{0,0,approximate:true}` +
-`connectorMatch:'unknown'` döndürüyor ve access filtresini uygulamıyor. A2 ikisini
-de çözüyor. Doğru sıra: **A1 → A2 → `main`** ; sonra `selim/rota-uzeri-istasyon`
-dalını güncel `main` üzerine `rebase` → merge → **B3 Step 5** (insan simülatör
-doğrulaması).
+**Sıradaki iş — birleştirme (insan kararı bekliyor):** Track B dalı `main`'e
+TEK BAŞINA merge EDİLMEZ, A2'siz `routeStations.ts` mekanik stub kalırdı.
+Doğru sıra: **`mirza/rota-uzeri-istasyon` → `main`** (A1+A2, tamam); sonra
+`selim/rota-uzeri-istasyon` dalını güncel `main` üzerine `rebase` → merge →
+**B3 Step 5** (insan simülatör doğrulaması — gerçek OSRM, gerçek rota).
 
 **Track A ↔ Track B teması:** yok denecek kadar az. A1 yeni dosya + `env.ts`/
 `.env.example`. A2 `routeStations.ts`'i **tamamen** yeniden yazıyor (P0.3 stub'ı
@@ -411,7 +405,7 @@ git commit -m "feat(types): RouteStation yeni şekil + formatDetourLabel/compare
   - `routeMatrixLegs(pairs: { from: Coords; to: Coords }[]): Promise<(MatrixLeg | null)[]>` — girdi sırasında; aynı `from` gruplanır → grup başına bir `/table` GET; önbellekte olan çift API'ye gitmez; bir grup patlarsa o elemanlar `null`; **hepsi** patlarsa fonksiyon fırlatır.
   - `_clearRouteMatrixCache(): void` — yalnız test.
 
-- [ ] **Step 1: `env.osrmUrl` ekle**
+- [x] **Step 1: `env.osrmUrl` ekle**
 
 `src/config/env.ts`, `env` nesnesinde `googleDirectionsApiKey` satırının altına:
 
@@ -431,7 +425,7 @@ git commit -m "feat(types): RouteStation yeni şekil + formatDetourLabel/compare
 EXPO_PUBLIC_OSRM_URL=https://osrm.cihatsengun.com
 ```
 
-- [ ] **Step 2: Başarısız testi yaz** — `tests/routeMatrix.test.ts`
+- [x] **Step 2: Başarısız testi yaz** — `tests/routeMatrix.test.ts`
 
 ```ts
 import { afterEach, expect, test, vi } from 'vitest';
@@ -516,12 +510,12 @@ test('bir grup patlar, diğeri geçerse → patlayan null, geçen dolu', async (
 });
 ```
 
-- [ ] **Step 3: Testin başarısız olduğunu gör**
+- [x] **Step 3: Testin başarısız olduğunu gör**
 
 Run: `npx vitest run tests/routeMatrix.test.ts`
 Expected: FAIL — modül yok.
 
-- [ ] **Step 4: `src/services/routeMatrix.ts`'i yaz**
+- [x] **Step 4: `src/services/routeMatrix.ts`'i yaz**
 
 ```ts
 import { env } from '@/config/env';
@@ -632,12 +626,12 @@ export function _clearRouteMatrixCache(): void {
 }
 ```
 
-- [ ] **Step 5: Testin geçtiğini gör**
+- [x] **Step 5: Testin geçtiğini gör**
 
 Run: `npx vitest run tests/routeMatrix.test.ts`
 Expected: PASS (5 test).
 
-- [ ] **Step 6: Kapılar + commit**
+- [x] **Step 6: Kapılar + commit**
 
 ```bash
 npm run typecheck && npm run lint && npm run format:check && npm test
@@ -666,7 +660,7 @@ git commit -m "feat(services): routeMatrix — OSRM /table sarmalayıcı + oturu
   - `interface FindRouteStationsOptions { corridorMeters?: number; connectorTypes?: ConnectorType[] }`
   - `findStationsAlongRoute(route: Route, opts?: FindRouteStationsOptions): Promise<RouteStation[]>`
 
-- [ ] **Step 1: Başarısız testi yaz** — `tests/routeStations.test.ts`
+- [x] **Step 1: Başarısız testi yaz** — `tests/routeStations.test.ts`
 
 ```ts
 import { afterEach, expect, test, vi } from 'vitest';
@@ -822,12 +816,12 @@ test('showRestricted=false → özel istasyon aday değil', async () => {
 });
 ```
 
-- [ ] **Step 2: Testin başarısız olduğunu gör**
+- [x] **Step 2: Testin başarısız olduğunu gör**
 
 Run: `npx vitest run tests/routeStations.test.ts`
 Expected: FAIL (eski gövde stub `detour` döndürüyor; birçok assert patlar).
 
-- [ ] **Step 3: `src/services/routeStations.ts`'i yeniden yaz**
+- [x] **Step 3: `src/services/routeStations.ts`'i yeniden yaz**
 
 Dosyanın tamamını şununla değiştir:
 
@@ -1004,12 +998,12 @@ export async function findStationsAlongRoute(
 type MatrixLegFor = Awaited<ReturnType<typeof routeMatrixLegs>>[number];
 ```
 
-- [ ] **Step 4: Testin geçtiğini gör**
+- [x] **Step 4: Testin geçtiğini gör**
 
 Run: `npx vitest run tests/routeStations.test.ts`
 Expected: PASS (11 test).
 
-- [ ] **Step 5: `tests/services.test.ts`'ten eski route testlerini sil**
+- [x] **Step 5: `tests/services.test.ts`'ten eski route testlerini sil**
 
 `tests/services.test.ts` içinde:
 - `import { findStationsAlongRoute } from '@/services/routeStations';` satırını sil.
@@ -1019,11 +1013,11 @@ Expected: PASS (11 test).
 
 (Bu iki testin kapsamı artık `tests/routeStations.test.ts`'te.)
 
-- [ ] **Step 6: `src/services/index.ts` doğrula**
+- [x] **Step 6: `src/services/index.ts` doğrula**
 
 `export { DEFAULT_CORRIDOR_M, findStationsAlongRoute } from '@/services/routeStations';` satırı değişmez — ikisi de hâlâ export ediliyor. Sadece `npm run typecheck` ile doğrula.
 
-- [ ] **Step 7: Kapılar + commit**
+- [x] **Step 7: Kapılar + commit**
 
 ```bash
 npm run typecheck && npm run lint && npm run format:check && npm test

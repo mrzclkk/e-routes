@@ -17,20 +17,21 @@ Kararlar"a taşınır ve gerekçesi yazılır. Karar değişirse eski satır sil
 
 ## Durum
 
-| Faz                                      | Durum                                                                                                                  | Sorumlu                     |
-| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | --------------------------- |
-| **0 — Ortam kurulumu ve proje iskeleti** | ✅ Tamamlandı (2026-09-04, Selim)                                                                                      | Ortak                       |
-| **1 — Navigasyon iskeleti**              | ✅ Tamamlandı (2026-09-04, Selim)                                                                                      | Selim                       |
-| **2 — Firebase, Auth, Profil**           | ✅ Tamamlandı (2026-09-04, Selim + Mirza)                                                                              | Selim (UI) + Mirza (servis) |
-| **3 — Harita + konum izni**              | ✅ Tamamlandı (2026-09-05, Selim + Mirza)                                                                              | Selim (UI) + Mirza (servis) |
-| **4 — Şarj istasyonu verisi**            | ✅ Tamamlandı (2026-09-05, Mirza)                                                                                      | Mirza                       |
-| **5 — İstasyon listesi**                 | ✅ Tamamlandı (2026-09-06, Selim); sonra Türkiye çapı il/ilçe için yeniden yapılandırıldı                              | Selim                       |
-| **6 — İstasyon detay + puanlama**        | ✅ Tamamlandı (2026-09-06, Selim + Mirza)                                                                              | Selim (UI) + Mirza (servis) |
-| **7 — Rota oluşturma**                   | ✅ Servis + UI bitti (2026-09-06) — gerçek cihaz doğrulaması bekliyor                                                  | Selim (UI) + Mirza (servis) |
-| **8 — Rota üzerinde istasyon**           | ✅ Servis + UI bitti (2026-09-06) — gerçek cihaz doğrulaması bekliyor                                                  | Selim (UI) + Mirza (servis) |
-| **9 — Canlı konum / en yakın**           | ✅ Servis + UI bitti — Faz 9 çekmece etkileşimi elle denenmedi                                                         | Selim (UI) + Mirza (servis) |
-| **10 — Cila / yayına hazırlık**          | ✅ Servis + UI bitti — EAS build + gerçek cihaz kabul turu bekliyor                                                    | Selim (UI) + Mirza (servis) |
-| **İstasyon verisi — DB öncelikli**       | ✅ Tarama (81/81 il) + Google enrichment (81/81) + okuma katmanı bitti (2026-09-08) — gerçek cihaz kabul turu bekliyor | Ortak (Selim yönlendirdi)   |
+| Faz                                       | Durum                                                                                                                  | Sorumlu                           |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| **0 — Ortam kurulumu ve proje iskeleti**  | ✅ Tamamlandı (2026-09-04, Selim)                                                                                      | Ortak                             |
+| **1 — Navigasyon iskeleti**               | ✅ Tamamlandı (2026-09-04, Selim)                                                                                      | Selim                             |
+| **2 — Firebase, Auth, Profil**            | ✅ Tamamlandı (2026-09-04, Selim + Mirza)                                                                              | Selim (UI) + Mirza (servis)       |
+| **3 — Harita + konum izni**               | ✅ Tamamlandı (2026-09-05, Selim + Mirza)                                                                              | Selim (UI) + Mirza (servis)       |
+| **4 — Şarj istasyonu verisi**             | ✅ Tamamlandı (2026-09-05, Mirza)                                                                                      | Mirza                             |
+| **5 — İstasyon listesi**                  | ✅ Tamamlandı (2026-09-06, Selim); sonra Türkiye çapı il/ilçe için yeniden yapılandırıldı                              | Selim                             |
+| **6 — İstasyon detay + puanlama**         | ✅ Tamamlandı (2026-09-06, Selim + Mirza)                                                                              | Selim (UI) + Mirza (servis)       |
+| **7 — Rota oluşturma**                    | ✅ Servis + UI bitti (2026-09-06) — gerçek cihaz doğrulaması bekliyor                                                  | Selim (UI) + Mirza (servis)       |
+| **8 — Rota üzerinde istasyon**            | ✅ Servis + UI bitti (2026-09-06) — gerçek cihaz doğrulaması bekliyor                                                  | Selim (UI) + Mirza (servis)       |
+| **9 — Canlı konum / en yakın**            | ✅ Servis + UI bitti — Faz 9 çekmece etkileşimi elle denenmedi                                                         | Selim (UI) + Mirza (servis)       |
+| **10 — Cila / yayına hazırlık**           | ✅ Servis + UI bitti — EAS build + gerçek cihaz kabul turu bekliyor                                                    | Selim (UI) + Mirza (servis)       |
+| **İstasyon verisi — DB öncelikli**        | ✅ Tarama (81/81 il) + Google enrichment (81/81) + okuma katmanı bitti (2026-09-08) — gerçek cihaz kabul turu bekliyor | Ortak (Selim yönlendirdi)         |
+| **Spec 1 — Rota-üzeri istasyon (akıllı)** | ⏳ Phase 0 ✅ + Track A ✅ (dalda) + Track B ✅ (dalda) — **main'e merge + simülatör doğrulaması bekliyor**            | Selim (Track B) + Mirza (Track A) |
 
 ---
 
@@ -1687,9 +1688,13 @@ lansmandan önce patron API anahtarı / rate-limit koymalı (şu an açık).
 - **Track B → `origin/selim/rota-uzeri-istasyon` dalında bitti** (B1+B2+B3,
   dört kapı temiz). `main`'e **tek başına merge edilmez** — `routeStations.ts`
   hâlâ stub (`detour` sıfır, access filtresi yok); Track A/A2 onu dolduruyor.
-- **Track A → sıradaki iş (Mirza).** Plandaki Task A1 + A2. Birleştirme
-  sırası: A1→A2→`main`, sonra Track B dalı rebase → merge → simülatör
-  doğrulaması. Ayrıntı: plan → "DURUM — nerede kaldık".
+- **Track A → `mirza/rota-uzeri-istasyon` dalında bitti** (A1 `routeMatrix.ts`
+  — OSRM `/table` sarmalayıcı + oturum önbelleği; A2 `routeStations.ts`
+  yeniden yazıldı — iki aşamalı boru hattı: dik geçit → `<150 m` heuristic /
+  `150–600 m` OSRM ölçümü → `>10 dk` eleme → `connectorMatch`). Dört kapı
+  temiz, 107 test. **Sıradaki iş:** `main`'e merge, sonra Track B dalını
+  güncel `main` üzerine rebase → merge → simülatör doğrulaması (insan
+  adımı). Ayrıntı: plan → "DURUM — nerede kaldık".
 
 ---
 
