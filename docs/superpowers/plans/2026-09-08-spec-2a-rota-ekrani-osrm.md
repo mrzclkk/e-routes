@@ -580,11 +580,17 @@ git commit -m "feat(ui): MapControls — harita üstü ortala/+/− butonları"
 
 ---
 
-### Task B2: `RoutePlanSheet` + `nearestDetent` — sürüklenen özet çekmecesi
+### Task B2: `RoutePlanSheet` — sürüklenen özet çekmecesi
+
+> **Uygulama notu (2026-09-08):** Mevcut `src/components/BottomDrawer.tsx`
+> zaten 2 kademeli (`peek`/`expanded`) sürüklenen çekmece — `Animated` +
+> `PanResponder`, hız/mesafe kademe mantığı + "tutamaca dokun = aç/kapat" +
+> React Compiler lint istisnaları hallolmuş. `RoutePlanSheet` onu SARAR;
+> ayrı `nearestDetent` / `src/utils/sheet.ts` / `tests/sheet.test.ts`
+> YAZILMAZ. Aşağıdaki Step 1-4 (saf yardımcı + testi) atlanır; Step 5
+> `BottomDrawer` sarmalayıcısına dönüşür.
 
 **Files:**
-- Create: `src/utils/sheet.ts`
-- Create: `tests/sheet.test.ts`
 - Create: `src/components/RoutePlanSheet.tsx`
 - Modify: `src/components/index.ts`
 

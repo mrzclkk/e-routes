@@ -5,6 +5,7 @@ export { default as Card } from '@/components/Card';
 export { default as ChipSelect } from '@/components/ChipSelect';
 export { default as Input } from '@/components/Input';
 export { default as MapAppButtons } from '@/components/MapAppButtons';
+export { default as MapControls } from '@/components/MapControls';
 export { default as OptionRow } from '@/components/OptionRow';
 export { default as ProvincePicker, type ProvinceSelection } from '@/components/ProvincePicker';
 export { default as RouteCard } from '@/components/RouteCard';
