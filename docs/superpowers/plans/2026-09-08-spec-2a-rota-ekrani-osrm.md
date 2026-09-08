@@ -49,6 +49,15 @@
 
 ## PHASE 0 — Sözleşme (önce, `main`'e merge; A ve B buradan dallanır)
 
+> **✅ TAMAMLANDI (2026-09-08)** — P0.1 (`f3ee6a6`) `main`'e merge edildi.
+> `Route.steps` + `RouteStep` hazır; `routing.ts` + test fixture'ları mekanik
+> `steps: []` aldı. Dört kapı temiz (108 test). Track A (Mirza) ve Track B
+> (Selim) artık `main`'den dallanıp paralel ilerleyebilir.
+>
+> **Mirza / Track A:** `main`'den (`f3ee6a6` veya üstü) `mirza/rota-ekrani-osrm`
+> dalı aç; bu plandaki **Task A1**'i uygula (tam TDD kodu aşağıda). Track B
+> `src/services`'e dokunmuyor — çakışma yok.
+
 ### Task P0.1: `RouteStep` + `Route.steps` + mekanik yeşil derleme
 
 **Files:**
