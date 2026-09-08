@@ -869,6 +869,13 @@ olmayan, sonradan doğan dosyalar:
 
 Hatırlatma: `src/types/` tiplerini **Mirza tanımlar**, Selim sadece kullanır.
 
+**İstisna — Spec 1 Phase 0 (2026-09-08):** `src/types/route.ts`
+(`RouteStation` yeni şekli + `formatDetourLabel`/`compareRouteStations`) ve
+`src/utils/geo.ts` (`projectOntoPolyline`) **Phase 0'da tek seferde**
+değişti; iki track (Mirza = servis, Selim = UI) buradan dallanıyor. Bu
+dosyalara Phase 0 merge'ünden sonra hiçbir track dokunmuyor. Ayrıntı:
+"Rota-üzeri istasyon + canlı yol tarifi" kaydı + `docs/superpowers/plans/`.
+
 ---
 
 ## Açık Sorular
@@ -1649,6 +1656,26 @@ yeniden hesaplama).
 
 **Ön koşul:** OSRM URL'si `.env` → `EXPO_PUBLIC_OSRM_URL`. Halka açık
 lansmandan önce patron API anahtarı / rate-limit koymalı (şu an açık).
+
+**Uygulama görev bölüşümü (eşzamanlı, plana göre —
+`docs/superpowers/plans/2026-09-08-akilli-rota-uzeri-istasyon.md`):**
+
+- **Phase 0 (ortak, önce `main`'e):** `src/utils/geo.ts` →
+  `projectOntoPolyline` + `cumulativeAlong`; `src/types/route.ts` →
+  `RouteStation` yeni şekli + `formatDetourLabel` + `compareRouteStations`.
+  Sözleşme; ikisi de buradan dallanır.
+- **Track A → Mirza** (`src/services/`, `src/config/`): `routeMatrix.ts`
+  (yeni, OSRM `/table` sarmalayıcı), `routeStations.ts` (yeniden yaz — iki
+  aşamalı boru hattı), `env.osrmUrl`. `src/screens/`+`src/components/`'e
+  DOKUNMAZ.
+- **Track B → Selim** (`src/screens/`, `src/components/`, +
+  `src/hooks/useRouteStations.ts`): `useRouteStations` yeni imza, `RouteScreen`
+  araç soketi + atıf, `RouteStationList`+`StationListItem` sapma etiketi +
+  soket rozeti. `src/services/`'e DOKUNMAZ (mock ile çalışır).
+- Çakışma yüzeyi yalnız Phase 0'daki `route.ts` + `geo.ts`; sonrası paralel.
+- **Test:** pure-logic birim testleri Vitest'te (TDD + `npm test` kapısı,
+  minimum). Akış/E2E doğrulaması **TestSprite**'a bırakıldı (kullanıcı
+  aboneliği + CLI kurdu).
 
 ---
 
