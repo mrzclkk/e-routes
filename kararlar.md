@@ -1398,10 +1398,10 @@ EPDK-halka açık = **%116** (fazla = kabul edilen özel istasyonlar + yan yana
 farklı operatörler). Kalan tek gerçek eksik **Kayseri %73** (230 → Google
 `--force` ile +22 → 252) — geri kalan ~90 istasyon ne TomTom'da ne Google'da.
 
-> **ELLE YAPILACAK:** `firestore.rules`'a eklenen
-> `match /provinceStations/{il}/parts/{n}` bloğu Firebase Console → Firestore
-> → Rules'a publish edilmeli. Yapılmazsa uygulama İstanbul / Ankara / Antalya
-> parçalarını okuyamaz (izin hatası → canlı ızgaraya düşer).
+**Firestore kuralları:** `parts/{n}` bloğu Console'a publish edildi
+(2026-09-08). Doğrulandı — anonim giriş + Web SDK ile İstanbul (5 parça,
+3.334), Ankara (3, 1.769), Antalya (2, 851) okunuyor; uygulamada İstasyonlar
+→ İl: İstanbul "3.334 içinden" gösteriyor (canlı ızgaraya düşmüyor).
 
 ---
 
