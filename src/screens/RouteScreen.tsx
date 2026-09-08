@@ -13,7 +13,15 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import MapView, { Marker, Polyline, PROVIDER_GOOGLE, type Region } from 'react-native-maps';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
-import { Button, Card, RouteCard, RouteStationList, SearchField, StationPin } from '@/components';
+import {
+  Button,
+  Card,
+  MapAppPicker,
+  RouteCard,
+  RouteStationList,
+  SearchField,
+  StationPin,
+} from '@/components';
 import { useAreaStations, useLocation, usePlaceSearch, useRouteStations, useRoutes } from '@/hooks';
 import type { PlaceResult } from '@/services';
 import type { TabParamList } from '@/navigation/types';
@@ -56,6 +64,7 @@ export default function RouteScreen() {
   const baslangicArama = usePlaceSearch(coords);
   const varisArama = usePlaceSearch(coords);
   const [aktifKutu, setAktifKutu] = useState<AktifKutu>(null);
+  const [haritaSecici, setHaritaSecici] = useState(false);
 
   /**
    * Başlangıç noktası: kullanıcı bir yer seçmediyse bulunduğu konum.
@@ -417,6 +426,14 @@ export default function RouteScreen() {
               {routes.length === 1 ? (
                 <Text style={styles.tekRotaNotu}>Bu mesafe için tek sürülebilir rota bulundu.</Text>
               ) : null}
+              {/* Uygulama rotayı gösteriyor ama sesli yönlendirme yapmıyor;
+                  sürüş için işi harita uygulamasına devrediyoruz. */}
+              <Button
+                label="Harita uygulamasında başlat"
+                variant="secondary"
+                block
+                onPress={() => setHaritaSecici(true)}
+              />
             </View>
           ) : !varis ? (
             <View style={styles.altKatman}>
@@ -431,6 +448,17 @@ export default function RouteScreen() {
           ) : null}
         </View>
       )}
+      {varis ? (
+        <MapAppPicker
+          visible={haritaSecici}
+          onClose={() => setHaritaSecici(false)}
+          destination={varis.coords}
+          destinationLabel={varis.name}
+          // Başlangıç elle seçildiyse onu geçiyoruz; boşsa harita uygulaması
+          // kullanıcının o anki konumundan başlatıyor.
+          origin={baslangicArama.selected?.coords ?? null}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }

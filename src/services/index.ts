@@ -63,6 +63,13 @@ export {
   subscribeToRatings,
 } from '@/services/ratings';
 
+export {
+  directionsUrl,
+  mapAppOptions,
+  openDirections,
+  type MapApp,
+  type MapAppOption,
+} from '@/services/externalMaps';
 export { computeRoutes, stationToPlace } from '@/services/routing';
 export { decodePolyline } from '@/services/polyline';
 
