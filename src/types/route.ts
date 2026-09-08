@@ -1,5 +1,6 @@
 import type { Coords } from '@/types/location';
 import type { Station } from '@/types/station';
+import { formatDistance } from '@/utils/geo';
 
 /**
  * Bir rota alternatifi.
@@ -25,19 +26,28 @@ export interface Route {
 }
 
 /**
- * Rota koridorunda bulunan bir istasyon.
+ * Rota koridorunda bulunan bir istasyon (Spec 1 — akıllı sürüm).
  *
- * Ham `Station`'a iki alan ekliyor: rotaya ne kadar sapmak gerektiği ve
- * yolun neresinde olduğu. İkisi de listeyi anlamlı sıralamak için gerekli —
- * kullanıcı istasyonları yol boyunca karşılaşacağı sırayla görmeli, kuş
- * uçuşu yakınlığa göre değil.
+ * `progressMeters` yol boyunca sıralama için. `perpendicularMeters` kuş uçuşu
+ * dik mesafe (aday geçidi). `detour` bu istasyona uğrayıp rotaya dönmenin
+ * yolculuğa kattığı GERÇEK ek (OSRM `/table`'dan; erişilemezse `approximate`
+ * kaba tahmin). `connectorMatch` seçili araca soket uyumu.
  */
 export interface RouteStation {
   station: Station;
-  /** İstasyonun rotaya en kısa mesafesi, metre. */
-  detourMeters: number;
-  /** Rota başlangıcından itibaren kaçıncı metrede olduğu. Sıralama için. */
+  /** Rota başından bu noktaya kadar (kümülatif kuş uçuşu) mesafe, metre. */
   progressMeters: number;
+  /** İstasyonun rotaya dik (kuş uçuşu) en kısa mesafesi, metre. */
+  perpendicularMeters: number;
+  /** Bu istasyona uğrayıp rotaya dönmenin yolculuğa kattığı ek (gidiş-dönüş). */
+  detour: {
+    addedSeconds: number;
+    addedMeters: number;
+    /** true = kaba tahmin (2×dik); false = OSRM `/table`'dan ölçüldü. */
+    approximate: boolean;
+  };
+  /** Seçili araca göre soket uyumu. Araç yoksa `'unknown'`. */
+  connectorMatch: 'match' | 'mismatch' | 'unknown';
 }
 
 /**
@@ -53,4 +63,28 @@ export function formatDuration(seconds: number): string {
   const dakika = toplamDakika % 60;
   if (saat === 0) return `${dakika} dk`;
   return dakika === 0 ? `${saat} sa` : `${saat} sa ${dakika} dk`;
+}
+
+/** "+4,2 km · +6 dk sapma" — `approximate` ise "~" öneki. */
+export function formatDetourLabel(detour: RouteStation['detour']): string {
+  const dk = Math.max(1, Math.round(detour.addedSeconds / 60));
+  const on = detour.approximate ? '~' : '';
+  return `${on}+${formatDistance(detour.addedMeters)} · +${dk} dk sapma`;
+}
+
+/** Rota istasyon listesi sıralama karşılaştırıcısı. */
+export function compareRouteStations(
+  a: RouteStation,
+  b: RouteStation,
+  sort: 'progress' | 'detour' | 'power',
+): number {
+  if (sort === 'progress') return a.progressMeters - b.progressMeters;
+  if (sort === 'detour') return a.detour.addedSeconds - b.detour.addedSeconds;
+  // power: bilinmeyen güç hangi yönde olursa olsun sona
+  const ag = a.station.maxPowerKw;
+  const bg = b.station.maxPowerKw;
+  if (ag === null && bg === null) return 0;
+  if (ag === null) return 1;
+  if (bg === null) return -1;
+  return bg - ag;
 }
