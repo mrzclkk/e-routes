@@ -14,8 +14,6 @@ import { fetchJson } from '@/services/http';
 import * as tomtom from '@/services/providers/tomtom';
 import * as ocm from '@/services/providers/openChargeMap';
 import { searchStations } from '@/services/chargingStations';
-import { findStationsAlongRoute } from '@/services/routeStations';
-import { ensureProvince, getStations } from '@/store/stationStore';
 
 vi.mock('@/config/env', () => ({ env: {}, requireEnv: () => 'test-key' }));
 vi.mock('@/services/providers/tomtom', () => ({
@@ -24,7 +22,6 @@ vi.mock('@/services/providers/tomtom', () => ({
   fetchAvailability: vi.fn(),
 }));
 vi.mock('@/services/providers/openChargeMap', () => ({ searchStations: vi.fn() }));
-vi.mock('@/store/stationStore', () => ({ ensureProvince: vi.fn(), getStations: vi.fn() }));
 
 afterEach(() => {
   vi.useRealTimers();
@@ -183,34 +180,4 @@ test('timeout also aborts a stalled response body', async () => {
   await vi.advanceTimersByTimeAsync(15000);
   await rejection;
   expect(signal.aborted).toBe(true);
-});
-
-const rota = {
-  id: 'route-0',
-  points: [
-    { latitude: 40, longitude: 30 },
-    { latitude: 40, longitude: 30.5 },
-  ],
-  encodedPolyline: 'x',
-  distanceMeters: 1000,
-  durationSeconds: 60,
-};
-
-test('findStationsAlongRoute koridor dışını eler, yol boyunca sıralar', async () => {
-  vi.mocked(ensureProvince).mockResolvedValue('ready');
-  vi.mocked(getStations).mockReturnValue([
-    { id: 'basta', coords: { latitude: 40.0, longitude: 30.0 } },
-    { id: 'sonda', coords: { latitude: 40.0, longitude: 30.5 } },
-    { id: 'uzak', coords: { latitude: 40.5, longitude: 30.25 } },
-  ] as Station[]);
-  const out = await findStationsAlongRoute(rota as never, { corridorMeters: 1000 });
-  expect(out.map((r) => r.station.id)).toEqual(['basta', 'sonda']);
-});
-
-test('findStationsAlongRoute rotanın illeri HEPSİ patlarsa fırlatır (boş liste değil)', async () => {
-  vi.mocked(ensureProvince).mockResolvedValue('error');
-  vi.mocked(getStations).mockReturnValue([]);
-  await expect(findStationsAlongRoute(rota as never, { corridorMeters: 1000 })).rejects.toThrow(
-    /alınamadı/,
-  );
 });

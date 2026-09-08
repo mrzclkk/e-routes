@@ -1,0 +1,159 @@
+import { afterEach, expect, test, vi } from 'vitest';
+import { findStationsAlongRoute } from '@/services/routeStations';
+import { ensureProvince, getStations } from '@/store/stationStore';
+import { routeMatrixLegs } from '@/services/routeMatrix';
+import { useStationFilters } from '@/store/stationFilters';
+import type { Route, Station } from '@/types';
+
+vi.mock('@/store/stationStore', () => ({ ensureProvince: vi.fn(), getStations: vi.fn() }));
+vi.mock('@/services/routeMatrix', () => ({ routeMatrixLegs: vi.fn() }));
+
+// Batıdan doğuya, 40. enlemde düz rota (~42.6 km).
+const rota: Route = {
+  id: 'r0',
+  points: [
+    { latitude: 40, longitude: 30.0 },
+    { latitude: 40, longitude: 30.5 },
+  ],
+  encodedPolyline: 'x',
+  distanceMeters: 42600,
+  durationSeconds: 1800,
+};
+
+const st = (o: Partial<Station> & { id: string; coords: Station['coords'] }): Station =>
+  ({
+    source: 'tomtom',
+    sourceId: o.id,
+    name: o.id,
+    connectors: [],
+    connectorCount: 0,
+    maxPowerKw: null,
+    currentType: 'unknown',
+    operator: null,
+    price: null,
+    address: null,
+    town: null,
+    province: null,
+    availability: 'unknown',
+    availabilityId: null,
+    ...o,
+  }) as Station;
+
+afterEach(() => {
+  vi.resetAllMocks();
+  useStationFilters.setState({ showRestricted: false });
+});
+
+test('dik geçit: 600 m üstü aday değil', async () => {
+  vi.mocked(ensureProvince).mockResolvedValue('ready');
+  vi.mocked(getStations).mockReturnValue([
+    st({ id: 'yakin', coords: { latitude: 40.0003, longitude: 30.25 } }), // ~33 m dik
+    st({ id: 'uzak', coords: { latitude: 40.01, longitude: 30.25 } }), // ~1,1 km dik
+  ]);
+  const out = await findStationsAlongRoute(rota);
+  expect(out.map((r) => r.station.id)).toEqual(['yakin']);
+});
+
+test('<150 m: OSRM çağrılmaz, roadside heuristic (approximate)', async () => {
+  vi.mocked(ensureProvince).mockResolvedValue('ready');
+  vi.mocked(getStations).mockReturnValue([
+    st({ id: 'kenar', coords: { latitude: 40.0009, longitude: 30.25 } }), // ~100 m dik
+  ]);
+  const out = await findStationsAlongRoute(rota);
+  expect(routeMatrixLegs).not.toHaveBeenCalled();
+  expect(out[0].detour.approximate).toBe(true);
+  expect(out[0].detour.addedSeconds).toBeGreaterThan(0);
+});
+
+test('150–600 m: OSRM ile ölçülür, addedSeconds/Meters = 2× leg', async () => {
+  vi.mocked(ensureProvince).mockResolvedValue('ready');
+  vi.mocked(getStations).mockReturnValue([
+    st({ id: 'belirsiz', coords: { latitude: 40.003, longitude: 30.25 } }), // ~333 m dik
+  ]);
+  vi.mocked(routeMatrixLegs).mockResolvedValue([{ seconds: 90, meters: 1200, snapMeters: 40 }]);
+  const out = await findStationsAlongRoute(rota);
+  expect(routeMatrixLegs).toHaveBeenCalledTimes(1);
+  expect(out[0].detour).toEqual({ addedSeconds: 180, addedMeters: 2400, approximate: false });
+});
+
+test('OSRM sapma (2×) 10 dk aşıyorsa listeden düşer', async () => {
+  vi.mocked(ensureProvince).mockResolvedValue('ready');
+  vi.mocked(getStations).mockReturnValue([
+    st({ id: 'cop', coords: { latitude: 40.003, longitude: 30.25 } }),
+  ]);
+  vi.mocked(routeMatrixLegs).mockResolvedValue([{ seconds: 400, meters: 9000, snapMeters: 30 }]); // 2×400=800 > 600
+  const out = await findStationsAlongRoute(rota);
+  expect(out).toEqual([]);
+});
+
+test('snap mesafesi 500 m üstü → approximate yedek', async () => {
+  vi.mocked(ensureProvince).mockResolvedValue('ready');
+  vi.mocked(getStations).mockReturnValue([
+    st({ id: 'yolsuz', coords: { latitude: 40.003, longitude: 30.25 } }),
+  ]);
+  vi.mocked(routeMatrixLegs).mockResolvedValue([{ seconds: 90, meters: 1200, snapMeters: 900 }]);
+  const out = await findStationsAlongRoute(rota);
+  expect(out[0].detour.approximate).toBe(true);
+});
+
+test('OSRM tümden patlar → belirsizler approximate, liste yine gelir', async () => {
+  vi.mocked(ensureProvince).mockResolvedValue('ready');
+  vi.mocked(getStations).mockReturnValue([
+    st({ id: 'a', coords: { latitude: 40.003, longitude: 30.25 } }),
+  ]);
+  vi.mocked(routeMatrixLegs).mockRejectedValue(new Error('OSRM down'));
+  const out = await findStationsAlongRoute(rota);
+  expect(out).toHaveLength(1);
+  expect(out[0].detour.approximate).toBe(true);
+});
+
+test('connectorMatch: kesişiyor→match, kesişmiyor→mismatch, soket yok→unknown, araç yok→unknown', async () => {
+  vi.mocked(ensureProvince).mockResolvedValue('ready');
+  vi.mocked(getStations).mockReturnValue([
+    st({
+      id: 'uygun',
+      coords: { latitude: 40.0003, longitude: 30.2 },
+      connectors: [{ type: 'CCS2', powerKw: 150, count: 2 }],
+    }),
+    st({
+      id: 'uygunsuz',
+      coords: { latitude: 40.0003, longitude: 30.3 },
+      connectors: [{ type: 'CHAdeMO', powerKw: 50, count: 1 }],
+    }),
+    st({ id: 'bilinmez', coords: { latitude: 40.0003, longitude: 30.4 }, connectors: [] }),
+  ]);
+  const ile = await findStationsAlongRoute(rota, { connectorTypes: ['CCS2', 'Type 2'] });
+  expect(Object.fromEntries(ile.map((r) => [r.station.id, r.connectorMatch]))).toEqual({
+    uygun: 'match',
+    uygunsuz: 'mismatch',
+    bilinmez: 'unknown',
+  });
+  const arasiz = await findStationsAlongRoute(rota);
+  expect(arasiz.every((r) => r.connectorMatch === 'unknown')).toBe(true);
+});
+
+test('yol boyunca sıralı döner', async () => {
+  vi.mocked(ensureProvince).mockResolvedValue('ready');
+  vi.mocked(getStations).mockReturnValue([
+    st({ id: 'sonda', coords: { latitude: 40.0003, longitude: 30.45 } }),
+    st({ id: 'basta', coords: { latitude: 40.0003, longitude: 30.05 } }),
+  ]);
+  const out = await findStationsAlongRoute(rota);
+  expect(out.map((r) => r.station.id)).toEqual(['basta', 'sonda']);
+});
+
+test('rotanın illeri HEPSİ error + aday yok → UserError', async () => {
+  vi.mocked(ensureProvince).mockResolvedValue('error');
+  vi.mocked(getStations).mockReturnValue([]);
+  await expect(findStationsAlongRoute(rota)).rejects.toThrow(/alınamadı/);
+});
+
+test('showRestricted=false → özel istasyon aday değil', async () => {
+  vi.mocked(ensureProvince).mockResolvedValue('ready');
+  vi.mocked(getStations).mockReturnValue([
+    st({ id: 'acik', coords: { latitude: 40.0003, longitude: 30.2 }, access: 'public' }),
+    st({ id: 'ozel', coords: { latitude: 40.0003, longitude: 30.3 }, access: 'restricted' }),
+  ]);
+  const out = await findStationsAlongRoute(rota);
+  expect(out.map((r) => r.station.id)).toEqual(['acik']);
+});
