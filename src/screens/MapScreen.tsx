@@ -812,7 +812,9 @@ const styles = StyleSheet.create({
   // Arama çubuğu ayrı bir katmanda: `katman`ın `alignItems: 'flex-end'`i
   // yalnızca sağdaki butonlar için, arama tam genişlik olmalı.
   aramaKatman: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
-  aramaSarmal: { ...elevation.floating, borderRadius: radius.md },
+  // SearchField artık tam yuvarlak; sarmalayıcının yarıçapı aynı olmalı,
+  // yoksa gölge köşeli bir kutunun şeklini alır.
+  aramaSarmal: { ...elevation.floating, borderRadius: radius.pill },
   aramaSonuclari: {
     marginTop: spacing.sm,
     maxHeight: 280,

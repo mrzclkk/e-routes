@@ -452,7 +452,9 @@ const styles = StyleSheet.create({
   // Harita görünümünde arama bloğu haritanın üstünde yüzüyor.
   ustKatman: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.sm },
   // Her kutu kendi gölgesiyle haritadan ayrılıyor.
-  aramaSarmal: { ...elevation.floating, borderRadius: radius.md },
+  // SearchField artık tam yuvarlak; sarmalayıcının yarıçapı aynı olmalı,
+  // yoksa gölge köşeli bir kutunun şeklini alır.
+  aramaSarmal: { ...elevation.floating, borderRadius: radius.pill },
 
   sonucKatmani: {
     maxHeight: 320,
