@@ -17,20 +17,20 @@ Kararlar"a taşınır ve gerekçesi yazılır. Karar değişirse eski satır sil
 
 ## Durum
 
-| Faz                                      | Durum                                                                                                           | Sorumlu                     |
-| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------- | --------------------------- |
-| **0 — Ortam kurulumu ve proje iskeleti** | ✅ Tamamlandı (2026-09-04, Selim)                                                                               | Ortak                       |
-| **1 — Navigasyon iskeleti**              | ✅ Tamamlandı (2026-09-04, Selim)                                                                               | Selim                       |
-| **2 — Firebase, Auth, Profil**           | ✅ Tamamlandı (2026-09-04, Selim + Mirza)                                                                       | Selim (UI) + Mirza (servis) |
-| **3 — Harita + konum izni**              | ✅ Tamamlandı (2026-09-05, Selim + Mirza)                                                                       | Selim (UI) + Mirza (servis) |
-| **4 — Şarj istasyonu verisi**            | ✅ Tamamlandı (2026-09-05, Mirza)                                                                               | Mirza                       |
-| **5 — İstasyon listesi**                 | ✅ Tamamlandı (2026-09-06, Selim); sonra Türkiye çapı il/ilçe için yeniden yapılandırıldı                       | Selim                       |
-| **6 — İstasyon detay + puanlama**        | ✅ Tamamlandı (2026-09-06, Selim + Mirza)                                                                       | Selim (UI) + Mirza (servis) |
-| **7 — Rota oluşturma**                   | ✅ Servis + UI bitti (2026-09-06) — gerçek cihaz doğrulaması bekliyor                                           | Selim (UI) + Mirza (servis) |
-| **8 — Rota üzerinde istasyon**           | ✅ Servis + UI bitti (2026-09-06) — gerçek cihaz doğrulaması bekliyor                                           | Selim (UI) + Mirza (servis) |
-| **9 — Canlı konum / en yakın**           | ✅ Servis + UI bitti — Faz 9 çekmece etkileşimi elle denenmedi                                                  | Selim (UI) + Mirza (servis) |
-| **10 — Cila / yayına hazırlık**          | ✅ Servis + UI bitti — EAS build + gerçek cihaz kabul turu bekliyor                                             | Selim (UI) + Mirza (servis) |
-| **İstasyon verisi — DB öncelikli**       | ✅ Tarama (76/81 il) + okuma katmanı bitti (2026-09-07) — 5 il + Google enrichment + cihaz doğrulaması bekliyor | Ortak (Selim yönlendirdi)   |
+| Faz                                      | Durum                                                                                                                  | Sorumlu                     |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| **0 — Ortam kurulumu ve proje iskeleti** | ✅ Tamamlandı (2026-09-04, Selim)                                                                                      | Ortak                       |
+| **1 — Navigasyon iskeleti**              | ✅ Tamamlandı (2026-09-04, Selim)                                                                                      | Selim                       |
+| **2 — Firebase, Auth, Profil**           | ✅ Tamamlandı (2026-09-04, Selim + Mirza)                                                                              | Selim (UI) + Mirza (servis) |
+| **3 — Harita + konum izni**              | ✅ Tamamlandı (2026-09-05, Selim + Mirza)                                                                              | Selim (UI) + Mirza (servis) |
+| **4 — Şarj istasyonu verisi**            | ✅ Tamamlandı (2026-09-05, Mirza)                                                                                      | Mirza                       |
+| **5 — İstasyon listesi**                 | ✅ Tamamlandı (2026-09-06, Selim); sonra Türkiye çapı il/ilçe için yeniden yapılandırıldı                              | Selim                       |
+| **6 — İstasyon detay + puanlama**        | ✅ Tamamlandı (2026-09-06, Selim + Mirza)                                                                              | Selim (UI) + Mirza (servis) |
+| **7 — Rota oluşturma**                   | ✅ Servis + UI bitti (2026-09-06) — gerçek cihaz doğrulaması bekliyor                                                  | Selim (UI) + Mirza (servis) |
+| **8 — Rota üzerinde istasyon**           | ✅ Servis + UI bitti (2026-09-06) — gerçek cihaz doğrulaması bekliyor                                                  | Selim (UI) + Mirza (servis) |
+| **9 — Canlı konum / en yakın**           | ✅ Servis + UI bitti — Faz 9 çekmece etkileşimi elle denenmedi                                                         | Selim (UI) + Mirza (servis) |
+| **10 — Cila / yayına hazırlık**          | ✅ Servis + UI bitti — EAS build + gerçek cihaz kabul turu bekliyor                                                    | Selim (UI) + Mirza (servis) |
+| **İstasyon verisi — DB öncelikli**       | ✅ Tarama (81/81 il) + Google enrichment (81/81) + okuma katmanı bitti (2026-09-08) — gerçek cihaz kabul turu bekliyor | Ortak (Selim yönlendirdi)   |
 
 ---
 
@@ -1188,8 +1188,11 @@ oturumların kayıtları; en üstte **şu an ne kaldığı**.
   bakılıp Firebase Console → `operatorPrices` koleksiyonuna eklenmeli; kod
   değişikliği gerekmiyor. Girili tarifelerin `checkedAt` tarihi de periyodik
   tazelenmeli.
-- **Google enrichment** — ~40 il henüz `googleEnrichedAt`'siz.
-  `npm run scan-google-stations`, tur başına ~$16.
+- **Google enrichment — BİTTİ (2026-09-08).** Kalan 8 il (Ardahan,
+  Kırklareli, Samsun, Sinop, Sivas, Şırnak, Tokat, Yozgat) tarandı; 41 yeni
+  Google-only istasyon eklendi, 196 istek (~$6.27). Artık 81/81 il hem TomTom
+  hem Google'dan geçti. (kararlar'daki "~40 il" tahmini yanlıştı — 73'ü
+  önceki oturumda zenginleştirilmişti.) 30 günde bir `--force` ile tazelenir.
 - **Cihaz doğrulaması / EAS build** — şu ana kadar her şey simülatör +
   Hermes export; gerçek Xcode/Gradle build ve EAS build yok. Kabul turu
   için `docs/audit-2026-09-07.md` "Cihazda son kabul turu".
@@ -1363,8 +1366,9 @@ Zonguldak — TomTom kredisi bitmişti, HTTP 403).
 **Kapanış (2026-09-08):** yeni TomTom anahtarıyla o 5 il de `--force
 --il=<ad>` ile tarandı — Uşak 46, Van 43, Yalova 99, Yozgat 43, Zonguldak
 56 TomTom (+ korunan 12 Google), 253 komşu-il kaydı elendi. Artık **81/81
-il** `filteredAt`'li; iller-arası kopya **253 → 0**. Kalan iş yalnızca
-~40 il için `npm run scan-google-stations`.
+il** `filteredAt`'li; iller-arası kopya **253 → 0**. Ardından Google
+enrichment de tamamlandı (aynı gün, kalan 8 il, +41 istasyon) — 81/81 il
+her iki kaynaktan geçmiş durumda.
 
 **Firestore kuralları:** `firestore.rules` bu tarihte Firebase Console'a
 publish edildi — uygulama artık `provinceStations` önbelleğini gerçekten
