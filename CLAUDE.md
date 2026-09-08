@@ -54,6 +54,8 @@ npm install           # bağımlılıklar
 cp .env.example .env  # sonra anahtarları doldur
 
 npm run ios           # iOS Simulator'da DERLE ve aç (native build)
+                      #   pod install boş LANG'de çöker →
+                      #   export LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 npm run ios
 npm run android       # Android emülatöründe derle ve aç
 npm start             # derlenmiş uygulama için sunucu (Expo Go DEĞİL)
 npm run sim:tr        # simülatör konumunu Serdivan'a ayarla (her sim açılışında)
@@ -72,6 +74,7 @@ Bir işi bitmiş saymadan önce **dördü de** temiz geçmeli: `typecheck`, `lin
 ```bash
 npm run scan-provinces        # TomTom -> provinceStations/{il}. --force yeniden tara, --il=Konya tek il
 npm run scan-google-stations  # Google Places -> TomTom'da olmayanları ekle ($32/1000, maliyet freni var)
+npm run dedupe-provinces      # tarama sonrası yinelenenleri ayıkla
 ```
 
 Ön koşul: `scripts/.credentials/firebase-adminsdk.json` (git'te yok — Firebase
@@ -92,6 +95,12 @@ Console → Servis Hesapları) ve `.env` → `GOOGLE_PLACES_API_KEY`. ~30 günde
   güncellenir, değer değil.
 - **`docs/` ve `.claude/` Prettier/ESLint kapsamı dışında** — ortak belgeler +
   Claude çalışma alanı; biçim farkı gereksiz çakışma üretiyor.
+- **`.claude/` otomasyonu aktif** (ayrıntı `.claude/hooks/README.md`):
+  hook'lar `.env`/`package-lock.json`/`ios/`/`android/` düzenlemesini bloklar,
+  kayıtta Prettier çalıştırır, Stop'ta `src/`/`tests/` değiştiyse dört kapıyı
+  koşar (tur sonu duraklaması bu). Subagent'lar:
+  `react-compiler-purity-reviewer`, `repo-conventions-reviewer`. Skill'ler:
+  `/gates` (dört kapı), `/il-taramasi` (istasyon taraması yordamı).
 - **`@/` takma adı** `src/`'ye işaret eder: `import X from '@/components/X'`.
 - **Ekranlar dış servisleri doğrudan çağırmaz.** `firebase/*`, `expo-location`
   ve tüm API/DB istekleri yalnızca `src/services/` içinde; veri `@/hooks`,
@@ -113,10 +122,23 @@ Console → Servis Hesapları) ve `.env` → `GOOGLE_PLACES_API_KEY`. ~30 günde
   script'inde konum tamamlama. Roadmap OCM diyor ama TR kapsaması %7
   (`kararlar.md`). Yeni bir `Station` alanı `src/services/providers/` içinde
   iki sağlayıcıda da eşlenmeli.
+- **Harita Google, rota OSRM.** Harita `react-native-maps` `PROVIDER_GOOGLE`
+  (iOS + Android). Rota hesabı ve Spec 1 sapma matrisi **self-host OSRM**
+  (`EXPO_PUBLIC_OSRM_URL`): `computeRoutes` (`/route`) ve `/table`, ikisi de
+  `src/services/routing.ts` + `routeStations.ts` içinde. Google Directions
+  KALDIRILDI. Rota ya da sapma süresi gösteren her yüzeyde ODbL atfı zorunlu:
+  "© OpenStreetMap katkıcıları · OSRM". Ayrıntı: `kararlar.md` → "Rota-üzeri
+  istasyon + canlı yol tarifi — routing sağlayıcı".
 - **Asenkron veriyle form kurarken `useState(veri?.alan ?? '')` yazma.** Bu
   yalnızca ilk render'da çalışır; Firestore/TomTom cevabı sonra geldiği için
   form boş açılır. Bu hata projede **iki kez** yaşandı (araç formu, puan
   formu). Çözüm: formu ayrı bileşene alıp `key={veri?.id ?? 'yeni'}` vermek.
+- **React Compiler kuralları açık** (`eslint-config-expo`): render'da
+  `ref.current` okuma yok (`react-hooks/refs`), senkron effect-içi `setState`
+  yok, saf render. İhlalleri `/gates` (lint) yakalar,
+  `react-compiler-purity-reviewer` subagent'ı denetler; kabul edilen çözüm
+  desenleri (tembel `useState`, render'da türetme, açıklamalı
+  `eslint-disable`) → `kararlar.md` → "React Compiler ve PanResponder".
 - **Simülatörde GPS sahte** — konum senin verdiğin koordinattır, bulunduğun
   şehirle ilgisi yoktur. `npm run sim:tr` Serdivan'a ayarlar; **her simülatör
   açılışından sonra çalıştır.** Ayar kalıcı değil ama yalnızca simülatörün
