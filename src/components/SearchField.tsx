@@ -59,11 +59,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.sm,
     minHeight: HIT_SLOP_MIN,
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: spacing.lg,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.line,
-    borderRadius: radius.md,
+    // Tam yuvarlak: HPC/DC/AC çipleri, İstasyonlar bar'ı ve Rota'nın
+    // Harita/İstasyonlar sekmesiyle aynı görsel dil. Arama kutusu uygulamada
+    // "pill" olmayan tek beyaz kutuydu.
+    borderRadius: radius.pill,
   },
   girdi: { ...typeScale.body, flex: 1, paddingVertical: spacing.sm },
 });
