@@ -39,12 +39,16 @@ export default function RouteCard({ route, selected, fastest, onPress, actions }
         pressed && !selected && styles.basili,
       ]}
     >
-      <Text style={styles.sure}>{formatDuration(route.durationSeconds)}</Text>
-      <Text style={typeScale.small}>{formatDistance(route.distanceMeters)}</Text>
-      {fastest ? <Badge label="En hızlı" /> : null}
-      {/* Eylemler kartın İÇİNDE: ayrı bir blok açmak ekranın altında ikinci
-          bir kart izlenimi veriyordu. İç içe Pressable'da dokunmayı içteki
-          alıyor, yani butona basmak kartı yeniden seçmiyor. */}
+      {/* Sol: süre/mesafe. Sağ: eylemler (alt alta). Yan yana dizmek kartı
+          alçaltıyor -- eylemler altta olsaydı kart uzayıp haritadan yer
+          çalardı. */}
+      <View style={styles.bilgi}>
+        <Text style={styles.sure}>{formatDuration(route.durationSeconds)}</Text>
+        <Text style={typeScale.small}>{formatDistance(route.distanceMeters)}</Text>
+        {fastest ? <Badge label="En hızlı" /> : null}
+      </View>
+      {/* İç içe Pressable'da dokunmayı içteki alıyor, yani butona basmak
+          kartı yeniden seçmiyor. */}
       {actions ? <View style={styles.eylemler}>{actions}</View> : null}
     </Pressable>
   );
@@ -53,7 +57,9 @@ export default function RouteCard({ route, selected, fastest, onPress, actions }
 const styles = StyleSheet.create({
   kart: {
     minWidth: 132,
-    gap: spacing.xs,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
     padding: spacing.lg,
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
@@ -61,8 +67,9 @@ const styles = StyleSheet.create({
     borderColor: colors.line,
   },
   secili: { borderColor: colors.brand, borderWidth: 2 },
-  // Eylemler varken kart iki butonu yan yana alacak kadar genişliyor.
-  eylemler: { marginTop: spacing.sm, minWidth: 240 },
+  bilgi: { gap: spacing.xs },
+  // Butonlar alt alta; kart yatayda büyüyor, dikeyde değil.
+  eylemler: { width: 150 },
   basili: { backgroundColor: colors.surfaceSunken },
   sure: { ...typeScale.data, fontSize: 22, lineHeight: 26 },
 });

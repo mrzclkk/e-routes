@@ -26,10 +26,17 @@ import type { PlaceResult } from '@/services';
 import type { TabParamList } from '@/navigation/types';
 import type { Coords, Station } from '@/types';
 import { env } from '@/config/env';
-import { colors, radius, spacing, type as typeScale } from '@/theme';
+import { colors, elevation, radius, spacing, type as typeScale } from '@/theme';
 
-/** Rota haritaya sığdırılırken kenarlarda bırakılan boşluk. */
-const HARITA_KENARI = { top: 60, right: 60, bottom: 60, left: 60 };
+/**
+ * Rota haritaya sığdırılırken kenarlarda bırakılan boşluk. Aynı değer
+ * `mapPadding` olarak da veriliyor: arama kutuları üstte, rota kartı altta
+ * haritanın ÜSTÜNDE durduğu için ortalama açıkta kalan alana göre yapılmalı.
+ */
+const HARITA_KENARI = { top: 150, right: 24, bottom: 190, left: 24 };
+
+/** Başlangıç da konum da yokken haritanın açılacağı yer. */
+const TURKIYE_MERKEZI = { latitude: 39.0, longitude: 35.0 };
 
 type Gorunum = 'harita' | 'liste';
 /** Hangi arama kutusunun sonuç listesi açık. */
@@ -161,284 +168,312 @@ export default function RouteScreen() {
     );
   }
 
-  return (
-    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
-      {/* Ekran başlığı YOK: sekme çubuğu zaten "Rota" diyor, ikinci kez
-          yazmak haritadan ~50pt çalıyordu. */}
-      <View style={styles.baslikAlani}>
-        {/* İki uç: başlangıç boş bırakılırsa bulunduğun konum. */}
-        <View style={styles.uclar}>
-          <View style={styles.ucSatiri}>
-            <MaterialCommunityIcons name="circle-slice-8" size={16} color={colors.inkSoft} />
-            <View style={styles.ucAlani}>
-              <SearchField
-                value={baslangicArama.query}
-                onChangeText={(metin) => {
-                  setAktifKutu('baslangic');
-                  baslangicArama.setQuery(metin);
-                  if (baslangicArama.selected) clear();
-                }}
-                placeholder={konumYok ? 'Nereden?' : 'Nereden? (bulunduğun konum)'}
-                accessibilityLabel="Başlangıç noktası ara"
-              />
-            </View>
-          </View>
-
-          <View style={styles.ucSatiri}>
-            <MaterialCommunityIcons name="map-marker" size={16} color={colors.inkSoft} />
-            <View style={styles.ucAlani}>
-              <SearchField
-                value={varisArama.query}
-                onChangeText={(metin) => {
-                  setAktifKutu('varis');
-                  varisArama.setQuery(metin);
-                  if (varisArama.selected) clear();
-                }}
-                placeholder="Nereye gidiyorsun?"
-                accessibilityLabel="Varış noktası ara"
-              />
-            </View>
-          </View>
-        </View>
-
-        {/* "Temizle" / "Konumumu kullan" satırı KALDIRILDI: her iki arama
-            kutusunun kendi × düğmesi zaten aynı işi yapıyor -- metni siler,
-            seçimi düşürür, rotayı temizler; başlangıçtaki × ayrıca "bulunduğun
-            konum"a döndürür. İki ayrı satır (~90pt) haritadan çalıyordu. */}
-
-        {/* Rota bulunduğunda harita ile liste arasında geçiş. Roadmap ikisini
-            de istiyor; aynı anda göstermek ikisini de dar bırakırdı. */}
-        {selected ? (
-          <View style={styles.sekmeler}>
-            {(['harita', 'liste'] as const).map((secenek) => {
-              const etkin = gorunum === secenek;
-              return (
-                <Pressable
-                  key={secenek}
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected: etkin }}
-                  onPress={() => setGorunum(secenek)}
-                  style={[styles.sekme, etkin && styles.sekmeEtkin]}
-                >
-                  <Text style={[styles.sekmeMetni, etkin && styles.sekmeMetniEtkin]}>
-                    {secenek === 'harita'
-                      ? 'Harita'
-                      : `İstasyonlar${rotaIstasyonlari.length > 0 ? ` (${rotaIstasyonlari.length})` : ''}`}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        ) : null}
+  /**
+   * Arama kutuları + sekmeler. Harita görünümünde haritanın ÜSTÜNDE yüzüyor
+   * (Harita sekmesindeki desen), liste görünümünde normal başlık olarak.
+   */
+  const aramaBlogu = (
+    <>
+      {/* Kutular ayrı ayrı yüzüyor; her biri kendi gölgesiyle haritadan
+          ayrılıyor. Yanlarındaki ikonlar kaldırıldı: harita zemininde
+          okunmuyorlardı ve yer tutuyorlardı -- hangi kutunun ne olduğunu
+          zaten yer tutucu metni söylüyor. */}
+      <View style={styles.aramaSarmal}>
+        <SearchField
+          value={baslangicArama.query}
+          onChangeText={(metin) => {
+            setAktifKutu('baslangic');
+            baslangicArama.setQuery(metin);
+            if (baslangicArama.selected) clear();
+          }}
+          placeholder={konumYok ? 'Nereden?' : 'Nereden? (bulunduğun konum)'}
+          accessibilityLabel="Başlangıç noktası ara"
+        />
       </View>
 
-      {/* Arama sonuçları en üstte: konum izni yokken de kullanıcı başlangıcı
-          elle seçebilmeli, yoksa aşağıdaki "konum gerekli" uyarısı sonuç
-          listesini yutar ve izni vermeden hiçbir şey yapılamazdı. */}
-      {aktifArama && (aktifArama.results.length > 0 || aktifArama.loading || aktifArama.error) ? (
-        /* Arama sonuçları haritanın yerini alıyor: iki liste aynı anda
-           görünseydi ekran ikiye bölünür, ikisi de dar kalırdı. Hangi kutunun
-           sonuçları -- en son yazılan kutununki (`aktifKutu`). */
-        <View style={styles.sonucAlani}>
-          {aktifArama.loading && aktifArama.results.length === 0 ? (
-            <View style={styles.ortala}>
-              <ActivityIndicator color={colors.ink} />
-            </View>
-          ) : aktifArama.error ? (
-            <Card>
-              <Text style={styles.hata}>{aktifArama.error}</Text>
-            </Card>
-          ) : (
-            <FlatList
-              data={aktifArama.results}
-              keyExtractor={(yer) => yer.id}
-              keyboardShouldPersistTaps="handled"
-              contentContainerStyle={styles.sonucListesi}
-              renderItem={({ item }) => (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`${item.name}, ${item.address}`}
-                  onPress={() => (aktifKutu === 'baslangic' ? baslangicSec(item) : varisSec(item))}
-                  style={({ pressed }) => [styles.sonuc, pressed && styles.sonucBasili]}
-                >
-                  <MaterialCommunityIcons
-                    name="map-marker-outline"
-                    size={20}
-                    color={colors.inkSoft}
-                  />
-                  <View style={styles.sonucMetin}>
-                    <Text style={typeScale.subtitle} numberOfLines={1}>
-                      {item.name}
-                    </Text>
-                    <Text style={typeScale.caption} numberOfLines={1}>
-                      {item.address}
-                    </Text>
-                  </View>
-                </Pressable>
-              )}
-            />
-          )}
-        </View>
-      ) : baslangicYok ? (
-        /* Ne konum izni var ne de elle seçilmiş bir başlangıç. Artık bu bir
-           çıkmaz değil: yukarıdaki "Nereden?" kutusuna yazmak da bir çıkış. */
-        <View style={styles.durum}>
-          <MaterialCommunityIcons name="map-marker-off-outline" size={34} color={colors.inkSoft} />
-          <Text style={typeScale.title}>Başlangıç noktası gerekli</Text>
-          <Text style={styles.durumAciklama}>
-            Konum izni verilmemiş. Yukarıdaki &quot;Nereden?&quot; kutusuna bir yer yazabilir ya da
-            izni Harita sekmesinden verebilirsin.
-          </Text>
-        </View>
-      ) : selected && gorunum === 'liste' ? (
-        <RouteStationList
-          stations={rotaIstasyonlari}
-          loading={istasyonlarYukleniyor}
-          error={istasyonHatasi}
-          onOpenDetail={detayaGit}
+      <View style={styles.aramaSarmal}>
+        <SearchField
+          value={varisArama.query}
+          onChangeText={(metin) => {
+            setAktifKutu('varis');
+            varisArama.setQuery(metin);
+            if (varisArama.selected) clear();
+          }}
+          placeholder="Nereye gidiyorsun?"
+          accessibilityLabel="Varış noktası ara"
         />
-      ) : (
-        <View style={styles.haritaAlani}>
-          <MapView
-            ref={mapRef}
-            onMapReady={() => {
-              if (selected)
-                mapRef.current?.fitToCoordinates(selected.points, {
-                  edgePadding: HARITA_KENARI,
-                  animated: false,
-                });
-            }}
-            provider={PROVIDER_GOOGLE}
-            style={StyleSheet.absoluteFill}
-            // Konum izni yokken de harita çizilebiliyor (başlangıç elle
-            // seçilmiş olabilir), o yüzden `coords` değil başlangıç noktası.
-            initialRegion={{
-              ...baslangicKoordinati,
-              latitudeDelta: 0.08,
-              longitudeDelta: 0.08,
-            }}
-            // Kaydırma bitince tetikleniyor; çerçevedeki istasyonlar buna göre
-            // süzülüyor (rota seçiliyken bu liste zaten kullanılmıyor).
-            onRegionChangeComplete={setCerceve}
-            showsUserLocation
-            showsMyLocationButton={false}
-            toolbarEnabled={false}
-          >
-            {/* Seçili olmayanlar önce çiziliyor ki seçili olan üstte kalsın. */}
-            {routes
-              .filter((r) => r.id !== selected?.id)
-              .map((r) => (
-                <Polyline
-                  key={r.id}
-                  coordinates={r.points}
-                  strokeColor={colors.inkMuted}
-                  strokeWidth={4}
-                  tappable
-                  onPress={() => select(r.id)}
-                />
-              ))}
-            {selected ? (
-              <Polyline coordinates={selected.points} strokeColor={colors.brand} strokeWidth={6} />
-            ) : null}
+      </View>
 
-            {/* Rota seçiliyse koridordaki istasyonlar, değilse çerçevedekiler.
-                Pin Harita sekmesiyle aynı bileşen: turuncu DC, teal AC. */}
-            {(selected ? rotaIstasyonlari.map(({ station }) => station) : cevredekiIstasyonlar).map(
-              (station) => (
-                <Marker
-                  key={station.id}
-                  coordinate={station.coords}
-                  // Damlanın ucu koordinatı göstermeli, merkezi değil.
-                  anchor={{ x: 0.5, y: 1 }}
-                  title={station.name}
-                  description={
-                    station.maxPowerKw ? `${Math.round(station.maxPowerKw)} kW` : undefined
-                  }
-                  onCalloutPress={() => detayaGit(station)}
-                >
-                  <StationPin currentType={station.currentType} />
-                </Marker>
-              ),
-            )}
-
-            {varis ? <Marker coordinate={varis.coords} title={varis.name} /> : null}
-          </MapView>
-
-          {loading ? (
-            <View style={styles.yukleniyorKatmani}>
-              <ActivityIndicator color={colors.ink} />
-              <Text style={typeScale.small}>Rota hesaplanıyor…</Text>
-            </View>
-          ) : null}
-
-          {error ? (
-            <View style={styles.altKatman}>
-              <Card>
-                <Text style={styles.hata}>{error}</Text>
-              </Card>
-            </View>
-          ) : routes.length > 0 ? (
-            <View style={styles.altKatman}>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.kartlar}
+      {/* Rota bulunduğunda harita ile liste arasında geçiş. */}
+      {selected ? (
+        <View style={styles.sekmeler}>
+          {(['harita', 'liste'] as const).map((secenek) => {
+            const etkin = gorunum === secenek;
+            return (
+              <Pressable
+                key={secenek}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: etkin }}
+                onPress={() => setGorunum(secenek)}
+                style={[styles.sekme, etkin && styles.sekmeEtkin]}
               >
-                {routes.map((r, i) => (
-                  <RouteCard
-                    key={r.id}
-                    route={r}
-                    selected={selected?.id === r.id}
-                    fastest={i === 0}
-                    onPress={select}
-                    actions={
-                      selected?.id === r.id && varis ? (
-                        <MapAppButtons
-                          destination={varis.coords}
-                          destinationLabel={varis.name}
-                          // Başlangıç elle seçildiyse onu geçiyoruz; boşsa
-                          // harita uygulaması mevcut konumdan başlatıyor.
-                          origin={baslangicArama.selected?.coords ?? null}
-                        />
-                      ) : null
-                    }
-                  />
-                ))}
-              </ScrollView>
-              {routes.length === 1 ? (
-                <Text style={styles.tekRotaNotu}>Bu mesafe için tek sürülebilir rota bulundu.</Text>
-              ) : null}
-            </View>
-          ) : !varis ? (
-            <View style={styles.altKatman}>
-              <Card>
-                <Text style={typeScale.body}>Nereye gideceğini yaz.</Text>
-                <Text style={styles.bosAciklama}>
-                  Başlangıç boş bırakılırsa bulunduğun konumdan hesaplanır; alternatifler haritada
-                  gösterilir.
+                <Text style={[styles.sekmeMetni, etkin && styles.sekmeMetniEtkin]}>
+                  {secenek === 'harita'
+                    ? 'Harita'
+                    : `İstasyonlar${rotaIstasyonlari.length > 0 ? ` (${rotaIstasyonlari.length})` : ''}`}
                 </Text>
-              </Card>
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : null}
+    </>
+  );
+
+  const aramaSonuclari =
+    aktifArama && (aktifArama.results.length > 0 || aktifArama.loading || aktifArama.error) ? (
+      /* Sonuçlar da yüzen bir katman: haritanın yerini almıyor, üstüne
+         biniyor. Hangi kutunun sonuçları -- en son yazılan kutununki. */
+      <View style={styles.sonucKatmani}>
+        {aktifArama.loading && aktifArama.results.length === 0 ? (
+          <View style={styles.ortala}>
+            <ActivityIndicator color={colors.ink} />
+          </View>
+        ) : aktifArama.error ? (
+          <Text style={styles.sonucHatasi}>{aktifArama.error}</Text>
+        ) : (
+          <FlatList
+            data={aktifArama.results}
+            keyExtractor={(yer) => yer.id}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={styles.sonucListesi}
+            renderItem={({ item }) => (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`${item.name}, ${item.address}`}
+                onPress={() => (aktifKutu === 'baslangic' ? baslangicSec(item) : varisSec(item))}
+                style={({ pressed }) => [styles.sonuc, pressed && styles.sonucBasili]}
+              >
+                <MaterialCommunityIcons
+                  name="map-marker-outline"
+                  size={20}
+                  color={colors.inkSoft}
+                />
+                <View style={styles.sonucMetin}>
+                  <Text style={typeScale.subtitle} numberOfLines={1}>
+                    {item.name}
+                  </Text>
+                  <Text style={typeScale.caption} numberOfLines={1}>
+                    {item.address}
+                  </Text>
+                </View>
+              </Pressable>
+            )}
+          />
+        )}
+      </View>
+    ) : null;
+
+  // Liste görünümü: harita yerine tam ekran liste, arama bloğu üstte normal
+  // (yüzen değil) başlık olarak duruyor.
+  if (selected && gorunum === 'liste') {
+    return (
+      <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+        <View style={styles.baslikAlani}>{aramaBlogu}</View>
+        {aramaSonuclari ?? (
+          <RouteStationList
+            stations={rotaIstasyonlari}
+            loading={istasyonlarYukleniyor}
+            error={istasyonHatasi}
+            onOpenDetail={detayaGit}
+          />
+        )}
+      </SafeAreaView>
+    );
+  }
+
+  return (
+    <View style={styles.dolu}>
+      <MapView
+        ref={mapRef}
+        onMapReady={() => {
+          if (selected)
+            mapRef.current?.fitToCoordinates(selected.points, {
+              edgePadding: HARITA_KENARI,
+              animated: false,
+            });
+        }}
+        provider={PROVIDER_GOOGLE}
+        style={StyleSheet.absoluteFill}
+        // Konum izni yokken de harita çizilebiliyor (başlangıç elle seçilmiş
+        // olabilir), o yüzden `coords` değil başlangıç noktası.
+        initialRegion={{
+          ...(baslangicKoordinati ?? TURKIYE_MERKEZI),
+          latitudeDelta: 0.08,
+          longitudeDelta: 0.08,
+        }}
+        // Kaydırma bitince tetikleniyor; çerçevedeki istasyonlar buna göre
+        // süzülüyor (rota seçiliyken bu liste zaten kullanılmıyor).
+        onRegionChangeComplete={setCerceve}
+        // Arama kutuları ve rota kartı haritanın üstünde duruyor; ortalama
+        // yalnızca açıkta kalan dikdörtgene göre yapılsın.
+        mapPadding={HARITA_KENARI}
+        showsUserLocation
+        showsMyLocationButton={false}
+        toolbarEnabled={false}
+      >
+        {/* Seçili olmayanlar önce çiziliyor ki seçili olan üstte kalsın. */}
+        {routes
+          .filter((r) => r.id !== selected?.id)
+          .map((r) => (
+            <Polyline
+              key={r.id}
+              coordinates={r.points}
+              strokeColor={colors.inkMuted}
+              strokeWidth={4}
+              tappable
+              onPress={() => select(r.id)}
+            />
+          ))}
+        {selected ? (
+          <Polyline coordinates={selected.points} strokeColor={colors.brand} strokeWidth={6} />
+        ) : null}
+
+        {/* Rota seçiliyse koridordaki istasyonlar, değilse çerçevedekiler. */}
+        {(selected ? rotaIstasyonlari.map(({ station }) => station) : cevredekiIstasyonlar).map(
+          (station) => (
+            <Marker
+              key={station.id}
+              coordinate={station.coords}
+              // Damlanın ucu koordinatı göstermeli, merkezi değil.
+              anchor={{ x: 0.5, y: 1 }}
+              title={station.name}
+              description={station.maxPowerKw ? `${Math.round(station.maxPowerKw)} kW` : undefined}
+              onCalloutPress={() => detayaGit(station)}
+            >
+              <StationPin currentType={station.currentType} />
+            </Marker>
+          ),
+        )}
+
+        {varis ? <Marker coordinate={varis.coords} title={varis.name} /> : null}
+      </MapView>
+
+      {/* Üst katman: `box-none` sayesinde aradaki boşluklardan haritaya
+          dokunulabiliyor, yalnızca kutuların kendisi dokunmayı yakalıyor. */}
+      <SafeAreaView
+        style={styles.ustKatman}
+        edges={['top', 'left', 'right']}
+        pointerEvents="box-none"
+      >
+        {aramaBlogu}
+        {aramaSonuclari}
+      </SafeAreaView>
+
+      {loading ? (
+        <View style={styles.yukleniyorKatmani}>
+          <ActivityIndicator color={colors.ink} />
+          <Text style={typeScale.small}>Rota hesaplanıyor…</Text>
+        </View>
+      ) : null}
+
+      {baslangicYok ? (
+        <View style={styles.altKatman}>
+          <Card>
+            <Text style={typeScale.body}>Başlangıç noktası gerekli</Text>
+            <Text style={styles.bosAciklama}>
+              Konum izni verilmemiş. Yukarıdaki &quot;Nereden?&quot; kutusuna bir yer yazabilir ya
+              da izni Harita sekmesinden verebilirsin.
+            </Text>
+          </Card>
+        </View>
+      ) : error ? (
+        <View style={styles.altKatman}>
+          <Card>
+            <Text style={styles.hata}>{error}</Text>
+          </Card>
+        </View>
+      ) : routes.length > 0 ? (
+        <View style={styles.altKatman}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.kartlar}
+          >
+            {routes.map((r, i) => (
+              <RouteCard
+                key={r.id}
+                route={r}
+                selected={selected?.id === r.id}
+                fastest={i === 0}
+                onPress={select}
+                actions={
+                  selected?.id === r.id && varis ? (
+                    <MapAppButtons
+                      yon="dikey"
+                      destination={varis.coords}
+                      destinationLabel={varis.name}
+                      // Başlangıç elle seçildiyse onu geçiyoruz; boşsa harita
+                      // uygulaması mevcut konumdan başlatıyor.
+                      origin={baslangicArama.selected?.coords ?? null}
+                    />
+                  ) : null
+                }
+              />
+            ))}
+          </ScrollView>
+          {routes.length === 1 ? (
+            // Harita zemininde düz metin okunmuyordu (harita etiketleriyle
+            // iç içe geçiyor); kendi zemini olan bir hapın içinde.
+            <View style={styles.notHap}>
+              <Text style={styles.tekRotaNotu}>Bu mesafe için tek sürülebilir rota bulundu.</Text>
             </View>
           ) : null}
         </View>
-      )}
-    </SafeAreaView>
+      ) : !varis ? (
+        <View style={styles.altKatman}>
+          <Card>
+            <Text style={typeScale.body}>Nereye gideceğini yaz.</Text>
+            <Text style={styles.bosAciklama}>
+              Başlangıç boş bırakılırsa bulunduğun konumdan hesaplanır; alternatifler haritada
+              gösterilir.
+            </Text>
+          </Card>
+        </View>
+      ) : null}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.paper },
+  dolu: { flex: 1, backgroundColor: colors.paper },
+
+  // Harita görünümünde arama bloğu haritanın üstünde yüzüyor.
+  ustKatman: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.sm },
+  // Her kutu kendi gölgesiyle haritadan ayrılıyor.
+  aramaSarmal: { ...elevation.floating, borderRadius: radius.md },
+
+  sonucKatmani: {
+    maxHeight: 320,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.line,
+    overflow: 'hidden',
+    ...elevation.floating,
+  },
+  sonucHatasi: { ...typeScale.small, color: colors.danger, padding: spacing.md },
   // Boşluklar bilinçli dar: bu ekranın işi haritayı göstermek.
   baslikAlani: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.sm },
-  uclar: { gap: spacing.sm },
-  ucSatiri: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  ucAlani: { flex: 1 },
   sekmeler: {
     flexDirection: 'row',
     gap: spacing.xs,
     padding: spacing.xs,
     backgroundColor: colors.surfaceSunken,
     borderRadius: radius.md,
+    // Harita üstünde yüzerken zeminden ayrılsın.
+    ...elevation.floating,
   },
   sekme: {
     flex: 1,
@@ -451,7 +486,6 @@ const styles = StyleSheet.create({
   sekmeMetni: { ...typeScale.small, color: colors.inkSoft },
   sekmeMetniEtkin: { color: colors.ink, fontWeight: '600' },
 
-  sonucAlani: { flex: 1, paddingHorizontal: spacing.xl, paddingTop: spacing.lg },
   sonucListesi: { gap: spacing.sm, paddingBottom: spacing.xl },
   sonuc: {
     flexDirection: 'row',
@@ -490,6 +524,15 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   kartlar: { gap: spacing.sm, paddingRight: spacing.lg },
+  notHap: {
+    alignSelf: 'center',
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.line,
+  },
   tekRotaNotu: { ...typeScale.caption, textAlign: 'center' },
 
   durum: { flex: 1, paddingHorizontal: spacing.xl, paddingTop: spacing.xxl, gap: spacing.lg },

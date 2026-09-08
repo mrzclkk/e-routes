@@ -10,6 +10,8 @@ type Props = {
   destinationLabel?: string;
   /** Verilmezse harita uygulaması kullanıcının o anki konumundan başlıyor. */
   origin?: Coords | null;
+  /** `dikey`: butonlar alt alta (dar ama yüksek yerlerde, ör. rota kartı). */
+  yon?: 'yatay' | 'dikey';
   style?: View['props']['style'];
 };
 
@@ -23,7 +25,13 @@ type Props = {
  * Uygulama kendi rotasını zaten hesaplıyor (Rota sekmesi); bunlar sürüş
  * sırasında sesli yönlendirme için işi Apple/Google Haritalar'a DEVREDİYOR.
  */
-export default function MapAppButtons({ destination, destinationLabel, origin, style }: Props) {
+export default function MapAppButtons({
+  destination,
+  destinationLabel,
+  origin,
+  yon = 'yatay',
+  style,
+}: Props) {
   const [hata, setHata] = useState<string | null>(null);
   const secenekler = mapAppOptions();
 
@@ -35,14 +43,14 @@ export default function MapAppButtons({ destination, destinationLabel, origin, s
 
   return (
     <View style={style}>
-      <View style={styles.satir}>
+      <View style={yon === 'dikey' ? styles.sutun : styles.satir}>
         {secenekler.map((secenek) => (
           <Button
             key={secenek.id}
             label={secenek.label}
             variant="secondary"
             onPress={() => void ac(secenek.id)}
-            style={styles.buton}
+            style={yon === 'dikey' ? undefined : styles.buton}
           />
         ))}
       </View>
@@ -53,6 +61,7 @@ export default function MapAppButtons({ destination, destinationLabel, origin, s
 
 const styles = StyleSheet.create({
   satir: { flexDirection: 'row', gap: spacing.sm },
+  sutun: { gap: spacing.sm },
   // İkisi eşit genişlikte: biri diğerinden uzun etiketli diye daha geniş
   // görünmesin, "hangisi asıl seçenek" izlenimi doğmasın.
   buton: { flex: 1 },
