@@ -126,7 +126,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.brand,
-    borderRadius: radius.md,
+    // Paylaşılan Button ile aynı yuvarlaklık -- bu, o bileşeni kullanmayan
+    // tek büyük CTA (her Sheet'in altındaki "Uygula" tarzı buton).
+    borderRadius: radius.pill,
     marginTop: spacing.md,
   },
   kapatButonuBasili: { backgroundColor: colors.brandPressed },

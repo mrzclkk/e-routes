@@ -66,7 +66,9 @@ const styles = StyleSheet.create({
   base: {
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: radius.md,
+    // Arama kutuları, çipler ve barlar tam yuvarlakken paylaşılan Button hâlâ
+    // radius.md'ydi -- uygulamadaki neredeyse tek köşeli dikdörtgen kalmıştı.
+    borderRadius: radius.pill,
     borderWidth: 1,
     borderColor: 'transparent',
     alignSelf: 'flex-start',
