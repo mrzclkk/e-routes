@@ -65,6 +65,8 @@ export const colors = {
 
   /** Beyaz üzerine yazı. */
   onInk: '#FFFFFF',
+  /** Modal/overlay arka plan karartması (NavScreen çıkış onayı). */
+  scrim: 'rgba(13, 34, 51, 0.45)',
 } as const;
 
 /**
