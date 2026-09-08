@@ -159,12 +159,12 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     backgroundColor: colors.surface,
-    borderTopLeftRadius: radius.lg,
-    borderTopRightRadius: radius.lg,
-    borderWidth: 1,
+    // Köşeler DÜZ ve kenar çizgisi yalnızca üstte: panel ekranın altına
+    // yapışık duruyor. Yuvarlak üst köşeler kavisin altından harita
+    // sızdırıyordu; "ekrana birleşik" istenen görünüm bu.
+    borderTopWidth: 1,
     borderColor: colors.line,
-    // Gövde (liste) kapalıyken ekranın altında kalıyor zaten, ama üst
-    // köşelerin yuvarlaklığını liste içeriği bozmasın diye yine de kırpıyoruz.
+    // Liste içeriği panelin dışına taşmasın.
     overflow: 'hidden',
     ...elevation.floating,
   },
