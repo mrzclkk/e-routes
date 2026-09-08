@@ -7,22 +7,30 @@ import type { Station } from '@/types';
 vi.mock('@/services/provinceStationsCache', () => ({ getCachedProvinceStations: vi.fn() }));
 vi.mock('@/services/regionSearch', () => ({ liveGridSearch: vi.fn() }));
 
-const st = (id: string): Station => ({ id, coords: { latitude: 40, longitude: 30 } }) as Station;
+const st = (id: string, province: string | null = null): Station =>
+  ({ id, coords: { latitude: 40, longitude: 30 }, province }) as Station;
 
 afterEach(() => vi.resetAllMocks());
 
 test('belge varsa önbellekten döner, canlı aramaya gitmez', async () => {
-  vi.mocked(getCachedProvinceStations).mockResolvedValue([st('a')]);
+  vi.mocked(getCachedProvinceStations).mockResolvedValue([st('a', 'Ankara')]);
   const r = await loadProvince('Ankara');
-  expect(r).toEqual({ stations: [st('a')], source: 'cache' });
+  expect(r).toEqual({ stations: [st('a', 'Ankara')], source: 'cache' });
   expect(liveGridSearch).not.toHaveBeenCalled();
 });
 
 test('belge yoksa canlı ızgaraya düşer', async () => {
   vi.mocked(getCachedProvinceStations).mockResolvedValue(null);
-  vi.mocked(liveGridSearch).mockResolvedValue([st('b')]);
+  vi.mocked(liveGridSearch).mockResolvedValue([st('b', 'Ankara')]);
   const r = await loadProvince('Ankara');
-  expect(r).toEqual({ stations: [st('b')], source: 'live' });
+  expect(r).toEqual({ stations: [st('b', 'Ankara')], source: 'live' });
+});
+
+test('istasyonun province alanı kanonik Türkçe il adıyla damgalanır', async () => {
+  // Sağlayıcı "Duzce Centre" gibi İngilizce/"Centre" ekli bir değer döndürebilir.
+  vi.mocked(getCachedProvinceStations).mockResolvedValue([st('x', 'Duzce Centre'), st('y', null)]);
+  const r = await loadProvince('Düzce');
+  expect(r.stations.map((s) => s.province)).toEqual(['Düzce', 'Düzce']);
 });
 
 test('önbellek okuması patlarsa canlı ızgaraya düşer', async () => {

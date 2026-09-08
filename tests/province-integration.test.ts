@@ -17,12 +17,14 @@ vi.mock('@/services/chargingStations', () => ({
 // ve `liveGridSearch` ilin `boundingBox`'ından ızgara kuruyor.
 const IL = 'Bartın';
 const stations = [{ id: 'cached-station' }] as Station[];
+// `loadProvince` her istasyonun `province` alanını kanonik il adıyla damgalıyor.
+const damgali = [{ id: 'cached-station', province: IL }] as Station[];
 
 afterEach(() => vi.resetAllMocks());
 
 test('il önbelleği varsa canlı sağlayıcıya hiç gidilmiyor', async () => {
   vi.mocked(getCachedProvinceStations).mockResolvedValue(stations);
-  expect(await loadProvince(IL)).toEqual({ stations, source: 'cache' });
+  expect(await loadProvince(IL)).toEqual({ stations: damgali, source: 'cache' });
   expect(getCachedProvinceStations).toHaveBeenCalledWith(IL);
   expect(searchStations).not.toHaveBeenCalled();
 });
@@ -38,7 +40,7 @@ test('önbellek yoksa denetlenmiş canlı ızgaraya düşüyor', async () => {
   vi.mocked(searchStations).mockResolvedValue(stations);
   const sonuc = await loadProvince(IL);
   expect(sonuc.source).toBe('live');
-  expect(sonuc.stations).toEqual(stations); // ızgara hücreleri id ile tekilleştiriliyor
+  expect(sonuc.stations).toEqual(damgali); // ızgara hücreleri id ile tekilleştiriliyor + il damgası
   expect(searchStations).toHaveBeenCalled();
 });
 
