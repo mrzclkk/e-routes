@@ -1,129 +1,130 @@
-import { env, requireEnv } from '@/config/env';
+import { env } from '@/config/env';
 import { UserError } from '@/services/errors';
 import { decodePolyline } from '@/services/polyline';
 import { fetchJson } from '@/services/http';
-import type { Coords, Route, Station } from '@/types';
+import type { Coords, Route, RouteStep, Station } from '@/types';
 import type { PlaceResult } from '@/services/providers/tomtom';
 
 /**
- * Rota hesabı — Google Routes API.
+ * Rota hesabı — self-host OSRM `/route` (OpenStreetMap yol verisi).
  *
- * Roadmap "Directions API" diyordu; **Routes API** kullanıyoruz çünkü eski
- * Directions API artık yeni projelere açılmıyor (Google onu eski sürüm ilan
- * etti). İkisi aynı işi yapıyor, fiyatlandırması da aynı katmanda.
+ * **Neden Google değil:** Google Directions/Routes istek başına ücretli
+ * (10k/ay sonrası) VE ToS'u çıktının Google OLMAYAN bir routing motoruyla
+ * karışık kullanımını kısıtlıyordu; proje başında (kararlar.md → S2) tam bu
+ * yüzden Google yığını seçilmişti. OSRM $0/istek, ODbL (atıf yeter) ve Spec
+ * 1'de `/table` zaten OSRM'ye taşındı — `/route` de aynı sunucu.
  *
- * **Maliyet:** aylık 10.000 istek ücretsiz, sonrası 1000 istek başına 5 USD.
- * Rota isteği yalnızca kullanıcı rota planlarken atılıyor — oturum başına
- * birkaç tane. Bu ölçekte ücretsiz sınırın yanına yaklaşmıyoruz.
+ * **Atıf yükümlülüğü:** rota bilgisiyle birlikte "© OpenStreetMap katkıcıları
+ * · OSRM" gösterilmeli (arayüzde `RoutePlanSheet`).
  *
- * **Neden Google, elimizde TomTom varken:** haritayı Google çiziyor ve
- * Google'ın şartları Directions/Routes çıktısının Google OLMAYAN bir haritada
- * gösterilmesini kısıtlıyor — projenin en başında (kararlar.md → S2) tam bu
- * gerekçeyle Google yığını seçilmişti. Rota geometrisi ile altındaki harita
- * aynı sağlayıcıdan olunca bu sorun hiç doğmuyor.
+ * **Geometri:** `geometries=polyline` (precision 5) istiyoruz ki mevcut
+ * `decodePolyline` değişmeden çalışsın. `polyline6` KULLANMA.
  *
- * TomTom'un kendi şartlarında verisinin başka bir sağlayıcının haritasında
- * gösterilmesine dair bir kısıt olup olmadığı **okunmadı**; istasyon pinleri
- * bugün Google haritası üstünde çiziliyor. Açık madde olarak kararlar.md'de.
+ * **Alternatifler:** `alternatives=3` — OSRM en çok 3 aday döndürür, garanti
+ * etmez. Kısa mesafede çoğu zaman tek rota; çağıran taraf buna hazır.
+ *
+ * **`steps`:** manevra listesi Spec 2B (NavScreen) için alınıyor; 2A
+ * kullanmıyor ama `Route.steps` sözleşmesi sabit kalsın diye burada
+ * dolduruluyor.
  */
 
-const ENDPOINT = 'https://routes.googleapis.com/directions/v2:computeRoutes';
-
-/**
- * Yalnızca kullandığımız alanları istiyoruz.
- *
- * Routes API alan maskesi ZORUNLU tutuyor ve bunun bir sebebi var:
- * fiyatlandırma istediğin alanlara göre değişiyor. Sadece süre, mesafe ve
- * geometri istemek en ucuz katmanda (Essentials) kalmayı sağlıyor; adım adım
- * tarif ya da trafik detayı istemek üst katmana çıkarırdı.
- */
-const FIELD_MASK = 'routes.duration,routes.distanceMeters,routes.polyline.encodedPolyline';
-
-interface RoutesApiResponse {
-  routes?: {
-    distanceMeters?: number;
-    /** `"1234s"` biçiminde metin. */
-    duration?: string;
-    polyline?: { encodedPolyline?: string };
-  }[];
-  error?: { message?: string; status?: string };
+interface OsrmStep {
+  maneuver?: { type?: string; modifier?: string; location?: [number, number] };
+  name?: string;
+  distance?: number;
+  duration?: number;
 }
 
-/** `"1234s"` → 1234. Geçersiz süre rota doğrulamasında elenir. */
-function parseDuration(value: string | undefined): number {
-  if (!value || !/^\d+(\.\d+)?s$/.test(value)) return NaN;
-  return Number(value.slice(0, -1));
+interface OsrmRoute {
+  geometry?: string;
+  distance?: number;
+  duration?: number;
+  legs?: { steps?: OsrmStep[] }[];
 }
 
-/**
- * Google hata kodlarını gösterilebilir Türkçe cümleye çevirir.
- *
- * En sık karşılaşılacak olan `REQUEST_DENIED`: anahtar var ama Routes API o
- * projede açık değil. Mesaj bunu doğrudan söylüyor, yoksa "bir şeyler ters
- * gitti" deyip saatlerce aratırdık.
- */
-function routingErrorMessage(status: number, body: RoutesApiResponse): string {
-  const ham = body.error?.message ?? '';
+interface OsrmRouteResponse {
+  code?: string;
+  message?: string;
+  routes?: OsrmRoute[];
+}
 
-  if (status === 403 || /API_KEY|not authorized|PERMISSION_DENIED/i.test(ham)) {
-    return 'Rota servisi bu anahtarla açılamadı. Google Cloud Console’da Routes API etkin mi ve anahtar kısıtlaması bu API’ye izin veriyor mu, kontrol et.';
+/** OSRM `lon,lat` istiyor; `Coords` `{latitude, longitude}`. */
+const toLonLat = (c: Coords) => `${c.longitude},${c.latitude}`;
+
+/**
+ * OSRM `code` ve HTTP durumunu gösterilebilir Türkçe cümleye çevirir.
+ */
+function routingErrorMessage(status: number, body: OsrmRouteResponse): string {
+  const code = body.code ?? '';
+  if (code === 'NoRoute') {
+    return 'Bu iki nokta arasında sürülebilir bir rota bulunamadı.';
+  }
+  if (code === 'NoSegment' || code === 'NoTrip') {
+    return 'Başlangıç veya varış noktası bir yola oturmuyor. Haritadan yola daha yakın bir nokta seç.';
+  }
+  if (code === 'InvalidInput' || code === 'InvalidValue') {
+    return 'Rota isteği geçersiz. Noktaları kontrol et.';
   }
   if (status === 429) {
     return 'Rota isteği sınırı aşıldı. Biraz bekleyip tekrar dene.';
   }
-  if (/ZERO_RESULTS|not found/i.test(ham)) {
-    return 'Bu iki nokta arasında sürülebilir bir rota bulunamadı.';
-  }
   return 'Rota hesaplanamadı. İnternet bağlantını kontrol edip tekrar dene.';
 }
 
+function toStep(raw: OsrmStep): RouteStep {
+  const loc = raw.maneuver?.location;
+  return {
+    maneuver: {
+      type: raw.maneuver?.type ?? 'continue',
+      modifier: raw.maneuver?.modifier,
+      location: loc ? { latitude: loc[1], longitude: loc[0] } : { latitude: 0, longitude: 0 },
+    },
+    name: raw.name ?? '',
+    distanceMeters: raw.distance ?? 0,
+    durationSeconds: raw.duration ?? 0,
+  };
+}
+
 /**
- * İki nokta arasında alternatifli rota hesaplar.
- *
- * `computeAlternativeRoutes` Google'dan birden fazla seçenek istiyor ama
- * garanti etmiyor — kısa mesafelerde çoğu zaman tek rota dönüyor. Roadmap
- * "en az 2 alternatif" diyor; bu bizim değil, yolun geometrisinin meselesi.
- * Çağıran taraf tek sonuç gelmesine hazır olmalı.
+ * İki nokta arasında alternatifli rota hesaplar (OSRM `/route`).
  */
 export async function computeRoutes(origin: Coords, destination: Coords): Promise<Route[]> {
-  const key = requireEnv(env.googleDirectionsApiKey, 'EXPO_PUBLIC_GOOGLE_DIRECTIONS_API_KEY');
+  const base = env.osrmUrl;
+  if (!base) {
+    throw new UserError('Rota servisi yapılandırılmamış (EXPO_PUBLIC_OSRM_URL).');
+  }
 
-  const response = await fetchJson<RoutesApiResponse>(ENDPOINT, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      // Anahtar başlıkta, sorgu dizisinde değil: URL'ler günlüklere ve ara
-      // belleklere düşüyor.
-      'X-Goog-Api-Key': key,
-      'X-Goog-FieldMask': FIELD_MASK,
-    },
-    body: JSON.stringify({
-      origin: { location: { latLng: { latitude: origin.latitude, longitude: origin.longitude } } },
-      destination: {
-        location: { latLng: { latitude: destination.latitude, longitude: destination.longitude } },
-      },
-      travelMode: 'DRIVE',
-      computeAlternativeRoutes: true,
-    }),
-  });
+  const coords = `${toLonLat(origin)};${toLonLat(destination)}`;
+  const url =
+    `${base}/route/v1/driving/${coords}` +
+    `?alternatives=3&overview=full&geometries=polyline&steps=true`;
 
-  const body = response.body;
+  const response = await fetchJson<OsrmRouteResponse>(url);
+  const body = response.body ?? {};
+
+  // OSRM `NoRoute`'u HTTP 200 ile döndürebilir; koda `response.ok`'tan ÖNCE bak.
+  if (body.code && body.code !== 'Ok') {
+    throw new UserError(routingErrorMessage(response.status, body));
+  }
   if (!response.ok) {
     throw new UserError(routingErrorMessage(response.status, body));
   }
 
   const rotalar = (body.routes ?? [])
-    .map((item, index): Route | null => {
-      const encoded = item.polyline?.encodedPolyline;
-      // Geometrisi olmayan bir rota haritada çizilemez; atlıyoruz.
+    .map((item): Route | null => {
+      const encoded = item.geometry;
       if (!encoded) return null;
-      const durationSeconds = parseDuration(item.duration);
+      const durationSeconds = item.duration;
+      const distanceMeters = item.distance;
       if (
+        typeof durationSeconds !== 'number' ||
         !Number.isFinite(durationSeconds) ||
-        !Number.isFinite(item.distanceMeters) ||
-        item.distanceMeters! < 0
-      )
+        typeof distanceMeters !== 'number' ||
+        !Number.isFinite(distanceMeters) ||
+        distanceMeters < 0
+      ) {
         return null;
+      }
       let points: Coords[];
       try {
         points = decodePolyline(encoded);
@@ -131,14 +132,16 @@ export async function computeRoutes(origin: Coords, destination: Coords): Promis
         return null;
       }
       if (points.length < 2) return null;
+      const steps = (item.legs ?? []).flatMap((leg) => leg.steps ?? []).map(toStep);
       return {
-        id: `route-${index}`,
-        distanceMeters: item.distanceMeters ?? 0,
+        // Geçici id; asıl id sıralamadan SONRA aşağıda veriliyor. Girdi
+        // index'i burada yalnızca `map` imzasının gerektirdiği parametre.
+        id: '',
+        distanceMeters,
         durationSeconds,
         points,
         encodedPolyline: encoded,
-        // Spec 2A Phase 0 stub — gövde A1'de OSRM `steps`'e bağlanacak.
-        steps: [],
+        steps,
       };
     })
     .filter((r): r is Route => r !== null)
@@ -147,7 +150,10 @@ export async function computeRoutes(origin: Coords, destination: Coords): Promis
   if (rotalar.length === 0) {
     throw new UserError('Bu iki nokta arasında sürülebilir bir rota bulunamadı.');
   }
-  return rotalar;
+  // id'ler sıralama SONRASI veriliyor: "en hızlı = route-0" sözleşmesi
+  // (kararlar.md → Faz 7) yalnız böyle korunur — OSRM alternatifleri hangi
+  // sırada döndürürse döndürsün.
+  return rotalar.map((r, i) => ({ ...r, id: `route-${i}` }));
 }
 
 /**

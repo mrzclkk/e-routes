@@ -1,24 +1,121 @@
 import { expect, test, vi } from 'vitest';
 import { fetchJson } from '@/services/http';
 import { computeRoutes } from '@/services/routing';
-vi.mock('@/config/env', () => ({ env: {}, requireEnv: () => 'test-key' }));
+
+vi.mock('@/config/env', () => ({ env: { osrmUrl: 'https://osrm.test' } }));
 vi.mock('@/services/http', () => ({ fetchJson: vi.fn() }));
 
-test('ignores unusable routes and orders alternatives by actual travel time', async () => {
-  const polyline = { encodedPolyline: '_p~iF~ps|U_ulLnnqC_mqNvxq`@' };
-  vi.mocked(fetchJson).mockResolvedValue({
-    ok: true,
-    status: 200,
-    body: {
-      routes: [
-        { distanceMeters: 100, duration: '100s', polyline },
-        { distanceMeters: 200, duration: '50.5s', polyline },
-        { distanceMeters: 300, duration: 'garbage', polyline },
-        { distanceMeters: 300, duration: '30s', polyline: { encodedPolyline: '_' } },
-      ],
-    },
-  });
-  const point = { latitude: 40, longitude: 30 };
-  const routes = await computeRoutes(point, point);
-  expect(routes.map((route) => route.durationSeconds)).toEqual([50.5, 100]);
+// Google'ın yayınladığı örnek polyline (3 nokta).
+const GEOM = '_p~iF~ps|U_ulLnnqC_mqNvxq`@';
+
+const step = (name: string, dist: number, dur: number) => ({
+  maneuver: { type: 'turn', modifier: 'right', location: [30.1, 40.1] },
+  name,
+  distance: dist,
+  duration: dur,
+});
+
+const okBody = (routes: unknown[]) => ({
+  ok: true,
+  status: 200,
+  body: { code: 'Ok', routes },
+});
+
+test('OSRM /route: alternatifleri gerçek süreye göre sıralar, id yeniden verilir', async () => {
+  vi.mocked(fetchJson).mockResolvedValue(
+    okBody([
+      { geometry: GEOM, distance: 100, duration: 400, legs: [{ steps: [] }] },
+      { geometry: GEOM, distance: 200, duration: 300, legs: [{ steps: [] }] },
+    ]),
+  );
+  const p = { latitude: 41, longitude: 29 };
+  const q = { latitude: 39, longitude: 32 };
+  const routes = await computeRoutes(p, q);
+  expect(routes.map((r) => r.durationSeconds)).toEqual([300, 400]);
+  expect(routes.map((r) => r.id)).toEqual(['route-0', 'route-1']);
+  expect(routes[0].points.length).toBeGreaterThanOrEqual(2);
+  expect(routes[0].encodedPolyline).toBe(GEOM);
+});
+
+test('lon,lat sırası + steps=true + geometries=polyline; Google başlık yok', async () => {
+  const mock = vi
+    .mocked(fetchJson)
+    .mockResolvedValue(
+      okBody([{ geometry: GEOM, distance: 100, duration: 100, legs: [{ steps: [] }] }]),
+    );
+  await computeRoutes({ latitude: 41, longitude: 29 }, { latitude: 39, longitude: 32 });
+  const url = mock.mock.calls[0][0] as string;
+  expect(url).toContain('/route/v1/driving/29,41;32,39');
+  expect(url).toContain('alternatives=3');
+  expect(url).toContain('steps=true');
+  expect(url).toContain('geometries=polyline');
+  expect(url).toContain('overview=full');
+  const init = mock.mock.calls[0][1] as RequestInit | undefined;
+  const headers = JSON.stringify(init?.headers ?? {});
+  expect(headers).not.toMatch(/goog/i);
+});
+
+test('legs içindeki bütün steps düzleştirilir, maneuver.location çevrilir', async () => {
+  vi.mocked(fetchJson).mockResolvedValue(
+    okBody([
+      {
+        geometry: GEOM,
+        distance: 100,
+        duration: 100,
+        legs: [
+          { steps: [step('A Sk.', 40, 5), step('B Cd.', 60, 8)] },
+          { steps: [step('C Blv.', 30, 4)] },
+        ],
+      },
+    ]),
+  );
+  const routes = await computeRoutes(
+    { latitude: 41, longitude: 29 },
+    { latitude: 39, longitude: 32 },
+  );
+  expect(routes[0].steps.map((s) => s.name)).toEqual(['A Sk.', 'B Cd.', 'C Blv.']);
+  expect(routes[0].steps[0].maneuver.location).toEqual({ latitude: 40.1, longitude: 30.1 });
+  expect(routes[0].steps[0].distanceMeters).toBe(40);
+});
+
+test('code: NoRoute (HTTP 200) → sürülebilir rota yok mesajı', async () => {
+  vi.mocked(fetchJson).mockResolvedValue({ ok: true, status: 200, body: { code: 'NoRoute' } });
+  await expect(
+    computeRoutes({ latitude: 41, longitude: 29 }, { latitude: 39, longitude: 32 }),
+  ).rejects.toThrow(/sürülebilir bir rota/);
+});
+
+test('code: NoSegment → yola oturmuyor mesajı', async () => {
+  vi.mocked(fetchJson).mockResolvedValue({ ok: true, status: 200, body: { code: 'NoSegment' } });
+  await expect(
+    computeRoutes({ latitude: 41, longitude: 29 }, { latitude: 39, longitude: 32 }),
+  ).rejects.toThrow(/yola oturmuyor/);
+});
+
+test('HTTP 503 → bağlantı mesajı', async () => {
+  vi.mocked(fetchJson).mockResolvedValue({ ok: false, status: 503, body: {} });
+  await expect(
+    computeRoutes({ latitude: 41, longitude: 29 }, { latitude: 39, longitude: 32 }),
+  ).rejects.toThrow(/bağlantını kontrol/);
+});
+
+test('code: Ok ama routes boş → sürülebilir rota yok', async () => {
+  vi.mocked(fetchJson).mockResolvedValue(okBody([]));
+  await expect(
+    computeRoutes({ latitude: 41, longitude: 29 }, { latitude: 39, longitude: 32 }),
+  ).rejects.toThrow(/sürülebilir bir rota/);
+});
+
+test('geometrisi çözülemeyen rota atlanır, geçerli olan kalır', async () => {
+  vi.mocked(fetchJson).mockResolvedValue(
+    okBody([
+      { geometry: '_', distance: 100, duration: 50, legs: [{ steps: [] }] },
+      { geometry: GEOM, distance: 200, duration: 400, legs: [{ steps: [] }] },
+    ]),
+  );
+  const routes = await computeRoutes(
+    { latitude: 41, longitude: 29 },
+    { latitude: 39, longitude: 32 },
+  );
+  expect(routes.map((r) => r.durationSeconds)).toEqual([400]);
 });
