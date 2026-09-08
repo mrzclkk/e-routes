@@ -487,6 +487,20 @@ git commit -m "feat(services): computeRoutes — Google Directions yerine OSRM /
 > Track B, Phase 0 merge edildikten sonra Track A ile **paralel**. `Route.steps`
 > Phase 0'dan hazır; B4 `steps` OKUMAZ. Track A merge edilmediyse `computeRoutes`
 > hâlâ Google ama `Route[]` (stub `steps: []`) döndürür — ekran çalışır.
+>
+> **✅ Track B tamamlandı (2026-09-08) — `main`'de** (`a981785`).
+> B1 `MapControls` (`68fea2f`), B2 `RoutePlanSheet` (`d5b4f78` — `nearestDetent`
+> yerine mevcut `BottomDrawer` sarıldı), B3 `DestinationBar` (`6af92bb`),
+> B4 `RouteScreen` yeniden düzen (`a981785`). Dört kapı temiz (108 test).
+> **B5 simülatör doğrulaması geçti** (Google routing ile; boş durum + MapControls
+> + DestinationBar + RoutePlanSheet + İstasyonlar toggle + Konumunuz düzenleme).
+> Track B `main`'e tek başına merge edilebildi — Spec 1'deki gibi bir "stub
+> sızıntısı" yok, ekran Google routing'le de tam çalışıyor.
+>
+> **Kalan:** Track A (A1) — Mirza. A1 merge edilince rota geometrisi OSRM'ye
+> geçer, alternatif rotalar (soluk çizgi + çekmece listesi) devreye girer,
+> `steps` dolu gelir. A1 sonrası `computeRoutes` OSRM çağırıyor mu diye kısa
+> bir simülatör kontrolü daha yapılır.
 
 ### Task B1: `MapControls` — ortala / + / − yuvarlak butonlar
 
