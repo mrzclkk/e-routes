@@ -1,7 +1,13 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { deferred } from './helpers';
 import { decodePolyline } from '@/services/polyline';
-import { distanceMeters, distanceToPolylineMeters, progressAlongPolyline } from '@/utils/geo';
+import {
+  cumulativeAlong,
+  distanceMeters,
+  distanceToPolylineMeters,
+  progressAlongPolyline,
+  projectOntoPolyline,
+} from '@/utils/geo';
 import { normalizeSearch } from '@/utils/text';
 import { validateVehicle, type Station } from '@/types';
 import { fetchJson } from '@/services/http';
@@ -83,6 +89,41 @@ test('stations within one sparse segment have distinct route progress', () => {
   const second = progressAlongPolyline({ latitude: 40, longitude: 30.2 }, points, [0, length]);
   expect(first).toBeCloseTo(length * 0.1);
   expect(second).toBeCloseTo(length * 0.2);
+});
+
+test('cumulativeAlong: ilk eleman 0, artan', () => {
+  const c = cumulativeAlong([
+    { latitude: 40, longitude: 30 },
+    { latitude: 40, longitude: 30.01 },
+    { latitude: 40, longitude: 30.03 },
+  ]);
+  expect(c[0]).toBe(0);
+  expect(c[1]).toBeGreaterThan(500);
+  expect(c[2]).toBeGreaterThan(c[1]);
+});
+
+test('projectOntoPolyline: dik mesafe + ilerleme + snap tek geçişte', () => {
+  const rota = [
+    { latitude: 40, longitude: 30.0 },
+    { latitude: 40, longitude: 30.1 },
+  ];
+  const r = projectOntoPolyline({ latitude: 40.001, longitude: 30.05 }, rota);
+  expect(r.perpendicularMeters).toBeGreaterThan(100);
+  expect(r.perpendicularMeters).toBeLessThan(120);
+  expect(r.snapped.longitude).toBeCloseTo(30.05, 3);
+  expect(r.snapped.latitude).toBeCloseTo(40, 4);
+  const toplam = cumulativeAlong(rota)[1];
+  expect(r.progressMeters).toBeGreaterThan(toplam * 0.4);
+  expect(r.progressMeters).toBeLessThan(toplam * 0.6);
+});
+
+test('projectOntoPolyline: polyline ötesindeki nokta son köşeye snap', () => {
+  const rota = [
+    { latitude: 40, longitude: 30.0 },
+    { latitude: 40, longitude: 30.1 },
+  ];
+  const r = projectOntoPolyline({ latitude: 40, longitude: 30.5 }, rota);
+  expect(r.snapped.longitude).toBeCloseTo(30.1, 4);
 });
 
 test('concurrent identical station searches share one provider request', async () => {

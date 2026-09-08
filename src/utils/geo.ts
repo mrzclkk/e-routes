@@ -132,3 +132,54 @@ export function distanceToPolylineMeters(point: Coords, polyline: Coords[]): num
   }
   return enKisa;
 }
+
+/** Polyline köşelerinin kümülatif kuş uçuşu mesafeleri. İlk eleman 0. */
+export function cumulativeAlong(polyline: Coords[]): number[] {
+  const out: number[] = [0];
+  for (let i = 1; i < polyline.length; i += 1) {
+    out.push(out[i - 1] + distanceMeters(polyline[i - 1], polyline[i]));
+  }
+  return out;
+}
+
+/**
+ * Bir noktayı polyline'a projekte eder: rotaya dik en kısa mesafe, rota
+ * başından itibaren ilerleme ve rota üzerindeki en yakın nokta — TEK geçişte.
+ *
+ * `distanceToPolylineMeters` + `progressAlongPolyline` ayrı iki geçiş; rota
+ * üzerindeki istasyon araması (Spec 1) her istasyon için ikisini de istiyor.
+ */
+export function projectOntoPolyline(
+  point: Coords,
+  polyline: Coords[],
+  cumulative: number[] = cumulativeAlong(polyline),
+): { progressMeters: number; perpendicularMeters: number; snapped: Coords } {
+  if (polyline.length === 0) {
+    return { progressMeters: 0, perpendicularMeters: Number.POSITIVE_INFINITY, snapped: point };
+  }
+  if (polyline.length === 1) {
+    return {
+      progressMeters: 0,
+      perpendicularMeters: distanceMeters(point, polyline[0]),
+      snapped: polyline[0],
+    };
+  }
+
+  let nearest = Number.POSITIVE_INFINITY;
+  let progressMeters = 0;
+  let snapped = polyline[0];
+  for (let i = 1; i < polyline.length; i += 1) {
+    const a = polyline[i - 1];
+    const b = polyline[i];
+    const { distance, fraction } = projectToSegment(point, a, b);
+    if (distance < nearest) {
+      nearest = distance;
+      progressMeters = cumulative[i - 1] + fraction * (cumulative[i] - cumulative[i - 1]);
+      snapped = {
+        latitude: a.latitude + fraction * (b.latitude - a.latitude),
+        longitude: a.longitude + fraction * (b.longitude - a.longitude),
+      };
+    }
+  }
+  return { progressMeters, perpendicularMeters: nearest, snapped };
+}
