@@ -54,6 +54,12 @@ Kararlar — …` biçiminde, aşağıda kısaltıldı.
 | Canlı konum / en yakın çekmecesi                                                    | "Faz 9", "Faz 9 arayüzü: çekmece + arama"                                |
 | Hata yönetimi, EAS build, ikon/splash, marka rengi                                  | "Faz 10", "Logoya göre marka rengi", "2026-09-07 — değişiklik kayıtları" |
 | Harita pin şekli + HPC/DC/AC soket filtreleri (+ 150 pin sınırı etkileşimi)         | "Harita filtreleri + pin/splash iterasyonu"                              |
+| **Araç kataloğu + operatör fiyatları (Firestore referans koleksiyonları)**          | "Firestore referans koleksiyonları + arayüz cilası"                      |
+| **İstasyon fiyatı neden "yaklaşık" ve operatör bazlı**                              | ↳ "İstasyon fiyatı — neden operatör + tip ve neden yaklaşık"             |
+| **Harita ölçeği / çekmece yüksekliği / `mapPadding`**                               | ↳ "Harita ölçeği, çekmece yüksekliği, `mapPadding`"                      |
+| **Rota başlangıç noktası seçimi, `usePlaceSearch`**                                 | ↳ "Rota — başlangıç noktası artık seçilebiliyor"                         |
+| **Ekranlar arası bağlantı (haritada göster / rota oluştur)**                        | ↳ "Ekranlar arası bağlantı denetimi"                                     |
+| **TomTom kredisinin bitmesi (403 InsufficientFunds)**                               | ↳ "TomTom: günlük kota değil, kredi bitti"                               |
 | Kim hangi klasöre dokunuyor                                                         | "Sahiplik — kim neye dokunuyor"                                          |
 | Cevaplanmamış sorular (S3 anahtar kısıtlaması, S7 TomTom şartları)                  | "Açık Sorular"                                                           |
 | **Şu an ne kaldı**                                                                  | "2026-09-07 — değişiklik kayıtları + sıradaki iş" → "Sıradaki iş"        |
@@ -1165,10 +1171,23 @@ oturumların kayıtları; en üstte **şu an ne kaldığı**.
 
 ### Sıradaki iş
 
-- **Kalan 5 il taraması** (Uşak, Van, Yalova, Yozgat, Zonguldak) — TomTom
-  günlük kotası dolduğu için 403. Kota sıfırlanınca `--force`'lu
-  `scan-provinces` (76'yı `filteredAt` ile atlar). Bunlar bitince "İl-atama
-  ve dedup"taki 253 iller-arası kopya da sıfırlanır.
+- **TomTom kredisi bitti** (2026-09-07 akşamı ölçüldü) — 403
+  `InsufficientFunds`. Bu GÜNLÜK KOTA DEĞİL, gün dönünce sıfırlanmıyor;
+  ücretsiz katman kredisi tükenmiş. Çözülene kadar yer araması, taranmamış
+  il canlı yedeği ve canlı doluluk çalışmıyor. Ayrıntı: "TomTom: günlük
+  kota değil, kredi bitti".
+- **Kalan 5 il taraması** (Uşak, Van, Yalova, Yozgat, Zonguldak) — yukarıdaki
+  krediye bağlı. Çözülünce `--force`'lu `scan-provinces` (76'yı `filteredAt`
+  ile atlar). Bunlar bitince "İl-atama ve dedup"taki 253 iller-arası kopya da
+  sıfırlanır.
+- **Rota başlangıç/varış akışı uçtan uca denenmedi** — kutular ve sonuç
+  listesi doğrulandı ama "yer seç → rota hesaplansın" gerçek veriyle hiç
+  çalışmadı (TomTom kredisi). Kredi gelince ilk iş bu.
+- **Kalan operatörlerin tarifeleri** — şu an yalnızca ZES, Trugo, Oncharge
+  girili (~2.575 istasyon). WAT, Voltrun, Otopriz, Sharz, En Yakıt vb. elle
+  bakılıp Firebase Console → `operatorPrices` koleksiyonuna eklenmeli; kod
+  değişikliği gerekmiyor. Girili tarifelerin `checkedAt` tarihi de periyodik
+  tazelenmeli.
 - **Google enrichment** — ~40 il henüz `googleEnrichedAt`'siz.
   `npm run scan-google-stations`, tur başına ~$16.
 - **Cihaz doğrulaması / EAS build** — şu ana kadar her şey simülatör +
@@ -1386,6 +1405,159 @@ yönlendirdi. `src/data/` içindeki saf coğrafi yardımcılar (`provinceForPoin
 yeni testlerle) geçiyor. Gerçek cihaz + tam tarama sonrası simülatör kabul
 turu ayrı (kaydırma gecikmesi, il seçimi, rota koridoru, taranmamış il canlı
 yedeği).
+
+## Alınan Kararlar — Firestore referans koleksiyonları + arayüz cilası (2026-09-07 akşamı, Mirza)
+
+Selim'in "Harita filtreleri + pin/splash iterasyonu" kaydından SONRAKİ iş.
+Commit'ler: `0fdb1a1`, `e29b765`, `e174a8e`, `f8669a4`, `919b348`, `38e51de`,
+`f31ce41`, `9948162`, `7ddb584`, `5df881d`, `591b1ba`, `56d561b`, `85bb276`,
+`f2384df`. Çoğu `src/screens/` + `src/components/` yani Selim'in alanı;
+kullanıcı sözlü olarak yönlendirdi (bkz. "Sahiplik" tablosundaki
+`StationPin` satırı).
+
+### Referans koleksiyonu deseni — `vehicleCatalog`, `operatorPrices`
+
+İki yeni Firestore koleksiyonu, ikisi de aynı desende: **insan tarafından
+girilen, herkese aynı görünen, istemcinin yazamadığı** veri. Amaç tek:
+içerik değiştiğinde uygulama sürümü çıkmak zorunda kalmamak.
+
+| Konu            | Karar                                                                                                                                     | Gerekçe                                                                                                                                  |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Neden Firestore | Araç kataloğu `src/data/vehicleCatalog.ts` içinde statikti; BYD Atto 2 gibi yeni bir model listeye girsin diye kod + sürüm gerekiyordu    | Console'dan belge eklemek yetiyor                                                                                                        |
+| Belge şekli     | **Model/operatör başına ayrı belge**, tek belge içinde dizi değil                                                                         | Console'da "Add document" ile beş alan doldurmak, iç içe bir dizinin içine map eklemekten kolay. Katalog küçük (~40), oturumda tek okuma |
+| Okuma           | `fetchVehicleCatalog` / `fetchOperatorPrices` → hook'ta **modül seviyesinde önbellek** (oturumda bir kez)                                 | `stationStore` ile aynı fikir ama tek küçük liste olduğu için Zustand'a gerek yok                                                        |
+| Bozuk kayıt     | Belge belge doğrulanıp geçersizler **atlanıyor**, hata fırlatılmıyor                                                                      | Console'dan elle girilen tek hatalı kayıt tüm seçiciyi boşaltmamalı                                                                      |
+| Yedek           | Katalog: ağ yoksa VEYA koleksiyon boşsa `VEHICLE_CATALOG` statik listesi. Fiyat: yedeği yok, tarife yoksa eskisi gibi "Bilinmiyor"        | Katalog bir kolaylık; kullanıcıyı hata ekranıyla durdurmaktansa biraz eski listeyle devam. "Listede yok, elle gir" çıkışı zaten duruyor  |
+| Kurallar        | İkisi de `allow read: if request.auth != null; allow write: if false;`                                                                    | `provinceStations` ile aynı: Admin SDK dolduruyor, `if false` istemci kodu hatasına karşı savunma                                        |
+| Tohumlama       | `npm run seed-vehicle-catalog`, `npm run seed-operator-prices` — belge kimliği içerikten türetiliyor, `--force` olmadan var olanı ezmiyor | Idempotent; Console'dan elle düzeltilmiş bir değer script tekrar çalışınca kaybolmasın                                                   |
+
+Statik `vehicleCatalog.ts` **silinmedi**: hem çevrimdışı yedek hem tohumlama
+kaynağı. BYD Atto 2 ikisine de eklendi — değerleri (45.1 kWh / ~65 kW DC)
+üreticinin genel verisinden, 2025 modeli olduğu için kodda "DOĞRULANMALI"
+notu var.
+
+### İstasyon fiyatı — neden "operatör + tip" ve neden yaklaşık
+
+Kullanıcı "operatörlerin sitesinden güncel fiyatları entegre et" dedi.
+Araştırma sonucu tasarımı değiştirdi:
+
+| Bulgu                                                                                                                     | Sonuç                                                                                                                     |
+| ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Ne TomTom ne OCM istasyon başına fiyat veriyor (`Station.price` TomTom'da **her zaman** null)                             | Fiyatın tek kaynağı operatörün ilan ettiği tarife                                                                         |
+| Operatörler fiyatı istasyona göre değil **güç tipine** göre yayımlıyor (AC / DC / HPC)                                    | Model "operatör + tip"; `priceForStation` istasyonun `currentType` + `maxPowerKw`'ından tipi seçiyor (HPC eşiği 150 kW)   |
+| ZES kendi sayfasında: _"Fiyatlar lokasyon bazlı değişebilir, güncel fiyatı uygulamamızdan görün"_ (Oncharge'da da aynısı) | İlan edilen tarife **kesin tutar değil**. Arayüz `≈` ile ve `checkedAt` tarihiyle gösteriyor, detayda tam uyarı metni var |
+| Firestore'da 81 ilde **12.824 istasyon, 115 farklı operatör**; **~%30'unun operatörü bilinmiyor**                         | O istasyonlar için fiyat hiçbir zaman gösterilemez. Uydurmaktansa "Bilinmiyor" demek doğru                                |
+| Otomatik kazıma denendi: WAT'ın fiyat menüsü JS ile açılıyor, Voltrun bot doğrulama arkasında, birkaç sitenin yolu 404    | Kazıma hem kırılgan hem sitelerin şartlarına takılabilir. Fiyat **insan** tarafından okunup Console'a giriliyor           |
+
+Girilen tarifeler (7 Eylül 2026'da sitelerinden okundu): **ZES** (AC 9,99 /
+DC 12,99 / HPC 16,49), **Trugo** (AC 9,95 / DC 14,98), **Oncharge**
+(AC 9,99 / DC 13,50). Üçü toplam ~2.575 istasyonu kapsıyor. Fiyat üç yerde
+görünüyor: istasyon detayı (tam uyarı), liste kartı ve harita kartı (kısa).
+
+**Tarifeler eskir.** `checkedAt` kullanıcıya gösteriliyor, yani eski bir
+tarife sessizce yanlış görünmüyor. Güncelleyen kişi tarihi de güncellemeli.
+
+### Harita ölçeği, çekmece yüksekliği, `mapPadding`
+
+| Konu                      | Karar                                                                                                                                                 | Gerekçe                                                                                                                                                                                             |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Çekmece kapalı yüksekliği | 56 pt → **294 pt** (tutamaç + iki kart + araları)                                                                                                     | Kullanıcı her açılışta çekmeceyi sürüklemeden en yakın iki istasyonu görüyor. **Ekran oranı değil sabit yükseklik**: kart yüksekliği içeriğe bağlı, oran verilince üçüncü kartın yarısı görünüyordu |
+| Yakınlaştırma             | Sabit `0.02°` delta → çerçeve, çekmecenin kapatmadığı **görünür alanın ölçeğinden** ve en-boy oranından üretiliyor (`YAKIN_METRE_BASINA_NOKTA = 4.2`) | Derece, ekranda ne kadar yer kaplayacağını bilmiyor; çekmece açılınca veya cihaz değişince aynı delta farklı ölçeğe denk geliyordu                                                                  |
+| Sabitlenen değişmez       | "Ne kadar mesafe görünsün" **değil**, "ne kadar yakın görünsün" (nokta başına metre)                                                                  | Tersi denendi: görünür mesafe sabitlenince çekmece açıkken harita 2,4 km'yi dar şeride sıkıştırıp ölçeği belirgin kaydırdı                                                                          |
+| `mapPadding` üst          | Alttaki çekmeceye ek olarak **üstteki arama çubuğu + filtre çipleri** de düşülüyor (`useSafeAreaInsets` + katman yükseklikleri)                       | Çekmece açıkken "beni bul" mavi noktayı arama çubuğunun **arkasına** ortalıyordu. Aynı değer görünür alan hesabına da giriyor, yoksa ortalama ile yakınlaştırma farklı dikdörtgene bakardı          |
+
+Yakınlaştırma değeri eski davranıştan kalibre edildi (~2,4 km / ~580 pt),
+yani seviye değişmedi, yalnızca tutarlı hâle geldi.
+
+### Rota — başlangıç noktası artık seçilebiliyor
+
+| Konu             | Karar                                                                                                           | Gerekçe                                                                                                                         |
+| ---------------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| İki arama kutusu | "Nereden?" (boş = bulunduğun konum) + "Nereye gidiyorsun?"                                                      | Başlangıç sabit olarak kullanıcının konumuydu                                                                                   |
+| Ortak mantık     | Geciktirme + kuşak sayacı + seçim sonrası susma `usePlaceSearch` hook'una taşındı                               | Aynı 40 satır iki kutu için iki kez yazılmasın                                                                                  |
+| Tetikleme        | Rota hesaplama **effect değil olay işleyicisi**; başlangıç değişince varış zaten seçiliyse yeniden hesaplanıyor | `coords` canlı konumla değiştiği için effect'e bağlanırsa kullanıcı yürüdükçe ücretli Directions çağrısı tekrarlanırdı          |
+| Konum izni       | Ekran artık izin **yokken de kullanılabiliyor**; sonuç listesi "başlangıç yok" dalının ÜSTÜNE alındı            | Başlangıç elle seçilebildiğine göre izinsizlik artık çıkmaz değil. Liste alt dalda kalsaydı izin vermeden başlangıç yazılamazdı |
+
+### İl/ilçe seçicisinde arama + "Tümü"
+
+81 il ve büyük illerin ilçe listesi kaydırmakla uzun sürüyordu. Tek arama
+kutusu iki listeye birden hizmet ediyor (il görünümündeyken iller, ilçe
+görünümündeyken ilçeler), görünüm değişince sorgu sıfırlanıyor. Eşleştirme
+Türkçe'ye duyarlı (`toLocaleLowerCase('tr')`) — "İzmir" araması "izmir" ile
+eşleşiyor. "İlin tamamı" → **"Tümü"**; arama sırasında bu satır gizleniyor
+(ilçe değil, sorguyla eşleşmesi beklenmiyor). Liste yüksekliği 420 → 364:
+arama kutusu eklenince panel `Sheet`'in %85 sınırını aşıp "Uygula"yı
+kırpıyordu.
+
+### Ekranlar arası bağlantı denetimi
+
+Kullanıcı "tüm ekranlar birbirine entegre mi kontrol et" dedi. Üç boşluk
+çıktı, üçü de kapatıldı:
+
+| Nereden               | Detay | Haritada göster  | Rota oluştur   |
+| --------------------- | ----- | ---------------- | -------------- |
+| Harita pini (kart)    | ✅    | — (zaten harita) | ✅             |
+| Harita çekmecesi      | ✅    | ✅ _(yeni)_      | ✅ _(yeni)_    |
+| İstasyonlar listesi   | ✅    | ✅ _(yeni)_      | ✅ _(yeni)_    |
+| **İstasyon detayı**   | —     | —                | ✅ _(yeni)_    |
+| Rota koridoru listesi | ✅    | — _(bilinçli)_   | — _(bilinçli)_ |
+
+En önemlisi sorulanın dışındaydı: **istasyon detayında rota oluşturma hiç
+yoktu**, yalnızca harici harita uygulamasını açan buton vardı. Her yerden
+detaya giriliyor ama oradan rotaya dönüş olmadığı için kullanıcı geri çıkıp
+istasyonu listede yeniden aramak zorundaydı.
+
+- `StationListItem`: `onShowOnMap` / `onCreateRoute` **opsiyonel** prop —
+  verilmezse buton çıkmıyor. Rota koridoru listesi ikisini de almıyor:
+  kullanıcı zaten rotanın haritasında ve oradaki bir istasyona rota kurmak
+  mevcut rotayı bozardı.
+- `TabParamList.Map`'e `focusStation`: listeden "Haritada göster" bunu
+  gönderiyor, `MapScreen` haritayı oraya götürüp kartını açıyor. Aynı
+  istasyonu ikinci kez işlememek için ref'li koruma (`RouteScreen`'deki
+  `destination` işleyicisiyle aynı desen).
+- Harita çekmecesindeki "Haritada göster" navigasyon yapmıyor, zaten
+  haritadayız: çekmeceyi kapatıp istasyona odaklanıyor.
+- `stationToPlace` (`services/routing.ts`) — üç ekran da aynı
+  `Station → PlaceResult` eşlemesini yapıyordu.
+
+### `react-native-maps` marker bitmap tuzağı — ikinci kez ve çözümü
+
+Selim'in kaydında geçen tuzak (özel marker native tarafta bitmap olarak
+önbellekleniyor, görünüm değişikliği Fast Refresh'te yansımıyor) seçili
+pin'i büyütürken **tekrar** çıktı: `secili` prop'unu değiştirmek haritayı
+güncellemiyor.
+
+**Çözüm:** `Marker`'ın `key`ine seçili durumu katmak
+(`key={bu ? id + '-secili' : id}`). Anahtar değişince marker yeniden
+kurulup yeni bitmap üretiliyor. Seçim başına yalnızca **iki** marker
+etkilendiği için `tracksViewChanges` açmaktan ucuz. Seçili pin %35 büyük ve
+`zIndex` ile komşularının üstünde — kalabalık bölgede kartın hangi pine ait
+olduğu belli olsun diye.
+
+Ayrıca liste kartındaki **"(kuş uçuşu)"** kaldırıldı: metin iki dosyada
+yazılıyordu, `c257a45` yalnızca istasyon detayını düzeltmişti. Metin gidince
+`sapma` koşulunun iki dalı aynı değeri üretti, koşul da kalktı — mesafenin
+ne olduğunu zaten etiket söylüyor ("Uzaklık" / "Rotadan sapma").
+
+### TomTom: günlük kota değil, **kredi bitti**
+
+"Sıradaki iş"teki "günlük kota dolduğu için 403" teşhisi artık geçerli değil.
+Uç noktaya doğrudan istek atınca dönen cevap:
+
+```
+HTTP 403 — {"code":"InsufficientFunds","message":"You do not have enough credits to perform this action"}
+```
+
+Yani gün dönünce kendiliğinden sıfırlanmıyor; ücretsiz katman kredisi
+tükenmiş. **Etkilenen:** yer araması (rota varış noktası), taranmamış il
+canlı yedeği, istasyon detayındaki canlı doluluk. **Etkilenmeyen:** harita,
+listeler, rota koridoru — hepsi `provinceStations` önbelleğinden okuyor.
+DB öncelikli mimarinin karşılığını verdiği yer tam olarak burası.
+
+Bunun doğrudan sonucu: **rota başlangıç/varış seçimi uçtan uca
+denenemedi.** Kutuların aramayı tetiklediği ve sonuç alanının doğru kutuya
+bağlandığı doğrulandı, ama "yer seç → rota hesaplansın" akışı gerçek veriyle
+hiç çalışmadı. Kredi yenilenince ilk iş bu.
 
 ---
 
