@@ -39,6 +39,11 @@ yarn-error.*
 scripts/.credentials/
 *firebase-adminsdk*.json
 
+# EPDK analiz girdileri/ciktilari -- ham liste + geocode onbellegi + rapor.
+# Buyuk, tek seferlik, koordinat iceriyor; repoya girmez.
+scripts/.data/
+scripts/.cache/
+
 # typescript
 *.tsbuildinfo
 
