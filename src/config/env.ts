@@ -37,6 +37,12 @@ export const env = {
   googleMapsIosConfigured: extra.googleMapsIosConfigured === true,
   googleDirectionsApiKey: process.env.EXPO_PUBLIC_GOOGLE_DIRECTIONS_API_KEY,
   /**
+   * Self-host OSRM taban URL'si (rota-üzeri istasyon sapma hesabı, Spec 1).
+   * OpenStreetMap yol verisi; istek başına ücretsiz. `kararlar.md` →
+   * "Rota-üzeri istasyon". Boşsa `routeMatrix` sessizce heuristic'e düşer.
+   */
+  osrmUrl: process.env.EXPO_PUBLIC_OSRM_URL,
+  /**
    * Şarj istasyonu verisinin birincil kaynağı (Faz 4).
    * Neden Open Charge Map değil: kararlar.md → "Faz 4 — veri kaynağı".
    */
