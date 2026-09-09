@@ -1887,5 +1887,17 @@ girmiyor) hem seyreltilmiş (≤400 nokta) bir rota kopyasından geçiyor; Aşam
 (gerçek OSRM `/table` ölçümü) tam çözünürlükte kalıyor. Yeni saf yardımcılar
 `src/utils/geo.ts`'te (`decimatePolyline`, `boundingBox`, `withinBoundingBox`)
 — dosya sahiplik istisnası yukarıda. C, D, E-I henüz yapılmadı (D+ istersek
-gerekmeyebilir, öncelik A+B'nin gerçek etkisini görmekteydi). `performance.now()`
-ile simülatörde önce/sonra ölçümü (doc §4) henüz yapılmadı — sıradaki iş.
+gerekmeyebilir, öncelik A+B'nin gerçek etkisini görmekteydi).
+
+**✅ Simülatör ölçümü de yapıldı (2026-09-09, gerçek cihaz/Hermes, geçici
+`performance.now()` logu ile — kod'a kalıcı kalmadı):**
+
+| Rota                                          | route.points | tarama.points | havuz | adaylar | havuz-hazır | Aşama 1    |
+| --------------------------------------------- | ------------ | ------------- | ----- | ------- | ----------- | ---------- |
+| Serdivan → Kadıköy (Şile)                     | 1.278        | 400           | 2.963 | 52      | 759 ms      | **58 ms**  |
+| Serdivan → Ankara (316 km, "İstasyonlar 161") | 4.332        | 400           | 2.369 | 228     | 865 ms      | **416 ms** |
+
+Doc'un telefon tahminiydi 8-20 sn (İstanbul→Ankara ölçeği) — gerçek Ankara
+rotasında Aşama 1 **416 ms**, toplam `findStationsAlongRoute` (havuz-hazır +
+Aşama 1, OSRM `/table` ağ süresi hariç) **~1,3 sn**. Kök neden kapandı; C/D/H/I
+şimdilik gereksiz görünüyor, Selim tarafı (E/F/G) da düşük öncelikli.
