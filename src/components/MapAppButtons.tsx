@@ -12,6 +12,12 @@ type Props = {
   origin?: Coords | null;
   /** `dikey`: butonlar alt alta (dar ama yüksek yerlerde, ör. rota kartı). */
   yon?: 'yatay' | 'dikey';
+  /**
+   * `quiet`: çerçevesiz, "bağlantı" ağırlığında. Asıl eylemin (ör. "Rotayı
+   * Başlat") yanında dururken çerçeveli hâlleri onunla eşit ağırlıkta
+   * görünüyordu.
+   */
+  variant?: 'secondary' | 'quiet';
   style?: View['props']['style'];
 };
 
@@ -30,6 +36,7 @@ export default function MapAppButtons({
   destinationLabel,
   origin,
   yon = 'yatay',
+  variant = 'secondary',
   style,
 }: Props) {
   const [hata, setHata] = useState<string | null>(null);
@@ -48,7 +55,7 @@ export default function MapAppButtons({
           <Button
             key={secenek.id}
             label={secenek.label}
-            variant="secondary"
+            variant={variant}
             onPress={() => void ac(secenek.id)}
             style={yon === 'dikey' ? undefined : styles.buton}
           />

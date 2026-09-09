@@ -261,14 +261,15 @@ export default function MapScreen() {
   const [cekmeceAcik, setCekmeceAcik] = useState(false);
   const [acikId, setAcikId] = useState<string | null>(null);
   const cekmeceYuksekligi = Math.min(pencere.height * 0.62, 560);
-  // Kapalıyken de en yakın İKİ istasyon kartı görünüyor: kullanıcı hiçbir şey
-  // sürüklemeden "yakınımda ne var" sorusunun cevabını görüyor.
+  // Kapalı hâl artık SADECE tutamaç + "N istasyon yakında" özet satırı.
   //
-  // Ekran oranı DEĞİL sabit yükseklik: kart yüksekliği içeriğe bağlı (~113pt),
-  // ekran boyuyla ölçeklenmiyor -- oran verilince büyük ekranda üçüncü kartın
-  // yarısı görünüyordu. 56 (tutamaç + özet satırı) + 113 + 12 + 113 ≈ 294.
-  // Küçük ekranda açık yüksekliği geçmesin diye alt sınır var.
-  const CEKMECE_PEEK = Math.min(294, cekmeceYuksekligi - 80);
+  // Eskiden 294pt'ydi (iki istasyon kartı da görünsün diye). Ekranın üçte
+  // birini kaplıyordu: kullanıcı "çekmece aşağı kaymıyor" dedi, çünkü en
+  // kapalı hâli bile haritanın altını yiyordu — ve `mapPadding` onu takip
+  // ettiği için Google logosu ekranın ortasına itiliyordu. Şimdi kapalıyken
+  // harita neredeyse tam görünüyor; liste bir sürüklemeyle (ya da tutamaca
+  // dokununca) geliyor.
+  const CEKMECE_PEEK = Math.min(72, cekmeceYuksekligi - 80);
 
   // Arama: yalnızca zaten elde olan istasyonlar arasında (harita
   // çerçevesindeki + kullanıcıya en yakın). Türkiye çapında tüm istasyonlar
