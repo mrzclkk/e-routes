@@ -3,7 +3,13 @@ import { UserError } from '@/services/errors';
 import { routeMatrixLegs } from '@/services/routeMatrix';
 import { ensureProvince, getStations } from '@/store/stationStore';
 import { passesAccessFilter, useStationFilters } from '@/store/stationFilters';
-import { cumulativeAlong, projectOntoPolyline } from '@/utils/geo';
+import {
+  boundingBox,
+  cumulativeAlong,
+  decimatePolyline,
+  projectOntoPolyline,
+  withinBoundingBox,
+} from '@/utils/geo';
 import type { ConnectorType, Coords, Route, RouteStation, Station } from '@/types';
 
 /**
@@ -34,6 +40,19 @@ const MANEUVER_MPS = 8;
 const MAX_DETOUR_SECONDS = 600;
 /** OSRM istasyona bundan uzak bir yola snap ettiyse ölçüm güvenilmez. */
 const OSRM_SNAP_MAX_M = 500;
+/**
+ * Aşama-1'in pahalı `projectOntoPolyline` taramasını hızlandıran iki önlem
+ * (`docs/perf-rota-olusturma-2026-09-09.md`): şehirlerarası bir rotada
+ * `havuz × route.points` çarpımı telefonda saniyelerce JS thread'i kilitliyordu.
+ *
+ * - `TARAMA_NOKTA_HEDEFI`: tarama SADECE bu kadar noktaya seyreltilmiş bir
+ *   kopya üzerinden yapılır (çizim/OSRM sorguları hâlâ tam çözünürlük).
+ * - `BBOX_PAYI_M`: pahalı taramadan önce ucuz bir sınır-kutusu ön-eleme —
+ *   `perpGate`'den (Aşama-1 dik geçidi) küçük OLAMAZ, yoksa sınırdaki gerçek
+ *   adaylar yanlışlıkla elenir; üstüne güvenlik payı.
+ */
+const TARAMA_NOKTA_HEDEFI = 400;
+const BBOX_GUVENLIK_PAYI_M = 1000;
 
 export interface FindRouteStationsOptions {
   /** Aşama-1 dik geçidi (m). Varsayılan `DEFAULT_CORRIDOR_M`. */
@@ -88,7 +107,13 @@ export async function findStationsAlongRoute(
   if (route.points.length < 2) return [];
 
   const perpGate = opts.corridorMeters ?? DEFAULT_CORRIDOR_M;
+  // Aşama 2 (OSRM dilim origin'i) tam çözünürlüğe ihtiyaç duyuyor; Aşama 1'in
+  // taraması ise seyreltilmiş bir kopya üzerinden koşuyor — aşağıya bak.
   const cumulative = cumulativeAlong(route.points);
+  const taramaNoktalari = decimatePolyline(route.points, TARAMA_NOKTA_HEDEFI);
+  const taramaCumulative =
+    taramaNoktalari === route.points ? cumulative : cumulativeAlong(taramaNoktalari);
+  const kutu = boundingBox(route.points, perpGate + BBOX_GUVENLIK_PAYI_M);
   const showRestricted = useStationFilters.getState().showRestricted;
 
   // --- Aşama 1: adaylar ---
@@ -102,10 +127,13 @@ export async function findStationsAlongRoute(
 
   const adaylar: Aday[] = [];
   for (const station of havuz) {
+    // Ucuz ön-eleme: kutu dışındaki istasyon `perpGate`'e giremez, pahalı
+    // taramaya hiç girmesin (bkz. `BBOX_GUVENLIK_PAYI_M` yorumu).
+    if (!withinBoundingBox(station.coords, kutu)) continue;
     const { progressMeters, perpendicularMeters } = projectOntoPolyline(
       station.coords,
-      route.points,
-      cumulative,
+      taramaNoktalari,
+      taramaCumulative,
     );
     if (perpendicularMeters <= perpGate) {
       adaylar.push({ station, progressMeters, perpendicularMeters });

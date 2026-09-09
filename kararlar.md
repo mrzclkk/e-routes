@@ -904,6 +904,19 @@ geç dönen ters-geocode sonucu kullanıcının o sırada seçtiği başka bir h
 sessizce eziyordu; `8277bb2`'de düzeltildi (`RouteScreen.tsx`'te `varisIdRef`
 ile — geç dönen sonuç yalnız hâlâ aynı noktayı hedefliyorsak uygulanıyor).
 
+**İstisna — `src/utils/geo.ts` (2026-09-09, `mirza/perf-rota-olusturma`):**
+Mirza, "Rota oluştururken kasma" perf düzeltmesi için (`docs/perf-rota-olusturma-2026-09-09.md`,
+çözüm A+B) `geo.ts`'e üç saf fonksiyon ekledi: `decimatePolyline`,
+`boundingBox`, `withinBoundingBox`. Bu dosya normalde Selim'in katmanı VE
+üstüne Spec 1 Phase 0 istisnası zaten "Phase 0 merge'ünden sonra hiçbir track
+dokunmuyor" diyordu (yukarı bak) — Spec 1 tamamen bitip merge edildiği için o
+donma artık geçerli değil, ama yine de yeni bir istisna olarak kayda geçiyor.
+İçerik zararsız: üç fonksiyon da girdi almadan iş yapmıyor (yan etkisiz), var
+olan `projectOntoPolyline`/`cumulativeAlong`'a dokunmuyor, kendi testleri var
+(`tests/services.test.ts`). Ayrıca `METRE_BASINA_DERECE` (111_320) export
+edildi — `MapScreen.tsx`/`chargingStations.ts`/`regionSearch.ts`'te üç ayrı
+kopyası var, birleştirme ayrı bir temizlik işi (kapsam dışı bırakıldı).
+
 ---
 
 ## Açık Sorular
@@ -1863,3 +1876,12 @@ kullanıcı hedefi seçer seçmez arka planda ısıt)**. Selim tarafı (E/F/G �
 `RouteScreen`/`StationPin` memo'lama, koridor marker üst sınırı,
 `fitToCoordinates` hafifletme) A+B kökü çözerse büyük ölçüde gereksiz; sonrası
 ayrıca değerlendirilecek, Selim'in cila turundan sonraya bırakıldı.
+
+**✅ A+B uygulandı (2026-09-09, Mirza, `mirza/perf-rota-olusturma`).** Aşama-1
+artık hem bbox ön-filtresinden (kutu dışındaki istasyon pahalı taramaya hiç
+girmiyor) hem seyreltilmiş (≤400 nokta) bir rota kopyasından geçiyor; Aşama 2
+(gerçek OSRM `/table` ölçümü) tam çözünürlükte kalıyor. Yeni saf yardımcılar
+`src/utils/geo.ts`'te (`decimatePolyline`, `boundingBox`, `withinBoundingBox`)
+— dosya sahiplik istisnası yukarıda. C, D, E-I henüz yapılmadı (D+ istersek
+gerekmeyebilir, öncelik A+B'nin gerçek etkisini görmekteydi). `performance.now()`
+ile simülatörde önce/sonra ölçümü (doc §4) henüz yapılmadı — sıradaki iş.

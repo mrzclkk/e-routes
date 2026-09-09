@@ -2,11 +2,14 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { deferred } from './helpers';
 import { decodePolyline } from '@/services/polyline';
 import {
+  boundingBox,
   cumulativeAlong,
+  decimatePolyline,
   distanceMeters,
   distanceToPolylineMeters,
   progressAlongPolyline,
   projectOntoPolyline,
+  withinBoundingBox,
 } from '@/utils/geo';
 import { normalizeSearch } from '@/utils/text';
 import { validateVehicle, type Station } from '@/types';
@@ -121,6 +124,49 @@ test('projectOntoPolyline: polyline ötesindeki nokta son köşeye snap', () => 
   ];
   const r = projectOntoPolyline({ latitude: 40, longitude: 30.5 }, rota);
   expect(r.snapped.longitude).toBeCloseTo(30.1, 4);
+});
+
+test('decimatePolyline: hedeften kısaysa değişmeden döner', () => {
+  const rota = [
+    { latitude: 40, longitude: 30 },
+    { latitude: 40, longitude: 31 },
+  ];
+  expect(decimatePolyline(rota, 400)).toBe(rota);
+});
+
+test('decimatePolyline: ilk/son köşe her zaman kalır, uzunluk hedefe iner', () => {
+  const rota = Array.from({ length: 1000 }, (_, i) => ({
+    latitude: 40,
+    longitude: 30 + i * 0.001,
+  }));
+  const seyrek = decimatePolyline(rota, 100);
+  expect(seyrek).toHaveLength(100);
+  expect(seyrek[0]).toEqual(rota[0]);
+  expect(seyrek[seyrek.length - 1]).toEqual(rota[rota.length - 1]);
+});
+
+test('boundingBox + withinBoundingBox: pay içindeki nokta true, dışındaki false', () => {
+  const rota = [
+    { latitude: 40, longitude: 30.0 },
+    { latitude: 40, longitude: 30.5 },
+  ];
+  const kutu = boundingBox(rota, 1000);
+  // ~500 m dik: kutu 1000 m pay verdiği için içeride kalmalı.
+  expect(withinBoundingBox({ latitude: 40.0045, longitude: 30.25 }, kutu)).toBe(true);
+  // ~50 km uzak: hiçbir makul payla içeride olamaz.
+  expect(withinBoundingBox({ latitude: 40.45, longitude: 30.25 }, kutu)).toBe(false);
+});
+
+test('boundingBox: pay 0 iken kutu tam köşelerden geçer', () => {
+  const rota = [
+    { latitude: 40, longitude: 30 },
+    { latitude: 41, longitude: 31 },
+  ];
+  const kutu = boundingBox(rota, 0);
+  expect(kutu.minLat).toBeCloseTo(40, 6);
+  expect(kutu.maxLat).toBeCloseTo(41, 6);
+  expect(kutu.minLon).toBeCloseTo(30, 6);
+  expect(kutu.maxLon).toBeCloseTo(31, 6);
 });
 
 test('concurrent identical station searches share one provider request', async () => {

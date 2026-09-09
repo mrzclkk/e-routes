@@ -149,6 +149,25 @@ test('rotanın illeri HEPSİ error + aday yok → UserError', async () => {
   await expect(findStationsAlongRoute(rota)).rejects.toThrow(/alınamadı/);
 });
 
+test('yoğun (>400 nokta) rotada uçtaki yakın istasyon hâlâ aday, uzak istasyon hâlâ elenir', async () => {
+  // 1000 noktalı düz rota — seyreltme (TARAMA_NOKTA_HEDEFI=400) ve bbox
+  // ön-elemesi devreye girsin diye (docs/perf-rota-olusturma-2026-09-09.md).
+  const yogunRota: Route = {
+    ...rota,
+    points: Array.from({ length: 1000 }, (_, i) => ({
+      latitude: 40,
+      longitude: 30.0 + i * 0.0005, // ~55 m aralıklarla, toplam ~42,6 km
+    })),
+  };
+  vi.mocked(ensureProvince).mockResolvedValue('ready');
+  vi.mocked(getStations).mockReturnValue([
+    st({ id: 'uc-yakin', coords: { latitude: 40.0003, longitude: 30.4995 } }), // rotanın son noktasına ~90 m dik
+    st({ id: 'cok-uzak', coords: { latitude: 41, longitude: 30.25 } }), // ~110 km dik
+  ]);
+  const out = await findStationsAlongRoute(yogunRota);
+  expect(out.map((r) => r.station.id)).toEqual(['uc-yakin']);
+});
+
 test('showRestricted=false → özel istasyon aday değil', async () => {
   vi.mocked(ensureProvince).mockResolvedValue('ready');
   vi.mocked(getStations).mockReturnValue([

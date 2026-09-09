@@ -133,6 +133,93 @@ export function distanceToPolylineMeters(point: Coords, polyline: Coords[]): num
   return enKisa;
 }
 
+/**
+ * Bir derece enlem, metre. Boylamda bu değer `cos(enlem)` ile çarpılır.
+ *
+ * `MapScreen.tsx`, `chargingStations.ts` (111_000) ve `regionSearch.ts`
+ * (`KM_PER_DEGREE_LAT`) kendi kopyalarını tutuyor — bu, `src/utils/geo.ts`
+ * paylaşılan coğrafya modülü olduğu için export edilen tek "gerçek" sürüm;
+ * onları buna taşımak ayrı bir temizlik işi (kapsam dışı, bkz. kararlar.md).
+ */
+export const METRE_BASINA_DERECE = 111_320;
+
+/**
+ * Bir polyline'ı en fazla `hedef` noktaya seyreltir (eşit ARALIKLI indeksler;
+ * ilk ve son köşe her zaman kalır). Zaten `hedef`ten kısaysa değişmeden döner.
+ *
+ * Rota-üstü istasyon taramasında (Spec 1) her istasyon için TÜM segmentler
+ * geziliyor (`projectOntoPolyline`); OSRM `overview=full` geometrisi
+ * şehirlerarası bir rotada 10.000-40.000 nokta olabiliyor, bu da istasyon
+ * sayısıyla çarpılınca telefonda saniyelerce JS thread'i kilitliyor
+ * (`docs/perf-rota-olusturma-2026-09-09.md`). Seyreltilmiş kopya SADECE bu
+ * tarama için kullanılmalı — rotanın çizimi ve OSRM `/table` sorguları tam
+ * çözünürlükle kalmalı. Index bazlı seyreltme, orijinal geometrinin kendi
+ * nokta yoğunluğunu (virajda sık, düzde seyrek) oranla koruyor; yine de kısa
+ * mesafeli sapma hesabı için kabul edilebilir bir yaklaşıklık — santimetre
+ * hassasiyeti gerekmiyor.
+ */
+export function decimatePolyline(points: Coords[], hedef: number): Coords[] {
+  if (points.length <= hedef || hedef < 2) return points;
+  const adim = (points.length - 1) / (hedef - 1);
+  const out: Coords[] = [];
+  for (let i = 0; i < hedef; i += 1) {
+    out.push(points[Math.round(i * adim)]);
+  }
+  return out;
+}
+
+/** Enlem/boylam sınır kutusu. */
+export interface BoundingBox {
+  minLat: number;
+  maxLat: number;
+  minLon: number;
+  maxLon: number;
+}
+
+/**
+ * Bir polyline'ın sınır kutusu, `payMetre` kadar her yöne genişletilmiş.
+ *
+ * Rota-üstü istasyon taramasında pahalı `projectOntoPolyline` çağrısından
+ * ÖNCE ucuz bir ön-eleme için: kutunun dışındaki istasyon, hangi eşiği
+ * kullanırsak kullanalım rotaya `payMetre`'den daha yakın olamaz. Pay,
+ * çağıranın kullandığı gerçek eşikten (`perpGate`) küçük OLMAMALI, yoksa
+ * sınırdaki gerçek adaylar yanlışlıkla elenir.
+ */
+export function boundingBox(points: Coords[], payMetre: number): BoundingBox {
+  let minLat = Number.POSITIVE_INFINITY;
+  let maxLat = Number.NEGATIVE_INFINITY;
+  let minLon = Number.POSITIVE_INFINITY;
+  let maxLon = Number.NEGATIVE_INFINITY;
+  for (const p of points) {
+    if (p.latitude < minLat) minLat = p.latitude;
+    if (p.latitude > maxLat) maxLat = p.latitude;
+    if (p.longitude < minLon) minLon = p.longitude;
+    if (p.longitude > maxLon) maxLon = p.longitude;
+  }
+  const latPay = payMetre / METRE_BASINA_DERECE;
+  const ortaLat = (minLat + maxLat) / 2;
+  // Boylam derecesi enlemde daralıyor (bkz. MapScreen.tsx'teki aynı düzeltme);
+  // taban, kutup yakınında sıfıra bölmeyi engelliyor (Türkiye'de hiç devreye
+  // girmez, yalnızca savunma).
+  const lonPay = payMetre / (METRE_BASINA_DERECE * Math.max(0.1, Math.cos(radyan(ortaLat))));
+  return {
+    minLat: minLat - latPay,
+    maxLat: maxLat + latPay,
+    minLon: minLon - lonPay,
+    maxLon: maxLon + lonPay,
+  };
+}
+
+/** Bir nokta sınır kutusunun içinde mi (kenarlar dahil)? */
+export function withinBoundingBox(point: Coords, box: BoundingBox): boolean {
+  return (
+    point.latitude >= box.minLat &&
+    point.latitude <= box.maxLat &&
+    point.longitude >= box.minLon &&
+    point.longitude <= box.maxLon
+  );
+}
+
 /** Polyline köşelerinin kümülatif kuş uçuşu mesafeleri. İlk eleman 0. */
 export function cumulativeAlong(polyline: Coords[]): number[] {
   const out: number[] = [0];
