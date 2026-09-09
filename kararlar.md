@@ -965,7 +965,16 @@ Track B istisnası "cila" turunda kapanmıştı (bkz. yukarısı), bu yüzden ye
 istisna olarak kayda geçiyor; UI sahipliği Selim'de kalıyor. Değişiklik
 `NavScreen`'de dar: `Marker` + `StationPin` çizimi ve `MAX_NAV_PIN` (24) sınırı.
 Aynı kapsamda ikinci tur (`RouteScreen`'e başlangıç işareti, `NavScreen` pin
-sınırının çerçeveye taşınması) da bu istisnaya dâhil.
+sınırının çerçeveye taşınması) ve üçüncü tur (`src/components/RouteStartDot.tsx`
+— yeni dosya, `NavScreen`'e başlangıç/varış işaretleri) da bu istisnaya dâhil.
+
+**Karar — sürüş ekranında kamera rotadan çıkınca GERÇEK konumu takip eder
+(2026-09-09).** Kamera `guide.snapped`'e (rotaya oturtulmuş nokta) bakıyordu;
+çizgi ekranda titremeden sabit kaldığı için rota üstündeyken doğru. Rotadan
+çıkınca yanlış: `snapped` sürücünün bulunmadığı bir yeri gösteriyor ve
+`showsUserLocation` imleci ekran dışında kalıyordu — kullanıcı ekranda ne
+kendini ne başlangıcı görebiliyordu ("başlangıç noktası yok"). `NavGuide` artık
+ham `coords`'u da veriyor; `phase === 'offRoute'` iken kamera ona bakıyor.
 
 **Kural — harita pin sınırı BAŞTAN N değil, ÇERÇEVEDEKİ N olmalı.** `NavScreen`
 ilk sürümde `stationsAhead.slice(0, 24)` alıyordu; 44 istasyonlu bir rotada
@@ -2065,6 +2074,8 @@ Aşama 1, OSRM `/table` ağ süresi hariç) **~1,3 sn**. Kök neden kapandı; C/
 
 İlk `xcarchive` yüklemesi App Store Connect tarafından **10 kez `90035 Invalid
 Signature`** ile reddedildi (her framework + ana ikili `ERoute.app/ERoute`).
+Dört tur sürdü. **✅ Çözüldü:** 15:37 arşivi 15:39'da "Uploaded to Apple →
+success" ile geçti (`com.eroutes.app`, 1.0.0, build 1).
 
 ### Kök neden — dağıtım sertifikasının ÖZEL ANAHTARI bu Mac'te yok
 
@@ -2133,6 +2144,14 @@ Ardından eski sertifikaya bağlı bayat store profilini sil
 (`~/Library/Developer/Xcode/UserData/Provisioning Profiles/`) — Xcode yenisini
 üretir. Eski arşivler kurtarılamaz, yeniden Archive gerekir.
 
+**Yanıltıcı ayrıntı — arşivin `SigningIdentity`'sine bakma.** Başarılı
+yüklemeyi yapan 15:37 arşivinde bile `SigningIdentity = Apple Development`
+yazıyor. Bu normal: Xcode arşivi geliştirme kimliğiyle üretir, dağıtım
+sertifikasıyla **export/Distribute anında yeniden imzalar**. Önceki turlarda
+bu yeniden-imzalama kullanacak bir dağıtım kimliği bulamadığı için
+geliştirme imzası olduğu gibi yüklendi. Yani teşhis ölçütü arşivin imzası
+değil, **`security find-identity`'nin export anında ne gösterdiği**.
+
 **Ders:** imza kimliği = sertifika + özel anahtar. Doğrulanmadan arşiv alma;
 üç tur boyunca kaybedilen şey buydu. Yeni sertifikayı Keychain Access'ten
 `.p12` olarak yedekle — anahtar kaybolursa sertifika çöp olur.
@@ -2160,6 +2179,16 @@ elle girilen her ayar geçicidir.
 
 Android paketi `com.eroute.app` olarak **bilerek farklı bırakıldı** — Play
 kaydı henüz yok, iOS'la eşleştirmek gereksiz risk.
+
+### Sıradaki tuzak — build numarası da prebuild'den geliyor
+
+Build 1 App Store Connect'e yüklendi; **aynı build numarası ikinci kez kabul
+edilmez.** `ios.buildNumber` app config'de tanımlı DEĞİL, bu yüzden Expo
+`'1'` varsayılanına düşüyor (`@expo/config-plugins` → `ios/Version.js`) ve her
+prebuild `CURRENT_PROJECT_VERSION = 1` yazıyor. Bundle kimliğiyle **aynı
+sınıf tuzak**: Xcode'da elle artırmak `npm run ios`'ta kaybolur. Bir sonraki
+yüklemeden önce `app.json`/`app.config.ts` içine `ios.buildNumber` eklenip
+oradan artırılmalı.
 
 ### dSYM uyarıları — zararsız, düzeltilmedi
 

@@ -158,6 +158,7 @@ export function useNavGuide(
     stationsAhead: aheadStations(guncel?.list ?? NO_STATIONS, p.progressMeters),
     locationStatus: status,
     hasFix: coords !== null,
+    coords,
     stationsLoading: guncel === null,
   };
 }
