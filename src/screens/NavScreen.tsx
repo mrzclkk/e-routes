@@ -9,7 +9,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import MapView, { Marker, Polyline, PROVIDER_GOOGLE } from 'react-native-maps';
+import MapView, { Marker, Polyline, PROVIDER_GOOGLE, type Region } from 'react-native-maps';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { useKeepAwake } from 'expo-keep-awake';
 import {
@@ -20,7 +20,7 @@ import {
   StationListItem,
   StationPin,
 } from '@/components';
-import { useNavGuide, useVehicles } from '@/hooks';
+import { filterToViewport, useNavGuide, useVehicles } from '@/hooks';
 import { formatDuration, formatDetourLabel } from '@/types';
 import type { RootStackParamList } from '@/navigation/types';
 import type { Route, Station } from '@/types';
@@ -103,6 +103,8 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
   const [takip, setTakip] = useState(true);
   const [acikId, setAcikId] = useState<string | null>(null);
   const [konumBekleme, setKonumBekleme] = useState(false);
+  // Görünür harita çerçevesi — yalnız istasyon pin'lerini süzmek için.
+  const [cerceve, setCerceve] = useState<Region | null>(null);
 
   // Konum izni/servisi + sabit + istasyon isteği durumu `useNavGuide`'dan
   // geliyor (Mirza, `695158c`) — NavScreen `useLocation`'a ayrıca abone olmuyor.
@@ -165,22 +167,42 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
 
   const bar = height * 0.55;
 
-  // `guide.stationsAhead` her render'da YENİ bir dizi (ilerledikçe süzülüyor).
-  // Doğrudan bağlansaydık her konum okumasında marker'lar yeniden kurulurdu;
-  // kimlik listesi sabit anahtar oluyor (`useNavGuide`'daki connectorTypes
-  // deseninin aynısı).
-  //
-  // VARSAYIM: aynı rota + aynı soket seti için bir istasyonun `detour`'u
-  // (marker açıklamasına giriyor) sabit — `routeStations.ts` sapmayı yalnız
-  // geometriden hesaplıyor, trafiğe ya da canlı doluluğa bakmıyor. O gün
-  // gelirse (trafik-duyarlı `/table`, canlı doluluk alanı) anahtar da o alanı
-  // içermeli, yoksa 30 sn'lik tazeleme haritada görünmez.
-  const pinAnahtari = guide.stationsAhead
-    .slice(0, MAX_NAV_PIN)
-    .map((r) => r.station.id)
-    .join(',');
+  /**
+   * Haritaya çizilecek istasyonlar: EKRANDA GÖRÜNENLER (en fazla `MAX_NAV_PIN`).
+   *
+   * Önce baştan `slice(0, 24)` alıyorduk; uzun bir rotada (45 istasyon) bu,
+   * kullanıcı haritayı ileri kaydırınca oradaki istasyonların hiç
+   * çizilmemesi demekti — "rota üzerinde istasyon varken yok gösteriyor"
+   * geri bildirimi. Sınırı çerçeveye taşıyınca nereye bakılırsa oradaki
+   * istasyonlar geliyor, marker sayısı yine sınırlı kalıyor. Çerçeve daha
+   * gelmediyse (ilk kare) baştan N.
+   *
+   * `guide.stationsAhead` her render'da YENİ bir dizi (ilerledikçe süzülüyor);
+   * doğrudan bağlansaydık her konum okumasında marker'lar yeniden kurulurdu.
+   * Kimlik listesi sabit anahtar oluyor (`useNavGuide`'daki connectorTypes
+   * deseninin aynısı).
+   *
+   * VARSAYIM: aynı rota + aynı soket seti için bir istasyonun `detour`'u
+   * (marker açıklamasına giriyor) sabit — `routeStations.ts` sapmayı yalnız
+   * geometriden hesaplıyor, trafiğe ya da canlı doluluğa bakmıyor. O gün
+   * gelirse (trafik-duyarlı `/table`, canlı doluluk alanı) anahtar da o alanı
+   * içermeli, yoksa 30 sn'lik tazeleme haritada görünmez.
+   */
+  const gorunenPinler = cerceve
+    ? (() => {
+        const secili = new Set(
+          filterToViewport(
+            guide.stationsAhead.map((r) => r.station),
+            cerceve,
+            MAX_NAV_PIN,
+          ).map((s) => s.id),
+        );
+        return guide.stationsAhead.filter((r) => secili.has(r.station.id));
+      })()
+    : guide.stationsAhead.slice(0, MAX_NAV_PIN);
+  const pinAnahtari = gorunenPinler.map((r) => r.station.id).join(',');
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const haritaPinleri = useMemo(() => guide.stationsAhead.slice(0, MAX_NAV_PIN), [pinAnahtari]);
+  const haritaPinleri = useMemo(() => gorunenPinler, [pinAnahtari]);
 
   /**
    * Çekmece tutamacındaki ipucu. Boş bırakılırsa kullanıcı altta bir liste
@@ -220,6 +242,7 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
         showsMyLocationButton={false}
         toolbarEnabled={false}
         onPanDrag={() => setTakip(false)}
+        onRegionChangeComplete={setCerceve}
       >
         <Polyline coordinates={route.points} strokeColor={colors.brand} strokeWidth={6} />
 

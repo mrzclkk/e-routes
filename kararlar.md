@@ -64,6 +64,7 @@ Kararlar — …` biçiminde, aşağıda kısaltıldı.
 | **Ekranlar arası bağlantı (haritada göster / rota oluştur)**                        | ↳ "Ekranlar arası bağlantı denetimi"                                                                                                                   |
 | **TomTom kredisinin bitmesi (403 InsufficientFunds)**                               | ↳ "TomTom: günlük kota değil, kredi bitti"                                                                                                             |
 | **Rota hesabı Google'dan OSRM'e geçiş (Spec 2A), sessiz canlı rehber (Spec 2B)**    | ↳ "Rota-üzeri istasyon + canlı yol tarifi — routing sağlayıcı" (alt not) — ayrıntı `docs/superpowers/plans/2026-09-08-spec-2a-*.md` ve `-spec-2b-*.md` |
+| **App Store imzalama (90035), bundle kimliği `com.eroutes.app`, dSYM uyarıları**    | "App Store'a ilk yükleme: imzalama"                                                                                                                    |
 | Kim hangi klasöre dokunuyor                                                         | "Sahiplik — kim neye dokunuyor"                                                                                                                        |
 | Cevaplanmamış sorular (S3 anahtar kısıtlaması, S7 TomTom şartları)                  | "Açık Sorular"                                                                                                                                         |
 | **Şu an ne kaldı**                                                                  | "2026-09-07 — değişiklik kayıtları + sıradaki iş" → "Sıradaki iş"                                                                                      |
@@ -963,6 +964,37 @@ birlikte `src/screens/NavScreen.tsx`'e de dokundu — Selim'in katmanı. Spec 2B
 Track B istisnası "cila" turunda kapanmıştı (bkz. yukarısı), bu yüzden yeni bir
 istisna olarak kayda geçiyor; UI sahipliği Selim'de kalıyor. Değişiklik
 `NavScreen`'de dar: `Marker` + `StationPin` çizimi ve `MAX_NAV_PIN` (24) sınırı.
+Aynı kapsamda ikinci tur (`RouteScreen`'e başlangıç işareti, `NavScreen` pin
+sınırının çerçeveye taşınması) da bu istisnaya dâhil.
+
+**Kural — harita pin sınırı BAŞTAN N değil, ÇERÇEVEDEKİ N olmalı.** `NavScreen`
+ilk sürümde `stationsAhead.slice(0, 24)` alıyordu; 44 istasyonlu bir rotada
+kullanıcı haritayı ileri kaydırınca oradaki istasyonlar hiç çizilmiyordu
+("rota üzerinde istasyon varken yok gösteriyor"). Artık `filterToViewport`
+(`useAreaStations`'daki ortak yardımcı) + `onRegionChangeComplete`. Sınırın
+amacı marker SAYISINI tutmak, listenin BAŞINI göstermek değil — yeni bir
+harita yüzeyi eklerken aynı ayrımı yap (`RouteScreen.MAX_KORIDOR_PIN` de
+böyle çalışıyor).
+
+**Not — "rota yoldan kaymış" (2026-09-09, incelendi, kod hatası DEĞİL).**
+Gerçek cihazda rota çizgisi yer yer yolun birkaç on metre yanından geçiyor
+gibi görünüyor. Ölçüldü: aynı isteği hem `geometries=geojson` hem
+`geometries=polyline` ile çekip `decodePolyline`'ın çıktısıyla karşılaştırdık —
+789 noktada en büyük fark **0,56 m** (yalnız precision-5 yuvarlaması). Yani
+sunucudan ekrana kadar hiçbir kod geometriyi kaydırmıyor; çizilen şey birebir
+OSRM'in döndürdüğü şey. Görülen fark iki şeyden geliyor:
+
+1. **Taban harita Google, geometri OpenStreetMap.** İki veri setinin yol
+   eksenleri aynı yerde durmuyor; yakın zoom'da bu fark göze çarpıyor. Kampüs
+   içi servis yolları gibi Google'ın çizmediği yollarda çizgi "boşlukta"
+   görünüyor.
+2. **OSRM başlangıcı en yakın sürülebilir yola oturtuyor** (`waypoints[].distance`,
+   ölçümde 26 m). Seçilen nokta ile çizginin başladığı yer arasındaki fark bu.
+
+Düzeltmek OSM taban haritaya geçmeyi (S2/S7 — Google lisansı yüzünden
+seçilmedi) ya da Google Roads API ile snap etmeyi (ek maliyet) gerektirir.
+Bunun yerine `RouteScreen`'e **başlangıç işareti** eklendi: çizginin nerede
+başladığı artık belirsiz değil.
 
 **Karar — sürüş rehberinde istasyonlar çekmeceye bağlı değil (2026-09-09).**
 Spec 2B'de `useNavGuide` rota-üstü istasyonları YALNIZ çekmece açıkken
@@ -2026,3 +2058,115 @@ Doc'un telefon tahminiydi 8-20 sn (İstanbul→Ankara ölçeği) — gerçek Ank
 rotasında Aşama 1 **416 ms**, toplam `findStationsAlongRoute` (havuz-hazır +
 Aşama 1, OSRM `/table` ağ süresi hariç) **~1,3 sn**. Kök neden kapandı; C/D/H/I
 şimdilik gereksiz görünüyor, Selim tarafı (E/F/G) da düşük öncelikli.
+
+---
+
+## Alınan Kararlar — App Store'a ilk yükleme: imzalama (2026-09-09, Mirza)
+
+İlk `xcarchive` yüklemesi App Store Connect tarafından **10 kez `90035 Invalid
+Signature`** ile reddedildi (her framework + ana ikili `ERoute.app/ERoute`).
+
+### Kök neden — dağıtım sertifikasının ÖZEL ANAHTARI bu Mac'te yok
+
+Framework arızası değil, **arşivin tamamı yanlış sertifikayla imzalanmıştı.**
+İkinci deneme (15:13 arşivi) da aynı şekilde reddedilince teşhis inceltildi.
+
+Bir imzalama kimliği = **sertifika + özel anahtar**. Buradaki durum, ikisinin
+ayrı düşmüş olması:
+
+| Kanıt                                                            | Bulgu                                                                              |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `iOS Team Store Provisioning Profile: com.eroutes.app` (yerelde) | `get-task-allow = false` → App Store profili **var**                               |
+| Profilin `DeveloperCertificates` alanı                           | `Apple Distribution: Melik Mirza ÇELİK (2U56CW5JDG)`, SHA-1 `79E875…`, bugün 14:29 |
+| `xcarchive/Info.plist` → `Distributions.certificateSHA1`         | Aynı `79E875…` — Xcode bu sertifikayı **biliyor**                                  |
+| `security find-certificate -a -Z` (tüm anahtarlıklar, hash ile)  | O sertifika **hiçbir anahtarlıkta yok**                                            |
+| `login.keychain-db` içindeki özel anahtarlar                     | Tek geliştirici anahtarı: `Apple Development`. Dağıtım anahtarı **yok**            |
+| `xcarchive/Info.plist` → `SigningIdentity` (her iki arşivde)     | `Apple Development: …` — geliştirme sertifikası                                    |
+
+Yani sertifika **Apple portalında oluşturulmuş** ama sertifikanın kendisi ve
+özel anahtarı bu makinenin anahtarlığında değil. Xcode kullanabileceği bir
+dağıtım kimliği bulamayınca geliştirmeye düşüyor ve **sessizce** arşivliyor;
+hata ancak yüklemede çıkıyor.
+
+**Bunun pratik sonucu:** eksik olan özel anahtar olduğu için portaldan `.cer`
+indirip çift tıklamak İŞE YARAMAZ — anahtar geri gelmez. Sertifikanın bu
+Mac'te yeniden üretilmesi gerekir.
+
+**Çözüm — Xcode'un akışı DEĞİL, elle CSR (2026-09-09'da bunu gerektirdi).**
+Xcode → Settings → Accounts → Manage Certificates → + → Apple Distribution
+yolu üç turda da özel anahtarı anahtarlığa yazamadı (arşiv her seferinde
+`Apple Development` ile imzalandı, yükleme 90035 ile reddedildi). İşe yarayan,
+anahtar çiftini yerelde üretip Apple'a yalnızca CSR imzalatmak:
+
+```bash
+# 1) anahtar + CSR (anahtar bu Mac'te üretiliyor, hiçbir yere gitmiyor)
+openssl req -new -newkey rsa:2048 -nodes \
+  -keyout dagitim.key -out dagitim.certSigningRequest \
+  -subj "/emailAddress=<apple-id>/CN=<ad soyad>/C=US"
+
+# 2) developer.apple.com/account/resources/certificates/add
+#    -> Apple Distribution -> CSR'ı yükle -> .cer indir
+#    "Maximum number of certificates" derse eski sertifikayı Revoke et
+
+# 3) sertifikanın ürettiğin anahtarla eşleştiğini DOĞRULA (iki hash aynı olmalı)
+openssl x509 -inform DER -in distribution.cer -noout -pubkey | openssl md5
+openssl rsa -in dagitim.key -pubout | openssl md5
+
+# 4) tek kimlik olarak içe aktar (ayrı ayrı `security import` yetmiyor:
+#    ham PEM anahtara "Unknown format in import" diyor)
+openssl x509 -inform DER -in distribution.cer -out dist.pem
+openssl pkcs12 -export -legacy -inkey dagitim.key -in dist.pem \
+  -out dagitim.p12 -passout pass:<gecici>
+security import dagitim.p12 -k ~/Library/Keychains/login.keychain-db \
+  -P <gecici> -f pkcs12 -T /usr/bin/codesign -T /usr/bin/security \
+  -T /Applications/Xcode.app
+```
+
+Sonra **arşiv almadan önce** iki kapı:
+
+```bash
+security find-identity -v -p codesigning        # 2 kimlik göstermeli
+codesign --force --sign "<SHA-1>" <bir.framework kopyası>   # Authority=Apple Distribution
+```
+
+Ardından eski sertifikaya bağlı bayat store profilini sil
+(`~/Library/Developer/Xcode/UserData/Provisioning Profiles/`) — Xcode yenisini
+üretir. Eski arşivler kurtarılamaz, yeniden Archive gerekir.
+
+**Ders:** imza kimliği = sertifika + özel anahtar. Doğrulanmadan arşiv alma;
+üç tur boyunca kaybedilen şey buydu. Yeni sertifikayı Keychain Access'ten
+`.p12` olarak yedekle — anahtar kaybolursa sertifika çöp olur.
+
+Sertifika başka bir Mac'te üretildiyse alternatif: orada Keychain Access →
+sertifikaya sağ tık → Export (`.p12`) → burada içe aktar.
+
+`project.pbxproj` içindeki proje düzeyli `CODE_SIGN_IDENTITY[sdk=iphoneos*] =
+"iPhone Developer"` **suçlu değil** — Expo şablonunun varsayılanı, otomatik
+imzalamada Xcode onu geçersiz kılıyor. Peşine düşme.
+
+### Bundle kimliği — `com.eroutes.app`, iOS'ta değiştirilemez
+
+Aynı denetimde çıktı: `app.config.ts` `com.eroute.app` diyordu ama Xcode
+projesi, yüklenen arşiv ve **açılmış App Store Connect kaydı** `com.eroutes.app`
+idi (biri Xcode'da elle değiştirmiş). Bir kaydın bundle kimliği sonradan
+değiştirilemediği için `app.config.ts` kayda uyduruldu.
+
+Bu neden Xcode'dan değil de config'den çözülmek zorunda: `/ios` `.gitignore`'da
+ve `npm run ios`, npm'in `pre` kancası yüzünden önce `preios` → `expo prebuild`
+çalıştırıyor. Expo'nun `withBundleIdentifier` eklentisi
+`PRODUCT_BUNDLE_IDENTIFIER`'ı koşulsuz eziyor — **Xcode'da elle yapılan düzeltme bir sonraki
+`npm run ios`'ta kayboluyor.** Aynı sebeple `DEVELOPMENT_TEAM` gibi Xcode'da
+elle girilen her ayar geçicidir.
+
+Android paketi `com.eroute.app` olarak **bilerek farklı bırakıldı** — Play
+kaydı henüz yok, iOS'la eşleştirmek gereksiz risk.
+
+### dSYM uyarıları — zararsız, düzeltilmedi
+
+`React` / `ReactNativeDependencies` / `hermesvm` için "Upload Symbols Failed":
+RN 0.86 bunları **önceden derlenmiş** ikili olarak gönderiyor (`Podfile.lock` →
+`hermes-engine/Pre-built`), dSYM'leri yok. Hata değil uyarı; sadece RN'in kendi
+içindeki çökmeler sembolize edilmiyor, yükleme geçiyor. Kapatmak isteyen
+`ios/Podfile.properties.json` → `"ios.buildReactNativeFromSource": "true"`
+ekleyebilir (Podfile bunu `RCT_USE_PREBUILT_RNCORE=0`'a çeviriyor) ama derleme
+süresi ciddi artar. **Bilinçli olarak dokunulmadı.**
