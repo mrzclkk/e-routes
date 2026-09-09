@@ -31,7 +31,15 @@ import { stationToPlace } from '@/services';
 import type { TabParamList } from '@/navigation/types';
 import type { Coords, Station } from '@/types';
 import { env } from '@/config/env';
-import { colors, elevation, HIT_SLOP_MIN, radius, spacing, type as typeScale } from '@/theme';
+import {
+  colors,
+  elevation,
+  HIT_SLOP_MIN,
+  radius,
+  spacing,
+  type as typeScale,
+  TAB_BAR_KAPLAMA,
+} from '@/theme';
 
 /**
  * Konum yokken haritanın açılacağı yer: Türkiye'yi bütün olarak gösteren
@@ -894,7 +902,7 @@ const styles = StyleSheet.create({
   // çubuğun arkasında kalmasın.
   cekmeceListe: {
     paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.xxxl + spacing.lg,
+    paddingBottom: TAB_BAR_KAPLAMA + spacing.lg,
     gap: spacing.md,
   },
 

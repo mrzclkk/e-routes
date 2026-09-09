@@ -22,6 +22,8 @@ import {
   SearchField,
   StationPin,
 } from '@/components';
+import GlassSurface from '@/components/Glass';
+import { acikHaritaStili } from '@/theme/mapStyle';
 import {
   filterToViewport,
   useAreaStations,
@@ -36,7 +38,7 @@ import { progressOnRoute, routeMetrics, splitRouteAtProgress } from '@/utils/nav
 import type { TabParamList } from '@/navigation/types';
 import type { Coords, Route, Station } from '@/types';
 import { env } from '@/config/env';
-import { colors, elevation, HIT_SLOP_MIN, radius, spacing, type as typeScale } from '@/theme';
+import { colors, HIT_SLOP_MIN, radius, spacing, type as typeScale } from '@/theme';
 
 /**
  * `fitToCoordinates`'e verilen SALT GÖRSEL kenar payı — rota çizgisi ekranın
@@ -535,7 +537,7 @@ export default function RouteScreen() {
       )}
 
       {selected && !aramaModu ? (
-        <View style={styles.toggle}>
+        <GlassSurface radius={radius.pill} strong style={styles.toggle}>
           {(['harita', 'liste'] as const).map((secenek) => {
             const etkin = gorunum === secenek;
             return (
@@ -554,7 +556,7 @@ export default function RouteScreen() {
               </Pressable>
             );
           })}
-        </View>
+        </GlassSurface>
       ) : null}
 
       {/* Eklenen ara duraklar -- dokununca hepsini kaldırır. Tek tek
@@ -683,6 +685,8 @@ export default function RouteScreen() {
             });
         }}
         provider={PROVIDER_GOOGLE}
+        // MapScreen ile aynı açık/sade zemin.
+        customMapStyle={acikHaritaStili}
         style={StyleSheet.absoluteFill}
         initialRegion={{
           ...(baslangicKoordinati ?? TURKIYE_MERKEZI),
@@ -838,11 +842,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: spacing.xs,
     padding: spacing.xs,
-    backgroundColor: colors.surface,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.line,
-    ...elevation.floating,
   },
   toggleSecenek: {
     alignItems: 'center',
@@ -882,8 +881,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: spacing.lg,
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.xs,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.sm,
   },
   // Sonuç yokken tek öneri satırı ("Şu anki konumum") — PlaceResultList satır dili.
   oneriSatir: {
