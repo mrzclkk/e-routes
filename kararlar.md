@@ -1781,6 +1781,55 @@ manevra banner'ına geri sektiriyordu.
 yeniden hesaplama = Spec 2C (başlanmadı); sesli yönlendirme, şerit rehberi,
 canlı trafik, geçilen rotayı soluklaştırma, uygulama geneli görsel inceltme.
 
+**Karar (2026-09-09).** Beş maddenin hepsi bu turda yapılıyor — Selim,
+`selim/navscreen-cila` dalında (Track B: `NavScreen.tsx` + `ManeuverBanner.tsx`;
+Mirza'nın `useNavGuide`/`useLocation`/`nav.ts` dosyalarına dokunulmuyor). Sıra:
+**1 → 4 → 3 → 5 → 2**.
+
+- **Madde 1** (konum yok kartı): `NavScreen` `useNavGuide`'a ek olarak
+  `useLocation()`'ı **doğrudan** çağırıp yalnız `status` + `coords` okuyor.
+  `status === 'denied'` ya da 8 sn `coords == null` → tam ekran "Konum gerekli"
+  kartı + [Bitir] (+ `canAskAgain` ise [İzin ver]). Ödün: `useLocation` ikinci
+  kez abone oluyor (biri `useNavGuide` içinde) — GPS zaten açık, işlevsel sorun
+  yok; temiz hâli Mirza'ya devredildi (aşağıda).
+- **Madde 4** (manevra ikonları): spec §3.3'ün istediği `turn-right` /
+  `turn-left` / `turn-slight-*` / `turn-sharp-*` ailesi **bu
+  MaterialCommunityIcons sürümünde YOK** (doğrulandı — glyphmap taraması).
+  Eşleme modifier-only sözlükten `maneuverIcon(type, modifier)` saf
+  fonksiyonuna çevrildi; `type` bazlı dallar eklendi: `roundabout` / `rotary` /
+  `roundabout turn` → `sign-direction`, `on ramp` / `merge` → `merge`,
+  `off ramp` / `fork` → yön çaprazı / `directions-fork`, `uturn` (type ya da
+  modifier) → `arrow-u-left-top`, `arrive` → `flag-checkered`; kalan modifier
+  ailesi (bugünkü çapraz oklar) + bilinmeyen → `arrow-up`. `maneuverIcon` +
+  `yonMetni` export edilip `tests/maneuverBanner.test.ts` ile birim test.
+- **Madde 3** (`MapControls` konumu): `styles.kontroller` `top: '38%'` →
+  `bottom: PEEK_HEIGHT + spacing.md` (`PEEK_HEIGHT = 132` modül sabiti,
+  `BottomDrawer peekHeight` de onu kullanır). Çekmece açıkken (`cekmeceAcik`)
+  kontroller gizli.
+- **Madde 5** (istasyon "yükleniyor" göstergesi): `useNavGuide` loading bayrağı
+  vermediği için Track B içinde en iyi çaba — çekmece ilk açılışında yerel
+  bayrak + `ActivityIndicator` + "İstasyonlar aranıyor…"; `stationsAhead`
+  dolunca **ya da 6 sn** sonra kapanır, sonra liste ya da "istasyon yok".
+  Kesin değil; temiz hâli Mirza'ya (aşağıda).
+- **Madde 2** (`route.points.length < 2`): `NavScreen` açılışta guard kartı
+  ("Rota geçersiz" + [Bitir], madde 1'in kartıyla aynı bileşen);
+  `navGuide.ts` `routeMetrics`/`progressOnRoute` NaN üretmesin diye küçük
+  guard + `tests/navGuide.test.ts` vakası.
+
+**Mirza'ya — Spec 2B cila, temiz hâli (opsiyonel; Selim'in "en iyi çaba"
+parçalarını değiştirir):**
+
+1. **`useNavGuide` → konum durumunu yüzeye çıkar.** `NavGuide`'a (ya da ikinci
+   dönüş değeri olarak) `hasFix: boolean` + `locationStatus` (`useLocation`'ın
+   `status`'u) ekle. Böylece `NavScreen` madde 1 için `useLocation`'a İKİNCİ
+   kez abone olmak zorunda kalmaz. Eklenince Selim `NavScreen`'deki doğrudan
+   `useLocation()` çağrısını kaldırıp bu alanları kullanır. Dosya: yalnız
+   `src/hooks/useNavGuide.ts` + `src/types/nav.ts` + `tests/useNavGuide.test.ts`.
+2. **`useNavGuide` → `stationsLoading: boolean`.** `findStationsAlongRoute`
+   çağrısı sürerken `true`, çözülünce `false` (yarış koruması: `active`
+   bayrağıyla). Madde 5'teki zamanlayıcılı sahte gösterge bununla değişir.
+   Dosya kapsamı aynı.
+
 ### Rota oluştururken kasma — inceleme (2026-09-09)
 
 Belirti: varış seçip rota oluşturunca (veya alternatif rotaya dokununca)
@@ -1801,3 +1850,16 @@ parçala/ertele, (E) marker üst sınırı, (F) render memo'lama, (G/H/I) ayrın
 
 **Yalnız araştırıldı ve belgelendi, kod değişikliği yok.** Tam analiz + ölçüm +
 satır referansları: [`docs/perf-rota-olusturma-2026-09-09.md`](docs/perf-rota-olusturma-2026-09-09.md).
+
+**Sıradaki iş — Mirza (öncelik 1).** Uygulama servis/hook katmanında (perf doc
+§5 sahiplik: A/B/C/D/H/I → Mirza; `routing.ts` `overview` parametresi → Mirza).
+Önerilen sıra: önce **A (Aşama-1'e bbox ön-filtresi) + B (hesap için polyline'ı
+seyrekleştir)** — ikisi birlikte ~50×, kök nedeni kapatıyor; simülatörde
+Serdivan→Kadıköy ve İstanbul→Ankara için `findStationsAlongRoute` başına/sonuna
+`performance.now()` logu ile önce/sonra ölç (doc §4). Kök çözülmezse sırayla
+**C (koridor bazlı il seçimi)**, **D (döngüyü parçala/`InteractionManager`)**,
+**H (alternatif rotaya geçişte tam yeniden hesabı önle)**, **I (il verisini
+kullanıcı hedefi seçer seçmez arka planda ısıt)**. Selim tarafı (E/F/G —
+`RouteScreen`/`StationPin` memo'lama, koridor marker üst sınırı,
+`fitToCoordinates` hafifletme) A+B kökü çözerse büyük ölçüde gereksiz; sonrası
+ayrıca değerlendirilecek, Selim'in cila turundan sonraya bırakıldı.

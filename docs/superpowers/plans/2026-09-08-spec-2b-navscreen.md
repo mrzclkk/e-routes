@@ -1240,3 +1240,21 @@ Kapsam boşluğu yok.
 - `LiveFix = Coords & { heading?; speed? }` — A1 tanımlar; `useLocation` `heading: number | null` yüzeye çıkarır; A2 `useLocation().heading` okur.
 - `routeMetrics`/`nextManeuver`/`remaining`/`isOffRoute`/`aheadStations` — P0.2 tanımlar, A2 tüketir; `RouteMetrics` alanları (`cumulative`, `totalMeters`, `stepEndMeters`) test + hook'ta aynı.
 - `RoutePlanSheet` `onStart: () => void` — B3 ekler, RouteScreen bağlar.
+
+---
+
+## Cila turu (2026-09-09)
+
+B4 simülatör turundan sonra Selim spec ↔ uygulama arasında 5 boşluk buldu.
+Karar + ayrıntı: `kararlar.md` → "Spec 2B — NavScreen: yarın karar verilecek
+cila maddeleri" → **Karar (2026-09-09)**.
+
+- **Selim (Track B, `selim/navscreen-cila`):** 5 maddenin hepsi —
+  `NavScreen.tsx` + `ManeuverBanner.tsx` + `navGuide.ts` guard +
+  `tests/maneuverBanner.test.ts`.
+- **Mirza (opsiyonel, Track A — `useNavGuide.ts` + `nav.ts` +
+  `tests/useNavGuide.test.ts`):**
+  1. `useNavGuide` → `hasFix: boolean` + `locationStatus` yüzeye çıkar
+     (madde 1'in `NavScreen`'de ikinci `useLocation` aboneliğini kaldırır).
+  2. `useNavGuide` → `stationsLoading: boolean` (madde 5'in zamanlayıcılı
+     sahte göstergesini gerçek yükleniyor durumuyla değiştirir).
