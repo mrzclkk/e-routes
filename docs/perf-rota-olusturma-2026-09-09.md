@@ -118,6 +118,12 @@ sn'de bir çağırıyor → NavScreen'de de periyodik takılma riski. Bu belge y
 
 ## 3. Çözümler (öncelik sırasıyla)
 
+> **Durum (2026-09-09):** A + B `main`'de (`7d245fb`), simülatörde ölçüldü —
+> İstanbul→Ankara ölçeğinde Aşama 1 ~416 ms, toplam ~1,3 sn (ölçüm:
+> `kararlar.md` → "rota-üstü istasyon perf düzeltmesi"). Kök neden kapandı;
+> **C, D, H, I ve Selim tarafı E, F, G şimdilik gereksiz / düşük öncelikli** —
+> yeniden kasma görülürse buraya dönülür.
+
 ### A. Aşama-1'e bbox ön-filtresi — **en yüksek etki / düşük risk**
 
 `projectOntoPolyline`'dan önce istasyonu rotanın sınır kutusuna (+ ~1 km pay)
