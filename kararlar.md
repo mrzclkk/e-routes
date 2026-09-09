@@ -964,6 +964,20 @@ Track B istisnası "cila" turunda kapanmıştı (bkz. yukarısı), bu yüzden ye
 istisna olarak kayda geçiyor; UI sahipliği Selim'de kalıyor. Değişiklik
 `NavScreen`'de dar: `Marker` + `StationPin` çizimi ve `MAX_NAV_PIN` (24) sınırı.
 
+**İstisna — yer araması sonuç listesi (2026-09-09, `selim/rota-arama`):**
+Kullanıcı "rota aramadaki liste hem sonuç kalitesi hem görünüş olarak kötü,
+Apple Maps gibi olsun, harita gözükmesin" dedi ve servis düzeltmesini de bu
+turda Selim'e verdi. Selim `src/services/providers/tomtom.ts` +
+yeni `src/services/providers/placeSearch.ts` (Mirza'nın katmanı) ile birlikte
+`src/screens/RouteScreen.tsx` + yeni `src/components/PlaceResultList.tsx`
+(Selim'in katmanı) değiştirdi. Servis tarafı: `searchPlaces` artık
+`maxFuzzyLevel=2` (fuzzy "samsun→Samsung" biter), ham→`PlaceResult` eşlemesi
+saf `placeSearch.ts`'e taşındı (`islePlaceSonuclari`: `kind` türetme + ad+koordinat
+yineleme ayıklama + coğrafya-önce sıralama), `PlaceResult`'a opsiyonel `kind`
+alanı. `tests/placeSearch.test.ts` (7 vaka, TDD). UI: arama sonucu varken
+harita render edilmiyor, tam ekran temiz liste (`PlaceResultList` — tür ikonu +
+ince ayraç). `usePlaceSearch` (Mirza) imzası değişmedi.
+
 **Karar — sürüş rehberinde istasyonlar çekmeceye bağlı değil (2026-09-09).**
 Spec 2B'de `useNavGuide` rota-üstü istasyonları YALNIZ çekmece açıkken
 yüklüyordu. Artık istasyonlar sürüş başlar başlamaz bir kez yükleniyor;

@@ -1,5 +1,10 @@
 import { env, requireEnv } from '@/config/env';
 import { fetchJson } from '@/services/http';
+import {
+  islePlaceSonuclari,
+  type PlaceResult,
+  type TomTomHamYer,
+} from '@/services/providers/placeSearch';
 import type {
   ConnectorType,
   Coords,
@@ -212,14 +217,7 @@ export async function fetchAvailability(
  * odaklı ve dünya genelinde arama kullanıcıya "Sakarya, Ukrayna" gibi
  * sonuçlar döndürürdü.
  */
-export interface PlaceResult {
-  id: string;
-  /** Kısa ad: "Sakarya Üniversitesi" ya da sokak adı. */
-  name: string;
-  /** Tam adres satırı. */
-  address: string;
-  coords: Coords;
-}
+export type { PlaceResult, PlaceKind } from '@/services/providers/placeSearch';
 
 export async function searchPlaces(query: string, near?: Coords): Promise<PlaceResult[]> {
   const trimmed = query.trim();
@@ -229,41 +227,16 @@ export async function searchPlaces(query: string, near?: Coords): Promise<PlaceR
   // `near` verilirse sonuçlar kullanıcının çevresine göre sıralanıyor —
   // "Migros" araması İstanbul'daki kullanıcıya İstanbul'dakini önce gösteriyor.
   const yakinlik = near ? `&lat=${near.latitude}&lon=${near.longitude}` : '';
+  // `maxFuzzyLevel=2`: TomTom varsayılanı (4) çok agresif — "samsun" araması
+  // "Samsung" mağazalarını getiriyordu. 2 hâlâ küçük yazım hatasını tolere
+  // ediyor ama farklı kelimeye atlamıyor.
   const url =
     `${BASE}/search/${encodeURIComponent(trimmed)}.json?key=${encodeURIComponent(key)}` +
-    `&countrySet=TR&limit=8&typeahead=true${yakinlik}`;
+    `&countrySet=TR&limit=10&typeahead=true&minFuzzyLevel=1&maxFuzzyLevel=2${yakinlik}`;
 
-  const response = await fetchJson<{
-    results?: {
-      id?: string;
-      poi?: { name?: string };
-      address?: { freeformAddress?: string };
-      position?: { lat?: number; lon?: number };
-    }[];
-  }>(url);
+  const response = await fetchJson<{ results?: TomTomHamYer[] }>(url);
   if (!response.ok) throw new Error(`Arama başarısız (HTTP ${response.status})`);
-  const body = response.body;
 
-  return (body.results ?? [])
-    .map((item): PlaceResult | null => {
-      const lat = item.position?.lat;
-      const lon = item.position?.lon;
-      if (typeof lat !== 'number' || typeof lon !== 'number' || !item.id) return null;
-      if (
-        !Number.isFinite(lat) ||
-        !Number.isFinite(lon) ||
-        Math.abs(lat) > 90 ||
-        Math.abs(lon) > 180
-      )
-        return null;
-      const adres = item.address?.freeformAddress ?? '';
-      return {
-        id: item.id,
-        // POI'nin adı varsa onu, yoksa adresin ilk parçasını başlık yapıyoruz.
-        name: item.poi?.name?.trim() || adres.split(',')[0] || 'Konum',
-        address: adres,
-        coords: { latitude: lat, longitude: lon },
-      };
-    })
-    .filter((r): r is PlaceResult => r !== null);
+  // Türe eşleme + yineleme ayıklama + sıralama: saf katmanda (test edilebilir).
+  return islePlaceSonuclari(response.body.results ?? [], trimmed);
 }
