@@ -603,19 +603,23 @@ sonra yükleniyor, sonra hata; kart açıkken (`secili`) hiçbiri görünmüyor.
 > `app.config.ts`, `firestore.rules`, `src/config/env.ts`) dokunan bir
 > değişiklik gelirse haber verilecek.
 
-### Selim — simülatör kabul testleri Codex'e (2026-09-09)
+### Selim — simülatör kabul testlerini Claude koşar (2026-09-09)
 
-Selim tarafında bir UI değişikliğinin **simülatör kabul turunu Codex koşuyor**,
-Claude değil. Claude (Selim oturumu) kodu yazar + dört kapıyı geçer + subagent
-review'larını çalıştırır + **Codex için bir test paketi üretir** (kopyala-yapıştırlık,
-adım + beklenen sonuç + `simctl` koordinatları). Selim paketi Codex'e verir,
-Codex simülatörde koşup ekran görüntüleriyle raporlar, Selim raporu Claude'a
-iletir. Yordam + paket şablonu: [`docs/codex-sim-testleri.md`](docs/codex-sim-testleri.md).
+Selim tarafında bir UI değişikliğinin **simülatör kabul turunu Claude'un
+kendisi** koşuyor: booted simülatörde uygulamayı açar (zaten ayakta olan
+Metro'ya dev-client deep link ile bağlanır — **Metro'ya dokunulmaz**, Selim
+aynı anda fiziksel telefonda debug modda çalışıyor), adımları uygular,
+`xcrun simctl io booted screenshot` ile doğrular, sohbette raporlar. Dört kapı
+
+- subagent review'lar da geçerli. Aynı değişiklik için tekrar tekrar koşturma
+  yok — bir kez, küçük delta için hiç. Yordam:
+  [`docs/sim-kabul-testleri.md`](docs/sim-kabul-testleri.md).
 
 **Mirza tarafı değişmedi** — kendi doğrulama akışına devam.
 
-_(Eski karar, üzeri çizili: 2026-09-09 sabahı kısa süre "sim testlerini Claude
-kendisi koşsun" denendi; Selim aynı gün Codex'e devretti.)_
+_Karar tarihçesi (hepsi 2026-09-09): sabah "Claude koşsun" → öğlen "Codex
+koşsun, Claude test paketi üretsin" → öğleden sonra Selim geri aldı, tekrar
+Claude: "test için codex kullanmaktan vazgeçtim sen yap"._
 
 ---
 
