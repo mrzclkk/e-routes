@@ -12,7 +12,7 @@ import MapView, { Polyline, PROVIDER_GOOGLE } from 'react-native-maps';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { useKeepAwake } from 'expo-keep-awake';
 import { BottomDrawer, Button, MapControls, ManeuverBanner, StationListItem } from '@/components';
-import { useLocation, useNavGuide, useVehicles } from '@/hooks';
+import { useNavGuide, useVehicles } from '@/hooks';
 import { formatDuration, formatDetourLabel } from '@/types';
 import type { RootStackParamList } from '@/navigation/types';
 import type { Route, Station } from '@/types';
@@ -25,8 +25,6 @@ const NAV_PITCH = 45;
 const PEEK_HEIGHT = 132;
 /** İzin var ama bu süre boyunca hiç sabit gelmediyse "Konum gerekli" kartı. */
 const KONUM_BEKLEME_MS = 8000;
-/** Çekmece açıldıktan sonra istasyon listesi hâlâ boşsa bu süreye kadar "aranıyor". */
-const ISTASYON_ARAMA_MS = 6000;
 
 function saat(d: Date): string {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
@@ -62,29 +60,17 @@ function NavDurumKarti({
   baslik,
   mesaj,
   onBitir,
-  ikincil,
 }: {
   baslik: string;
   mesaj?: string;
   onBitir: () => void;
-  ikincil?: { label: string; onPress: () => void };
 }) {
   return (
     <SafeAreaView style={styles.durum} edges={['top', 'bottom', 'left', 'right']}>
       <View style={styles.durumKart}>
         <Text style={typeScale.subtitle}>{baslik}</Text>
         {mesaj ? <Text style={styles.durumMesaj}>{mesaj}</Text> : null}
-        <View style={styles.durumBtnlar}>
-          {ikincil ? (
-            <Button
-              label={ikincil.label}
-              variant="secondary"
-              onPress={ikincil.onPress}
-              style={styles.durumBtn}
-            />
-          ) : null}
-          <Button label="Bitir" onPress={onBitir} style={styles.durumBtn} />
-        </View>
+        <Button label="Bitir" block onPress={onBitir} />
       </View>
     </SafeAreaView>
   );
@@ -95,24 +81,20 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
   const navigation = useNavigation();
   const { defaultVehicle } = useVehicles();
   const { height } = useWindowDimensions();
-  // `useNavGuide` de `useLocation`'a abone; burada yalnız izin/sabit DURUMUNU
-  // okumak için ikinci kez abone oluyoruz (GPS zaten açık, işlevsel maliyeti
-  // yok). Temiz hâli — `useNavGuide`'ın `hasFix` döndürmesi — Mirza'ya devredildi
-  // (kararlar.md → Spec 2B cila).
-  const konum = useLocation();
 
   const [cekmeceAcik, setCekmeceAcik] = useState(false);
   const [cikisSor, setCikisSor] = useState(false);
   const [takip, setTakip] = useState(true);
   const [acikId, setAcikId] = useState<string | null>(null);
   const [konumBekleme, setKonumBekleme] = useState(false);
-  const [istasyonZamanAsimi, setIstasyonZamanAsimi] = useState(false);
 
+  // Konum izni/servisi + sabit + istasyon isteği durumu `useNavGuide`'dan
+  // geliyor (Mirza, `695158c`) — NavScreen `useLocation`'a ayrıca abone olmuyor.
   const guide = useNavGuide(route, defaultVehicle?.connectorTypes, cekmeceAcik);
   const mapRef = useRef<MapView>(null);
 
-  const konumYok = konum.status === 'denied';
-  const konumHazir = konum.coords != null;
+  const konumYok = guide.locationStatus === 'denied';
+  const konumHazir = guide.hasFix;
 
   // Takip kilidi açıkken kamerayı her guide değişiminde konuma + yöne taşı.
   // Render sırasında DEĞİL — `mapRef.current` bir yan etki, effect'e ait.
@@ -135,16 +117,6 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
     const id = setTimeout(() => setKonumBekleme(bekle), bekle ? KONUM_BEKLEME_MS : 0);
     return () => clearTimeout(id);
   }, [konumHazir, konumYok]);
-
-  // Çekmece açılınca istasyon listesi gelene kadar "aranıyor"; 6 sn tavan.
-  // Kapanınca hemen sıfırla.
-  useEffect(() => {
-    const id = setTimeout(
-      () => setIstasyonZamanAsimi(cekmeceAcik),
-      cekmeceAcik ? ISTASYON_ARAMA_MS : 0,
-    );
-    return () => clearTimeout(id);
-  }, [cekmeceAcik]);
 
   const ortala = useCallback(() => {
     setTakip(true);
@@ -174,19 +146,13 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
   }, []);
 
   const bar = height * 0.55;
-  const istasyonAraniyor = cekmeceAcik && guide.stationsAhead.length === 0 && !istasyonZamanAsimi;
 
   if (konumYok || konumBekleme) {
     return (
       <NavDurumKarti
         baslik="Konum gerekli"
-        mesaj={konum.error ?? 'Sürüş rehberi için konum izni ve açık konum servisi gerekiyor.'}
+        mesaj="Sürüş rehberi için konum izni ve açık konum servisi gerekiyor. İzni Harita sekmesinden ya da Ayarlar'dan verebilirsin."
         onBitir={onBitir}
-        ikincil={
-          konumYok && konum.canAskAgain
-            ? { label: 'İzin ver', onPress: () => void konum.request() }
-            : undefined
-        }
       />
     );
   }
@@ -245,7 +211,7 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
             <Button label="Çıkış" onPress={() => setCikisSor(true)} style={styles.cikis} />
           </View>
 
-          {istasyonAraniyor ? (
+          {guide.stationsLoading && guide.stationsAhead.length === 0 ? (
             <View style={styles.araniyor}>
               <ActivityIndicator color={colors.brand} />
               <Text style={styles.bos}>İstasyonlar aranıyor…</Text>
@@ -350,6 +316,4 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   durumMesaj: { ...typeScale.small },
-  durumBtnlar: { flexDirection: 'row', gap: spacing.md, marginTop: spacing.sm },
-  durumBtn: { flex: 1 },
 });
