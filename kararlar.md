@@ -2330,3 +2330,117 @@ kanıtlamayı simülatörde imkânsız kılıyor. Düzeltme kod okumasıyla doğ
 `haritaPinleri` artık `guide.stationsAhead.slice(0, MAX_NAV_PIN)`'i koşulsuz
 alıyor (önceki turda olduğu gibi çerçeve boşken YALNIZ ilk karede değil, takip
 açıkken HER ZAMAN). Gerçek cihazda sürerken asıl karşılığını bulacak.
+
+---
+
+## 2026-09-10 — Liquid Glass arayüz uyarlaması (Selim) + Mirza'ya iş bölümü
+
+Tüm arayüz Apple'ın Liquid Glass diline uyarlanıyor. Tasarım belgesi
+[`docs/superpowers/specs/2026-09-09-liquid-glass-arayuz-tasarim.md`](docs/superpowers/specs/2026-09-09-liquid-glass-arayuz-tasarim.md),
+12 görevlik uygulama planı
+[`docs/superpowers/plans/2026-09-09-liquid-glass-arayuz.md`](docs/superpowers/plans/2026-09-09-liquid-glass-arayuz.md).
+
+**Dal: `selim/liquid-glass`.** Mirza bu işe girerken **`main`'den değil, bu
+daldan** ayrılmalı — tema token'ları ve `GlassSurface` yalnız burada var.
+
+### Temel kural (her şey buna dayanıyor)
+
+> **Canlı içeriğin üstünde YÜZEN kısmi katmanlar cam; içeriği tamamen
+> DEVRALAN yüzeyler düz.**
+
+Apple Maps referans görüntülerinden çıkarıldı: arama sayfası kapalıyken sheet
+buzlu cam ve haritanın rengi içinden sızıyor; arama/sonuç/detay ekranı
+devralınca düz beyaz kartlara + açık gri zemine geçiyor. Kural estetik değil
+işlevsel: kaydırılan bir listede her satırın arkasında `BlurView` olması hem
+metin kontrastını düşürür hem kare hızını.
+
+**Bilinçli istisna:** sürüş ekranındaki manevra bandı yüzer ama **koyu ve
+düz** kalır — direksiyon başında okunabilirlik cam estetiğini yener.
+
+### Tasarım sistemi — nasıl kullanılır
+
+- **Cam yüzey:** `<GlassSurface radius={radius.lg} strong style={...}>`
+  (`src/components/Glass.tsx`). Zemin, kenarlık, yuvarlaklık, gölge ve üst
+  parlaklık şeridi onun işi; çağıran stilde **yalnız yerleşim** bırakır
+  (`flexDirection`, `padding`, `gap`, boyut). `strong`: yoğun harita üstünde
+  okunabilirlik gerektiğinde.
+- **Cam üstünde basılı durumu:** opak zemin değil, `opacity: 0.55` (bkz.
+  `MapScreen` → `basiliSaydam`). Cam yüzeyin içindeki dokunma alanı
+  `position:'absolute'; top/right/bottom/left: 0` ile yüzeyi doldurur.
+- **Yuvarlaklık:** ölçek bir kademe büyüdü (`sm 10 · md 14 · lg 20 · xl 28`).
+  `borderRadius` veren **her** yüzeye `borderCurve: 'continuous'` de yaz —
+  Apple'ın köşesi dairesel değil; dairesel köşe uygulamayı yabancı gösteriyor.
+- **Gölge:** artık üç kademe — `elevation.resting` (kağıt üstü kart),
+  `elevation.floating` (harita üstü), `elevation.lifted` (sheet/modal).
+- **Ayraç:** liste içi ince çizgiler `colors.separator`, taşıyıcı çizgiler ve
+  girdi kenarlıkları `colors.line` (ikisi de artık alfa, opak gri değil).
+- **Sekme çubuğu `position:'absolute'`** — içerik altından geçsin diye. Bunun
+  bedeli: sekmelerin İÇİNDEKİ ekranların en alt içeriği çubuğun arkasında
+  kalıyor. Kaydırılan listelere ve alttan açılan panellere
+  **`TAB_BAR_KAPLAMA`** (83) kadar `paddingBottom` ekle. Sekme dışı ekranlarda
+  (NavScreen, StationDetail, VehicleForm, auth) gerekmez.
+- **Tipografi Faz 1 kararı geri alındı:** Barlow Semi Condensed çıktı, her şey
+  sistem fontu (SF Pro), ağırlık `fontWeight`'te. SF, Barlow'dan geniş — uzun
+  Türkçe etiketlerde taşma kontrolü şart (sekme etiketi bu yüzden 11pt).
+- **Değişmeyen:** `brand` yeşili, `dc` turuncusu ve tüm semantik renkler.
+  HPC/DC/AC çipleri **cam yapılmadı** — renkleri anlam taşıyor, cam onu bozardı.
+
+### Biten (Selim, `selim/liquid-glass`)
+
+| Görev | Commit |
+| --- | --- |
+| 1 — tema token sözlüğü + SF Pro | `66ca106` |
+| — expo'yu SDK matrisine hizala | `d12f1cc` |
+| 2 — `GlassSurface` + `expo-blur` + SearchField | `9866247` |
+| 3 — yüzen bileşenler cam (MapControls, BackButton, DestinationBar) | `0670c98` |
+| 4 — düz primitifler (Card, Button, Input, OptionRow) | `8e9db21` |
+| 5 — liste/içerik yüzeyleri | `b9d6a7f` |
+| 6 — cam sekme çubuğu | `857aeb4` |
+| 7 — MapScreen + açık harita stili | `f6d1a5e` |
+| 8 — RouteScreen + `TAB_BAR_KAPLAMA` | `7ac1b0f` |
+
+### Mirza'ya — Görev 10 ve 11
+
+Planın 10. ve 11. görevleri sende. Ayrıntılı adımlar plan dosyasında; özet:
+
+**Görev 10 — `NavScreen` + `ManeuverBanner`.** Sürüş alanını en iyi sen
+biliyorsun (pusula/heading, nav pinleri senin işin).
+- `ManeuverBanner`: zemin `colors.ink`, metin `colors.onInk`, `radius.lg`,
+  `borderCurve:'continuous'`, `...elevation.lifted`. **Cam değil, koyu düz.**
+  Manevra ikonu ve `yonMetni` mantığı (`src/utils/maneuver.ts`) değişmez.
+- Alt durum barı (varış / kalan süre / km): `<GlassSurface radius={radius.xl}
+  strong>`, değerler `type.data`. "Rotadan çıktın" bandı ve `BackButton`
+  satırı korunur.
+- `MapView`'a `customMapStyle={acikHaritaStili}` (`@/theme/mapStyle`).
+- NavScreen sekmelerin dışında → `TAB_BAR_KAPLAMA` **gerekmez**.
+
+**Görev 11 — `ProfileScreen`, `VehicleFormScreen`, `auth/`.** Hepsi düz.
+- `ProfileScreen`: kartlar `Card` mirasını alır, başlık `type.display`, kart
+  arası `spacing.xl`. Sekme içinde → listeye `TAB_BAR_KAPLAMA` boşluğu ekle.
+- `VehicleFormScreen`: `BackButton` + `type.title` başlık satırı korunur.
+  **Asenkron veri deseni (`key={vehicle?.id ?? 'yeni'}`) kesinlikle korunur** —
+  bu hata projede iki kez yaşandı.
+- `auth/`: ortalanmış, bol boşluklu Apple düzeni; form `Card` içinde, birincil
+  eylem `Button` (pill). `onBack` prop'u ve `BackButton` yerleşimi korunur.
+
+**Kurallar:** yalnız görünüm — mantık, state, servis çağrısı, navigasyon akışı
+ve prop imzaları değişmez. Ekran dosyalarına hardcoded hex yazma. Her görev
+sonunda dört kapı + simülatörde göz kontrolü, sonra ayrı commit.
+
+**Simülatör derlemesi kırık gelirse:** RN 0.86'nın varsayılan "prebuilt
+RNCore"u `React.framework`'ü `.app`'e embed etmiyor, uygulama açılışta
+çöküyor. Tam derlemede şu şart:
+
+```bash
+export RCT_USE_PREBUILT_RNCORE=0 RCT_USE_RN_DEP=0 LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8
+rm -rf ios && npm run ios -- --no-bundler
+```
+
+Kalıcı çözüm (`app.config.ts`'e `expo-build-properties` +
+`ios.buildReactNativeFromSource: true`) **senin kararın** — native derleme
+yapılandırması senin tarafın. Şimdilik env var'la ilerliyoruz.
+
+### Selim'de kalan
+
+Görev 9 (`StationsScreen` + `StationDetailScreen`) ve Görev 12 (kapanış:
+`main` merge, Barlow bağımlılığının kaldırılması, tam tur).
