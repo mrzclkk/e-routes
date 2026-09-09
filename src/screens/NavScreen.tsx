@@ -11,7 +11,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import MapView, { Polyline, PROVIDER_GOOGLE } from 'react-native-maps';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { useKeepAwake } from 'expo-keep-awake';
-import { BottomDrawer, Button, MapControls, ManeuverBanner, StationListItem } from '@/components';
+import {
+  BackButton,
+  BottomDrawer,
+  Button,
+  MapControls,
+  ManeuverBanner,
+  StationListItem,
+} from '@/components';
 import { useNavGuide, useVehicles } from '@/hooks';
 import { formatDuration, formatDetourLabel } from '@/types';
 import type { RootStackParamList } from '@/navigation/types';
@@ -174,6 +181,7 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
       </MapView>
 
       <SafeAreaView style={styles.ust} edges={['top', 'left', 'right']} pointerEvents="box-none">
+        <BackButton onPress={() => setCikisSor(true)} style={styles.geri} />
         {guide.phase === 'arrived' ? (
           <View style={styles.varis}>
             <Text style={typeScale.subtitle}>Vardınız</Text>
@@ -258,6 +266,7 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
 const styles = StyleSheet.create({
   dolu: { flex: 1, backgroundColor: colors.paper },
   ust: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
+  geri: { alignSelf: 'flex-start', marginBottom: spacing.sm },
   varis: {
     flexDirection: 'row',
     alignItems: 'center',
