@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { LayoutAnimation, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import {
+  ActivityIndicator,
+  LayoutAnimation,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import MapView, { Polyline, PROVIDER_GOOGLE } from 'react-native-maps';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
@@ -8,12 +15,16 @@ import { BottomDrawer, Button, MapControls, ManeuverBanner, StationListItem } fr
 import { useNavGuide, useVehicles } from '@/hooks';
 import { formatDuration, formatDetourLabel } from '@/types';
 import type { RootStackParamList } from '@/navigation/types';
-import type { Station } from '@/types';
+import type { Route, Station } from '@/types';
 import { formatDistance } from '@/utils/geo';
 import { colors, radius, spacing, type as typeScale } from '@/theme';
 
 const NAV_ZOOM = 16;
 const NAV_PITCH = 45;
+/** Alt bar kapalı yüksekliği; `MapControls` bunun hemen üstüne oturur. */
+const PEEK_HEIGHT = 132;
+/** İzin var ama bu süre boyunca hiç sabit gelmediyse "Konum gerekli" kartı. */
+const KONUM_BEKLEME_MS = 8000;
 
 function saat(d: Date): string {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
@@ -23,22 +34,67 @@ function saat(d: Date): string {
  * Sessiz canlı rehber (Spec 2B). Seçili rotayı param alır, yeniden
  * hesaplamaz. Kamera yöne döner, üstte manevra banner'ı, altta kalan/varış +
  * Çıkış; çekmeceyi çekince önümüzdeki istasyonlar (30 sn).
+ *
+ * Bozuk rota param'ında (spec §3.5) rehber alt bileşeni HİÇ mount edilmez —
+ * hook'lar koşulsuz olmalı, o yüzden ayrı bileşen.
  */
 export default function NavScreen() {
-  useKeepAwake();
   const navigation = useNavigation();
   const { params } = useRoute<RouteProp<RootStackParamList, 'Navigation'>>();
-  const route = params.route;
+  const bitir = useCallback(() => navigation.goBack(), [navigation]);
 
+  if (params.route.points.length < 2) {
+    return (
+      <NavDurumKarti
+        baslik="Rota geçersiz"
+        mesaj="Bu rota görüntülenemiyor. Rota ekranına dönüp yeniden oluştur."
+        onBitir={bitir}
+      />
+    );
+  }
+  return <NavRehber route={params.route} onBitir={bitir} />;
+}
+
+/** Tam ekran ortalı durum kartı — "Rota geçersiz" ve "Konum gerekli" için ortak. */
+function NavDurumKarti({
+  baslik,
+  mesaj,
+  onBitir,
+}: {
+  baslik: string;
+  mesaj?: string;
+  onBitir: () => void;
+}) {
+  return (
+    <SafeAreaView style={styles.durum} edges={['top', 'bottom', 'left', 'right']}>
+      <View style={styles.durumKart}>
+        <Text style={typeScale.subtitle}>{baslik}</Text>
+        {mesaj ? <Text style={styles.durumMesaj}>{mesaj}</Text> : null}
+        <Button label="Bitir" block onPress={onBitir} />
+      </View>
+    </SafeAreaView>
+  );
+}
+
+function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
+  useKeepAwake();
+  const navigation = useNavigation();
   const { defaultVehicle } = useVehicles();
   const { height } = useWindowDimensions();
+
   const [cekmeceAcik, setCekmeceAcik] = useState(false);
   const [cikisSor, setCikisSor] = useState(false);
   const [takip, setTakip] = useState(true);
   const [acikId, setAcikId] = useState<string | null>(null);
+  const [konumBekleme, setKonumBekleme] = useState(false);
 
+  // Konum izni/servisi + sabit + istasyon isteği durumu `useNavGuide`'dan
+  // geliyor (Mirza, `695158c`) — NavScreen `useLocation`'a ayrıca abone olmuyor.
   const guide = useNavGuide(route, defaultVehicle?.connectorTypes, cekmeceAcik);
   const mapRef = useRef<MapView>(null);
+
+  const konumYok = guide.locationStatus === 'denied';
+  const konumHazir = guide.hasFix;
 
   // Takip kilidi açıkken kamerayı her guide değişiminde konuma + yöne taşı.
   // Render sırasında DEĞİL — `mapRef.current` bir yan etki, effect'e ait.
@@ -52,6 +108,15 @@ export default function NavScreen() {
     // yoksa her render kamerayı yeniden oynatır (gereksiz titreme).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [takip, guide.snapped.latitude, guide.snapped.longitude, guide.heading]);
+
+  // 8 sn içinde hiç sabit gelmediyse "Konum gerekli" (izin var ama servis
+  // takılı olabilir). Sabit gelince ya da izin reddedilince timer anlamsız —
+  // saate bağlı olduğu için setState yalnız setTimeout içinde (useNavGuide deseni).
+  useEffect(() => {
+    const bekle = !konumHazir && !konumYok;
+    const id = setTimeout(() => setKonumBekleme(bekle), bekle ? KONUM_BEKLEME_MS : 0);
+    return () => clearTimeout(id);
+  }, [konumHazir, konumYok]);
 
   const ortala = useCallback(() => {
     setTakip(true);
@@ -71,7 +136,6 @@ export default function NavScreen() {
     }
   }, []);
 
-  const bitir = useCallback(() => navigation.goBack(), [navigation]);
   const detaya = useCallback(
     (s: Station) => navigation.navigate('StationDetail', { station: s }),
     [navigation],
@@ -82,6 +146,16 @@ export default function NavScreen() {
   }, []);
 
   const bar = height * 0.55;
+
+  if (konumYok || konumBekleme) {
+    return (
+      <NavDurumKarti
+        baslik="Konum gerekli"
+        mesaj="Sürüş rehberi için konum izni ve açık konum servisi gerekiyor. İzni Harita sekmesinden ya da Ayarlar'dan verebilirsin."
+        onBitir={onBitir}
+      />
+    );
+  }
 
   return (
     <View style={styles.dolu}>
@@ -103,22 +177,24 @@ export default function NavScreen() {
         {guide.phase === 'arrived' ? (
           <View style={styles.varis}>
             <Text style={typeScale.subtitle}>Vardınız</Text>
-            <Button label="Bitir" onPress={bitir} style={styles.varisBtn} />
+            <Button label="Bitir" onPress={onBitir} style={styles.varisBtn} />
           </View>
         ) : (
           <ManeuverBanner maneuver={guide.nextManeuver} offRoute={guide.phase === 'offRoute'} />
         )}
       </SafeAreaView>
 
-      <MapControls
-        onRecenter={ortala}
-        onZoomIn={() => void zoomla(1)}
-        onZoomOut={() => void zoomla(-1)}
-        style={styles.kontroller}
-      />
+      {!cekmeceAcik ? (
+        <MapControls
+          onRecenter={ortala}
+          onZoomIn={() => void zoomla(1)}
+          onZoomOut={() => void zoomla(-1)}
+          style={styles.kontroller}
+        />
+      ) : null}
 
       <BottomDrawer
-        peekHeight={132}
+        peekHeight={PEEK_HEIGHT}
         expandedHeight={Math.round(bar)}
         expanded={cekmeceAcik}
         onExpandedChange={setCekmeceAcik}
@@ -135,7 +211,12 @@ export default function NavScreen() {
             <Button label="Çıkış" onPress={() => setCikisSor(true)} style={styles.cikis} />
           </View>
 
-          {guide.stationsAhead.length === 0 ? (
+          {guide.stationsLoading && guide.stationsAhead.length === 0 ? (
+            <View style={styles.araniyor}>
+              <ActivityIndicator color={colors.brand} />
+              <Text style={styles.bos}>İstasyonlar aranıyor…</Text>
+            </View>
+          ) : guide.stationsAhead.length === 0 ? (
             <Text style={styles.bos}>Rotanın kalanında istasyon görünmüyor.</Text>
           ) : (
             guide.stationsAhead.map((r) => (
@@ -165,7 +246,7 @@ export default function NavScreen() {
                 onPress={() => setCikisSor(false)}
                 style={styles.onayBtn}
               />
-              <Button label="Bitir" onPress={bitir} style={styles.onayBtn} />
+              <Button label="Bitir" onPress={onBitir} style={styles.onayBtn} />
             </View>
           </View>
         </View>
@@ -189,11 +270,12 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
   },
   varisBtn: { minWidth: 96 },
-  kontroller: { position: 'absolute', right: spacing.lg, top: '38%' },
+  kontroller: { position: 'absolute', right: spacing.lg, bottom: PEEK_HEIGHT + spacing.md },
   barGovde: { paddingHorizontal: spacing.xl },
   barUst: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   barAlt: { ...typeScale.small, marginTop: spacing.xs },
   cikis: { backgroundColor: colors.danger, borderColor: colors.danger, minWidth: 96 },
+  araniyor: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.md },
   bos: { ...typeScale.small, marginTop: spacing.md },
   atif: {
     ...typeScale.caption,
@@ -217,4 +299,21 @@ const styles = StyleSheet.create({
   },
   onayBtnlar: { flexDirection: 'row', gap: spacing.md },
   onayBtn: { flex: 1 },
+  durum: {
+    flex: 1,
+    backgroundColor: colors.paper,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.xl,
+  },
+  durumKart: {
+    width: '100%',
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.line,
+    padding: spacing.xl,
+    gap: spacing.md,
+  },
+  durumMesaj: { ...typeScale.small },
 });

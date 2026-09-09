@@ -603,6 +603,20 @@ sonra yükleniyor, sonra hata; kart açıkken (`secili`) hiçbiri görünmüyor.
 > `app.config.ts`, `firestore.rules`, `src/config/env.ts`) dokunan bir
 > değişiklik gelirse haber verilecek.
 
+### Selim — simülatör kabul testleri Codex'e (2026-09-09)
+
+Selim tarafında bir UI değişikliğinin **simülatör kabul turunu Codex koşuyor**,
+Claude değil. Claude (Selim oturumu) kodu yazar + dört kapıyı geçer + subagent
+review'larını çalıştırır + **Codex için bir test paketi üretir** (kopyala-yapıştırlık,
+adım + beklenen sonuç + `simctl` koordinatları). Selim paketi Codex'e verir,
+Codex simülatörde koşup ekran görüntüleriyle raporlar, Selim raporu Claude'a
+iletir. Yordam + paket şablonu: [`docs/codex-sim-testleri.md`](docs/codex-sim-testleri.md).
+
+**Mirza tarafı değişmedi** — kendi doğrulama akışına devam.
+
+_(Eski karar, üzeri çizili: 2026-09-09 sabahı kısa süre "sim testlerini Claude
+kendisi koşsun" denendi; Selim aynı gün Codex'e devretti.)_
+
 ---
 
 ## Alınan Kararlar — Faz 5 (istasyon listesi, Selim)
