@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   LayoutAnimation,
@@ -9,10 +9,17 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import MapView, { Polyline, PROVIDER_GOOGLE } from 'react-native-maps';
+import MapView, { Marker, Polyline, PROVIDER_GOOGLE } from 'react-native-maps';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { useKeepAwake } from 'expo-keep-awake';
-import { BottomDrawer, Button, MapControls, ManeuverBanner, StationListItem } from '@/components';
+import {
+  BottomDrawer,
+  Button,
+  MapControls,
+  ManeuverBanner,
+  StationListItem,
+  StationPin,
+} from '@/components';
 import { useNavGuide, useVehicles } from '@/hooks';
 import { formatDuration, formatDetourLabel } from '@/types';
 import type { RootStackParamList } from '@/navigation/types';
@@ -26,6 +33,14 @@ const NAV_PITCH = 45;
 const PEEK_HEIGHT = 132;
 /** İzin var ama bu süre boyunca hiç sabit gelmediyse "Konum gerekli" kartı. */
 const KONUM_BEKLEME_MS = 8000;
+/**
+ * Haritaya çizilecek en fazla istasyon pin'i. Liste tamamı kalıyor; sınır
+ * yalnız harita için: `react-native-maps` özel marker'ları native tarafta tek
+ * tek bitmap'e çeviriyor, birkaç yüz tanesi kareyi düşürüyor (Rota ekranında
+ * aynı sınır `MAX_KORIDOR_PIN` adıyla var). Liste zaten yakın→uzak sıralı,
+ * yani ilk N = "önümdeki ilk N istasyon" — sürerken ilgilenilen küme bu.
+ */
+const MAX_NAV_PIN = 24;
 
 function saat(d: Date): string {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
@@ -91,6 +106,8 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
 
   // Konum izni/servisi + sabit + istasyon isteği durumu `useNavGuide`'dan
   // geliyor (Mirza, `695158c`) — NavScreen `useLocation`'a ayrıca abone olmuyor.
+  // Üçüncü argüman istasyonları GİZLEMİYOR, yalnız 30 sn'lik tazelemeyi
+  // çekmece açıkken çalıştırıyor: pin'ler ve peek etiketi hep dolu olmalı.
   const guide = useNavGuide(route, defaultVehicle?.connectorTypes, cekmeceAcik);
   const mapRef = useRef<MapView>(null);
 
@@ -148,6 +165,23 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
 
   const bar = height * 0.55;
 
+  // `guide.stationsAhead` her render'da YENİ bir dizi (ilerledikçe süzülüyor).
+  // Doğrudan bağlansaydık her konum okumasında marker'lar yeniden kurulurdu;
+  // kimlik listesi sabit anahtar oluyor (`useNavGuide`'daki connectorTypes
+  // deseninin aynısı).
+  //
+  // VARSAYIM: aynı rota + aynı soket seti için bir istasyonun `detour`'u
+  // (marker açıklamasına giriyor) sabit — `routeStations.ts` sapmayı yalnız
+  // geometriden hesaplıyor, trafiğe ya da canlı doluluğa bakmıyor. O gün
+  // gelirse (trafik-duyarlı `/table`, canlı doluluk alanı) anahtar da o alanı
+  // içermeli, yoksa 30 sn'lik tazeleme haritada görünmez.
+  const pinAnahtari = guide.stationsAhead
+    .slice(0, MAX_NAV_PIN)
+    .map((r) => r.station.id)
+    .join(',');
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const haritaPinleri = useMemo(() => guide.stationsAhead.slice(0, MAX_NAV_PIN), [pinAnahtari]);
+
   /**
    * Çekmece tutamacındaki ipucu. Boş bırakılırsa kullanıcı altta bir liste
    * olduğunu hiç anlamıyordu — sayı hem "çekilecek bir şey var" diyor hem
@@ -188,6 +222,22 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
         onPanDrag={() => setTakip(false)}
       >
         <Polyline coordinates={route.points} strokeColor={colors.brand} strokeWidth={6} />
+
+        {/* Önümüzdeki istasyonlar rota çizgisinin üstünde. Geride kalanlar
+            `stationsAhead` süzgecinde zaten düşüyor — sürücü geçtiği
+            istasyonu haritada görmesin. */}
+        {haritaPinleri.map((r) => (
+          <Marker
+            key={r.station.id}
+            coordinate={r.station.coords}
+            anchor={{ x: 0.5, y: 1 }}
+            title={r.station.name}
+            description={formatDetourLabel(r.detour)}
+            onCalloutPress={() => detaya(r.station)}
+          >
+            <StationPin currentType={r.station.currentType} />
+          </Marker>
+        ))}
       </MapView>
 
       <SafeAreaView style={styles.ust} edges={['top', 'left', 'right']} pointerEvents="box-none">

@@ -30,7 +30,10 @@ export interface NavGuide {
   remainingSeconds: number;
   /** Tahmini varış (cihaz saati + `remainingSeconds`). */
   eta: Date;
-  /** Çekmece açıkken dolu; önümüzdeki rota-üstü istasyonlar, yakın→uzak. */
+  /**
+   * Önümüzdeki rota-üstü istasyonlar, yakın→uzak. Çekmece kapalıyken de dolu:
+   * haritadaki pin'ler ve tutamaçtaki "N istasyon önünde" ipucu bunu okuyor.
+   */
   stationsAhead: RouteStation[];
   /**
    * `useLocation()`'ın izin/servis durumu — NavScreen'in "konum gerekli"
@@ -39,6 +42,6 @@ export interface NavGuide {
   locationStatus: 'checking' | 'granted' | 'denied';
   /** En az bir gerçek GPS okuması geldi mi (`coords !== null`). */
   hasFix: boolean;
-  /** Çekmece açıkken rota-üstü istasyon isteği sürüyor mu. */
+  /** Rota-üstü istasyon isteği sürüyor mu. */
   stationsLoading: boolean;
 }
