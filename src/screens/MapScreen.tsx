@@ -19,6 +19,7 @@ import {
   BottomDrawer,
   Button,
   Card,
+  MINIMIZED_HEIGHT_DEFAULT,
   SearchField,
   StationListItem,
   StationPin,
@@ -259,6 +260,14 @@ export default function MapScreen() {
 
   // Çekmece: açık/kapalı durumu ve içindeki hangi kartın genişlediği.
   const [cekmeceAcik, setCekmeceAcik] = useState(false);
+  /**
+   * "Peek"in de ALTINA sürüklenmiş mi -- yalnız tutamaç görünecek kadar
+   * küçültülmüş (kullanıcı geri bildirimi: "çekmeceyi aşağıya da
+   * kaydırabilelim", haritanın tamamını görmek için). `BottomDrawer`'a bu
+   * ikisi ayrı prop çifti olarak veriliyor; `expanded`/`cekmeceAcik` zaten
+   * var olan iki basamağı, bu üçüncüsünü ekliyor.
+   */
+  const [cekmeceKucuk, setCekmeceKucuk] = useState(false);
   const [acikId, setAcikId] = useState<string | null>(null);
   const cekmeceYuksekligi = Math.min(pencere.height * 0.62, 560);
   // Kapalıyken en yakın İKİ istasyon kartı görünüyor: kullanıcı hiçbir şey
@@ -298,19 +307,25 @@ export default function MapScreen() {
   // + katmanın kendi üst boşluğu + arama kutusu + çipler. Bu düşülmezse
   // "beni bul" mavi noktayı arama çubuğunun ARKASINA ortalıyordu.
   const ustKaplama = guvenliAlan.top + spacing.sm + HIT_SLOP_MIN + spacing.sm + TIP_HAP_YUKSEKLIGI;
-  const altKaplama = cekmeceAcik ? cekmeceYuksekligi : CEKMECE_PEEK;
+  // Küçültülmüşken çekmecenin gerçekten kapattığı alan yalnız tutamaç kadar --
+  // `MINIMIZED_HEIGHT_DEFAULT`, `BottomDrawer`'ın kendi varsayılanıyla AYNI
+  // sabit (oradan içe aktarılıyor) ki ikisi asla ayrışmasın.
+  const gorunenCekmeceYuksekligi = cekmeceKucuk ? MINIMIZED_HEIGHT_DEFAULT : CEKMECE_PEEK;
+  const altKaplama = cekmeceAcik ? cekmeceYuksekligi : gorunenCekmeceYuksekligi;
   const gorunurYukseklik = pencere.height - ustKaplama - altKaplama;
   /**
    * `mapPadding`e giden alt pay — ORTALAMA matematiğinden (`gorunurYukseklik`)
-   * ayrı ve hep KAPALI yükseklik.
+   * ayrı ve hep KAPALI (küçültülmüşse KÜÇÜLTÜLMÜŞ) yükseklik, hiçbir zaman
+   * AÇIK yükseklik değil.
    *
    * Sebep: `mapPadding` Google logosunu kapalı saydığı alanın üstüne itiyor.
    * Çekmece açıkken gerçek yüksekliği (ekranın %62'si) verilince logo ekranın
    * ortasında kalıyordu. Çekmece açıkken logonun panelin arkasında kalması
    * kabul — kullanıcı o an listeye bakıyor, gerçek harita uygulamaları da
-   * böyle yapıyor.
+   * böyle yapıyor. Küçültülmüşken ise logo neredeyse dibe, tutamacın hemen
+   * üstüne iniyor -- haritanın büyük kısmı boşalıyor.
    */
-  const haritaAltPayi = CEKMECE_PEEK;
+  const haritaAltPayi = gorunenCekmeceYuksekligi;
 
   const konumaGit = useCallback(
     (hedef: Coords, animasyonlu = true) => {
@@ -652,7 +667,7 @@ export default function MapScreen() {
             // açıkken (ekranın %62'sine kadar) butonun üstüne biniyordu.
             // Çekmecenin görünür yüksekliği kadar yukarı itiyoruz — kapalıyken
             // de (peek) az miktarda kayıyor, tutamaca yapışık durmasın diye.
-            { marginBottom: spacing.lg + (cekmeceAcik ? cekmeceYuksekligi : CEKMECE_PEEK) },
+            { marginBottom: spacing.lg + altKaplama },
             pressed && styles.beniBulBasili,
             !coords && styles.beniBulPasif,
           ]}
@@ -704,6 +719,8 @@ export default function MapScreen() {
           expandedHeight={cekmeceYuksekligi}
           expanded={cekmeceAcik}
           onExpandedChange={setCekmeceAcik}
+          minimized={cekmeceKucuk}
+          onMinimizedChange={setCekmeceKucuk}
           peekLabel={`${nearestStations.length} istasyon yakında`}
         >
           <ScrollView

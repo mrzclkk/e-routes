@@ -116,3 +116,30 @@ export function aheadStations(all: RouteStation[], progressMeters: number): Rout
     .filter((r) => r.progressMeters >= progressMeters)
     .sort((a, b) => a.progressMeters - b.progressMeters);
 }
+
+/**
+ * Rota polyline'ını güncel ilerlemeye göre ikiye böler: GEÇİLEN (başlangıçtan
+ * güncel konuma) ve KALAN (güncel konumdan varışa). RouteScreen'de "geçilen
+ * yolu farklı/saydam göster" için — `useNavGuide`'ın `snapped`'ı zaten aynı
+ * hesaptan geliyor, bu yalnız o kesim noktasında diziyi ikiye ayırıyor.
+ *
+ * İkisi de kesim noktasında (`snapped`) buluşuyor ki aradan boşluk görünmesin.
+ * `cumulative[i] <= progressMeters` olan en büyük `i` bulunuyor (rota
+ * köşelerinin kümülatif mesafesi, `cumulativeAlong`'dan); `snapped` gerçek
+ * segment üzerindeki en yakın nokta olduğu için köşeden daha doğru bir kesim
+ * veriyor.
+ */
+export function splitRouteAtProgress(
+  points: Coords[],
+  cumulative: number[],
+  progressMeters: number,
+  snapped: Coords,
+): { gecilen: Coords[]; kalan: Coords[] } {
+  if (points.length === 0) return { gecilen: [], kalan: [] };
+  let i = 0;
+  while (i + 1 < cumulative.length && cumulative[i + 1] <= progressMeters) i += 1;
+  return {
+    gecilen: [...points.slice(0, i + 1), snapped],
+    kalan: [snapped, ...points.slice(i + 1)],
+  };
+}

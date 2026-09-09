@@ -20,8 +20,8 @@ export interface UseRoutesResult {
   loading: boolean;
   error: string | null;
 
-  /** Rotaları hesaplar. Başarılıysa `true`. */
-  search: (origin: Coords, destination: Coords) => Promise<boolean>;
+  /** Rotaları hesaplar. Başarılıysa `true`. `waypoints`: sırayla uğranacak ara duraklar. */
+  search: (origin: Coords, destination: Coords, waypoints?: Coords[]) => Promise<boolean>;
   select: (routeId: string) => void;
   clear: () => void;
   clearError: () => void;
@@ -43,28 +43,31 @@ export function useRoutes(): UseRoutesResult {
    */
   const kusakRef = useRef(0);
 
-  const search = useCallback(async (origin: Coords, destination: Coords) => {
-    const kusak = ++kusakRef.current;
-    setLoading(true);
-    setError(null);
-    try {
-      const bulunan = await computeRoutes(origin, destination);
-      if (kusak !== kusakRef.current) return false;
-      setRoutes(bulunan);
-      // En hızlı alternatif (Google'ın ilk döndürdüğü) kendiliğinden seçili
-      // geliyor: kullanıcı hiçbir şey yapmadan haritada bir rota görsün.
-      setSelectedId(bulunan[0]?.id ?? null);
-      return true;
-    } catch (hata) {
-      if (kusak !== kusakRef.current) return false;
-      setError(toUserMessage(hata));
-      setRoutes(NO_ROUTES);
-      setSelectedId(null);
-      return false;
-    } finally {
-      if (kusak === kusakRef.current) setLoading(false);
-    }
-  }, []);
+  const search = useCallback(
+    async (origin: Coords, destination: Coords, waypoints: Coords[] = []) => {
+      const kusak = ++kusakRef.current;
+      setLoading(true);
+      setError(null);
+      try {
+        const bulunan = await computeRoutes(origin, destination, waypoints);
+        if (kusak !== kusakRef.current) return false;
+        setRoutes(bulunan);
+        // En hızlı alternatif (Google'ın ilk döndürdüğü) kendiliğinden seçili
+        // geliyor: kullanıcı hiçbir şey yapmadan haritada bir rota görsün.
+        setSelectedId(bulunan[0]?.id ?? null);
+        return true;
+      } catch (hata) {
+        if (kusak !== kusakRef.current) return false;
+        setError(toUserMessage(hata));
+        setRoutes(NO_ROUTES);
+        setSelectedId(null);
+        return false;
+      } finally {
+        if (kusak === kusakRef.current) setLoading(false);
+      }
+    },
+    [],
+  );
 
   const select = useCallback((routeId: string) => setSelectedId(routeId), []);
 

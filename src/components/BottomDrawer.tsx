@@ -16,10 +16,30 @@ type Props = {
   /** Yalnızca açıkken anlamlı olan, kaydırılabilir gövde. */
   children: ReactNode;
   style?: ViewStyle;
+  /**
+   * Verilirse çekmece "peek"in de ALTINA sürüklenip küçük bir tutamaç
+   * şeridine kadar küçülebiliyor — harita ekranının tamamını görmek isteyen
+   * kullanıcı için (kullanıcı geri bildirimi: "çekmeceyi aşağıya da
+   * kaydırabilelim"). Verilmezse eski iki basamaklı davranış (peek/açık)
+   * DEĞİŞMEDEN kalıyor — `NavScreen`/`RoutePlanSheet` bunu vermiyor.
+   */
+  onMinimizedChange?: (minimized: boolean) => void;
+  /** `onMinimizedChange` verildiğinde dışarıdan kontrol edilen küçültme durumu. */
+  minimized?: boolean;
+  /** Küçültülmüş hâldeki yükseklik — yalnız tutamaç görünsün diye dar. */
+  minimizedHeight?: number;
 };
 
 /** Bunun altındaki bir sürükleme "dokunma" sayılır, "sürükleme" değil. */
 const DOKUNMA_ESIGI = 4;
+
+/** `minimizedHeight` verilmezse varsayılan: tutamaç + üst/alt boşluğu kadar.
+ *  Çağıran taraf (MapScreen) küçültülmüş hâlin görünür yüksekliğini bu
+ *  değerden okuyabilsin diye dışa açık. */
+export const MINIMIZED_HEIGHT_DEFAULT = spacing.md * 2 + 4;
+
+/** Çekmecenin durabileceği üç basamak. `min` yalnız `onMinimizedChange` verilince var. */
+type Durum = 'acik' | 'peek' | 'min';
 
 /**
  * Sürüklenerek açılıp kapanan alt çekmece.
@@ -28,9 +48,9 @@ const DOKUNMA_ESIGI = 4;
  * handler` yerine React Native'in kendi `Animated` ve `PanResponder`'ı
  * kullanılıyor — üçü de native paket, yani her kurulumda `pod install` +
  * tam bir Xcode derlemesi gerektirir (bu projede tek bir native paket
- * eklemek bile 5-10 dakika sürüyor). Burada ihtiyaç iki durak arasında
- * (kapalı/açık) sürüklenen tek bir panel; `PanResponder` + `Animated` bunun
- * için yeterli ve JS tarafında kalıyor, native derleme gerektirmiyor.
+ * eklemek bile 5-10 dakika sürüyor). Burada ihtiyaç iki (ya da üç) durak
+ * arasında sürüklenen tek bir panel; `PanResponder` + `Animated` bunun için
+ * yeterli ve JS tarafında kalıyor, native derleme gerektirmiyor.
  *
  * Sürükleme YALNIZCA tutamaç şeridine bağlı, gövdeye değil — aksi hâlde
  * listeyi kaydırmakla çekmeceyi sürüklemek birbirine karışırdı. Tutamaca
@@ -49,11 +69,27 @@ export default function BottomDrawer({
   peekLabel,
   children,
   style,
+  onMinimizedChange,
+  minimized = false,
+  minimizedHeight = MINIMIZED_HEIGHT_DEFAULT,
 }: Props) {
-  const kayanMesafe = expandedHeight - peekHeight;
+  // `onMinimizedChange` verilmemişse üçüncü basamak hiç yok -- eski çağıranlar
+  // (NavScreen, RoutePlanSheet) davranışı değişmeden aynı iki basamakta kalıyor.
+  const minimizeEtkin = typeof onMinimizedChange === 'function';
 
-  // Şu anki durumun karşılığı: kapalıyken kayanMesafe kadar aşağıda,
-  // açıkken 0. Sürükleme sırasında bu değer canlı güncelleniyor.
+  const yPeek = expandedHeight - peekHeight;
+  const yMin = expandedHeight - minimizedHeight;
+
+  function yOf(durum: Durum): number {
+    if (durum === 'acik') return 0;
+    if (durum === 'min') return yMin;
+    return yPeek;
+  }
+
+  const baslangicDurumu: Durum = minimizeEtkin && minimized ? 'min' : expanded ? 'acik' : 'peek';
+
+  // Şu anki durumun karşılığı: `yOf(baslangicDurumu)` kadar aşağıda.
+  // Sürükleme sırasında bu değer canlı güncelleniyor.
   //
   // `useRef(...).current` DEĞİL `useState(() => ...)` — React Compiler'ın
   // `react-hooks/refs` kuralı render sırasında bir ref'in `.current`'ını
@@ -62,30 +98,34 @@ export default function BottomDrawer({
   // hesaplanmalı ve JSX'te render sırasında okunmalı -- bu da tam olarak
   // `useState`'in tembel başlatıcısının yaptığı şey, `setTranslateY` hiç
   // çağrılmıyor.
-  const [translateY] = useState(() => new Animated.Value(expanded ? 0 : kayanMesafe));
+  const [translateY] = useState(() => new Animated.Value(yOf(baslangicDurumu)));
   const baslangicRef = useRef(0);
   /** Son olarak BİZİM tetiklediğimiz durum — dışarıdan gelen değişikliği
    *  kendi tetiklediğimizden ayırt etmek için (yoksa iki yönlü senkron
    *  birbirini kovalar). */
-  const sonBildirilenRef = useRef(expanded);
+  const sonBildirilenRef = useRef<Durum>(baslangicDurumu);
 
-  const sonaSar = (acik: boolean, digerTarafaBildir: boolean) => {
+  const sonaSar = (durum: Durum, digerTarafaBildir: boolean) => {
     Animated.spring(translateY, {
-      toValue: acik ? 0 : kayanMesafe,
+      toValue: yOf(durum),
       useNativeDriver: true,
       bounciness: 4,
     }).start();
-    sonBildirilenRef.current = acik;
-    if (digerTarafaBildir) onExpandedChange(acik);
+    sonBildirilenRef.current = durum;
+    if (digerTarafaBildir) {
+      onExpandedChange(durum === 'acik');
+      onMinimizedChange?.(durum === 'min');
+    }
   };
 
-  // Dışarıdan (ör. "arama sonucuna dokunulunca çekmeceyi kapat") `expanded`
-  // değişirse animasyonu da oraya taşı. Kendi bildirdiğimiz değişiklik
-  // için tekrar tetiklenmesin diye karşılaştırma var.
+  // Dışarıdan (ör. "arama sonucuna dokunulunca çekmeceyi kapat") `expanded`/
+  // `minimized` değişirse animasyonu da oraya taşı. Kendi bildirdiğimiz
+  // değişiklik için tekrar tetiklenmesin diye karşılaştırma var.
+  const disaridanDurum: Durum = minimizeEtkin && minimized ? 'min' : expanded ? 'acik' : 'peek';
   useEffect(() => {
-    if (expanded !== sonBildirilenRef.current) sonaSar(expanded, false);
+    if (disaridanDurum !== sonBildirilenRef.current) sonaSar(disaridanDurum, false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [expanded]);
+  }, [disaridanDurum]);
 
   // React Compiler'ın `react-hooks/refs` kuralı, `PanResponder.create`e
   // verilen kapanışların içinde ref'e dokunulmasını "render sırasında ref
@@ -107,27 +147,66 @@ export default function BottomDrawer({
       },
       onPanResponderMove: (_olay, hareket) => {
         const hedef = baslangicRef.current + hareket.dy;
-        // 0 (tam açık) ile kayanMesafe (kapalı) arasında sıkıştır — parmak
+        // 0 (tam açık) ile en alt basamak arasında sıkıştır — parmak
         // çekmeceyi ekranın dışına ya da yukarı doğru sonsuz taşıramasın.
-        translateY.setValue(Math.max(0, Math.min(kayanMesafe, hedef)));
+        // Küçültme kapalıysa alt sınır `yPeek` (eski davranış), açıksa `yMin`.
+        const altSinir = minimizeEtkin ? yMin : yPeek;
+        translateY.setValue(Math.max(0, Math.min(altSinir, hedef)));
       },
       onPanResponderRelease: (_olay, hareket) => {
         const yatay = Math.abs(hareket.dx);
         const dikey = Math.abs(hareket.dy);
 
-        // Neredeyse hiç hareket yoksa bu bir DOKUNMA'ydı: durumu ters çevir.
+        // Neredeyse hiç hareket yoksa bu bir DOKUNMA'ydı: bir üst basamağa
+        // çık (min → peek → açık → peek); küçültme kapalıyken bu iki
+        // basamak arasında eski toggle'la birebir aynı.
         if (yatay < DOKUNMA_ESIGI && dikey < DOKUNMA_ESIGI) {
-          sonaSar(!sonBildirilenRef.current, true);
+          const suanki = sonBildirilenRef.current;
+          const sonraki: Durum = suanki === 'min' ? 'peek' : suanki === 'peek' ? 'acik' : 'peek';
+          sonaSar(sonraki, true);
           return;
         }
 
-        // Gerçek bir sürüklemeydi. Hızlı bir savurma varsa yönü esas al;
-        // yavaşsa yarı yoldan hangisine yakınsa ona git.
-        const suanki = baslangicRef.current + hareket.dy;
+        // Gerçek bir sürüklemeydi. Geçerli basamakların (küçültme kapalıysa
+        // yalnız açık/peek) EN YAKININA git; hızlı bir savurma varsa o
+        // yöndeki komşu basamağa zıpla (mevcut konumdan bağımsız olarak).
+        //
+        // İki basamaklı (eski) durumda bu, `suankiY < yPeek/2` eşiğiyle
+        // birebir aynı sonucu veriyor -- iki noktaya en yakın olanı seçmek
+        // matematiksel olarak orta noktada eşik koymakla özdeş.
+        const suankiY = baslangicRef.current + hareket.dy;
         const hizliYukari = hareket.vy < -0.5;
         const hizliAsagi = hareket.vy > 0.5;
-        const acik = hizliYukari || (!hizliAsagi && suanki < kayanMesafe / 2);
-        sonaSar(acik, true);
+        const basamaklar: { durum: Durum; y: number }[] = minimizeEtkin
+          ? [
+              { durum: 'acik', y: 0 },
+              { durum: 'peek', y: yPeek },
+              { durum: 'min', y: yMin },
+            ]
+          : [
+              { durum: 'acik', y: 0 },
+              { durum: 'peek', y: yPeek },
+            ];
+
+        let hedefDurum: Durum;
+        if (hizliYukari) {
+          const yukaridakiler = basamaklar.filter((b) => b.y < suankiY - 1);
+          hedefDurum =
+            yukaridakiler.length > 0
+              ? yukaridakiler.reduce((a, b) => (b.y > a.y ? b : a)).durum
+              : 'acik';
+        } else if (hizliAsagi) {
+          const asagidakiler = basamaklar.filter((b) => b.y > suankiY + 1);
+          hedefDurum =
+            asagidakiler.length > 0
+              ? asagidakiler.reduce((a, b) => (b.y < a.y ? b : a)).durum
+              : basamaklar[basamaklar.length - 1].durum;
+        } else {
+          hedefDurum = basamaklar.reduce((a, b) =>
+            Math.abs(b.y - suankiY) < Math.abs(a.y - suankiY) ? b : a,
+          ).durum;
+        }
+        sonaSar(hedefDurum, true);
       },
     }),
   );

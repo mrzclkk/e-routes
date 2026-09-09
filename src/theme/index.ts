@@ -67,6 +67,13 @@ export const colors = {
   onInk: '#FFFFFF',
   /** Modal/overlay arka plan karartması (NavScreen çıkış onayı). */
   scrim: 'rgba(13, 34, 51, 0.45)',
+
+  /**
+   * Rotanın GEÇİLMİŞ kısmı (RouteScreen, canlı takip). Saydam gri —
+   * `inkMuted`'in alfa'lısı — kalan yol (`brand`, dolu) ile karışmasın diye
+   * bilinçli olarak soluk. Yalnızca bu anlamda kullanılır.
+   */
+  routeTraveled: 'rgba(141, 160, 173, 0.55)',
 } as const;
 
 /**
