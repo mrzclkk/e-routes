@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import GlassSurface from '@/components/Glass';
 import { colors, radius, spacing, type as typeScale } from '@/theme';
 
 type Props = {
@@ -24,7 +25,7 @@ export default function DestinationBar({
   onSwap,
 }: Props) {
   return (
-    <View style={styles.kart}>
+    <GlassSurface radius={radius.lg} strong style={styles.kart}>
       <View style={styles.satirlar}>
         <Pressable
           accessibilityRole="button"
@@ -59,18 +60,15 @@ export default function DestinationBar({
       >
         <MaterialCommunityIcons name="swap-vertical" size={20} color={colors.inkSoft} />
       </Pressable>
-    </View>
+    </GlassSurface>
   );
 }
 
 const styles = StyleSheet.create({
+  // Yalnız yerleşim — zemin, kenarlık, yuvarlaklık, gölge `GlassSurface`'te.
   kart: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.line,
-    borderRadius: radius.lg,
     paddingHorizontal: spacing.lg,
   },
   satirlar: { flex: 1 },
