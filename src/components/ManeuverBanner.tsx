@@ -2,6 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import type { NextManeuver } from '@/types';
 import { formatDistance } from '@/utils/geo';
+import { maneuverIcon, yonMetni } from '@/utils/maneuver';
 import { colors, radius, spacing, type as typeScale } from '@/theme';
 
 type Props = {
@@ -9,34 +10,13 @@ type Props = {
   offRoute: boolean;
 };
 
-/** Küçük eşleme yeter; bilinmeyen → düz ok. */
-const IKON: Record<string, keyof typeof MaterialCommunityIcons.glyphMap> = {
-  left: 'arrow-left-top',
-  right: 'arrow-right-top',
-  'slight left': 'arrow-top-left',
-  'slight right': 'arrow-top-right',
-  'sharp left': 'arrow-left-bottom',
-  'sharp right': 'arrow-right-bottom',
-  straight: 'arrow-up',
-  uturn: 'arrow-u-left-top',
-};
-
-const YON: Record<string, string> = {
-  left: 'sola',
-  right: 'sağa',
-  'slight left': 'hafif sola',
-  'slight right': 'hafif sağa',
-  'sharp left': 'keskin sola',
-  'sharp right': 'keskin sağa',
-  straight: 'düz',
-  uturn: 'geri dön',
-};
-
+/** `< YAKIN_M` → "Şimdi sağa"; üstünde "300 m sonra sağa" (spec §3.3). */
 const YAKIN_M = 30;
 
 /**
  * Üstteki mint manevra kutusu. `offRoute` iken kırmızı uyarıya döner.
  * `maneuver` null ise (steps yok / arrived) NavScreen bunu hiç render etmez.
+ * İkon + yön eşlemesi saf `@/utils/maneuver` içinde (test edilebilir).
  */
 export default function ManeuverBanner({ maneuver, offRoute }: Props) {
   if (offRoute) {
@@ -52,9 +32,8 @@ export default function ManeuverBanner({ maneuver, offRoute }: Props) {
   }
   if (!maneuver) return null;
 
-  const anahtar = maneuver.modifier ?? 'straight';
-  const yon = YON[anahtar] ?? 'düz';
-  const ikon = IKON[anahtar] ?? 'arrow-up';
+  const yon = yonMetni(maneuver.modifier);
+  const ikon = maneuverIcon(maneuver.type, maneuver.modifier);
   const altMetin =
     maneuver.distanceMeters < YAKIN_M
       ? `Şimdi ${yon}`
