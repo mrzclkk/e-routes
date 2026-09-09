@@ -2295,3 +2295,38 @@ bunu kullanıyor: küçültülmüşken yalnız tutamaç görünüyor
 (`MINIMIZED_HEIGHT_DEFAULT`, `BottomDrawer`'dan dışa açık — `mapPadding`
 hesabı aynı sabiti kullanıyor ki ikisi ayrışmasın), harita neredeyse tam
 ekran oluyor.
+
+**Ek — küçültülmüşken de peek etiketi görünsün (2026-09-09).** Kullanıcı geri
+bildirimi: "'58 istasyon yakında' yazısı görünecek şekilde olsun, maksimum bu
+kadar küçülsün". `MINIMIZED_HEIGHT_DEFAULT` yalnız tutamacı değil,
+`tutamacAlani`nın TAMAMINI (tutamaç + peek satırı) kapsayacak şekilde
+büyütüldü (28 → 52). Yalnız çıplak bir çubuk bırakmak, çekmecenin ne
+gösterdiğini anlaşılmaz kılıyordu.
+
+**Bulundu ve düzeltildi — sürüş ekranında istasyon pin'i hiç görünmüyordu
+(2026-09-09, kullanıcı: "oluşturulan rotada rota üzerindeki istasyonlar
+gözükmüyor").** Kök neden: "NavScreen harita pin'leri" turunda (yukarı bak)
+pin sınırı ÇERÇEVEYE taşınmıştı — "harita kaydırılınca oradaki istasyonlar
+gelsin" için doğruydu ama NavScreen'in kamerası `NAV_ZOOM=16` (sokak ölçeği)
+SABİT kalıyor (`takip` açıkken her konum okumasında kamera oraya geri
+kilitleniyor). Sokak ölçeğindeki görünen alan birkaç yüz metre; 58 km'lik bir
+rotada istasyonlar kilometrelerce arayla olduğu için `filterToViewport`
+NEREDEYSE HER ZAMAN sıfır sonuç dönüyordu — tutamaçtaki "44 istasyon önünde"
+doğruydu, harita boştu.
+
+**Düzeltme:** çerçeveye göre süzme yalnız `!takip` iken (kullanıcı haritayı
+elle kaydırıp önden baktığında) çalışıyor. `takip` açıkken (varsayılan, sürüş
+hâli) rota sırasına göre EN YAKIN N gösteriliyor — `MapScreen`/`RouteScreen`
+ile aynı kural DEĞİL, çünkü onların kamerası geniş bir alanı sabit gösteriyor,
+NavScreen'inki dar bir alanı SÜREKLİ KAYAN biçimde. Aynı "çerçeveye göre süz"
+kuralı her harita yüzeyine körü körüne uygulanmamalı — kameranın nasıl
+davrandığına bakılmalı.
+
+**Doğrulama notu:** simülatörde bu hâliyle EL İLE doğrulanamadı — `takip`
+açıkken kamera her ~1-2 sn'de bir `NAV_ZOOM`'a geri kilitlendiği için manuel
+yakınlaştırma/uzaklaştırma (buton ya da pinch) ekran görüntüsü alınana kadar
+geri alınıyor, bu da geniş bir çerçevede pin'lerin gerçekten çizildiğini
+kanıtlamayı simülatörde imkânsız kılıyor. Düzeltme kod okumasıyla doğrulandı:
+`haritaPinleri` artık `guide.stationsAhead.slice(0, MAX_NAV_PIN)`'i koşulsuz
+alıyor (önceki turda olduğu gibi çerçeve boşken YALNIZ ilk karede değil, takip
+açıkken HER ZAMAN). Gerçek cihazda sürerken asıl karşılığını bulacak.

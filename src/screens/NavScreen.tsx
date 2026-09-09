@@ -181,14 +181,23 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
   const bar = height * 0.55;
 
   /**
-   * Haritaya çizilecek istasyonlar: EKRANDA GÖRÜNENLER (en fazla `MAX_NAV_PIN`).
+   * Haritaya çizilecek istasyonlar (en fazla `MAX_NAV_PIN`).
    *
-   * Önce baştan `slice(0, 24)` alıyorduk; uzun bir rotada (45 istasyon) bu,
-   * kullanıcı haritayı ileri kaydırınca oradaki istasyonların hiç
-   * çizilmemesi demekti — "rota üzerinde istasyon varken yok gösteriyor"
-   * geri bildirimi. Sınırı çerçeveye taşıyınca nereye bakılırsa oradaki
-   * istasyonlar geliyor, marker sayısı yine sınırlı kalıyor. Çerçeve daha
-   * gelmediyse (ilk kare) baştan N.
+   * TAKİP AÇIKKEN (varsayılan, sürerken): rota sırasına göre EN YAKIN N —
+   * yani "önümdeki ilk N istasyon". `NAV_ZOOM=16` sokak ölçeğinde kamerayı
+   * ekrandaki ÇERÇEVEYE göre süzseydik (aşağıdaki gibi) neredeyse HER ZAMAN
+   * sıfır istasyon dönerdi: 58 km'lik bir rotada istasyonlar km'lerce
+   * arayla, sokak ölçeğindeki görünen alan onlardan hiçbirini kapsamıyor.
+   * Bu tam olarak kullanıcının bildirdiği hata: "rotayı başlatınca hiç
+   * istasyon gözükmüyor" — tutamaçtaki "N istasyon önünde" doğruydu, harita
+   * boştu (bulundu: `react-compiler-purity-reviewer` turu değil, gerçek
+   * cihaz/simülatör testinde görüldü, 2026-09-09).
+   *
+   * TAKİP KAPALIYKEN (kullanıcı haritayı elle kaydırdı, önden bakıyor):
+   * ÇERÇEVEDEKİ N — nereye bakılırsa oradaki istasyonlar gelsin diye
+   * (`kararlar.md` → "harita pin sınırı BAŞTAN N değil, ÇERÇEVEDEKİ N
+   * olmalı" kuralı, burada `takip` şartıyla daraltıldı). Çerçeve henüz
+   * gelmediyse (ilk kare) yine baştan N.
    *
    * `guide.stationsAhead` her render'da YENİ bir dizi (ilerledikçe süzülüyor);
    * doğrudan bağlansaydık her konum okumasında marker'lar yeniden kurulurdu.
@@ -201,18 +210,19 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
    * gelirse (trafik-duyarlı `/table`, canlı doluluk alanı) anahtar da o alanı
    * içermeli, yoksa 30 sn'lik tazeleme haritada görünmez.
    */
-  const gorunenPinler = cerceve
-    ? (() => {
-        const secili = new Set(
-          filterToViewport(
-            guide.stationsAhead.map((r) => r.station),
-            cerceve,
-            MAX_NAV_PIN,
-          ).map((s) => s.id),
-        );
-        return guide.stationsAhead.filter((r) => secili.has(r.station.id));
-      })()
-    : guide.stationsAhead.slice(0, MAX_NAV_PIN);
+  const gorunenPinler =
+    !takip && cerceve
+      ? (() => {
+          const secili = new Set(
+            filterToViewport(
+              guide.stationsAhead.map((r) => r.station),
+              cerceve,
+              MAX_NAV_PIN,
+            ).map((s) => s.id),
+          );
+          return guide.stationsAhead.filter((r) => secili.has(r.station.id));
+        })()
+      : guide.stationsAhead.slice(0, MAX_NAV_PIN);
   const pinAnahtari = gorunenPinler.map((r) => r.station.id).join(',');
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const haritaPinleri = useMemo(() => gorunenPinler, [pinAnahtari]);
