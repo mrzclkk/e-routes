@@ -261,8 +261,9 @@ export default function MapScreen() {
   const [cekmeceAcik, setCekmeceAcik] = useState(false);
   const [acikId, setAcikId] = useState<string | null>(null);
   const cekmeceYuksekligi = Math.min(pencere.height * 0.62, 560);
-  // Kapalıyken de en yakın İKİ istasyon kartı görünüyor: kullanıcı hiçbir şey
-  // sürüklemeden "yakınımda ne var" sorusunun cevabını görüyor.
+  // Kapalıyken en yakın İKİ istasyon kartı görünüyor: kullanıcı hiçbir şey
+  // sürüklemeden "yakınımda ne var" sorusunun cevabını görüyor, daha fazlası
+  // için çekiyor ya da liste içinde kaydırıyor.
   //
   // Ekran oranı DEĞİL sabit yükseklik: kart yüksekliği içeriğe bağlı (~113pt),
   // ekran boyuyla ölçeklenmiyor -- oran verilince büyük ekranda üçüncü kartın
@@ -299,6 +300,17 @@ export default function MapScreen() {
   const ustKaplama = guvenliAlan.top + spacing.sm + HIT_SLOP_MIN + spacing.sm + TIP_HAP_YUKSEKLIGI;
   const altKaplama = cekmeceAcik ? cekmeceYuksekligi : CEKMECE_PEEK;
   const gorunurYukseklik = pencere.height - ustKaplama - altKaplama;
+  /**
+   * `mapPadding`e giden alt pay — ORTALAMA matematiğinden (`gorunurYukseklik`)
+   * ayrı ve hep KAPALI yükseklik.
+   *
+   * Sebep: `mapPadding` Google logosunu kapalı saydığı alanın üstüne itiyor.
+   * Çekmece açıkken gerçek yüksekliği (ekranın %62'si) verilince logo ekranın
+   * ortasında kalıyordu. Çekmece açıkken logonun panelin arkasında kalması
+   * kabul — kullanıcı o an listeye bakıyor, gerçek harita uygulamaları da
+   * böyle yapıyor.
+   */
+  const haritaAltPayi = CEKMECE_PEEK;
 
   const konumaGit = useCallback(
     (hedef: Coords, animasyonlu = true) => {
@@ -495,7 +507,7 @@ export default function MapScreen() {
         mapPadding={{
           top: ustKaplama,
           right: 0,
-          bottom: altKaplama,
+          bottom: haritaAltPayi,
           left: 0,
         }}
         showsUserLocation
@@ -812,8 +824,6 @@ const styles = StyleSheet.create({
   // Arama çubuğu ayrı bir katmanda: `katman`ın `alignItems: 'flex-end'`i
   // yalnızca sağdaki butonlar için, arama tam genişlik olmalı.
   aramaKatman: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
-  // SearchField artık tam yuvarlak; sarmalayıcının yarıçapı aynı olmalı,
-  // yoksa gölge köşeli bir kutunun şeklini alır.
   aramaSonuclari: {
     marginTop: spacing.sm,
     maxHeight: 280,

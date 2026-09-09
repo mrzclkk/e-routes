@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -22,12 +22,14 @@ import {
   Card,
   DestinationBar,
   MapControls,
+  ROUTE_SHEET_PEEK,
   RoutePlanSheet,
   RouteStationList,
   SearchField,
   StationPin,
 } from '@/components';
 import {
+  filterToViewport,
   useAreaStations,
   useLocation,
   usePlaceSearch,
@@ -42,11 +44,41 @@ import { env } from '@/config/env';
 import { colors, elevation, radius, spacing, type as typeScale } from '@/theme';
 
 /**
- * Rota haritaya sığdırılırken kenarlarda bırakılan boşluk. Aynı değer
- * `mapPadding` olarak da veriliyor: hedef kutusu üstte, özet çekmecesi altta
- * haritanın ÜSTÜNDE durduğu için ortalama açıkta kalan alana göre yapılmalı.
+ * `fitToCoordinates`'e verilen SALT GÖRSEL kenar payı — rota çizgisi ekranın
+ * kenarına yapışmasın diye.
+ *
+ * Bir zamanlar `mapPadding` ile AYNI değerdi (üstte 150, altta 240). İkisi
+ * üst üste biniyordu: Google Maps SDK'sı hem haritanın kendi `padding`ini hem
+ * kamera güncellemesinin `edgeInsets`ini uyguluyor. 874pt'lik ekranda
+ * 150+240 iki kez düşülünce geriye ~94pt kalıyor ve harita rotayı oraya
+ * sığdırmak için ~9 kat uzaklaşıyordu (316 km'lik rotada Libya görünüyordu).
+ * Artık UI'ın kapattığı alanı YALNIZ `mapPadding` söylüyor, bu ise sadece
+ * estetik pay.
  */
-const HARITA_KENARI = { top: 150, right: 24, bottom: 240, left: 24 };
+const HARITA_KENARI = {
+  top: spacing.xxl,
+  right: spacing.xxl,
+  bottom: spacing.xxl,
+  left: spacing.xxl,
+};
+
+/** Üstteki yüzen blok (arama kutusu / DestinationBar + toggle) haritayı kapatıyor. */
+const UST_KAPLAMA = 132;
+
+/** Rota yokken altta çekmece yok; Google logosu ekranın dibinde dursun. */
+const ALT_KAPLAMA_BOS = spacing.lg;
+
+/**
+ * Haritada aynı anda çizilecek koridor istasyonu üst sınırı.
+ *
+ * `useAreaStations` pinleri `MAX_PINS = 150` ile sınırlıyor ama koridor
+ * listesinde böyle bir sınır yoktu: uzun bir rotada 150-250 özel `Marker`
+ * (her biri kendi `StationPin` görünümüyle) native tarafta tökezliyor ve
+ * pinler ya çok geç çiziliyor ya hiç görünmüyordu
+ * (`docs/perf-rota-olusturma-2026-09-09.md` → çözüm E). Liste görünümü
+ * hepsini göstermeye devam ediyor; bu yalnız harita katmanı için.
+ */
+const MAX_KORIDOR_PIN = 80;
 
 /** Başlangıç da konum da yokken haritanın açılacağı yer. */
 const TURKIYE_MERKEZI = { latitude: 39.0, longitude: 35.0 };
@@ -58,7 +90,7 @@ type AktifKutu = 'baslangic' | 'varis' | null;
 export default function RouteScreen() {
   const navigation = useNavigation();
   const route = useRoute<RouteProp<TabParamList, 'Route'>>();
-  const { coords } = useLocation();
+  const { coords, live } = useLocation();
   const { routes, selected, loading, error, search, select, clear } = useRoutes();
   // Seçili aracın soketleri koridor listesinde "aracına uygun" rozetini ve
   // uyuşmayan istasyonların soluk gösterimini besliyor. Araç yoksa nötr.
@@ -85,6 +117,8 @@ export default function RouteScreen() {
   const { stations: cevredekiIstasyonlar } = useAreaStations(selected ? null : cerceve);
 
   const mapRef = useRef<MapView>(null);
+  // `onMapReady` gelmeden imperatif kamera çağrıları sessizce düşüyor.
+  const [haritaHazir, setHaritaHazir] = useState(false);
 
   // İki bağımsız arama kutusu, aynı davranış -- ikisi de `usePlaceSearch`'ten.
   const baslangicArama = usePlaceSearch(coords);
@@ -108,6 +142,66 @@ export default function RouteScreen() {
   const baslangicDuzenle = duzenle === 'baslangic' && !!selected;
   /** DestinationBar yerine bir arama alanı gösterilecek mi? */
   const aramaModu = !selected || duzenle !== null;
+
+  /**
+   * Haritanın gerçekten açıkta kalan dikdörtgeni. Google logosu, "beni bul"
+   * ortalaması ve `fitToCoordinates` bunu esas alıyor; verilmezse logo
+   * çekmecenin arkasında kalıyor (SDK onu görünür tutmak için yukarı itiyor →
+   * kullanıcı geri bildirimi "logo ekranın ortasında").
+   */
+  const haritaKaplamasi = useMemo(
+    () => ({
+      top: UST_KAPLAMA,
+      right: 0,
+      bottom: selected && varis ? ROUTE_SHEET_PEEK : ALT_KAPLAMA_BOS,
+      left: 0,
+    }),
+    [selected, varis],
+  );
+
+  /**
+   * Haritaya çizilecek koridor pinleri — görünen çerçeveye göre süzülüp
+   * `MAX_KORIDOR_PIN` ile sınırlanıyor (bkz. sabitin yorumu). `useMemo`,
+   * `setCerceve` gibi sık durum değişimlerinde marker ağacının boşuna
+   * yeniden kurulmasını engelliyor.
+   */
+  const koridorPinleri = useMemo(() => {
+    const hepsi = rotaIstasyonlari.map(({ station }) => station);
+    if (hepsi.length <= MAX_KORIDOR_PIN) return hepsi;
+    return cerceve
+      ? filterToViewport(hepsi, cerceve, MAX_KORIDOR_PIN)
+      : hepsi.slice(0, MAX_KORIDOR_PIN);
+  }, [rotaIstasyonlari, cerceve]);
+
+  /**
+   * İlk konum sabitine BİR KEZ git.
+   *
+   * `initialRegion` yalnız mount anında uygulanıyor; konum sabiti birkaç
+   * saniye sonra geldiği için harita "Türkiye geneli" yedeğinde takılı
+   * kalıyordu — kullanıcı ekranı açınca alakasız bir yer görüyordu. Rota
+   * seçiliyse ona sığdırma (aşağıdaki effect) zaten devrede, karışmasın.
+   *
+   * "Bir kez" burada en fazla İKİ odaklanma: `MapScreen`'deki ile aynı iki
+   * kilit. İlk değer cihaz önbelleğinden (`live: false`, bayat olabilir)
+   * geliyorsa hızlı bir önizleme için oraya gidiyoruz, gerçek GPS sabiti
+   * gelince doğru konuma bir kez daha. Tek kilit olsaydı bayat önbellek
+   * kamerayı kilitlerdi (bkz. `kararlar.md` → "açılışta harita bayat
+   * konumda kalabiliyordu").
+   *
+   * `haritaHazir` şart: `mapRef.current`'ın dolu olması yerli haritanın hazır
+   * olduğu anlamına gelmiyor, `onMapReady` öncesi `animateToRegion` sessizce
+   * düşüyor. Kilit çağrının başarısına bakmadan yandığı için, ilk değer zaten
+   * canlıysa (önbellek hiç gelmemişse) ikinci bir şans olmazdı.
+   */
+  const ilkKonumaGidildiRef = useRef(false);
+  const ilkCanliKonumaGidildiRef = useRef(false);
+  useEffect(() => {
+    if (!haritaHazir || !coords || selected) return;
+    const kilit = live ? ilkCanliKonumaGidildiRef : ilkKonumaGidildiRef;
+    if (kilit.current) return;
+    kilit.current = true;
+    mapRef.current?.animateToRegion({ ...coords, latitudeDelta: 0.08, longitudeDelta: 0.08 }, 400);
+  }, [haritaHazir, coords, live, selected]);
 
   // Seçili rota değiştiğinde haritayı ona sığdır.
   useEffect(() => {
@@ -397,6 +491,7 @@ export default function RouteScreen() {
       <MapView
         ref={mapRef}
         onMapReady={() => {
+          setHaritaHazir(true);
           if (selected)
             mapRef.current?.fitToCoordinates(selected.points, {
               edgePadding: HARITA_KENARI,
@@ -414,7 +509,7 @@ export default function RouteScreen() {
         // Haritaya uzun bas → o nokta hedef (Google/Apple deseni; kısa dokunuş
         // kaydırırken kazara tetiklenirdi).
         onLongPress={haritayaUzunBasildi}
-        mapPadding={HARITA_KENARI}
+        mapPadding={haritaKaplamasi}
         showsUserLocation
         showsMyLocationButton={false}
         toolbarEnabled={false}
@@ -438,20 +533,18 @@ export default function RouteScreen() {
         ) : null}
 
         {/* Rota seçiliyse koridordaki istasyonlar, değilse çerçevedekiler. */}
-        {(selected ? rotaIstasyonlari.map(({ station }) => station) : cevredekiIstasyonlar).map(
-          (station) => (
-            <Marker
-              key={station.id}
-              coordinate={station.coords}
-              anchor={{ x: 0.5, y: 1 }}
-              title={station.name}
-              description={station.maxPowerKw ? `${Math.round(station.maxPowerKw)} kW` : undefined}
-              onCalloutPress={() => detayaGit(station)}
-            >
-              <StationPin currentType={station.currentType} />
-            </Marker>
-          ),
-        )}
+        {(selected ? koridorPinleri : cevredekiIstasyonlar).map((station) => (
+          <Marker
+            key={station.id}
+            coordinate={station.coords}
+            anchor={{ x: 0.5, y: 1 }}
+            title={station.name}
+            description={station.maxPowerKw ? `${Math.round(station.maxPowerKw)} kW` : undefined}
+            onCalloutPress={() => detayaGit(station)}
+          >
+            <StationPin currentType={station.currentType} />
+          </Marker>
+        ))}
 
         {varis ? <Marker coordinate={varis.coords} title={varis.name} /> : null}
       </MapView>

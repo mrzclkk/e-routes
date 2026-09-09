@@ -6,7 +6,7 @@ import Button from '@/components/Button';
 import MapAppButtons from '@/components/MapAppButtons';
 import { formatDuration, type Coords, type Route } from '@/types';
 import { formatDistance } from '@/utils/geo';
-import { colors, spacing, type as typeScale } from '@/theme';
+import { colors, radius, spacing, type as typeScale } from '@/theme';
 
 type Props = {
   routes: Route[];
@@ -22,10 +22,14 @@ type Props = {
 };
 
 /**
- * Kapalıyken görünen yükseklik — özet + "Rotayı Başlat" + harita uygulaması
- * butonları + atıf sığacak kadar. Alternatif rota listesi yalnız açıkken.
+ * Kapalıyken görünen yükseklik — tek satır özet + "Rotayı Başlat" + sessiz
+ * harita-uygulaması satırı sığacak kadar. Alternatifler ve atıf yalnız açıkken.
+ *
+ * `RouteScreen` bunu `mapPadding.bottom` olarak da kullanıyor: harita "altımın
+ * şu kadarı kapalı" bilgisini almazsa Google logosunu ve ortalamayı çekmecenin
+ * ARKASINA hizalıyor (kullanıcı geri bildirimi: "logo ekranın ortasında").
  */
-const PEEK_H = 264;
+export const ROUTE_SHEET_PEEK = 244;
 
 /** "18:42" — cihaz saatine göre tahmini varış. */
 function varisSaati(durationSeconds: number): string {
@@ -57,21 +61,29 @@ export default function RoutePlanSheet({
 
   const digerRotalar = routes.filter((r) => r.id !== selected.id);
   const acikYukseklik = Math.max(
-    PEEK_H + 44,
-    Math.min(Math.round(height * 0.55), PEEK_H + 48 + digerRotalar.length * 52),
+    ROUTE_SHEET_PEEK + 120,
+    Math.min(Math.round(height * 0.55), ROUTE_SHEET_PEEK + 150 + digerRotalar.length * 56),
   );
 
   return (
     <BottomDrawer
-      peekHeight={PEEK_H}
+      peekHeight={ROUTE_SHEET_PEEK}
       expandedHeight={acikYukseklik}
       expanded={acik}
       onExpandedChange={setAcik}
       peekLabel=""
     >
       <View style={styles.govde}>
+        {/* Özet tek satırda: süre solda iri, mesafe/varış hemen altında tek
+            satır. Önce üç ayrı satırdı; "sadeleştir" geri bildirimi. */}
         <View style={styles.baslikSatiri}>
-          <Text style={typeScale.title}>{formatDuration(selected.durationSeconds)}</Text>
+          <View style={styles.ozet}>
+            <Text style={typeScale.display}>{formatDuration(selected.durationSeconds)}</Text>
+            <Text style={styles.altSatir}>
+              {`${formatDistance(selected.distanceMeters)} · varış ${varisSaati(selected.durationSeconds)}`}
+              {selected.id === 'route-0' ? ' · en hızlı' : ''}
+            </Text>
+          </View>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Rotayı kapat"
@@ -82,21 +94,21 @@ export default function RoutePlanSheet({
             <MaterialCommunityIcons name="close" size={22} color={colors.inkSoft} />
           </Pressable>
         </View>
-        <Text style={styles.altSatir}>
-          {`Varış ${varisSaati(selected.durationSeconds)} · ${formatDistance(selected.distanceMeters)}`}
-          {selected.id === 'route-0' ? ' · en hızlı' : ''}
-        </Text>
 
-        <Button label="Rotayı Başlat" block onPress={onStart} />
+        <Button label="Rotayı Başlat" block size="lg" onPress={onStart} style={styles.baslat} />
+
+        {/* Devretme butonları artık çerçevesiz: asıl eylem "Rotayı Başlat",
+            bunlar ikincil. Çerçeveli hâlleri üç eşit ağırlıkta buton gibi
+            görünüyordu. */}
         <MapAppButtons
           destination={destination}
           destinationLabel={destinationLabel}
           origin={origin}
+          variant="quiet"
           style={styles.mapButtons}
         />
 
-        <Text style={styles.atif}>Rota ve sapmalar: © OpenStreetMap katkıcıları · OSRM</Text>
-
+        {/* Açıkken görünen kısım: alternatifler + atıf. */}
         <View style={styles.ayirac} />
         {digerRotalar.length === 0 ? (
           <Text style={styles.tekRota}>Bu mesafe için tek sürülebilir rota bulundu.</Text>
@@ -109,11 +121,15 @@ export default function RoutePlanSheet({
               onPress={() => onSelect(r.id)}
               style={({ pressed }) => [styles.altRota, pressed && styles.altRotaBasili]}
             >
-              <Text style={typeScale.body}>{formatDuration(r.durationSeconds)}</Text>
-              <Text style={styles.altRotaMesafe}>{formatDistance(r.distanceMeters)}</Text>
+              <View>
+                <Text style={typeScale.subtitle}>{formatDuration(r.durationSeconds)}</Text>
+                <Text style={styles.altRotaMesafe}>{formatDistance(r.distanceMeters)}</Text>
+              </View>
+              <MaterialCommunityIcons name="chevron-right" size={20} color={colors.inkMuted} />
             </Pressable>
           ))
         )}
+        <Text style={styles.atif}>Rota ve sapmalar: © OpenStreetMap katkıcıları · OSRM</Text>
       </View>
     </BottomDrawer>
   );
@@ -121,27 +137,30 @@ export default function RoutePlanSheet({
 
 const styles = StyleSheet.create({
   govde: { paddingHorizontal: spacing.xl },
-  baslikSatiri: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  baslikSatiri: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
+  ozet: { flex: 1 },
   kapat: {
     width: 32,
     height: 32,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 16,
+    borderRadius: radius.pill,
   },
   kapatBasili: { backgroundColor: colors.surfaceSunken },
-  altSatir: { ...typeScale.small, marginTop: spacing.xs, marginBottom: spacing.md },
-  mapButtons: { marginTop: spacing.sm },
+  altSatir: { ...typeScale.small, marginTop: 2 },
+  baslat: { marginTop: spacing.md },
+  mapButtons: { marginTop: spacing.xs },
   atif: {
     ...typeScale.caption,
     color: colors.inkMuted,
     textAlign: 'center',
     marginTop: spacing.md,
   },
-  ayirac: { height: 1, backgroundColor: colors.line, marginVertical: spacing.md },
-  tekRota: { ...typeScale.small },
+  ayirac: { height: 1, backgroundColor: colors.line, marginTop: spacing.md, marginBottom: 2 },
+  tekRota: { ...typeScale.small, paddingVertical: spacing.md },
   altRota: {
     flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'space-between',
     paddingVertical: spacing.md,
     borderBottomWidth: 1,
