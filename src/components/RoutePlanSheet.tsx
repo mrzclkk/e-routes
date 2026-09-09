@@ -6,7 +6,7 @@ import Button from '@/components/Button';
 import MapAppButtons from '@/components/MapAppButtons';
 import { formatDuration, type Coords, type Route } from '@/types';
 import { formatDistance } from '@/utils/geo';
-import { colors, radius, spacing, type as typeScale } from '@/theme';
+import { colors, radius, spacing, TAB_BAR_KAPLAMA, type as typeScale } from '@/theme';
 
 type Props = {
   routes: Route[];
@@ -29,7 +29,7 @@ type Props = {
  * şu kadarı kapalı" bilgisini almazsa Google logosunu ve ortalamayı çekmecenin
  * ARKASINA hizalıyor (kullanıcı geri bildirimi: "logo ekranın ortasında").
  */
-export const ROUTE_SHEET_PEEK = 244;
+export const ROUTE_SHEET_PEEK = 244 + TAB_BAR_KAPLAMA;
 
 /** "18:42" — cihaz saatine göre tahmini varış. */
 function varisSaati(durationSeconds: number): string {
@@ -136,7 +136,9 @@ export default function RoutePlanSheet({
 }
 
 const styles = StyleSheet.create({
-  govde: { paddingHorizontal: spacing.xl },
+  // Alt boşluk cam sekme çubuğunu hesaba katıyor: 'Rotayı Başlat' çubuğun
+  // arkasında kalmasın.
+  govde: { paddingHorizontal: spacing.xl, paddingBottom: TAB_BAR_KAPLAMA },
   baslikSatiri: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
   ozet: { flex: 1 },
   kapat: {

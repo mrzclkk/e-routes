@@ -12,16 +12,17 @@ export const acikHaritaStili = [
   { featureType: 'poi.attraction', stylers: [{ visibility: 'off' }] },
   { featureType: 'transit', elementType: 'labels.icon', stylers: [{ visibility: 'off' }] },
   // Zemin ve yeşil alan
-  { featureType: 'landscape', elementType: 'geometry', stylers: [{ color: '#F4F6F7' }] },
+  { featureType: 'landscape', elementType: 'geometry', stylers: [{ color: '#EDF1F3' }] },
   { featureType: 'poi.park', elementType: 'geometry', stylers: [{ color: '#E4EFE3' }] },
   // Su
   { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#CDE3EF' }] },
   { featureType: 'water', elementType: 'labels.text.fill', stylers: [{ color: '#8DA0AD' }] },
   // Yollar: otoyol biraz daha belirgin, gerisi silik
   { featureType: 'road.highway', elementType: 'geometry.fill', stylers: [{ color: '#FFFFFF' }] },
-  { featureType: 'road.highway', elementType: 'geometry.stroke', stylers: [{ color: '#E2E8EC' }] },
-  { featureType: 'road.arterial', elementType: 'geometry', stylers: [{ color: '#FAFBFC' }] },
-  { featureType: 'road.local', elementType: 'geometry', stylers: [{ color: '#FAFBFC' }] },
+  { featureType: 'road.highway', elementType: 'geometry.stroke', stylers: [{ color: '#C9D5DD' }] },
+  { featureType: 'road.arterial', elementType: 'geometry.fill', stylers: [{ color: '#FFFFFF' }] },
+  { featureType: 'road.arterial', elementType: 'geometry.stroke', stylers: [{ color: '#DDE4E9' }] },
+  { featureType: 'road.local', elementType: 'geometry.fill', stylers: [{ color: '#FFFFFF' }] },
   { featureType: 'road', elementType: 'labels.text.fill', stylers: [{ color: '#5A7183' }] },
   { featureType: 'road', elementType: 'labels.text.stroke', stylers: [{ color: '#FFFFFF' }] },
   // İdari sınır ve yer adları

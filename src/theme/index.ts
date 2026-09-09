@@ -133,6 +133,17 @@ export const radius = {
 export const HIT_SLOP_MIN = 44;
 
 /**
+ * Cam sekme çubuğunun kapattığı yükseklik (çubuk + ana ekran çizgisi).
+ *
+ * Liquid Glass'ta çubuk `position: 'absolute'` — içerik altından geçsin diye.
+ * Bunun bedeli: ekranların en alttaki içeriği kendiliğinden çubuğun arkasında
+ * kalıyor. Kaydırılan listelere ve alttan açılan panellere bu kadar boşluk
+ * eklenmeli. Sekmelerin İÇİNDE olmayan ekranlarda (NavScreen, StationDetail,
+ * VehicleForm, auth) gerekmez.
+ */
+export const TAB_BAR_KAPLAMA = 83;
+
+/**
  * Tek aile: **sistem yazı tipi** (iOS'ta SF Pro, Android'de Roboto).
  *
  * Faz 1'de başlıklar Barlow Semi Condensed'dı — Kaliforniya trafik
