@@ -1,9 +1,10 @@
-import { useCallback, useLayoutEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { Badge, Button, Card, Input, MapAppButtons, StarRating } from '@/components';
+import { BackButton, Badge, Button, Card, Input, MapAppButtons, StarRating } from '@/components';
 import {
   useAuth,
   useLocation,
@@ -170,10 +171,7 @@ export default function StationDetailScreen() {
   // Operatör tarifesi: fiyat sağlayıcıdan gelmediği için tek kaynağımız bu.
   const { priceFor } = useOperatorPrices();
   const tarife = priceFor(station);
-
-  useLayoutEffect(() => {
-    navigation.setOptions({ title: station.name });
-  }, [navigation, station.name]);
+  const insets = useSafeAreaInsets();
 
   /** Rota sekmesine geç, varış noktası bu istasyon olsun. */
   const rotaOlustur = useCallback(
@@ -194,190 +192,196 @@ export default function StationDetailScreen() {
    */
 
   return (
-    <ScrollView contentContainerStyle={styles.content}>
-      {/* Küçük harita önizlemesi. Dokunma kapalı: burada harita gezilmiyor,
+    <View style={styles.dolu}>
+      <BackButton />
+      <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.md }]}>
+        {/* Küçük harita önizlemesi. Dokunma kapalı: burada harita gezilmiyor,
           sadece "neresi" sorusu cevaplanıyor. */}
-      {env.googleMapsConfigured ? (
-        <View style={styles.haritaKutusu}>
-          <MapView
-            provider={PROVIDER_GOOGLE}
-            style={StyleSheet.absoluteFill}
-            initialRegion={{
-              ...station.coords,
-              latitudeDelta: 0.008,
-              longitudeDelta: 0.008,
-            }}
-            scrollEnabled={false}
-            zoomEnabled={false}
-            rotateEnabled={false}
-            pitchEnabled={false}
-            toolbarEnabled={false}
-          >
-            <Marker
-              coordinate={station.coords}
-              pinColor={station.currentType === 'dc' ? colors.dc : colors.ac}
-            />
-          </MapView>
-        </View>
-      ) : null}
+        {env.googleMapsConfigured ? (
+          <View style={styles.haritaKutusu}>
+            <MapView
+              provider={PROVIDER_GOOGLE}
+              style={StyleSheet.absoluteFill}
+              initialRegion={{
+                ...station.coords,
+                latitudeDelta: 0.008,
+                longitudeDelta: 0.008,
+              }}
+              scrollEnabled={false}
+              zoomEnabled={false}
+              rotateEnabled={false}
+              pitchEnabled={false}
+              toolbarEnabled={false}
+            >
+              <Marker
+                coordinate={station.coords}
+                pinColor={station.currentType === 'dc' ? colors.dc : colors.ac}
+              />
+            </MapView>
+          </View>
+        ) : null}
 
-      <View style={styles.baslik}>
-        <Text style={typeScale.display}>{station.name}</Text>
-        <View style={styles.rozetler}>
-          {station.currentType !== 'unknown' ? (
-            <Badge
-              label={station.currentType.toUpperCase()}
-              tone={station.currentType === 'dc' ? 'dc' : 'ac'}
-            />
-          ) : null}
-          <Badge label={`${station.connectorCount} soket`} />
-          {station.maxPowerKw !== null ? (
-            <Badge label={`${Math.round(station.maxPowerKw)} kW`} />
-          ) : null}
+        <View style={styles.baslik}>
+          <Text style={typeScale.display}>{station.name}</Text>
+          <View style={styles.rozetler}>
+            {station.currentType !== 'unknown' ? (
+              <Badge
+                label={station.currentType.toUpperCase()}
+                tone={station.currentType === 'dc' ? 'dc' : 'ac'}
+              />
+            ) : null}
+            <Badge label={`${station.connectorCount} soket`} />
+            {station.maxPowerKw !== null ? (
+              <Badge label={`${Math.round(station.maxPowerKw)} kW`} />
+            ) : null}
+          </View>
         </View>
-      </View>
 
-      <Card>
-        <Satir etiket="İşletmeci" deger={station.operator} />
-        <Satir etiket="Adres" deger={station.address} />
-        <Satir
-          etiket="Konum"
-          deger={[station.province, station.town].filter(Boolean).join(' · ') || null}
-        />
-        <Satir etiket="Uzaklık" deger={uzaklik === null ? null : `${formatDistance(uzaklik)} `} />
-        {/* Fiyat: sağlayıcıdan gelmiyor (TomTom `price` alanını hiç
+        <Card>
+          <Satir etiket="İşletmeci" deger={station.operator} />
+          <Satir etiket="Adres" deger={station.address} />
+          <Satir
+            etiket="Konum"
+            deger={[station.province, station.town].filter(Boolean).join(' · ') || null}
+          />
+          <Satir etiket="Uzaklık" deger={uzaklik === null ? null : `${formatDistance(uzaklik)} `} />
+          {/* Fiyat: sağlayıcıdan gelmiyor (TomTom `price` alanını hiç
             doldurmuyor), operatörün ilan ettiği tarifeden geliyor. Kesin
             tutar DEĞİL -- ZES kendi sayfasında "lokasyon bazlı değişebilir"
             diyor -- o yüzden "yaklaşık" ve okunma tarihiyle gösteriliyor. */}
-        <Satir
-          etiket="Fiyat"
-          deger={
-            tarife
-              ? `≈ ${tarife.pricePerKwh.toLocaleString('tr')} ₺/kWh · ${tarife.tier} tarifesi`
-              : (station.price ?? 'Bilinmiyor')
-          }
-        />
-        {tarife ? (
-          <Text style={styles.tarifeNotu}>
-            {tarife.operator} ilan ettiği tarife, {tarifeTarihi(tarife.checkedAt)} alındı. Fiyat
-            istasyona göre değişebilir; kesin tutar için operatörün uygulamasına bak.
-          </Text>
-        ) : null}
-        {/* Canlı doluluk TomTom'dan geliyor ve 3 dakikada bir tazeleniyor.
+          <Satir
+            etiket="Fiyat"
+            deger={
+              tarife
+                ? `≈ ${tarife.pricePerKwh.toLocaleString('tr')} ₺/kWh · ${tarife.tier} tarifesi`
+                : (station.price ?? 'Bilinmiyor')
+            }
+          />
+          {tarife ? (
+            <Text style={styles.tarifeNotu}>
+              {tarife.operator} ilan ettiği tarife, {tarifeTarihi(tarife.checkedAt)} alındı. Fiyat
+              istasyona göre değişebilir; kesin tutar için operatörün uygulamasına bak.
+            </Text>
+          ) : null}
+          {/* Canlı doluluk TomTom'dan geliyor ve 3 dakikada bir tazeleniyor.
             Her istasyonda yok; olmayanlarda eski "Bilinmiyor" metni kalıyor,
             boş bir gösterge çizmiyoruz. */}
-        <Satir
-          etiket="Durum"
-          deger={
-            dolulukVar && doluluk
-              ? `${doluluk.available} müsait · ${doluluk.occupied} dolu (${doluluk.total} soket)`
-              : AVAILABILITY_LABEL[station.availability]
-          }
-        />
+          <Satir
+            etiket="Durum"
+            deger={
+              dolulukVar && doluluk
+                ? `${doluluk.available} müsait · ${doluluk.occupied} dolu (${doluluk.total} soket)`
+                : AVAILABILITY_LABEL[station.availability]
+            }
+          />
 
-        {station.connectors.length > 0 ? (
-          <View style={styles.soketler}>
-            <Text style={styles.bilgiEtiket}>Soketler</Text>
-            {station.connectors.map((c, i) => (
-              <Text key={`${c.type}-${i}`} style={styles.soketSatiri}>
-                {connectorLabel(c)}
-              </Text>
-            ))}
-          </View>
-        ) : null}
+          {station.connectors.length > 0 ? (
+            <View style={styles.soketler}>
+              <Text style={styles.bilgiEtiket}>Soketler</Text>
+              {station.connectors.map((c, i) => (
+                <Text key={`${c.type}-${i}`} style={styles.soketSatiri}>
+                  {connectorLabel(c)}
+                </Text>
+              ))}
+            </View>
+          ) : null}
 
-        {/* Detaya her yerden geliniyordu ama buradan rotaya dönüş yoktu:
+          {/* Detaya her yerden geliniyordu ama buradan rotaya dönüş yoktu:
             kullanıcı geri gidip istasyonu listede yeniden bulmak zorundaydı.
             "Harita uygulamasında aç" HARİCİ uygulamayı açıyor, bu ise
             uygulamanın kendi Rota sekmesini kuruyor -- ikisi farklı iş. */}
-        <Button label="Rota oluştur" block onPress={rotaOlustur} style={styles.haritaButonu} />
-        {/* Yol tarifini harita uygulamasına devretme: iki seçenek de kartın
+          <Button label="Rota oluştur" block onPress={rotaOlustur} style={styles.haritaButonu} />
+          {/* Yol tarifini harita uygulamasına devretme: iki seçenek de kartın
             içinde, tek dokunuş. Eskiden tek buton + alttan açılan seçici
             vardı, "hangi uygulama" sorusu fazladan iki dokunuş demekti. */}
-        <Text style={styles.haritaEtiketi}>Yol tarifi</Text>
-        <MapAppButtons
-          destination={station.coords}
-          destinationLabel={station.name}
-          style={styles.haritaButonlari}
-        />
-      </Card>
-
-      {/* ---------------- Puanlar ---------------- */}
-
-      <View style={styles.bolum}>
-        <Text style={typeScale.title}>Puanlar</Text>
-
-        <Card>
-          {summary.average === null ? (
-            <Text style={typeScale.bodySoft}>Bu istasyona henüz puan verilmemiş. İlk sen ol.</Text>
-          ) : (
-            <View style={styles.ozet}>
-              <Text style={styles.ortalama}>{summary.average.toFixed(1)}</Text>
-              <View style={styles.ozetSag}>
-                <StarRating value={summary.average} size={18} />
-                <Text style={typeScale.small}>{summary.count} değerlendirme</Text>
-              </View>
-            </View>
-          )}
+          <Text style={styles.haritaEtiketi}>Yol tarifi</Text>
+          <MapAppButtons
+            destination={station.coords}
+            destinationLabel={station.name}
+            style={styles.haritaButonlari}
+          />
         </Card>
 
-        {loading ? (
-          /* Puanlar gelmeden formu çizmiyoruz: daha önce puan vermiş bir
+        {/* ---------------- Puanlar ---------------- */}
+
+        <View style={styles.bolum}>
+          <Text style={typeScale.title}>Puanlar</Text>
+
+          <Card>
+            {summary.average === null ? (
+              <Text style={typeScale.bodySoft}>
+                Bu istasyona henüz puan verilmemiş. İlk sen ol.
+              </Text>
+            ) : (
+              <View style={styles.ozet}>
+                <Text style={styles.ortalama}>{summary.average.toFixed(1)}</Text>
+                <View style={styles.ozetSag}>
+                  <StarRating value={summary.average} size={18} />
+                  <Text style={typeScale.small}>{summary.count} değerlendirme</Text>
+                </View>
+              </View>
+            )}
+          </Card>
+
+          {loading ? (
+            /* Puanlar gelmeden formu çizmiyoruz: daha önce puan vermiş bir
              kullanıcıya bir an "bu istasyonu değerlendir" formu çakıyordu. */
-          <Card>
-            <ActivityIndicator color={colors.inkSoft} />
-          </Card>
-        ) : isGuest ? (
-          <Card>
-            <Text style={typeScale.body}>Puan vermek için hesap gerekiyor.</Text>
-            <Text style={styles.misafirAciklama}>
-              Misafir olarak geziyorsun. Hesap açarsan puanların ve araç profilin kaydedilir.
-            </Text>
-          </Card>
-        ) : (
-          /* `key` kritik: puan Firestore'dan asenkron geliyor, geldiğinde
+            <Card>
+              <ActivityIndicator color={colors.inkSoft} />
+            </Card>
+          ) : isGuest ? (
+            <Card>
+              <Text style={typeScale.body}>Puan vermek için hesap gerekiyor.</Text>
+              <Text style={styles.misafirAciklama}>
+                Misafir olarak geziyorsun. Hesap açarsan puanların ve araç profilin kaydedilir.
+              </Text>
+            </Card>
+          ) : (
+            /* `key` kritik: puan Firestore'dan asenkron geliyor, geldiğinde
              bileşen yeniden kurulup form alanlarını dolu başlatıyor.
              Anahtar kullanıcının uid'si olduğu için sonraki güncellemelerde
              yeniden kurulum OLMUYOR — yani yazarken form sıfırlanmıyor. */
-          <KendiPuanin
-            key={myRating?.id ?? 'yeni'}
-            myRating={myRating}
-            busy={busy}
-            error={error}
-            onSubmit={submitRating}
-            onDelete={removeRating}
-          />
-        )}
+            <KendiPuanin
+              key={myRating?.id ?? 'yeni'}
+              myRating={myRating}
+              busy={busy}
+              error={error}
+              onSubmit={submitRating}
+              onDelete={removeRating}
+            />
+          )}
 
-        {ratings.filter((r) => r.userId !== myRating?.userId).length > 0 ? (
-          <View style={styles.yorumlar}>
-            {ratings
-              .filter((r) => r.userId !== myRating?.userId)
-              .map((r) => (
-                <Card key={r.id}>
-                  <View style={styles.yorumBasligi}>
-                    <Text style={typeScale.subtitle}>{r.authorName ?? 'Bir kullanıcı'}</Text>
-                    <StarRating value={r.score} size={14} />
-                  </View>
-                  <Text style={styles.yorumMetni}>{r.comment}</Text>
-                </Card>
-              ))}
-          </View>
-        ) : null}
-      </View>
+          {ratings.filter((r) => r.userId !== myRating?.userId).length > 0 ? (
+            <View style={styles.yorumlar}>
+              {ratings
+                .filter((r) => r.userId !== myRating?.userId)
+                .map((r) => (
+                  <Card key={r.id}>
+                    <View style={styles.yorumBasligi}>
+                      <Text style={typeScale.subtitle}>{r.authorName ?? 'Bir kullanıcı'}</Text>
+                      <StarRating value={r.score} size={14} />
+                    </View>
+                    <Text style={styles.yorumMetni}>{r.comment}</Text>
+                  </Card>
+                ))}
+            </View>
+          ) : null}
+        </View>
 
-      <View style={styles.dipnot}>
-        <MaterialCommunityIcons name="information-outline" size={16} color={colors.inkMuted} />
-        <Text style={styles.dipnotMetni}>
-          İstasyon bilgileri {station.source === 'tomtom' ? 'TomTom' : 'Open Charge Map'}
-          &apos;ten geliyor.
-        </Text>
-      </View>
-    </ScrollView>
+        <View style={styles.dipnot}>
+          <MaterialCommunityIcons name="information-outline" size={16} color={colors.inkMuted} />
+          <Text style={styles.dipnotMetni}>
+            İstasyon bilgileri {station.source === 'tomtom' ? 'TomTom' : 'Open Charge Map'}
+            &apos;ten geliyor.
+          </Text>
+        </View>
+      </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  dolu: { flex: 1, backgroundColor: colors.paper },
   content: {
     padding: spacing.xl,
     gap: spacing.xl,

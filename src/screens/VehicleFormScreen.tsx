@@ -1,5 +1,6 @@
-import { useLayoutEffect, useState } from 'react';
+import { useState } from 'react';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   Alert,
   ActivityIndicator,
@@ -12,7 +13,7 @@ import {
   View,
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { Button, Card, ChipSelect, Input, VehiclePicker } from '@/components';
+import { BackButton, Button, Card, ChipSelect, Input, VehiclePicker } from '@/components';
 import { useVehicles } from '@/hooks';
 import { VEHICLE_CATALOG, type VehicleModel } from '@/data/vehicleCatalog';
 import { CONNECTOR_TYPES, validateVehicle, type Vehicle, type ConnectorType } from '@/types';
@@ -35,14 +36,18 @@ export default function VehicleFormScreen() {
   const navigation = useNavigation();
   const route = useRoute<RouteProp<RootStackParamList, 'VehicleForm'>>();
   const { vehicles, loading, error } = useVehicles();
+  const insets = useSafeAreaInsets();
   const vehicleId = route.params?.vehicleId;
   const vehicle = vehicles.find((v) => v.id === vehicleId);
   if (vehicleId && loading) return <ActivityIndicator color={colors.ink} />;
   if (vehicleId && !vehicle)
     return (
-      <View style={styles.content}>
-        <Text>{error ?? 'Araç bulunamadı. Silinmiş olabilir.'}</Text>
-        <Button label="Geri dön" onPress={() => navigation.goBack()} />
+      <View style={styles.flex}>
+        <BackButton />
+        <View style={[styles.content, { paddingTop: insets.top + spacing.xxl }]}>
+          <Text>{error ?? 'Araç bulunamadı. Silinmiş olabilir.'}</Text>
+          <Button label="Geri dön" onPress={() => navigation.goBack()} />
+        </View>
       </View>
     );
   return <VehicleEditor key={vehicleId ?? 'new'} duzenlenen={vehicle} />;
@@ -53,6 +58,7 @@ type Mod = 'secilecek' | 'ozet' | 'elle';
 
 function VehicleEditor({ duzenlenen }: { duzenlenen: Vehicle | undefined }) {
   const navigation = useNavigation();
+  const insets = useSafeAreaInsets();
   const { addVehicle, updateVehicle, removeVehicle, busy, error } = useVehicles();
 
   const duzenlemeMi = Boolean(duzenlenen);
@@ -78,10 +84,6 @@ function VehicleEditor({ duzenlenen }: { duzenlenen: Vehicle | undefined }) {
   const [maksGuc, setMaksGuc] = useState(duzenlenen ? String(duzenlenen.maxChargePowerKw) : '');
   const [soketler, setSoketler] = useState<ConnectorType[]>(duzenlenen?.connectorTypes ?? []);
   const [hatalar, setHatalar] = useState<Record<string, string>>({});
-
-  useLayoutEffect(() => {
-    navigation.setOptions({ title: duzenlemeMi ? 'Aracı düzenle' : 'Araç ekle' });
-  }, [navigation, duzenlemeMi]);
 
   const sayiOku = (deger: string) => Number(deger.replace(',', '.'));
 
@@ -149,126 +151,134 @@ function VehicleEditor({ duzenlenen }: { duzenlenen: Vehicle | undefined }) {
   };
 
   return (
-    <KeyboardAvoidingView
-      style={styles.flex}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      keyboardVerticalOffset={Platform.OS === 'ios' ? 96 : 0}
-    >
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Text style={styles.giris}>
-          Bu bilgiler, sana hangi istasyonların uyduğunu ve şarjın ne kadar süreceğini belirleyecek.
-        </Text>
+    <View style={styles.flex}>
+      <BackButton />
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 96 : 0}
+      >
+        <ScrollView
+          contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.md }]}
+          keyboardShouldPersistTaps="handled"
+        >
+          <Text style={styles.baslik}>{duzenlemeMi ? 'Aracı düzenle' : 'Araç ekle'}</Text>
+          <Text style={styles.giris}>
+            Bu bilgiler, sana hangi istasyonların uyduğunu ve şarjın ne kadar süreceğini
+            belirleyecek.
+          </Text>
 
-        {mod === 'secilecek' ? (
-          <View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Marka ve model seç"
-              onPress={() => setPickerAcik(true)}
-              style={({ pressed }) => [styles.secimButonu, pressed && styles.secimButonuBasili]}
-            >
-              <MaterialCommunityIcons name="car-electric-outline" size={22} color={colors.ink} />
-              <Text style={styles.secimButonuMetni}>Marka ve model seç</Text>
-              <MaterialCommunityIcons name="chevron-right" size={20} color={colors.inkMuted} />
-            </Pressable>
-            {hatalar.marka ? <Text style={styles.hata}>{hatalar.marka}</Text> : null}
-          </View>
-        ) : mod === 'ozet' ? (
-          <Card>
-            <View style={styles.ozetUst}>
-              <View style={styles.ozetMetinler}>
-                <Text style={typeScale.subtitle}>
-                  {marka} {model}
-                </Text>
-                <Text style={styles.ozetAciklama}>
-                  Batarya, şarj gücü ve soket bilgisi bu modele göre dolduruldu -- aracının donanım
-                  seviyesi farklıysa aşağıdan düzeltebilirsin.
-                </Text>
+          {mod === 'secilecek' ? (
+            <View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Marka ve model seç"
+                onPress={() => setPickerAcik(true)}
+                style={({ pressed }) => [styles.secimButonu, pressed && styles.secimButonuBasili]}
+              >
+                <MaterialCommunityIcons name="car-electric-outline" size={22} color={colors.ink} />
+                <Text style={styles.secimButonuMetni}>Marka ve model seç</Text>
+                <MaterialCommunityIcons name="chevron-right" size={20} color={colors.inkMuted} />
+              </Pressable>
+              {hatalar.marka ? <Text style={styles.hata}>{hatalar.marka}</Text> : null}
+            </View>
+          ) : mod === 'ozet' ? (
+            <Card>
+              <View style={styles.ozetUst}>
+                <View style={styles.ozetMetinler}>
+                  <Text style={typeScale.subtitle}>
+                    {marka} {model}
+                  </Text>
+                  <Text style={styles.ozetAciklama}>
+                    Batarya, şarj gücü ve soket bilgisi bu modele göre dolduruldu -- aracının
+                    donanım seviyesi farklıysa aşağıdan düzeltebilirsin.
+                  </Text>
+                </View>
+                <Button label="Değiştir" variant="quiet" onPress={() => setPickerAcik(true)} />
               </View>
-              <Button label="Değiştir" variant="quiet" onPress={() => setPickerAcik(true)} />
+            </Card>
+          ) : (
+            <View>
+              <View style={styles.elleUst}>
+                <Text style={styles.elleBaslik}>Elle giriliyor</Text>
+                <Button label="Listeden seç" variant="quiet" onPress={() => setPickerAcik(true)} />
+              </View>
+              <View style={styles.ikili}>
+                <Input
+                  label="Marka"
+                  value={marka}
+                  onChangeText={setMarka}
+                  placeholder="Togg"
+                  error={hatalar.marka}
+                  containerStyle={styles.yarim}
+                />
+                <Input
+                  label="Model"
+                  value={model}
+                  onChangeText={setModel}
+                  placeholder="T10X"
+                  error={hatalar.model}
+                  containerStyle={styles.yarim}
+                />
+              </View>
             </View>
-          </Card>
-        ) : (
-          <View>
-            <View style={styles.elleUst}>
-              <Text style={styles.elleBaslik}>Elle giriliyor</Text>
-              <Button label="Listeden seç" variant="quiet" onPress={() => setPickerAcik(true)} />
-            </View>
-            <View style={styles.ikili}>
+          )}
+
+          {mod !== 'secilecek' ? (
+            <>
               <Input
-                label="Marka"
-                value={marka}
-                onChangeText={setMarka}
-                placeholder="Togg"
-                error={hatalar.marka}
-                containerStyle={styles.yarim}
+                label="Batarya kapasitesi"
+                value={batarya}
+                onChangeText={setBatarya}
+                placeholder="58"
+                keyboardType="decimal-pad"
+                hint="kWh cinsinden. Aracın ruhsatında veya üretici sayfasında yazar."
+                error={hatalar.batarya}
               />
+
               <Input
-                label="Model"
-                value={model}
-                onChangeText={setModel}
-                placeholder="T10X"
-                error={hatalar.model}
-                containerStyle={styles.yarim}
+                label="Maksimum şarj gücü"
+                value={maksGuc}
+                onChangeText={setMaksGuc}
+                placeholder="150"
+                keyboardType="decimal-pad"
+                hint="kW cinsinden. Aracın kabul edebileceği en yüksek güç."
+                error={hatalar.maksGuc}
               />
-            </View>
-          </View>
-        )}
 
-        {mod !== 'secilecek' ? (
-          <>
-            <Input
-              label="Batarya kapasitesi"
-              value={batarya}
-              onChangeText={setBatarya}
-              placeholder="58"
-              keyboardType="decimal-pad"
-              hint="kWh cinsinden. Aracın ruhsatında veya üretici sayfasında yazar."
-              error={hatalar.batarya}
-            />
+              <ChipSelect
+                label="Soket tipleri"
+                options={CONNECTOR_TYPES}
+                selected={soketler}
+                onChange={setSoketler}
+                error={hatalar.soketler}
+              />
+            </>
+          ) : null}
 
-            <Input
-              label="Maksimum şarj gücü"
-              value={maksGuc}
-              onChangeText={setMaksGuc}
-              placeholder="150"
-              keyboardType="decimal-pad"
-              hint="kW cinsinden. Aracın kabul edebileceği en yüksek güç."
-              error={hatalar.maksGuc}
-            />
+          {error ? <Text style={styles.hata}>{error}</Text> : null}
 
-            <ChipSelect
-              label="Soket tipleri"
-              options={CONNECTOR_TYPES}
-              selected={soketler}
-              onChange={setSoketler}
-              error={hatalar.soketler}
-            />
-          </>
-        ) : null}
+          <Button
+            label={duzenlemeMi ? 'Değişiklikleri kaydet' : 'Aracı kaydet'}
+            size="lg"
+            block
+            loading={busy}
+            onPress={kaydet}
+          />
 
-        {error ? <Text style={styles.hata}>{error}</Text> : null}
+          {duzenlemeMi ? (
+            <Button label="Aracı sil" variant="quiet" block onPress={sil} style={styles.sil} />
+          ) : null}
+        </ScrollView>
 
-        <Button
-          label={duzenlemeMi ? 'Değişiklikleri kaydet' : 'Aracı kaydet'}
-          size="lg"
-          block
-          loading={busy}
-          onPress={kaydet}
+        <VehiclePicker
+          visible={pickerAcik}
+          onClose={() => setPickerAcik(false)}
+          onSelect={katalogdanSec}
+          onManual={elleGirisineGec}
         />
-
-        {duzenlemeMi ? (
-          <Button label="Aracı sil" variant="quiet" block onPress={sil} style={styles.sil} />
-        ) : null}
-      </ScrollView>
-
-      <VehiclePicker
-        visible={pickerAcik}
-        onClose={() => setPickerAcik(false)}
-        onSelect={katalogdanSec}
-        onManual={elleGirisineGec}
-      />
-    </KeyboardAvoidingView>
+      </KeyboardAvoidingView>
+    </View>
   );
 }
 
@@ -279,6 +289,7 @@ const styles = StyleSheet.create({
     gap: spacing.lg,
     flexGrow: 1,
   },
+  baslik: { ...typeScale.display },
   giris: { ...typeScale.bodySoft, maxWidth: 340 },
   hata: { ...typeScale.small, color: colors.danger },
   ikili: { flexDirection: 'row', gap: spacing.md, marginTop: spacing.md },

@@ -71,37 +71,21 @@ export default function RootNavigator() {
     <NavigationContainer theme={navigationTheme}>
       <Stack.Navigator
         screenOptions={{
-          headerTitleStyle: { fontFamily: fonts.display, fontSize: 19 },
-          headerTintColor: colors.ink,
-          // Varsayılan hâlde iOS geri butonuna önceki route'un ADINI yazıyor,
-          // bu da "Tabs" gibi teknik bir kelime çıkarıyordu.
-          headerBackTitle: 'Geri',
-          headerShadowVisible: false,
+          // Hiçbir alt ekran native başlık kullanmıyor; geri tuşu her ekranda
+          // ekranın kendi içindeki `<BackButton />` (sol üst, tutarlı).
+          headerShown: false,
           contentStyle: { backgroundColor: colors.paper },
         }}
       >
         {user ? (
           <Stack.Group>
-            <Stack.Screen name="Tabs" component={TabNavigator} options={{ headerShown: false }} />
-            <Stack.Screen
-              name="StationDetail"
-              component={StationDetailScreen}
-              options={{ title: 'İstasyon' }}
-            />
-            <Stack.Screen
-              name="VehicleForm"
-              component={VehicleFormScreen}
-              // Başlık ekranın kendisi tarafından ayarlanıyor (ekleme/düzenleme).
-              options={{ title: 'Araç' }}
-            />
-            <Stack.Screen
-              name="Navigation"
-              component={NavScreen}
-              options={{ headerShown: false, animation: 'fade' }}
-            />
+            <Stack.Screen name="Tabs" component={TabNavigator} />
+            <Stack.Screen name="StationDetail" component={StationDetailScreen} />
+            <Stack.Screen name="VehicleForm" component={VehicleFormScreen} />
+            <Stack.Screen name="Navigation" component={NavScreen} options={{ animation: 'fade' }} />
           </Stack.Group>
         ) : (
-          <Stack.Group screenOptions={{ headerShown: false }}>
+          <Stack.Group>
             <Stack.Screen name="Login" component={LoginScreen} />
             <Stack.Screen name="Register" component={RegisterScreen} />
           </Stack.Group>

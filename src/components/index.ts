@@ -1,3 +1,4 @@
+export { default as BackButton } from '@/components/BackButton';
 export { default as Badge } from '@/components/Badge';
 export { default as BottomDrawer } from '@/components/BottomDrawer';
 export { default as Button } from '@/components/Button';
