@@ -227,12 +227,13 @@ export async function searchPlaces(query: string, near?: Coords): Promise<PlaceR
   // `near` verilirse sonuçlar kullanıcının çevresine göre sıralanıyor —
   // "Migros" araması İstanbul'daki kullanıcıya İstanbul'dakini önce gösteriyor.
   const yakinlik = near ? `&lat=${near.latitude}&lon=${near.longitude}` : '';
-  // `maxFuzzyLevel=2`: TomTom varsayılanı (4) çok agresif — "samsun" araması
-  // "Samsung" mağazalarını getiriyordu. 2 hâlâ küçük yazım hatasını tolere
-  // ediyor ama farklı kelimeye atlamıyor.
+  // `maxFuzzyLevel=1`: yalnız büyük/küçük harf + Türkçe aksan normalleştirmesi,
+  // yazım "düzeltmesi" yok. Seviye 2 bile "samsun" → "Samsung" tek harf
+  // ikamesine atlıyordu (simülatörde doğrulandı). Kalan marka çakışmaları
+  // `islePlaceSonuclari` içindeki alaka filtresiyle temizleniyor.
   const url =
     `${BASE}/search/${encodeURIComponent(trimmed)}.json?key=${encodeURIComponent(key)}` +
-    `&countrySet=TR&limit=10&typeahead=true&minFuzzyLevel=1&maxFuzzyLevel=2${yakinlik}`;
+    `&countrySet=TR&limit=15&typeahead=true&minFuzzyLevel=1&maxFuzzyLevel=1${yakinlik}`;
 
   const response = await fetchJson<{ results?: TomTomHamYer[] }>(url);
   if (!response.ok) throw new Error(`Arama başarısız (HTTP ${response.status})`);

@@ -103,7 +103,7 @@ test('sıralama — coğrafya sonuçları POI/adresten önce gelir', () => {
     {
       id: 'poi',
       type: 'POI',
-      poi: { name: 'Samsung Bayi' },
+      poi: { name: 'Samsun Bayi' },
       address: { freeformAddress: 'a' },
       ...konum(41, 36),
     },
@@ -122,4 +122,106 @@ test('sıralama — coğrafya sonuçları POI/adresten önce gelir', () => {
     },
   ];
   expect(islePlaceSonuclari(ham, 'samsun').map((r) => r.id)).toEqual(['geo', 'poi', 'addr']);
+});
+
+test('marka çakışması — "samsun" araması "Samsung" işletmelerini eler, coğrafya kalır', () => {
+  const poi = (id: string, name: string, lat: number): TomTomHamYer => ({
+    id,
+    type: 'POI',
+    poi: { name },
+    address: { freeformAddress: `${name}, Adapazarı` },
+    ...konum(lat, 30.4),
+  });
+  const ham: TomTomHamYer[] = [
+    {
+      id: 'geo',
+      type: 'Geography',
+      entityType: 'CountrySubdivision',
+      address: { freeformAddress: 'Samsun', countrySubdivision: 'Samsun' },
+      ...konum(41.29, 36.33),
+    },
+    poi('s1', 'Samsung', 40.78),
+    poi('s2', 'Samsung', 40.79),
+    poi('s3', 'Sakarya Samsunlular Derneği', 40.77),
+  ];
+  expect(islePlaceSonuclari(ham, 'samsun').map((r) => r.name)).toEqual(['Samsun']);
+});
+
+test('alaka filtresi — sorgu adda TAM KELİME olarak geçen POI kalır (ayraçlar bölünür)', () => {
+  const ham: TomTomHamYer[] = [
+    {
+      id: 'geo',
+      type: 'Geography',
+      entityType: 'Municipality',
+      address: { freeformAddress: 'Serdivan, Sakarya', municipality: 'Serdivan' },
+      ...konum(40.77, 30.36),
+    },
+    {
+      id: 'avm',
+      type: 'POI',
+      poi: { name: 'Serdivan Alışveriş Merkezi' },
+      address: { freeformAddress: 'Serdivan AVM' },
+      ...konum(40.78, 30.37),
+    },
+    {
+      id: 'sarj',
+      type: 'POI',
+      poi: { name: 'Trugo-Serdivan/AVM', classifications: [{ code: 'ELECTRIC_VEHICLE_STATION' }] },
+      address: { freeformAddress: 'Trugo' },
+      ...konum(40.79, 30.38),
+    },
+  ];
+  expect(
+    islePlaceSonuclari(ham, 'serdivan')
+      .map((r) => r.id)
+      .sort(),
+  ).toEqual(['avm', 'geo', 'sarj']);
+});
+
+test('çok kelimeli sorguda alaka filtresi uygulanmaz (fuzzy serbest)', () => {
+  const ham: TomTomHamYer[] = [
+    {
+      id: 'poi',
+      type: 'POI',
+      poi: { name: 'Menderes İş Merkezi' },
+      address: { freeformAddress: 'Adnan Menderes Cd.' },
+      ...konum(40.78, 30.4),
+    },
+  ];
+  expect(islePlaceSonuclari(ham, 'adnan menderes').map((r) => r.name)).toEqual([
+    'Menderes İş Merkezi',
+  ]);
+});
+
+test('kısa sorguda (<4 harf) alaka filtresi uygulanmaz', () => {
+  const ham: TomTomHamYer[] = [
+    {
+      id: 'geo',
+      type: 'Geography',
+      entityType: 'CountrySubdivision',
+      address: { freeformAddress: 'Rize', countrySubdivision: 'Rize' },
+      ...konum(41.02, 40.52),
+    },
+    {
+      id: 'poi',
+      type: 'POI',
+      poi: { name: 'Rizespor Kulübü' },
+      address: { freeformAddress: 'Rizespor' },
+      ...konum(41.03, 40.53),
+    },
+  ];
+  expect(islePlaceSonuclari(ham, 'riz')).toHaveLength(2);
+});
+
+test('alaka filtresi her sonucu elerse ham sonuçlara düşülür (boş liste gösterme)', () => {
+  const ham: TomTomHamYer[] = [
+    {
+      id: 'poi',
+      type: 'POI',
+      poi: { name: 'Zzz Cafe' },
+      address: { freeformAddress: 'Zzz' },
+      ...konum(40, 30),
+    },
+  ];
+  expect(islePlaceSonuclari(ham, 'qwerty')).toHaveLength(1);
 });
