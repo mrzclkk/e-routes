@@ -1808,13 +1808,15 @@ Mirza'nın `useNavGuide`/`useLocation`/`nav.ts` dosyalarına dokunulmuyor). Sır
 - **Madde 4** (manevra ikonları): spec §3.3'ün istediği `turn-right` /
   `turn-left` / `turn-slight-*` / `turn-sharp-*` ailesi **bu
   MaterialCommunityIcons sürümünde YOK** (doğrulandı — glyphmap taraması).
-  Eşleme modifier-only sözlükten `maneuverIcon(type, modifier)` saf
-  fonksiyonuna çevrildi; `type` bazlı dallar eklendi: `roundabout` / `rotary` /
-  `roundabout turn` → `sign-direction`, `on ramp` / `merge` → `merge`,
-  `off ramp` / `fork` → yön çaprazı / `directions-fork`, `uturn` (type ya da
-  modifier) → `arrow-u-left-top`, `arrive` → `flag-checkered`; kalan modifier
-  ailesi (bugünkü çapraz oklar) + bilinmeyen → `arrow-up`. `maneuverIcon` +
-  `yonMetni` export edilip `tests/maneuverBanner.test.ts` ile birim test.
+  Eşleme, yeni **saf `src/utils/maneuver.ts`** modülüne taşındı
+  (`maneuverIcon(type, modifier)` + `yonMetni` + `ManeuverIconName`) — Vitest
+  `react-native`/`@expo/vector-icons` çözemediği için `ManeuverBanner.tsx`
+  içinde test edilemezdi (`navGuide.ts` deseni). `type` bazlı dallar eklendi:
+  `roundabout` / `rotary` / `roundabout turn` → `sign-direction`,
+  `on ramp` / `merge` → `merge`, `off ramp` / `fork` → yön çaprazı,
+  `uturn` (type ya da modifier) → `arrow-u-left-top`, `arrive` →
+  `flag-checkered`; kalan modifier ailesi (bugünkü çapraz oklar) + bilinmeyen →
+  `arrow-up`. `tests/maneuver.test.ts` (10 vaka, TDD).
 - **Madde 3** (`MapControls` konumu): `styles.kontroller` `top: '38%'` →
   `bottom: PEEK_HEIGHT + spacing.md` (`PEEK_HEIGHT = 132` modül sabiti,
   `BottomDrawer peekHeight` de onu kullanır). Çekmece açıkken (`cekmeceAcik`)
@@ -1824,10 +1826,12 @@ Mirza'nın `useNavGuide`/`useLocation`/`nav.ts` dosyalarına dokunulmuyor). Sır
   bayrak + `ActivityIndicator` + "İstasyonlar aranıyor…"; `stationsAhead`
   dolunca **ya da 6 sn** sonra kapanır, sonra liste ya da "istasyon yok".
   Kesin değil; temiz hâli Mirza'ya (aşağıda).
-- **Madde 2** (`route.points.length < 2`): `NavScreen` açılışta guard kartı
-  ("Rota geçersiz" + [Bitir], madde 1'in kartıyla aynı bileşen);
-  `navGuide.ts` `routeMetrics`/`progressOnRoute` NaN üretmesin diye küçük
-  guard + `tests/navGuide.test.ts` vakası.
+- **Madde 2** (`route.points.length < 2`): `NavScreen` en başta — hook'lardan
+  ÖNCE, bileşen sınırında — "Rota geçersiz" + [Bitir] kartına düşüyor; rehber
+  alt bileşeni (`NavRehber`, tüm hook'lar burada) hiç mount edilmiyor.
+  `navGuide.ts` saf yardımcıları zaten degenere rotada NaN üretmiyor
+  (`projectOntoPolyline` 0/1 nokta dalları + `remaining`'de `|| 1` bölen
+  guard'ı Phase 0'da var — doğrulandı); ek guard/test eklenmedi.
 
 **Mirza'ya — Spec 2B cila, temiz hâli (opsiyonel; Selim'in "en iyi çaba"
 parçalarını değiştirir):**
