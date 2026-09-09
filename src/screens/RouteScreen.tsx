@@ -83,6 +83,9 @@ const MAX_KORIDOR_PIN = 80;
 /** Başlangıç da konum da yokken haritanın açılacağı yer. */
 const TURKIYE_MERKEZI = { latitude: 39.0, longitude: 35.0 };
 
+/** Başlangıç işaretinin çapı — arama kutusundaki halka ikonuyla aynı dil. */
+const BASLANGIC_ISARETI = 18;
+
 type Gorunum = 'harita' | 'liste';
 /** Hangi arama kutusunun sonuç listesi açık. */
 type AktifKutu = 'baslangic' | 'varis' | null;
@@ -542,6 +545,20 @@ export default function RouteScreen() {
           </Marker>
         ))}
 
+        {/* Rota çizilince başlangıç da işaretleniyor. Olmadığı sürece çizgi
+            "boşlukta başlıyor" gibi duruyordu (kullanıcı geri bildirimi);
+            ayrıca OSRM başlangıcı en yakın yola oturttuğu için seçilen nokta
+            ile çizginin başladığı yer arasında birkaç on metre olabiliyor —
+            işaret bu farkı görünür kılıyor. */}
+        {selected && baslangicKoordinati ? (
+          <Marker
+            coordinate={baslangicKoordinati}
+            anchor={{ x: 0.5, y: 0.5 }}
+            title={baslangicArama.selected?.name ?? 'Konumunuz'}
+          >
+            <View style={styles.baslangicIsareti} />
+          </Marker>
+        ) : null}
         {varis ? <Marker coordinate={varis.coords} title={varis.name} /> : null}
       </MapView>
 
@@ -606,6 +623,15 @@ export default function RouteScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.paper },
   dolu: { flex: 1, backgroundColor: colors.paper },
+
+  baslangicIsareti: {
+    width: BASLANGIC_ISARETI,
+    height: BASLANGIC_ISARETI,
+    borderRadius: BASLANGIC_ISARETI / 2,
+    backgroundColor: colors.surface,
+    borderWidth: 4,
+    borderColor: colors.brand,
+  },
 
   ustKatman: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.sm },
   aramaSarmal: { ...elevation.floating, borderRadius: radius.pill },
