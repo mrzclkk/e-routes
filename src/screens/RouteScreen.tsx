@@ -1,13 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  FlatList,
-  Keyboard,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import MapView, {
@@ -22,6 +14,7 @@ import {
   Card,
   DestinationBar,
   MapControls,
+  PlaceResultList,
   ROUTE_SHEET_PEEK,
   RoutePlanSheet,
   RouteStationList,
@@ -402,7 +395,7 @@ export default function RouteScreen() {
         />
       )}
 
-      {selected ? (
+      {selected && !aramaModu ? (
         <View style={styles.toggle}>
           {(['harita', 'liste'] as const).map((secenek) => {
             const etkin = gorunum === secenek;
@@ -427,61 +420,37 @@ export default function RouteScreen() {
     </>
   );
 
-  const aramaSonuclari =
-    aktifArama && (aktifArama.results.length > 0 || aktifArama.loading || aktifArama.error) ? (
-      <View style={styles.sonucKatmani}>
-        {aktifArama.loading && aktifArama.results.length === 0 ? (
-          <View style={styles.ortalaKutu}>
-            <ActivityIndicator color={colors.ink} />
-          </View>
-        ) : aktifArama.error ? (
-          <Text style={styles.sonucHatasi}>{aktifArama.error}</Text>
-        ) : (
-          <FlatList
-            data={aktifArama.results}
-            keyExtractor={(yer) => yer.id}
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={styles.sonucListesi}
-            renderItem={({ item }) => (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`${item.name}, ${item.address}`}
-                onPress={() => (aktifKutu === 'baslangic' ? baslangicSec(item) : varisSec(item))}
-                style={({ pressed }) => [styles.sonuc, pressed && styles.sonucBasili]}
-              >
-                <MaterialCommunityIcons
-                  name="map-marker-outline"
-                  size={20}
-                  color={colors.inkSoft}
-                />
-                <View style={styles.sonucMetin}>
-                  <Text style={typeScale.subtitle} numberOfLines={1}>
-                    {item.name}
-                  </Text>
-                  <Text style={typeScale.caption} numberOfLines={1}>
-                    {item.address}
-                  </Text>
-                </View>
-              </Pressable>
-            )}
-          />
-        )}
-      </View>
-    ) : null;
+  /** Arama kutusuna yazılmış ve gösterilecek bir şey var mı (sonuç/yükleniyor/hata). */
+  const aramaAktif =
+    !!aktifArama && (aktifArama.results.length > 0 || aktifArama.loading || !!aktifArama.error);
+
+  // Arama sonucu varken harita GİZLENİR: üstte kutu, altında tam ekran temiz
+  // liste (Apple Maps deseni). Sonuç seçilince / ✕'le eski harita akışına dönülür.
+  if (aramaModu && aramaAktif && aktifArama) {
+    return (
+      <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+        <View style={styles.baslikAlani}>{aramaBlogu}</View>
+        <PlaceResultList
+          results={aktifArama.results}
+          loading={aktifArama.loading}
+          error={aktifArama.error}
+          onSelect={(yer) => (aktifKutu === 'baslangic' ? baslangicSec(yer) : varisSec(yer))}
+        />
+      </SafeAreaView>
+    );
+  }
 
   // Liste görünümü: harita yerine tam ekran liste, üst blok normal başlık.
   if (selected && gorunum === 'liste') {
     return (
       <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
         <View style={styles.baslikAlani}>{aramaBlogu}</View>
-        {aramaSonuclari ?? (
-          <RouteStationList
-            stations={rotaIstasyonlari}
-            loading={istasyonlarYukleniyor}
-            error={istasyonHatasi}
-            onOpenDetail={detayaGit}
-          />
-        )}
+        <RouteStationList
+          stations={rotaIstasyonlari}
+          loading={istasyonlarYukleniyor}
+          error={istasyonHatasi}
+          onOpenDetail={detayaGit}
+        />
       </SafeAreaView>
     );
   }
@@ -555,15 +524,12 @@ export default function RouteScreen() {
         pointerEvents="box-none"
       >
         {aramaBlogu}
-        {aramaSonuclari ? null : (
-          <MapControls
-            onRecenter={ortala}
-            onZoomIn={yakinlas}
-            onZoomOut={uzaklas}
-            style={styles.kontroller}
-          />
-        )}
-        {aramaSonuclari}
+        <MapControls
+          onRecenter={ortala}
+          onZoomIn={yakinlas}
+          onZoomOut={uzaklas}
+          style={styles.kontroller}
+        />
       </SafeAreaView>
 
       {loading ? (
@@ -639,31 +605,7 @@ const styles = StyleSheet.create({
   // Arama bloğunun hemen altında, sağa yaslı — ortada yüzmesin.
   kontroller: { alignSelf: 'flex-end' },
 
-  sonucKatmani: {
-    maxHeight: 320,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.line,
-    overflow: 'hidden',
-    ...elevation.floating,
-  },
-  sonucHatasi: { ...typeScale.small, color: colors.danger, padding: spacing.md },
   baslikAlani: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.sm },
-
-  sonucListesi: { gap: spacing.sm, paddingBottom: spacing.xl },
-  sonuc: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    padding: spacing.lg,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.line,
-    borderRadius: radius.md,
-  },
-  sonucBasili: { backgroundColor: colors.surfaceSunken },
-  sonucMetin: { flex: 1, gap: 2 },
 
   yukleniyorKatmani: {
     position: 'absolute',
@@ -690,7 +632,6 @@ const styles = StyleSheet.create({
 
   durum: { flex: 1, paddingHorizontal: spacing.xl, paddingTop: spacing.xxl, gap: spacing.lg },
   durumAciklama: { ...typeScale.bodySoft, maxWidth: 340 },
-  ortalaKutu: { paddingVertical: spacing.xxl, alignItems: 'center' },
   hata: { ...typeScale.small, color: colors.danger },
   bosAciklama: { ...typeScale.small, marginTop: spacing.xs },
 });
