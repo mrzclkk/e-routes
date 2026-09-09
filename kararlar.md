@@ -1871,6 +1871,37 @@ değil — lint temiz. Dört kapı temiz, 137 test. Selim `selim/navscreen-cila`
 dalında bunları tüketip kendi `NavScreen`'deki ikinci `useLocation()` çağrısını
 ve madde 5'in zamanlayıcılı sahte göstergesini kaldırabilir.
 
+### Mirza'ya — `useLocation` watch-hatası `status`'u düşürmüyor (2026-09-09, kök neden bulundu)
+
+**Belirti (Codex, `selim/navscreen-cila`):** NavScreen'de rehber sürerken konum
+izni Ayarlar'dan/Denetim Merkezi'nden geri alınıp uygulama **ön planda
+kalırken** (arka plan↔ön plan turu OLMADAN) "Konum gerekli" kartı gelmiyor,
+rehber donmuş puck'la devam ediyor.
+
+**Kök neden — canlı simülatör + `[DBG]` logu ile doğrulandı (Selim):**
+`useLocation` `watchCoords` hata geri-çağrısı (`src/hooks/useLocation.ts` ~150.
+satır) yalnız `.error` alanını yazıyor; `status`'u `'granted'`, `coords`'u
+bayat bırakıyor. İzin ön planda iptal edilince `watchCoords`
+`"Cannot obtain current location"` fırlatıyor → `.error` set ediliyor ama
+`useNavGuide` hâlâ `locationStatus: 'granted'`, `hasFix: true` döndürüyor →
+NavScreen'in `konumYok`/`konumBekleme` kapıları hiç açılmıyor.
+
+**Bu bir `50ec427` regresyonu DEĞİL.** Aynı boşluk `26a1250`'de (NavScreen'in
+kendi doğrudan `useLocation()`'ı), MapScreen'de, RouteScreen'de de var — hepsi
+aynı hata geri-çağrısını kullanıyor. **Arka plan↔ön plan turu OLAN** senaryoda
+(izni Ayarlar'da açıp uygulamaya dönmek — gerçek kullanıcı akışı) `AppState
+'active'` → `degerlendir(false)` → `status: 'denied'` → kart **doğru çıkıyor**
+(Selim canlı doğruladı, ekran görüntüsü + log). Codex'in "gelmiyor" sonucu bu
+boşluk durumuna denk geldi (HOME/reopen'ı `AppState 'active'` üretmemiş
+olabilir).
+
+**Önerilen düzeltme (Mirza, `src/hooks/useLocation.ts`):** `watchCoords` hata
+geri-çağrısında, hata konumun artık akmayacağını gösteriyorsa (izin/servis
+hatası) `void degerlendir(false)` çağır — mevcut mantık izni yeniden okuyup
+`status: 'denied'` + `coords: null` set eder. Böylece NavScreen + MapScreen +
+RouteScreen üçü de arka plan turu beklemeden düzelir. `tests/location.test.ts`'e
+"watch hatası → status denied" vakası.
+
 ### Rota oluştururken kasma — inceleme (2026-09-09)
 
 Belirti: varış seçip rota oluşturunca (veya alternatif rotaya dokununca)
