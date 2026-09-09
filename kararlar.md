@@ -2444,5 +2444,5 @@ yapılandırması senin tarafın. Şimdilik env var'la ilerliyoruz.
 
 ### Selim'de kalan
 
-Görev 9 (`StationsScreen` + `StationDetailScreen`) ve Görev 12 (kapanış:
-`main` merge, Barlow bağımlılığının kaldırılması, tam tur).
+Yalnız Görev 12'nin kapanışı: Mirza'nın 10-11'i indikten sonra `main` merge'ü
+ve on ekranlık tam tur. Görev 9 ve Barlow temizliği bitti.
