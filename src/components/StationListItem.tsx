@@ -6,7 +6,7 @@ import Button from '@/components/Button';
 import { useOperatorPrices } from '@/hooks';
 import { formatDistance } from '@/utils/geo';
 import { CONNECTOR_INFO, type Station, type StationConnector } from '@/types';
-import { colors, radius, spacing, type as typeScale } from '@/theme';
+import { colors, elevation, radius, spacing, type as typeScale } from '@/theme';
 
 type Props = {
   station: Station;
@@ -261,12 +261,14 @@ const styles = StyleSheet.create({
   kart: {
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.line,
+    borderCurve: 'continuous',
+    // Liquid Glass: saç teli kenarlık yerine çok hafif gölge (Card ile aynı).
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.glassBorder,
+    ...elevation.resting,
     padding: spacing.lg,
   },
-  // Açık kart kenarlığıyla belli oluyor: gölge eklemek, tasarım kuralımızdaki
-  // "kartlarda gölge yok" ilkesini bozardı.
+  // Açık kart marka rengi kenarlıkla belli oluyor (gölgenin üstüne).
   kartAcik: { borderColor: colors.brand, borderWidth: 2 },
   kartBasili: { backgroundColor: colors.surfaceSunken },
 
@@ -298,7 +300,11 @@ const styles = StyleSheet.create({
   // olmamalı (kullanıcı geri bildirimi) — çekmecenin peek yüksekliği de o
   // iki karta göre ayarlı.
   detaylar: { marginTop: spacing.sm, gap: spacing.xs },
-  ayirac: { height: 1, backgroundColor: colors.line, marginBottom: spacing.xs },
+  ayirac: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: colors.separator,
+    marginBottom: spacing.xs,
+  },
   soketRozetleri: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   metaSatiri: { ...typeScale.small, color: colors.inkSoft },
   eylemler: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm },

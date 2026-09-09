@@ -79,7 +79,7 @@ export default function PlaceResultList({ results, loading, error, onSelect }: P
   );
 }
 
-const CIP = 40;
+const CIP = 44;
 
 const styles = StyleSheet.create({
   liste: { flex: 1 },
@@ -106,7 +106,7 @@ const styles = StyleSheet.create({
   // Ayraç ikon çipinin sağından başlıyor (Apple deseni).
   ayrac: {
     height: StyleSheet.hairlineWidth,
-    backgroundColor: colors.line,
+    backgroundColor: colors.separator,
     marginLeft: spacing.lg + CIP + spacing.md,
   },
 });
