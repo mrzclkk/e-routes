@@ -241,8 +241,8 @@ const styles = StyleSheet.create({
     // Üst köşeler yuvarlak (istenen görsel bu) ama GÖLGE YOK: `elevation.floating`
     // haritanın üzerinde ayrık duran bir kart izlenimi veriyordu. Yalnızca ince
     // bir üst çizgi var, panel haritaya yapışık bir sayfa gibi duruyor.
-    borderTopLeftRadius: radius.lg,
-    borderTopRightRadius: radius.lg,
+    borderTopLeftRadius: radius.xl,
+    borderTopRightRadius: radius.xl,
     borderTopWidth: 1,
     borderColor: colors.line,
     // Liste içeriği panelin dışına taşmasın.
