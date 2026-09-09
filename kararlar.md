@@ -2387,17 +2387,17 @@ düz** kalır — direksiyon başında okunabilirlik cam estetiğini yener.
 
 ### Biten (Selim, `selim/liquid-glass`)
 
-| Görev | Commit |
-| --- | --- |
-| 1 — tema token sözlüğü + SF Pro | `66ca106` |
-| — expo'yu SDK matrisine hizala | `d12f1cc` |
-| 2 — `GlassSurface` + `expo-blur` + SearchField | `9866247` |
+| Görev                                                              | Commit    |
+| ------------------------------------------------------------------ | --------- |
+| 1 — tema token sözlüğü + SF Pro                                    | `66ca106` |
+| — expo'yu SDK matrisine hizala                                     | `d12f1cc` |
+| 2 — `GlassSurface` + `expo-blur` + SearchField                     | `9866247` |
 | 3 — yüzen bileşenler cam (MapControls, BackButton, DestinationBar) | `0670c98` |
-| 4 — düz primitifler (Card, Button, Input, OptionRow) | `8e9db21` |
-| 5 — liste/içerik yüzeyleri | `b9d6a7f` |
-| 6 — cam sekme çubuğu | `857aeb4` |
-| 7 — MapScreen + açık harita stili | `f6d1a5e` |
-| 8 — RouteScreen + `TAB_BAR_KAPLAMA` | `7ac1b0f` |
+| 4 — düz primitifler (Card, Button, Input, OptionRow)               | `8e9db21` |
+| 5 — liste/içerik yüzeyleri                                         | `b9d6a7f` |
+| 6 — cam sekme çubuğu                                               | `857aeb4` |
+| 7 — MapScreen + açık harita stili                                  | `f6d1a5e` |
+| 8 — RouteScreen + `TAB_BAR_KAPLAMA`                                | `7ac1b0f` |
 
 ### Mirza'ya — Görev 10 ve 11
 
@@ -2405,16 +2405,18 @@ Planın 10. ve 11. görevleri sende. Ayrıntılı adımlar plan dosyasında; öz
 
 **Görev 10 — `NavScreen` + `ManeuverBanner`.** Sürüş alanını en iyi sen
 biliyorsun (pusula/heading, nav pinleri senin işin).
+
 - `ManeuverBanner`: zemin `colors.ink`, metin `colors.onInk`, `radius.lg`,
   `borderCurve:'continuous'`, `...elevation.lifted`. **Cam değil, koyu düz.**
   Manevra ikonu ve `yonMetni` mantığı (`src/utils/maneuver.ts`) değişmez.
 - Alt durum barı (varış / kalan süre / km): `<GlassSurface radius={radius.xl}
-  strong>`, değerler `type.data`. "Rotadan çıktın" bandı ve `BackButton`
+strong>`, değerler `type.data`. "Rotadan çıktın" bandı ve `BackButton`
   satırı korunur.
 - `MapView`'a `customMapStyle={acikHaritaStili}` (`@/theme/mapStyle`).
 - NavScreen sekmelerin dışında → `TAB_BAR_KAPLAMA` **gerekmez**.
 
 **Görev 11 — `ProfileScreen`, `VehicleFormScreen`, `auth/`.** Hepsi düz.
+
 - `ProfileScreen`: kartlar `Card` mirasını alır, başlık `type.display`, kart
   arası `spacing.xl`. Sekme içinde → listeye `TAB_BAR_KAPLAMA` boşluğu ekle.
 - `VehicleFormScreen`: `BackButton` + `type.title` başlık satırı korunur.
