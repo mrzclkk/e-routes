@@ -968,6 +968,28 @@ Aynı kapsamda ikinci tur (`RouteScreen`'e başlangıç işareti, `NavScreen` pi
 sınırının çerçeveye taşınması) ve üçüncü tur (`src/components/RouteStartDot.tsx`
 — yeni dosya, `NavScreen`'e başlangıç/varış işaretleri) da bu istisnaya dâhil.
 
+**Karar — harita "baktığın yöne" döner: pusula + GPS gidiş yönü (2026-09-09).**
+Kamera zaten `heading` alıyordu ama bu yön yalnız `watchPositionAsync`ın
+verdiği **course over ground**'du: sadece HAREKET HÂLİNDEYKEN geçerli, dururken
+`-1`/`null`. Yani telefonu elinde tutup bakan bir kullanıcıya harita hep
+kuzeye bakıyordu (kullanıcı: "Google Maps'teki gibi baktığın yöne doğru
+göster"). Artık:
+
+- `watchHeading` (`Location.watchHeadingAsync`, magnetometre) →
+  `useCompassHeading`. Ayrı bir hook, çünkü magnetometre ayrı bir abonelik ve
+  pil harcıyor — yalnız `useNavGuide` çağırıyor, harita/rota ekranları kuzeye
+  sabit kalıyor.
+- Seçim `useNavGuide`'da: hız ≥ 1,5 m/s ise **GPS gidiş yönü** (araç içinde
+  manyetik alan saptığı için pusuladan kararlı), altındaysa **pusula**
+  (Google/Apple deseni). İkisi de yoksa kuzey.
+- **2°'lik eşik zorunlu:** `watchHeadingAsync` elde tutulan telefonda saniyede
+  onlarca güncelleme veriyor; eşiksiz her okuma `guide.heading`'i değiştirip
+  `NavScreen`'in kamera effect'ini tetikler, 700 ms'lik `animateCamera`
+  animasyonları üst üste biner (harita titrer, pil gider).
+
+iOS Simulator'da magnetometre YOK — bu davranış yalnız gerçek cihazda
+görülebilir; simülatörde yön GPS'ten gelir ve sabit konumda kuzeydir.
+
 **Karar — sürüş ekranında kamera rotadan çıkınca GERÇEK konumu takip eder
 (2026-09-09).** Kamera `guide.snapped`'e (rotaya oturtulmuş nokta) bakıyordu;
 çizgi ekranda titremeden sabit kaldığı için rota üstündeyken doğru. Rotadan
