@@ -90,7 +90,7 @@ type AktifKutu = 'baslangic' | 'varis' | null;
 export default function RouteScreen() {
   const navigation = useNavigation();
   const route = useRoute<RouteProp<TabParamList, 'Route'>>();
-  const { coords } = useLocation();
+  const { coords, live } = useLocation();
   const { routes, selected, loading, error, search, select, clear } = useRoutes();
   // Seçili aracın soketleri koridor listesinde "aracına uygun" rozetini ve
   // uyuşmayan istasyonların soluk gösterimini besliyor. Araç yoksa nötr.
@@ -117,6 +117,8 @@ export default function RouteScreen() {
   const { stations: cevredekiIstasyonlar } = useAreaStations(selected ? null : cerceve);
 
   const mapRef = useRef<MapView>(null);
+  // `onMapReady` gelmeden imperatif kamera çağrıları sessizce düşüyor.
+  const [haritaHazir, setHaritaHazir] = useState(false);
 
   // İki bağımsız arama kutusu, aynı davranış -- ikisi de `usePlaceSearch`'ten.
   const baslangicArama = usePlaceSearch(coords);
@@ -170,6 +172,36 @@ export default function RouteScreen() {
       ? filterToViewport(hepsi, cerceve, MAX_KORIDOR_PIN)
       : hepsi.slice(0, MAX_KORIDOR_PIN);
   }, [rotaIstasyonlari, cerceve]);
+
+  /**
+   * İlk konum sabitine BİR KEZ git.
+   *
+   * `initialRegion` yalnız mount anında uygulanıyor; konum sabiti birkaç
+   * saniye sonra geldiği için harita "Türkiye geneli" yedeğinde takılı
+   * kalıyordu — kullanıcı ekranı açınca alakasız bir yer görüyordu. Rota
+   * seçiliyse ona sığdırma (aşağıdaki effect) zaten devrede, karışmasın.
+   *
+   * "Bir kez" burada en fazla İKİ odaklanma: `MapScreen`'deki ile aynı iki
+   * kilit. İlk değer cihaz önbelleğinden (`live: false`, bayat olabilir)
+   * geliyorsa hızlı bir önizleme için oraya gidiyoruz, gerçek GPS sabiti
+   * gelince doğru konuma bir kez daha. Tek kilit olsaydı bayat önbellek
+   * kamerayı kilitlerdi (bkz. `kararlar.md` → "açılışta harita bayat
+   * konumda kalabiliyordu").
+   *
+   * `haritaHazir` şart: `mapRef.current`'ın dolu olması yerli haritanın hazır
+   * olduğu anlamına gelmiyor, `onMapReady` öncesi `animateToRegion` sessizce
+   * düşüyor. Kilit çağrının başarısına bakmadan yandığı için, ilk değer zaten
+   * canlıysa (önbellek hiç gelmemişse) ikinci bir şans olmazdı.
+   */
+  const ilkKonumaGidildiRef = useRef(false);
+  const ilkCanliKonumaGidildiRef = useRef(false);
+  useEffect(() => {
+    if (!haritaHazir || !coords || selected) return;
+    const kilit = live ? ilkCanliKonumaGidildiRef : ilkKonumaGidildiRef;
+    if (kilit.current) return;
+    kilit.current = true;
+    mapRef.current?.animateToRegion({ ...coords, latitudeDelta: 0.08, longitudeDelta: 0.08 }, 400);
+  }, [haritaHazir, coords, live, selected]);
 
   // Seçili rota değiştiğinde haritayı ona sığdır.
   useEffect(() => {
@@ -455,6 +487,7 @@ export default function RouteScreen() {
       <MapView
         ref={mapRef}
         onMapReady={() => {
+          setHaritaHazir(true);
           if (selected)
             mapRef.current?.fitToCoordinates(selected.points, {
               edgePadding: HARITA_KENARI,
