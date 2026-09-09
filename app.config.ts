@@ -63,7 +63,13 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ],
   ios: {
     ...config.ios,
-    bundleIdentifier: 'com.eroute.app',
+    // DEĞİŞTİRME. App Store Connect kaydı bu kimlikle açıldı ve bir kaydın
+    // bundle kimliği sonradan değiştirilemez. `/ios` .gitignore'da olduğu ve
+    // `npm run ios` önce `preios` -> `expo prebuild` çalıştırdığı için Expo
+    // her derlemede PRODUCT_BUNDLE_IDENTIFIER'ı BURADAN eziyor; Xcode'da elle
+    // düzeltmek kalıcı olmaz. Android paketi (`com.eroute.app`) ayrı ve
+    // bilinçli olarak farklı -- Play kaydı henüz yok.
+    bundleIdentifier: 'com.eroutes.app',
   },
   extra: {
     ...config.extra,
@@ -77,7 +83,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   android: {
     ...config.android,
-    package: 'com.eroute.app',
+    package: 'com.eroutes.app',
     config: {
       ...config.android?.config,
       googleMaps: {
