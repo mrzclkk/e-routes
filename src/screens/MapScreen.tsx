@@ -300,6 +300,17 @@ export default function MapScreen() {
   const ustKaplama = guvenliAlan.top + spacing.sm + HIT_SLOP_MIN + spacing.sm + TIP_HAP_YUKSEKLIGI;
   const altKaplama = cekmeceAcik ? cekmeceYuksekligi : CEKMECE_PEEK;
   const gorunurYukseklik = pencere.height - ustKaplama - altKaplama;
+  /**
+   * `mapPadding`e giden alt pay — ORTALAMA matematiğinden (`gorunurYukseklik`)
+   * ayrı ve hep KAPALI yükseklik.
+   *
+   * Sebep: `mapPadding` Google logosunu kapalı saydığı alanın üstüne itiyor.
+   * Çekmece açıkken gerçek yüksekliği (ekranın %62'si) verilince logo ekranın
+   * ortasında kalıyordu. Çekmece açıkken logonun panelin arkasında kalması
+   * kabul — kullanıcı o an listeye bakıyor, gerçek harita uygulamaları da
+   * böyle yapıyor.
+   */
+  const haritaAltPayi = CEKMECE_PEEK;
 
   const konumaGit = useCallback(
     (hedef: Coords, animasyonlu = true) => {
@@ -496,7 +507,7 @@ export default function MapScreen() {
         mapPadding={{
           top: ustKaplama,
           right: 0,
-          bottom: altKaplama,
+          bottom: haritaAltPayi,
           left: 0,
         }}
         showsUserLocation

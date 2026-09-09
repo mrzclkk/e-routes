@@ -176,7 +176,12 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
         provider={PROVIDER_GOOGLE}
         style={StyleSheet.absoluteFill}
         initialCamera={{ center: route.points[0], heading: 0, pitch: NAV_PITCH, zoom: NAV_ZOOM }}
-        mapPadding={{ top: 0, bottom: Math.round(bar), left: 0, right: 0 }}
+        // Çekmecenin AÇIK değil KAPALI yüksekliği: `mapPadding` haritaya
+        // "altımın şu kadarı kapalı" diyor ve Google logosunu o kadar yukarı
+        // itiyor. Açık yükseklik (ekranın %55'i) verilince logo ekranın tam
+        // ortasında kalıyordu (kullanıcı geri bildirimi). Yan fayda: puck da
+        // görünür alanın ortasına oturuyor, yani önündeki yol görünüyor.
+        mapPadding={{ top: 0, bottom: PEEK_HEIGHT, left: 0, right: 0 }}
         showsUserLocation
         showsMyLocationButton={false}
         toolbarEnabled={false}
