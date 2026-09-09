@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { BackButton, Badge, Button, Card, Input, MapAppButtons, StarRating } from '@/components';
@@ -171,7 +171,6 @@ export default function StationDetailScreen() {
   // Operatör tarifesi: fiyat sağlayıcıdan gelmediği için tek kaynağımız bu.
   const { priceFor } = useOperatorPrices();
   const tarife = priceFor(station);
-  const insets = useSafeAreaInsets();
 
   /** Rota sekmesine geç, varış noktası bu istasyon olsun. */
   const rotaOlustur = useCallback(
@@ -193,8 +192,10 @@ export default function StationDetailScreen() {
 
   return (
     <View style={styles.dolu}>
-      <BackButton />
-      <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.md }]}>
+      <SafeAreaView edges={['top']} style={styles.hdr}>
+        <BackButton />
+      </SafeAreaView>
+      <ScrollView contentContainerStyle={styles.content}>
         {/* Küçük harita önizlemesi. Dokunma kapalı: burada harita gezilmiyor,
           sadece "neresi" sorusu cevaplanıyor. */}
         {env.googleMapsConfigured ? (
@@ -382,6 +383,7 @@ export default function StationDetailScreen() {
 
 const styles = StyleSheet.create({
   dolu: { flex: 1, backgroundColor: colors.paper },
+  hdr: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.sm },
   content: {
     padding: spacing.xl,
     gap: spacing.xl,

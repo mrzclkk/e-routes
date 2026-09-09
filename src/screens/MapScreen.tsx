@@ -540,7 +540,7 @@ export default function MapScreen() {
         edges={['top', 'left', 'right']}
         pointerEvents="box-none"
       >
-        <View style={styles.aramaSarmal}>
+        <View>
           <SearchField
             value={arama}
             onChangeText={setArama}
@@ -814,7 +814,6 @@ const styles = StyleSheet.create({
   aramaKatman: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
   // SearchField artık tam yuvarlak; sarmalayıcının yarıçapı aynı olmalı,
   // yoksa gölge köşeli bir kutunun şeklini alır.
-  aramaSarmal: { ...elevation.floating, borderRadius: radius.pill },
   aramaSonuclari: {
     marginTop: spacing.sm,
     maxHeight: 280,

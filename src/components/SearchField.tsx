@@ -1,6 +1,7 @@
+import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { colors, HIT_SLOP_MIN, radius, spacing, type as typeScale } from '@/theme';
+import { colors, elevation, HIT_SLOP_MIN, radius, spacing, type as typeScale } from '@/theme';
 
 type Props = {
   value: string;
@@ -8,6 +9,12 @@ type Props = {
   placeholder: string;
   /** Ekran okuyucuya okunacak ad — görünür etiket olmadığı için gerekli. */
   accessibilityLabel: string;
+  /**
+   * Kutunun içindeki ✕'e basınca çağrılır (klavye kapanır + metin temizlenir +
+   * bu). RouteScreen bunu "arama modundan" DestinationBar'a dönmek için
+   * kullanıyor; verilmezse yalnız kapat/temizle yeter (MapScreen vb.).
+   */
+  onCancel?: () => void;
 };
 
 /**
@@ -17,20 +24,37 @@ type Props = {
  * form alanında doğru olan bu davranış arama kutusunda bir satır boşa
  * harcıyor. Buradaki karşılığı `accessibilityLabel` — görünmüyor ama ekran
  * okuyucu için etiket yine var.
+ *
+ * Kutuya dokunulur dokunulmaz sağda bir ✕ beliriyor (yazmaya başlamadan da):
+ * kutuya girip vazgeçen kullanıcı tek dokunuşla klavye + sonuç katmanından
+ * çıkabilsin diye. ✕ hem metni temizler hem odağı bırakır.
  */
 export default function SearchField({
   value,
   onChangeText,
   placeholder,
   accessibilityLabel,
+  onCancel,
 }: Props) {
+  const inputRef = useRef<TextInput>(null);
+  const [odakli, setOdakli] = useState(false);
+
+  const cik = () => {
+    inputRef.current?.blur();
+    onChangeText('');
+    onCancel?.();
+  };
+
   return (
     <View style={styles.kutu}>
       <MaterialCommunityIcons name="magnify" size={20} color={colors.inkMuted} />
       <TextInput
+        ref={inputRef}
         accessibilityLabel={accessibilityLabel}
         value={value}
         onChangeText={onChangeText}
+        onFocus={() => setOdakli(true)}
+        onBlur={() => setOdakli(false)}
         placeholder={placeholder}
         placeholderTextColor={colors.inkMuted}
         autoCorrect={false}
@@ -39,14 +63,14 @@ export default function SearchField({
         clearButtonMode="never"
         style={styles.girdi}
       />
-      {value.length > 0 ? (
+      {odakli || value.length > 0 ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Aramayı temizle"
-          onPress={() => onChangeText('')}
-          hitSlop={8}
+          accessibilityLabel="Aramadan çık"
+          onPress={cik}
+          hitSlop={10}
         >
-          <MaterialCommunityIcons name="close-circle" size={18} color={colors.inkMuted} />
+          <MaterialCommunityIcons name="close-circle" size={20} color={colors.inkMuted} />
         </Pressable>
       ) : null}
     </View>
@@ -64,9 +88,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.line,
     // Tam yuvarlak: HPC/DC/AC çipleri, İstasyonlar bar'ı ve Rota'nın
-    // Harita/İstasyonlar sekmesiyle aynı görsel dil. Arama kutusu uygulamada
-    // "pill" olmayan tek beyaz kutuydu.
+    // Harita/İstasyonlar sekmesiyle aynı görsel dil. Yüzen gölge bileşenin
+    // kendisinde — eskiden çağıran ekranın sarmalındaydı.
     borderRadius: radius.pill,
+    ...elevation.floating,
   },
   girdi: { ...typeScale.body, flex: 1, paddingVertical: spacing.sm },
 });
