@@ -55,13 +55,18 @@ import { colors, elevation, radius, spacing, type as typeScale } from '@/theme';
  * Artık UI'ın kapattığı alanı YALNIZ `mapPadding` söylüyor, bu ise sadece
  * estetik pay.
  */
-const HARITA_KENARI = { top: 32, right: 32, bottom: 32, left: 32 };
+const HARITA_KENARI = {
+  top: spacing.xxl,
+  right: spacing.xxl,
+  bottom: spacing.xxl,
+  left: spacing.xxl,
+};
 
 /** Üstteki yüzen blok (arama kutusu / DestinationBar + toggle) haritayı kapatıyor. */
 const UST_KAPLAMA = 132;
 
 /** Rota yokken altta çekmece yok; Google logosu ekranın dibinde dursun. */
-const ALT_KAPLAMA_BOS = 16;
+const ALT_KAPLAMA_BOS = spacing.lg;
 
 /**
  * Haritada aynı anda çizilecek koridor istasyonu üst sınırı.
