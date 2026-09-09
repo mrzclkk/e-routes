@@ -1,9 +1,10 @@
+import { act } from 'react-test-renderer';
 import { afterEach, expect, test, vi } from 'vitest';
-import { renderHook } from './helpers';
+import { deferred, renderHook } from './helpers';
 import { useNavGuide } from '@/hooks/useNavGuide';
 import { useLocation } from '@/hooks/useLocation';
 import { findStationsAlongRoute } from '@/services/routeStations';
-import type { Route } from '@/types';
+import type { Route, RouteStation } from '@/types';
 
 vi.mock('@/hooks/useLocation', () => ({ useLocation: vi.fn() }));
 vi.mock('@/services/routeStations', () => ({ findStationsAlongRoute: vi.fn() }));
@@ -39,11 +40,17 @@ const rota: Route = {
   ],
 };
 
-const konum = (o: Partial<{ coords: unknown; heading: number | null }>) => ({
-  coords: o.coords ?? { latitude: 40, longitude: 30.01 },
+const konum = (
+  o: Partial<{
+    coords: unknown;
+    heading: number | null;
+    status: 'checking' | 'granted' | 'denied';
+  }>,
+) => ({
+  coords: 'coords' in o ? o.coords : { latitude: 40, longitude: 30.01 },
   heading: o.heading ?? 90,
   speed: null,
-  status: 'granted',
+  status: o.status ?? 'granted',
   live: true,
   error: null,
   canAskAgain: true,
@@ -89,5 +96,40 @@ test('tek sapma okuması phase değiştirmez (sönümleme)', async () => {
   const hook = await renderHook(() => useNavGuide(rota, undefined, false), undefined);
   // İlk okumada henüz offRoute değil (sönümleme penceresi dolmadı).
   expect(hook.result.phase).toBe('guiding');
+  await hook.unmount();
+});
+
+test('hasFix: coords varken true, yokken false', async () => {
+  vi.mocked(findStationsAlongRoute).mockResolvedValue([]);
+  vi.mocked(useLocation).mockReturnValue(konum({}) as never);
+  const varFix = await renderHook(() => useNavGuide(rota, undefined, false), undefined);
+  expect(varFix.result.hasFix).toBe(true);
+  await varFix.unmount();
+
+  vi.mocked(useLocation).mockReturnValue(konum({ coords: null }) as never);
+  const yokFix = await renderHook(() => useNavGuide(rota, undefined, false), undefined);
+  expect(yokFix.result.hasFix).toBe(false);
+  await yokFix.unmount();
+});
+
+test('locationStatus: useLocation().status ı yansıtır', async () => {
+  vi.mocked(findStationsAlongRoute).mockResolvedValue([]);
+  vi.mocked(useLocation).mockReturnValue(konum({ coords: null, status: 'denied' }) as never);
+  const hook = await renderHook(() => useNavGuide(rota, undefined, false), undefined);
+  expect(hook.result.locationStatus).toBe('denied');
+  await hook.unmount();
+});
+
+test('stationsLoading: istek sürerken true, çözülünce false', async () => {
+  const bekleyen = deferred<RouteStation[]>();
+  vi.mocked(findStationsAlongRoute).mockReturnValue(bekleyen.promise);
+  vi.mocked(useLocation).mockReturnValue(konum({}) as never);
+  const hook = await renderHook(() => useNavGuide(rota, undefined, true), undefined);
+  expect(hook.result.stationsLoading).toBe(true);
+  await act(async () => {
+    bekleyen.resolve([]);
+    await bekleyen.promise;
+  });
+  expect(hook.result.stationsLoading).toBe(false);
   await hook.unmount();
 });

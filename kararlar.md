@@ -1847,6 +1847,16 @@ parçalarını değiştirir):**
    bayrağıyla). Madde 5'teki zamanlayıcılı sahte gösterge bununla değişir.
    Dosya kapsamı aynı.
 
+**✅ İkisi de yapıldı (2026-09-09, Mirza, `mirza/navguide-cila`).** `NavGuide`
+tipine `locationStatus`, `hasFix`, `stationsLoading` eklendi; `stationsLoading`
+`stationsActive && stationsLoading` olarak dışa veriliyor (çekmece kapanınca
+eski bir isteğin "true" kalıntısı sızmasın diye — `stationsAhead`'in zaten
+kullandığı desenle aynı). `react-compiler-purity-reviewer` ile kontrol edildi:
+`setStationsLoading(true)` `tazele()` içinde, effect'in bir üst seviye ifadesi
+değil — lint temiz. Dört kapı temiz, 137 test. Selim `selim/navscreen-cila`
+dalında bunları tüketip kendi `NavScreen`'deki ikinci `useLocation()` çağrısını
+ve madde 5'in zamanlayıcılı sahte göstergesini kaldırabilir.
+
 ### Rota oluştururken kasma — inceleme (2026-09-09)
 
 Belirti: varış seçip rota oluşturunca (veya alternatif rotaya dokununca)
