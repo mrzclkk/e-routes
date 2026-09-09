@@ -16,23 +16,31 @@ import {
   BackButton,
   BottomDrawer,
   Button,
+  Card,
   MapControls,
   ManeuverBanner,
   RouteStartDot,
   StationListItem,
   StationPin,
 } from '@/components';
+import GlassSurface from '@/components/Glass';
+import { acikHaritaStili } from '@/theme/mapStyle';
 import { filterToViewport, useNavGuide, useVehicles } from '@/hooks';
 import { formatDuration, formatDetourLabel } from '@/types';
 import type { RootStackParamList } from '@/navigation/types';
 import type { Route, Station } from '@/types';
 import { formatDistance } from '@/utils/geo';
-import { colors, radius, spacing, type as typeScale } from '@/theme';
+import { colors, elevation, radius, spacing, type as typeScale } from '@/theme';
 
 const NAV_ZOOM = 16;
 const NAV_PITCH = 45;
-/** Alt bar kapalı yüksekliği; `MapControls` bunun hemen üstüne oturur. */
-const PEEK_HEIGHT = 132;
+/**
+ * Alt bar kapalı yüksekliği; `MapControls` bunun hemen üstüne oturur.
+ * Tutamaç alanı (52) + cam durum barı (80) + barın alt boşluğu (12) = 144;
+ * 4 punto pay. Bar cam yüzeye taşınınca kendi iç boşluğunu kazandığı için
+ * 132'den yükseldi — küçültülürse bar peek'te kırpılır.
+ */
+const PEEK_HEIGHT = 148;
 /** İzin var ama bu süre boyunca hiç sabit gelmediyse "Konum gerekli" kartı. */
 const KONUM_BEKLEME_MS = 8000;
 /**
@@ -85,11 +93,11 @@ function NavDurumKarti({
 }) {
   return (
     <SafeAreaView style={styles.durum} edges={['top', 'bottom', 'left', 'right']}>
-      <View style={styles.durumKart}>
+      <Card style={styles.durumKart}>
         <Text style={typeScale.subtitle}>{baslik}</Text>
         {mesaj ? <Text style={styles.durumMesaj}>{mesaj}</Text> : null}
         <Button label="Bitir" block onPress={onBitir} />
-      </View>
+      </Card>
     </SafeAreaView>
   );
 }
@@ -253,6 +261,8 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
       <MapView
         ref={mapRef}
         provider={PROVIDER_GOOGLE}
+        // MapScreen/RouteScreen ile aynı açık, sessiz zemin.
+        customMapStyle={acikHaritaStili}
         style={StyleSheet.absoluteFill}
         initialCamera={{ center: route.points[0], heading: 0, pitch: NAV_PITCH, zoom: NAV_ZOOM }}
         // Çekmecenin AÇIK değil KAPALI yüksekliği: `mapPadding` haritaya
@@ -304,10 +314,10 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
           <BackButton onPress={() => setCikisSor(true)} style={styles.geri} />
           <View style={styles.bannerSlot}>
             {guide.phase === 'arrived' ? (
-              <View style={styles.varis}>
+              <GlassSurface radius={radius.lg} strong style={styles.varis}>
                 <Text style={typeScale.subtitle}>Vardınız</Text>
                 <Button label="Bitir" onPress={onBitir} style={styles.varisBtn} />
-              </View>
+              </GlassSurface>
             ) : (
               <ManeuverBanner maneuver={guide.nextManeuver} offRoute={guide.phase === 'offRoute'} />
             )}
@@ -334,15 +344,15 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
         {/* Sürüş barı sabit; istasyon listesi altında KAYDIRILABİLİR. Önce
             hepsi tek bir `View` içindeydi: çekmece yüksekliği sabit olduğu
             için üç-dört istasyondan sonrasına ulaşılamıyordu. */}
-        <View style={styles.barUst}>
+        <GlassSurface radius={radius.xl} strong style={styles.durumBar}>
           <View style={styles.barOzet}>
-            <Text style={typeScale.display}>{formatDuration(guide.remainingSeconds)}</Text>
+            <Text style={styles.barSure}>{formatDuration(guide.remainingSeconds)}</Text>
             <Text style={styles.barAlt}>
               {`${formatDistance(guide.remainingMeters)} · varış ${saat(guide.eta)}`}
             </Text>
           </View>
           <Button label="Çıkış" onPress={() => setCikisSor(true)} style={styles.cikis} />
-        </View>
+        </GlassSurface>
 
         <ScrollView
           contentContainerStyle={styles.liste}
@@ -403,24 +413,36 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.line,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
   },
   varisBtn: { minWidth: 96 },
   kontroller: { position: 'absolute', right: spacing.lg, bottom: PEEK_HEIGHT + spacing.md },
-  barUst: {
+  /**
+   * Sürüş özeti. Çekmecenin içinde ama kendi cam yüzeyinde — çekmecenin düz
+   * beyazından bir tile gibi ayrışıyor, altındaki liste ise düz kalıyor
+   * (kaydırılan her satırın arkasında blur olmasın).
+   *
+   * Yükseklik PEEK_HEIGHT ile senkron: 12 + 56 + 12 = 80, altına 12 boşluk.
+   * Biri değişirse öteki de değişmeli, yoksa bar peek'te kırpılır.
+   */
+  durumBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.xl,
-    paddingBottom: spacing.md,
+    gap: spacing.md,
+    marginHorizontal: spacing.lg,
+    marginBottom: spacing.md,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
   },
   barOzet: { flex: 1 },
-  barAlt: { ...typeScale.small, marginTop: 2 },
+  /**
+   * Kalan süre ve mesafe `type.data`nın tabular rakamlarını ödünç alıyor:
+   * değerler saniyede bir güncelleniyor, orantılı rakamlarda satır her
+   * güncellemede genişleyip daralıyordu (sürerken göz alıcı bir titreme).
+   */
+  barSure: { ...typeScale.title, fontVariant: typeScale.data.fontVariant },
+  barAlt: { ...typeScale.small, fontVariant: typeScale.data.fontVariant, marginTop: 2 },
   liste: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xl, gap: spacing.md },
   cikis: { backgroundColor: colors.danger, borderColor: colors.danger, minWidth: 96 },
   araniyor: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.md },
@@ -441,9 +463,11 @@ const styles = StyleSheet.create({
   onayKart: {
     width: '100%',
     backgroundColor: colors.surface,
-    borderRadius: radius.lg,
+    borderRadius: radius.xl,
+    borderCurve: 'continuous',
     padding: spacing.xl,
     gap: spacing.lg,
+    ...elevation.lifted,
   },
   onayBtnlar: { flexDirection: 'row', gap: spacing.md },
   onayBtn: { flex: 1 },
@@ -454,14 +478,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: spacing.xl,
   },
-  durumKart: {
-    width: '100%',
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.line,
-    padding: spacing.xl,
-    gap: spacing.md,
-  },
+  durumKart: { width: '100%', gap: spacing.md },
   durumMesaj: { ...typeScale.small },
 });
