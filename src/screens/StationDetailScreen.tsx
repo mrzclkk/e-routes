@@ -17,7 +17,7 @@ import type { RootStackParamList } from '@/navigation/types';
 import type { Station, StationConnector, StationRating } from '@/types';
 import { distanceMeters, formatDistance } from '@/utils/geo';
 import { env } from '@/config/env';
-import { colors, radius, spacing, type as typeScale } from '@/theme';
+import { colors, elevation, radius, spacing, type as typeScale } from '@/theme';
 
 const AVAILABILITY_LABEL: Record<Station['availability'], string> = {
   available: 'Müsait',
@@ -224,18 +224,27 @@ export default function StationDetailScreen() {
 
         <View style={styles.baslik}>
           <Text style={typeScale.display}>{station.name}</Text>
-          <View style={styles.rozetler}>
-            {station.currentType !== 'unknown' ? (
+          {station.currentType !== 'unknown' ? (
+            <View style={styles.rozetler}>
               <Badge
                 label={station.currentType.toUpperCase()}
                 tone={station.currentType === 'dc' ? 'dc' : 'ac'}
               />
-            ) : null}
-            <Badge label={`${station.connectorCount} soket`} />
-            {station.maxPowerKw !== null ? (
-              <Badge label={`${Math.round(station.maxPowerKw)} kW`} />
-            ) : null}
-          </View>
+            </View>
+          ) : null}
+        </View>
+
+        {/* Apple'ın yer kartındaki "Nüfus / Yükseklik / Alan" şeridinin
+            karşılığı: üç sayısal veri yan yana, üstte etiket altta değer. */}
+        <View style={styles.istatistikSeridi}>
+          <Istatistik
+            etiket="Güç"
+            deger={station.maxPowerKw !== null ? `${Math.round(station.maxPowerKw)} kW` : '—'}
+          />
+          <View style={styles.istatistikAyrac} />
+          <Istatistik etiket="Soket" deger={String(station.connectorCount)} />
+          <View style={styles.istatistikAyrac} />
+          <Istatistik etiket="Uzaklık" deger={uzaklik === null ? '—' : formatDistance(uzaklik)} />
         </View>
 
         <Card>
@@ -381,6 +390,16 @@ export default function StationDetailScreen() {
   );
 }
 
+/** İstatistik şeridinin tek sütunu: üstte etiket, altta sayısal değer. */
+function Istatistik({ etiket, deger }: { etiket: string; deger: string }) {
+  return (
+    <View style={styles.istatistik}>
+      <Text style={typeScale.caption}>{etiket}</Text>
+      <Text style={typeScale.data}>{deger}</Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   dolu: { flex: 1, backgroundColor: colors.paper },
   hdr: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.sm },
@@ -390,6 +409,17 @@ const styles = StyleSheet.create({
     backgroundColor: colors.paper,
     flexGrow: 1,
   },
+  istatistikSeridi: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    borderCurve: 'continuous',
+    paddingVertical: spacing.lg,
+    ...elevation.resting,
+  },
+  istatistik: { flex: 1, alignItems: 'center', gap: 2 },
+  istatistikAyrac: { width: StyleSheet.hairlineWidth, backgroundColor: colors.separator },
   haritaKutusu: {
     height: 160,
     borderRadius: radius.lg,
