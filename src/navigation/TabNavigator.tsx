@@ -1,12 +1,14 @@
+import { StyleSheet } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import GlassSurface from '@/components/Glass';
 import MapScreen from '@/screens/MapScreen';
 import ProfileScreen from '@/screens/ProfileScreen';
 import RouteScreen from '@/screens/RouteScreen';
 import StationsScreen from '@/screens/StationsScreen';
 import type { TabParamList } from '@/navigation/types';
 import { useAuth } from '@/hooks';
-import { colors, fonts, elevation } from '@/theme';
+import { colors } from '@/theme';
 
 const Tab = createBottomTabNavigator<TabParamList>();
 
@@ -27,19 +29,25 @@ export default function TabNavigator() {
         headerShown: false,
         tabBarActiveTintColor: colors.brand,
         tabBarInactiveTintColor: colors.inkMuted,
+        // Liquid Glass: çubuk haritanın üstünde yüzen buzlu cam. `absolute`
+        // olması altındaki içeriğin camdan sızmasını sağlıyor; ekranların
+        // kendi alt boşluğu bu yüzden çubuk yüksekliğini hesaba katıyor.
+        tabBarBackground: () => <GlassSurface radius={0} strong style={StyleSheet.absoluteFill} />,
         // Misafirde tek sekme kalıyor; tek elemanlı bir sekme çubuğu yer
         // kaplamaktan başka bir iş görmediği için tamamen gizleniyor —
         // misafir tam ekran harita görüyor.
         tabBarStyle: isGuest
           ? { display: 'none' }
           : {
-              backgroundColor: colors.surface,
-              borderTopColor: colors.line,
-              ...elevation.floating,
+              position: 'absolute',
+              backgroundColor: 'transparent',
+              borderTopWidth: 0,
+              elevation: 0,
             },
-        // Barlow Semi Condensed dar olduğu için "İstasyonlar" gibi uzun
-        // Türkçe etiketler dört sekmeli çubukta kırpılmadan sığıyor.
-        tabBarLabelStyle: { fontFamily: fonts.displayMedium, fontSize: 12.5 },
+        // SF Pro, Barlow Semi Condensed'dan geniş: "İstasyonlar" dört sekmeli
+        // çubukta kırpılmasın diye etiket bir tık küçültüldü (eski Barlow'da
+        // 12.5 sığıyordu).
+        tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
         tabBarIcon: ({ color, size }) => (
           <MaterialCommunityIcons name={icons[route.name]} size={size} color={color} />
         ),
