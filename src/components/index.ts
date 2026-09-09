@@ -1,6 +1,6 @@
 export { default as BackButton } from '@/components/BackButton';
 export { default as Badge } from '@/components/Badge';
-export { default as BottomDrawer } from '@/components/BottomDrawer';
+export { default as BottomDrawer, MINIMIZED_HEIGHT_DEFAULT } from '@/components/BottomDrawer';
 export { default as Button } from '@/components/Button';
 export { default as Card } from '@/components/Card';
 export { default as ChipSelect } from '@/components/ChipSelect';

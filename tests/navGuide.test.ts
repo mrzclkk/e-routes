@@ -7,7 +7,9 @@ import {
   progressOnRoute,
   remaining,
   routeMetrics,
+  splitRouteAtProgress,
 } from '@/utils/navGuide';
+import { cumulativeAlong } from '@/utils/geo';
 import type { Route, RouteStation, RouteStep } from '@/types';
 
 const step = (name: string, distanceMeters: number, durationSeconds: number): RouteStep => ({
@@ -107,4 +109,22 @@ test('aheadStations: progressMeters altındakiler düşer, kalan sıralı', () =
     }) as RouteStation;
   const out = aheadStations([s('a', 1000), s('b', 5000), s('c', 3000)], 2000);
   expect(out.map((r) => r.station.id)).toEqual(['c', 'b']);
+});
+
+test('splitRouteAtProgress: rota ortasında bölünüyor, ikisi de kesim noktasında buluşuyor', () => {
+  const cumulative = cumulativeAlong(rota.points);
+  const kesim = { latitude: 40, longitude: 30.5 };
+  const { gecilen, kalan } = splitRouteAtProgress(rota.points, cumulative, cumulative[1], kesim);
+  // Geçilen: başlangıç köşesi + kesim. Kalan: kesim + son köşe.
+  expect(gecilen[0]).toEqual(rota.points[0]);
+  expect(gecilen[gecilen.length - 1]).toEqual(kesim);
+  expect(kalan[0]).toEqual(kesim);
+  expect(kalan[kalan.length - 1]).toEqual(rota.points[rota.points.length - 1]);
+});
+
+test('splitRouteAtProgress: ilerleme 0 → geçilen neredeyse boş, kalan tüm rota', () => {
+  const cumulative = cumulativeAlong(rota.points);
+  const { gecilen, kalan } = splitRouteAtProgress(rota.points, cumulative, 0, rota.points[0]);
+  expect(gecilen).toHaveLength(2); // [başlangıç, başlangıç] -- görünmez sıfır uzunluk
+  expect(kalan).toHaveLength(rota.points.length);
 });

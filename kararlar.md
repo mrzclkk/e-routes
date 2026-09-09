@@ -2239,3 +2239,59 @@ içindeki çökmeler sembolize edilmiyor, yükleme geçiyor. Kapatmak isteyen
 `ios/Podfile.properties.json` → `"ios.buildReactNativeFromSource": "true"`
 ekleyebilir (Podfile bunu `RCT_USE_PREBUILT_RNCORE=0`'a çeviriyor) ama derleme
 süresi ciddi artar. **Bilinçli olarak dokunulmadı.**
+
+---
+
+## 2026-09-09 — Rota ekranı: canlı takip, geçilen yol, durak ekleme, çekmece küçültme
+
+Kullanıcının istediği dört madde, Selim'in sıradaki işinden ÖNCE yapıldı.
+
+**İstisna — Sahiplik (2026-09-09, `mirza/rota-canli-takip-ve-durak`):** Mirza
+bu turda Selim'in katmanındaki şu dosyalara girdi: `src/screens/RouteScreen.tsx`,
+`src/screens/MapScreen.tsx`, `src/components/BottomDrawer.tsx`,
+`src/components/index.ts`, `src/components/StationListItem.tsx`,
+`src/components/RouteStationList.tsx`, `src/theme/index.ts` (yeni
+`colors.routeTraveled`), `src/utils/navGuide.ts` (yeni `splitRouteAtProgress`).
+Kendi katmanında kalan değişiklikler: `src/hooks/useRoutes.ts`,
+`src/services/routing.ts`. Gerekçe: dört madde de harita/rota ekranlarının
+görünümünü ve bir paylaşılan bileşeni (çekmece) değiştiriyor, servis katmanı
+tek başına yeterli değildi. UI sahipliği Selim'de kalıyor.
+
+**Karar — canlı konum takibi + geçilen/kalan renk ayrımı (RouteScreen).**
+Rota seçiliyken kamera artık her yeni konum okumasında rotaya oturtulmuş
+noktaya kayıyor (`useNavGuide`'ın kullandığı SAF hesaplar —
+`routeMetrics`/`progressOnRoute`/`splitRouteAtProgress`, ağ/GPS yok —
+`RouteScreen`'de de kullanılıyor; NavScreen'deki tam sürüş rehberiyle
+KARIŞTIRILMASIN, burada offRoute/manevra/varış yok, yalnız "nerede
+olduğunu göster"). Kullanıcı haritayı elle kaydırırsa takip duruyor
+(`onPanDrag` → `setTakipEt(false)`), "beni bul" yeniden açıyor —
+`NavScreen`'deki `takip` deseninin aynısı.
+
+Rota çizgisi artık ikiye bölünüyor: GEÇİLEN kısım saydam gri
+(`colors.routeTraveled`), KALAN kısım dolu marka yeşili (`colors.brand`).
+Bölme noktası `ilerleme.snapped` — ikisi de tam orada buluşuyor, aradan
+boşluk görünmüyor. Konum yoksa (izin reddi vb.) düz tek renk rotaya
+düşülüyor.
+
+**Karar — rotaya ara durak ekleme ("Durağa ekle").** Rota koridoru
+listesindeki (`RouteStationList`) her karta `onAddStop` verilirse "Durağa
+ekle" butonu çıkıyor. `computeRoutes` artık üçüncü bir `waypoints: Coords[]`
+parametresi alıyor (OSRM `/route/v1/driving/{bas};{durak1};...;{varis}`).
+**Ara durak varken `alternatives` İSTENMİYOR** (`alternatives=false`) — OSRM'in
+alternatif araması yalnız iki uçlu istekte çalışıyor, üç+ noktalı istekte
+parametreyi ya yok sayıyor ya hata veriyor. Bu turun kapsamı yalnız EKLEME:
+durak kaldırma/yeniden sıralama yok — `RouteScreen`'de eklenen duraklar tek
+bir hapta toplu gösteriliyor ("N durak eklendi"), dokununca HEPSİ kaldırılıp
+rota yeniden hesaplanıyor. Tek tek kaldırma/sıralama sonraki bir tur.
+
+**Karar — `BottomDrawer`'a opsiyonel üçüncü basamak: "küçültülmüş".**
+Kullanıcı geri bildirimi: "harita ekranındaki çekmece kartını aşağıya da
+kaydırabilelim" (yalnız peek↔açık arasında sürüklenebiliyordu, peek'in
+ALTINA inemiyordu). `BottomDrawer` artık opsiyonel `minimized`/
+`onMinimizedChange`/`minimizedHeight` prop'ları alıyor; verilmezse (NavScreen,
+RoutePlanSheet) davranış eskisiyle birebir aynı — üçüncü basamak yalnız bu
+prop'lar verilince var oluyor. `MapScreen`'in yakındaki-istasyonlar çekmecesi
+bunu kullanıyor: küçültülmüşken yalnız tutamaç görünüyor
+(`MINIMIZED_HEIGHT_DEFAULT`, `BottomDrawer`'dan dışa açık — `mapPadding`
+hesabı aynı sabiti kullanıyor ki ikisi ayrışmasın), harita neredeyse tam
+ekran oluyor.

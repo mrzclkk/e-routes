@@ -31,9 +31,10 @@ import {
   useRoutes,
   useVehicles,
 } from '@/hooks';
-import { reverseGeocode, type PlaceResult } from '@/services';
+import { reverseGeocode, stationToPlace, type PlaceResult } from '@/services';
+import { progressOnRoute, routeMetrics, splitRouteAtProgress } from '@/utils/navGuide';
 import type { TabParamList } from '@/navigation/types';
-import type { Coords, Station } from '@/types';
+import type { Coords, Route, Station } from '@/types';
 import { env } from '@/config/env';
 import { colors, elevation, HIT_SLOP_MIN, radius, spacing, type as typeScale } from '@/theme';
 
@@ -168,6 +169,48 @@ export default function RouteScreen() {
   }, [rotaIstasyonlari, cerceve]);
 
   /**
+   * Rota-üstü ARA DURAKLAR (kullanıcı koridor listesinden "Durağa ekle"
+   * dedikçe birikiyor). Yalnız EKLENME sırası; kaldırma/yeniden sıralama bu
+   * turun kapsamı dışında (bkz. kararlar.md).
+   */
+  const [duraklar, setDuraklar] = useState<PlaceResult[]>([]);
+  const duraklarKimlikleri = useMemo(() => new Set(duraklar.map((d) => d.id)), [duraklar]);
+
+  /**
+   * Canlı takip: rota seçiliyken kamera her yeni konum okumasında rotaya
+   * oturtulmuş noktaya kayıyor (kullanıcı geri bildirimi: "oluşturulan
+   * rotada canlı konumu takip et"). Kullanıcı haritayı elle kaydırırsa
+   * durur -- `NavScreen`'deki `takip` deseninin aynısı; burada zoom/heading
+   * DEĞİŞMİYOR, yalnız kamera kayıyor (bu ekran bir önizleme, tam sürüş
+   * rehberi değil).
+   */
+  const [takipEt, setTakipEt] = useState(true);
+
+  /**
+   * Güncel ilerleme: rota + konumdan `useNavGuide`'ın kullandığı SAF
+   * hesaplarla türetiliyor (ağ/GPS yok, `navGuide.ts`). Rota yoksa ya da
+   * konum yoksa `null` -- o zaman geçilen/kalan ayrımı ve canlı takip devre
+   * dışı, tek renk düz rota gösteriliyor (aşağıdaki render).
+   */
+  const rotaMetrikleri = useMemo(() => (selected ? routeMetrics(selected) : null), [selected]);
+  const ilerleme = useMemo(
+    () =>
+      selected && coords && rotaMetrikleri
+        ? progressOnRoute(selected, coords, rotaMetrikleri)
+        : null,
+    [selected, coords, rotaMetrikleri],
+  );
+  const rotaBolumleri = useMemo(() => {
+    if (!selected || !ilerleme || !rotaMetrikleri) return null;
+    return splitRouteAtProgress(
+      selected.points,
+      rotaMetrikleri.cumulative,
+      ilerleme.progressMeters,
+      ilerleme.snapped,
+    );
+  }, [selected, ilerleme, rotaMetrikleri]);
+
+  /**
    * İlk konum sabitine BİR KEZ git.
    *
    * `initialRegion` yalnız mount anında uygulanıyor; konum sabiti birkaç
@@ -213,11 +256,23 @@ export default function RouteScreen() {
    * effect'e bağlansaydı kullanıcı yürüdükçe rota tekrar tekrar hesaplanırdı.
    */
   const rotayiHesapla = useCallback(
-    async (bas: Coords | null, hedef: PlaceResult | null) => {
+    async (
+      bas: Coords | null,
+      hedef: PlaceResult | null,
+      // Varsayılan: şu anki duraklar. Yalnız "durağa ekle"/"durakları
+      // temizle" güncel listeyi henüz state'e YAZILMADAN önce geçiyor --
+      // `setDuraklar` + `rotayiHesapla` art arda çağrıldığında `duraklar`
+      // hâlâ ESKİ render'ın kapanışında olurdu.
+      duraklarListesi: PlaceResult[] = duraklar,
+    ) => {
       if (!bas || !hedef) return;
-      await search(bas, hedef.coords);
+      await search(
+        bas,
+        hedef.coords,
+        duraklarListesi.map((d) => d.coords),
+      );
     },
-    [search],
+    [search, duraklar],
   );
 
   const varisSec = useCallback(
@@ -297,7 +352,27 @@ export default function RouteScreen() {
     setDuzenle('varis');
     setAktifKutu(null);
     setGorunum('harita');
+    setDuraklar([]);
+    setTakipEt(true);
   }, [clear, varisArama, baslangicArama]);
+
+  /** Rota koridoru kartındaki "Durağa ekle": istasyonu ARA DURAK olarak
+   *  ekleyip rotayı bu durağı geçecek şekilde yeniden hesaplar. */
+  const durakEkle = useCallback(
+    (istasyon: Station) => {
+      if (duraklarKimlikleri.has(istasyon.id)) return;
+      const yeniDuraklar = [...duraklar, stationToPlace(istasyon)];
+      setDuraklar(yeniDuraklar);
+      void rotayiHesapla(baslangicKoordinati, varis, yeniDuraklar);
+    },
+    [duraklar, duraklarKimlikleri, baslangicKoordinati, varis, rotayiHesapla],
+  );
+
+  /** Durak hapına dokununca: tüm ara durakları kaldırıp rotayı yeniden hesapla. */
+  const duraklariTemizle = useCallback(() => {
+    setDuraklar([]);
+    void rotayiHesapla(baslangicKoordinati, varis, []);
+  }, [baslangicKoordinati, varis, rotayiHesapla]);
 
   /**
    * Rota varken bir durağa dokununca açılan tam ekran "durağı değiştir"
@@ -356,8 +431,39 @@ export default function RouteScreen() {
   );
 
   const ortala = useCallback(() => {
+    // "Beni bul" canlı takibi de yeniden açıyor -- kullanıcı elle kaydırıp
+    // takibi durdurduysa buraya dokunmak eski hâline dönmenin yolu.
+    setTakipEt(true);
     if (coords) mapRef.current?.animateCamera({ center: coords }, { duration: 300 });
   }, [coords]);
+
+  /**
+   * Canlı takip: rota seçiliyken her yeni ilerleme okumasında kamerayı
+   * rotaya oturtulmuş noktaya kaydır. `ilerleme` haritanın gerçekten hazır
+   * olduğu ilk anda henüz `null` olabilir -- o durumda hiçbir şey yapmıyoruz,
+   * ilk konuma odaklanma zaten yukarıdaki effect'in işi.
+   *
+   * `rotaDegistiRef`: `selected` değiştiğinde (yeni durak eklendi/kaldırıldı,
+   * yeni varış seçildi) `ilerleme.snapped` de AYNI render'da değişiyor --
+   * ikisi de aynı GPS okumasından ama YENİ rota geometrisinden türüyor. Bu
+   * effect o an ateşlenirse hemen üstteki "rotayı ekrana sığdır" effect'ini
+   * eziyordu: kullanıcı yeni rotanın TAMAMINI göremeden kamera tekrar
+   * konumuna kayıyordu (react-compiler-purity-reviewer bulgusu). Rota
+   * değiştiği geçişi o effect'e bırakıyoruz; takip BİR SONRAKİ gerçek konum
+   * okumasında (aynı rota üzerinde) devam ediyor.
+   */
+  const rotaDegistiRef = useRef<Route | null>(null);
+  useEffect(() => {
+    if (!takipEt || !ilerleme) return;
+    if (rotaDegistiRef.current !== selected) {
+      rotaDegistiRef.current = selected;
+      return;
+    }
+    mapRef.current?.animateCamera({ center: ilerleme.snapped }, { duration: 500 });
+    // `ilerleme.snapped` her render'da YENİ bir nesne -- koordinatlarına
+    // bağlan, yoksa her render kamerayı yeniden oynatır.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [takipEt, selected, ilerleme?.snapped.latitude, ilerleme?.snapped.longitude]);
 
   const zoomla = useCallback(async (delta: number) => {
     const cam = await mapRef.current?.getCamera();
@@ -450,6 +556,23 @@ export default function RouteScreen() {
           })}
         </View>
       ) : null}
+
+      {/* Eklenen ara duraklar -- dokununca hepsini kaldırır. Tek tek
+          kaldırma/yeniden sıralama bu turun kapsamı dışında (kararlar.md). */}
+      {selected && duraklar.length > 0 ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${duraklar.length} durak eklendi. Kaldırmak için dokun.`}
+          onPress={duraklariTemizle}
+          style={({ pressed }) => [styles.durakHap, pressed && styles.durakHapBasili]}
+        >
+          <MaterialCommunityIcons name="map-marker-plus" size={14} color={colors.brand} />
+          <Text style={styles.durakHapMetni}>
+            {duraklar.length === 1 ? '1 durak eklendi' : `${duraklar.length} durak eklendi`}
+          </Text>
+          <MaterialCommunityIcons name="close" size={14} color={colors.inkSoft} />
+        </Pressable>
+      ) : null}
     </>
   );
 
@@ -540,6 +663,8 @@ export default function RouteScreen() {
           loading={istasyonlarYukleniyor}
           error={istasyonHatasi}
           onOpenDetail={detayaGit}
+          onAddStop={durakEkle}
+          addedStopIds={duraklarKimlikleri}
         />
       </SafeAreaView>
     );
@@ -568,6 +693,9 @@ export default function RouteScreen() {
         // Haritaya uzun bas → o nokta hedef (Google/Apple deseni; kısa dokunuş
         // kaydırırken kazara tetiklenirdi).
         onLongPress={haritayaUzunBasildi}
+        // Kullanıcı haritayı elle kaydırınca canlı takip duruyor -- "beni
+        // bul" (`ortala`) yeniden açıyor.
+        onPanDrag={() => setTakipEt(false)}
         mapPadding={haritaKaplamasi}
         showsUserLocation
         showsMyLocationButton={false}
@@ -587,7 +715,28 @@ export default function RouteScreen() {
               onPress={() => select(r.id)}
             />
           ))}
-        {selected ? (
+        {/* Konum varsa rota GEÇİLEN (saydam gri) / KALAN (dolu marka rengi)
+            diye ikiye ayrılıyor -- kullanıcı geri bildirimi: "geçilen
+            yerleri farklı renkle göster". Konum henüz yoksa (ör. izin
+            reddedilmiş) düz tek renk -- `rotaBolumleri` o durumda `null`. */}
+        {selected && rotaBolumleri ? (
+          <>
+            {rotaBolumleri.gecilen.length >= 2 ? (
+              <Polyline
+                coordinates={rotaBolumleri.gecilen}
+                strokeColor={colors.routeTraveled}
+                strokeWidth={6}
+              />
+            ) : null}
+            {rotaBolumleri.kalan.length >= 2 ? (
+              <Polyline
+                coordinates={rotaBolumleri.kalan}
+                strokeColor={colors.brand}
+                strokeWidth={6}
+              />
+            ) : null}
+          </>
+        ) : selected ? (
           <Polyline coordinates={selected.points} strokeColor={colors.brand} strokeWidth={6} />
         ) : null}
 
@@ -705,6 +854,22 @@ const styles = StyleSheet.create({
   toggleEtkin: { backgroundColor: colors.brand },
   toggleMetni: { ...typeScale.small, color: colors.inkSoft },
   toggleMetniEtkin: { color: colors.onInk, fontWeight: '600' },
+
+  // Eklenen durak(lar) hapı -- toggle pill'iyle aynı dil, marka rengi çerçeve.
+  durakHap: {
+    alignSelf: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    backgroundColor: colors.brandSoft,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.brand,
+  },
+  durakHapBasili: { backgroundColor: colors.surfaceSunken },
+  durakHapMetni: { ...typeScale.caption, color: colors.brand, fontWeight: '600' },
 
   // Arama bloğunun hemen altında, sağa yaslı — ortada yüzmesin.
   kontroller: { alignSelf: 'flex-end' },
