@@ -42,6 +42,10 @@ type Props = {
   loading: boolean;
   error: string | null;
   onOpenDetail: (station: Station) => void;
+  /** Verilirse her kartta "Durağa ekle" çıkar (rota koridoruna ara durak eklemek). */
+  onAddStop?: (station: Station) => void;
+  /** `onAddStop` verildiğinde: hangi istasyonlar zaten durak olarak eklenmiş. */
+  addedStopIds?: ReadonlySet<string>;
 };
 
 /**
@@ -54,7 +58,14 @@ type Props = {
  * Faz 5'in parçaları yeniden kullanılıyor: `StationListItem`, `SearchField`,
  * `Sheet`, `ChipSelect`, `OptionRow`.
  */
-export default function RouteStationList({ stations, loading, error, onOpenDetail }: Props) {
+export default function RouteStationList({
+  stations,
+  loading,
+  error,
+  onOpenDetail,
+  onAddStop,
+  addedStopIds,
+}: Props) {
   const [arama, setArama] = useState('');
   const [siralama, setSiralama] = useState<Siralama>('progress');
   const [akim, setAkim] = useState<Akim>('all');
@@ -116,6 +127,8 @@ export default function RouteStationList({ stations, loading, error, onOpenDetai
             expanded={acikId === item.station.id}
             onToggle={kartiCevir}
             onOpenDetail={onOpenDetail}
+            onAddStop={onAddStop}
+            stopAdded={addedStopIds?.has(item.station.id) ?? false}
           />
         )}
         ListHeaderComponent={

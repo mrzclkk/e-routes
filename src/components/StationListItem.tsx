@@ -48,6 +48,15 @@ type Props = {
    * `'mismatch'` → kart soluk. Verilmezse nötr.
    */
   connectorFit?: 'match' | 'mismatch';
+  /**
+   * Verilirse "Durağa ekle" butonu çıkıyor — rota koridoru listesinde bir
+   * istasyonu mevcut rotaya ARA DURAK olarak eklemek için. Diğer eylemlerden
+   * ayrı: bu istasyona rota KURMUYOR, var olan rotayı bu istasyondan
+   * GEÇECEK şekilde yeniden hesaplıyor.
+   */
+  onAddStop?: (station: Station) => void;
+  /** `onAddStop` verilmişse: bu istasyon rotaya zaten durak olarak eklenmiş mi. */
+  stopAdded?: boolean;
 };
 
 /** Güç etiketi: bilgi yoksa uydurmuyoruz, "—" diyoruz. */
@@ -95,6 +104,8 @@ function StationListItem({
   onOpenDetail,
   onShowOnMap,
   onCreateRoute,
+  onAddStop,
+  stopAdded = false,
   detourLabel,
   connectorFit,
 }: Props) {
@@ -199,8 +210,11 @@ function StationListItem({
 
           {/* İki ana eylem YAN YANA: alt alta üç blok buton açık kartı iki
               istasyon kartından uzun yapıyordu (kullanıcı geri bildirimi:
-              "detay cardı en fazla 2 istasyon cardı kadar açılsın"). */}
-          {onCreateRoute || onShowOnMap ? (
+              "detay cardı en fazla 2 istasyon cardı kadar açılsın"). Rota
+              koridoru listesinde `onCreateRoute`/`onShowOnMap` hiç verilmiyor
+              (mevcut rotayı bozarlardı) — o bağlamda satırda tek `onAddStop`
+              butonu oluyor, iki kart kısıtı yine korunuyor. */}
+          {onCreateRoute || onShowOnMap || onAddStop ? (
             <View style={styles.eylemler}>
               {onCreateRoute ? (
                 <Button
@@ -217,11 +231,20 @@ function StationListItem({
                   style={styles.eylem}
                 />
               ) : null}
+              {onAddStop ? (
+                <Button
+                  label={stopAdded ? 'Durağa eklendi' : 'Durağa ekle'}
+                  variant="secondary"
+                  disabled={stopAdded}
+                  onPress={() => onAddStop(station)}
+                  style={styles.eylem}
+                />
+              ) : null}
             </View>
           ) : null}
           <Button
             label="Detay ve puanlar"
-            variant={onCreateRoute || onShowOnMap ? 'quiet' : 'secondary'}
+            variant={onCreateRoute || onShowOnMap || onAddStop ? 'quiet' : 'secondary'}
             block
             onPress={() => onOpenDetail(station)}
             style={styles.detayButonu}
