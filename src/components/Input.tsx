@@ -61,7 +61,11 @@ const styles = StyleSheet.create({
   container: { gap: spacing.xs },
   label: { ...typeScale.small, color: colors.ink, fontWeight: '600' },
   input: {
-    ...typeScale.body,
+    // `lineHeight` yok — bkz. `SearchField`: iOS'ta `TextInput`'e satır
+    // yüksekliği verilince yazı kutunun içinde kayıyor.
+    fontFamily: typeScale.body.fontFamily,
+    fontSize: typeScale.body.fontSize,
+    color: typeScale.body.color,
     minHeight: HIT_SLOP_MIN,
     backgroundColor: colors.surface,
     borderWidth: 1,

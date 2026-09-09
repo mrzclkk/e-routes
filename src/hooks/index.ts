@@ -6,7 +6,7 @@ export { useVehicle, useVehicles, type UseVehiclesResult } from '@/hooks/useVehi
 export { useVehicleCatalog, type UseVehicleCatalogResult } from '@/hooks/useVehicleCatalog';
 export { useLocation, type LocationStatus, type UseLocationResult } from '@/hooks/useLocation';
 export { useNavGuide } from '@/hooks/useNavGuide';
-export { useAreaStations, type Region } from '@/hooks/useAreaStations';
+export { useAreaStations, filterToViewport, type Region } from '@/hooks/useAreaStations';
 export { useStationRatings, type UseStationRatingsResult } from '@/hooks/useStationRatings';
 export {
   useStationAvailability,

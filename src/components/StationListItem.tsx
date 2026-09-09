@@ -5,7 +5,7 @@ import Badge from '@/components/Badge';
 import Button from '@/components/Button';
 import { useOperatorPrices } from '@/hooks';
 import { formatDistance } from '@/utils/geo';
-import type { Station, StationConnector } from '@/types';
+import { CONNECTOR_INFO, type Station, type StationConnector } from '@/types';
 import { colors, radius, spacing, type as typeScale } from '@/theme';
 
 type Props = {
@@ -61,12 +61,11 @@ function placeLabel(station: Station): string | null {
   return yer || station.operator || null;
 }
 
-/** `Type 2 · 22 kW · 2 adet` biçiminde tek soket satırı. */
+/** Rozet etiketi: `Type 2 · 22 kW ×2`. Rozete sığsın diye "adet" kısaltıldı. */
 function connectorLabel(c: StationConnector): string {
   const parcalar = [c.type === 'other' ? 'Diğer' : c.type];
   if (c.powerKw !== null) parcalar.push(`${Math.round(c.powerKw)} kW`);
-  parcalar.push(`${c.count} adet`);
-  return parcalar.join(' · ');
+  return `${parcalar.join(' · ')}${c.count > 1 ? ` ×${c.count}` : ''}`;
 }
 
 const AVAILABILITY_LABEL: Record<Station['availability'], string> = {
@@ -74,17 +73,6 @@ const AVAILABILITY_LABEL: Record<Station['availability'], string> = {
   occupied: 'Dolu',
   unknown: 'Bilinmiyor',
 };
-
-/** Genişlemiş kartta bilgi satırı. Değer yoksa satır hiç çizilmiyor. */
-function Detay({ etiket, deger }: { etiket: string; deger: string | null }) {
-  if (!deger) return null;
-  return (
-    <View style={styles.detaySatiri}>
-      <Text style={styles.detayEtiket}>{etiket}</Text>
-      <Text style={styles.detayDeger}>{deger}</Text>
-    </View>
-  );
-}
 
 /**
  * İstasyon listesi satırı.
@@ -116,6 +104,12 @@ function StationListItem({
   // seviyesinde önbellekliyor), yani her kart ayrı istek atmıyor.
   const { priceFor } = useOperatorPrices();
   const tarife = priceFor(station);
+  /** Açık karttaki tek satırlık meta: yalnız BİLİNEN alanlar. */
+  const meta = [
+    station.operator,
+    tarife ? `≈ ${tarife.pricePerKwh.toLocaleString('tr')} ₺/kWh` : station.price,
+    station.availability === 'unknown' ? null : AVAILABILITY_LABEL[station.availability],
+  ].filter((p): p is string => !!p);
 
   return (
     <Pressable
@@ -174,26 +168,27 @@ function StationListItem({
         <View style={styles.detaylar}>
           <View style={styles.ayirac} />
 
-          <Detay etiket="İşletmeci" deger={station.operator} />
-          {/* Operatör tarifesi (yaklaşık) -- ayrıntılı uyarı detay
-              ekranında; burada yer dar, "≈" işareti kesin olmadığını
-              taşıyor. Tarife yoksa eskisi gibi "Bilinmiyor". */}
-          <Detay
-            etiket="Fiyat"
-            deger={
-              tarife
-                ? `≈ ${tarife.pricePerKwh.toLocaleString('tr')} ₺/kWh (${tarife.tier})`
-                : (station.price ?? 'Bilinmiyor')
-            }
-          />
-          <Detay etiket="Durum" deger={AVAILABILITY_LABEL[station.availability]} />
-          {/* Mesafenin ne olduğunu değerin yanındaki açıklama değil ETİKET
-              söylüyor: "Rota sapması" mı "Rotadan sapma" mı "Uzaklık" mı.
-              Değere ayrıca "(kuş uçuşu)" eklemek satırı uzatıyordu. */}
-          <Detay
-            etiket={detourLabel ? 'Rota sapması' : sapma ? 'Rotadan sapma' : 'Uzaklık'}
-            deger={detourLabel ?? (distanceM === null ? null : formatDistance(distanceM))}
-          />
+          {/* Soketler artık satır satır DEĞİL, yan yana rozet — haritadaki pin
+              kartıyla (MapScreen `IstasyonKarti`) aynı dil. Eski hâlinde her
+              soket bir satırdı ve dört ayrı "etiket: değer" satırıyla birlikte
+              kart ekranın yarısını kaplıyordu (kullanıcı geri bildirimi). */}
+          {station.connectors.length > 0 ? (
+            <View style={styles.soketRozetleri}>
+              {station.connectors.map((c, i) => (
+                <Badge
+                  key={`${c.type}-${i}`}
+                  label={connectorLabel(c)}
+                  tone={c.type !== 'other' && CONNECTOR_INFO[c.type].current === 'dc' ? 'dc' : 'ac'}
+                />
+              ))}
+            </View>
+          ) : null}
+
+          {/* Dört satır yerine tek satır: işletmeci · fiyat · durum. Mesafe/
+              sapma zaten kartın sağ üstünde duruyor. Bilinmeyen alanlar hiç
+              yazılmıyor — tek başına "Bilinmiyor" yazan bir satır bilgi
+              vermiyordu; hepsi boşsa satır da çizilmiyor. */}
+          {meta.length > 0 ? <Text style={styles.metaSatiri}>{meta.join(' · ')}</Text> : null}
 
           {connectorFit === 'match' ? (
             <View style={styles.uygunRozet}>
@@ -202,40 +197,34 @@ function StationListItem({
             </View>
           ) : null}
 
-          {station.connectors.length > 0 ? (
-            <View style={styles.soketler}>
-              <Text style={styles.detayEtiket}>Soketler</Text>
-              {station.connectors.map((c, i) => (
-                <Text key={`${c.type}-${i}`} style={styles.soketSatiri}>
-                  {connectorLabel(c)}
-                </Text>
-              ))}
+          {/* İki ana eylem YAN YANA: alt alta üç blok buton açık kartı iki
+              istasyon kartından uzun yapıyordu (kullanıcı geri bildirimi:
+              "detay cardı en fazla 2 istasyon cardı kadar açılsın"). */}
+          {onCreateRoute || onShowOnMap ? (
+            <View style={styles.eylemler}>
+              {onCreateRoute ? (
+                <Button
+                  label="Rota oluştur"
+                  onPress={() => onCreateRoute(station)}
+                  style={styles.eylem}
+                />
+              ) : null}
+              {onShowOnMap ? (
+                <Button
+                  label="Haritada göster"
+                  variant="secondary"
+                  onPress={() => onShowOnMap(station)}
+                  style={styles.eylem}
+                />
+              ) : null}
             </View>
-          ) : null}
-
-          {onCreateRoute ? (
-            <Button
-              label="Rota oluştur"
-              block
-              onPress={() => onCreateRoute(station)}
-              style={styles.detayButonu}
-            />
-          ) : null}
-          {onShowOnMap ? (
-            <Button
-              label="Haritada göster"
-              variant="secondary"
-              block
-              onPress={() => onShowOnMap(station)}
-              style={styles.ikinciButon}
-            />
           ) : null}
           <Button
             label="Detay ve puanlar"
-            variant={onCreateRoute ? 'quiet' : 'secondary'}
+            variant={onCreateRoute || onShowOnMap ? 'quiet' : 'secondary'}
             block
             onPress={() => onOpenDetail(station)}
-            style={onCreateRoute ? styles.ikinciButon : styles.detayButonu}
+            style={styles.detayButonu}
           />
         </View>
       ) : null}
@@ -282,13 +271,15 @@ const styles = StyleSheet.create({
   },
   uygunRozetMetni: { ...typeScale.caption, color: colors.brand, fontWeight: '700' },
 
-  detaylar: { marginTop: spacing.lg, gap: spacing.sm },
-  ayirac: { height: 1, backgroundColor: colors.line, marginBottom: spacing.sm },
-  detaySatiri: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.md },
-  detayEtiket: { ...typeScale.small, color: colors.inkSoft },
-  detayDeger: { ...typeScale.small, color: colors.ink, flexShrink: 1, textAlign: 'right' },
-  soketler: { gap: 2, marginTop: spacing.xs },
-  soketSatiri: { ...typeScale.small, color: colors.ink },
-  detayButonu: { marginTop: spacing.md },
-  ikinciButon: { marginTop: spacing.sm },
+  // Boşluklar bilerek dar: açık kart, kapalı iki istasyon kartından uzun
+  // olmamalı (kullanıcı geri bildirimi) — çekmecenin peek yüksekliği de o
+  // iki karta göre ayarlı.
+  detaylar: { marginTop: spacing.sm, gap: spacing.xs },
+  ayirac: { height: 1, backgroundColor: colors.line, marginBottom: spacing.xs },
+  soketRozetleri: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  metaSatiri: { ...typeScale.small, color: colors.inkSoft },
+  eylemler: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm },
+  // İkisi eşit genişlikte: biri uzun etiketli diye daha geniş görünmesin.
+  eylem: { flex: 1 },
+  detayButonu: { marginTop: spacing.xs },
 });

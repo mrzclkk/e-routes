@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   LayoutAnimation,
+  ScrollView,
   StyleSheet,
   Text,
   useWindowDimensions,
@@ -154,6 +155,17 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
 
   const bar = height * 0.55;
 
+  /**
+   * Çekmece tutamacındaki ipucu. Boş bırakılırsa kullanıcı altta bir liste
+   * olduğunu hiç anlamıyordu — sayı hem "çekilecek bir şey var" diyor hem
+   * çekmeden önce kaç seçenek olduğunu söylüyor.
+   */
+  const istasyonEtiketi = guide.stationsLoading
+    ? 'İstasyonlar aranıyor…'
+    : guide.stationsAhead.length > 0
+      ? `${guide.stationsAhead.length} istasyon önünde`
+      : '';
+
   if (konumYok || konumBekleme) {
     return (
       <NavDurumKarti
@@ -171,7 +183,12 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
         provider={PROVIDER_GOOGLE}
         style={StyleSheet.absoluteFill}
         initialCamera={{ center: route.points[0], heading: 0, pitch: NAV_PITCH, zoom: NAV_ZOOM }}
-        mapPadding={{ top: 0, bottom: Math.round(bar), left: 0, right: 0 }}
+        // Çekmecenin AÇIK değil KAPALI yüksekliği: `mapPadding` haritaya
+        // "altımın şu kadarı kapalı" diyor ve Google logosunu o kadar yukarı
+        // itiyor. Açık yükseklik (ekranın %55'i) verilince logo ekranın tam
+        // ortasında kalıyordu (kullanıcı geri bildirimi). Yan fayda: puck da
+        // görünür alanın ortasına oturuyor, yani önündeki yol görünüyor.
+        mapPadding={{ top: 0, bottom: PEEK_HEIGHT, left: 0, right: 0 }}
         showsUserLocation
         showsMyLocationButton={false}
         toolbarEnabled={false}
@@ -210,19 +227,26 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
         expandedHeight={Math.round(bar)}
         expanded={cekmeceAcik}
         onExpandedChange={setCekmeceAcik}
-        peekLabel=""
+        peekLabel={istasyonEtiketi}
       >
-        <View style={styles.barGovde}>
-          <View style={styles.barUst}>
-            <View>
-              <Text style={typeScale.title}>{formatDuration(guide.remainingSeconds)}</Text>
-              <Text style={styles.barAlt}>
-                {`${formatDistance(guide.remainingMeters)} · varış ${saat(guide.eta)}`}
-              </Text>
-            </View>
-            <Button label="Çıkış" onPress={() => setCikisSor(true)} style={styles.cikis} />
+        {/* Sürüş barı sabit; istasyon listesi altında KAYDIRILABİLİR. Önce
+            hepsi tek bir `View` içindeydi: çekmece yüksekliği sabit olduğu
+            için üç-dört istasyondan sonrasına ulaşılamıyordu. */}
+        <View style={styles.barUst}>
+          <View style={styles.barOzet}>
+            <Text style={typeScale.display}>{formatDuration(guide.remainingSeconds)}</Text>
+            <Text style={styles.barAlt}>
+              {`${formatDistance(guide.remainingMeters)} · varış ${saat(guide.eta)}`}
+            </Text>
           </View>
+          <Button label="Çıkış" onPress={() => setCikisSor(true)} style={styles.cikis} />
+        </View>
 
+        <ScrollView
+          contentContainerStyle={styles.liste}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
           {guide.stationsLoading && guide.stationsAhead.length === 0 ? (
             <View style={styles.araniyor}>
               <ActivityIndicator color={colors.brand} />
@@ -244,7 +268,7 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
             ))
           )}
           <Text style={styles.atif}>Sapma süreleri: © OpenStreetMap katkıcıları · OSRM</Text>
-        </View>
+        </ScrollView>
       </BottomDrawer>
 
       {cikisSor ? (
@@ -286,9 +310,16 @@ const styles = StyleSheet.create({
   },
   varisBtn: { minWidth: 96 },
   kontroller: { position: 'absolute', right: spacing.lg, bottom: PEEK_HEIGHT + spacing.md },
-  barGovde: { paddingHorizontal: spacing.xl },
-  barUst: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  barAlt: { ...typeScale.small, marginTop: spacing.xs },
+  barUst: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.xl,
+    paddingBottom: spacing.md,
+  },
+  barOzet: { flex: 1 },
+  barAlt: { ...typeScale.small, marginTop: 2 },
+  liste: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xl, gap: spacing.md },
   cikis: { backgroundColor: colors.danger, borderColor: colors.danger, minWidth: 96 },
   araniyor: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.md },
   bos: { ...typeScale.small, marginTop: spacing.md },
