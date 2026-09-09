@@ -12,6 +12,7 @@ export { default as MapControls } from '@/components/MapControls';
 export { default as OptionRow } from '@/components/OptionRow';
 export { default as ProvincePicker, type ProvinceSelection } from '@/components/ProvincePicker';
 export { default as RoutePlanSheet, ROUTE_SHEET_PEEK } from '@/components/RoutePlanSheet';
+export { default as RouteStartDot } from '@/components/RouteStartDot';
 export { default as RouteStationList } from '@/components/RouteStationList';
 export { default as SearchField } from '@/components/SearchField';
 export { default as Sheet } from '@/components/Sheet';
