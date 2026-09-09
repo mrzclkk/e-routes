@@ -18,6 +18,7 @@ import {
   Button,
   MapControls,
   ManeuverBanner,
+  RouteStartDot,
   StationListItem,
   StationPin,
 } from '@/components';
@@ -117,18 +118,29 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
   const konumYok = guide.locationStatus === 'denied';
   const konumHazir = guide.hasFix;
 
+  /**
+   * Kameranın baktığı nokta.
+   *
+   * Rota üstündeyken rotaya OTURTULMUŞ nokta (`snapped`): çizgi ekranda
+   * titremeden sabit kalıyor. Rotadan çıkıldığında bu yanlış — `snapped`
+   * sürücünün BULUNMADIĞI bir yeri gösteriyor, kendi konum imleci
+   * (`showsUserLocation`) ekran dışında kalıyordu (kullanıcı geri bildirimi:
+   * "başlangıç noktası yok"). Sapmışken kamera gerçek okumayı takip ediyor.
+   */
+  const kameraHedefi = guide.phase === 'offRoute' ? (guide.coords ?? guide.snapped) : guide.snapped;
+
   // Takip kilidi açıkken kamerayı her guide değişiminde konuma + yöne taşı.
   // Render sırasında DEĞİL — `mapRef.current` bir yan etki, effect'e ait.
   useEffect(() => {
     if (!takip) return;
     mapRef.current?.animateCamera(
-      { center: guide.snapped, heading: guide.heading, pitch: NAV_PITCH, zoom: NAV_ZOOM },
+      { center: kameraHedefi, heading: guide.heading, pitch: NAV_PITCH, zoom: NAV_ZOOM },
       { duration: 700 },
     );
-    // `guide.snapped` her render'da yeni bir nesne — koordinatlarına bağlan,
+    // `kameraHedefi` her render'da yeni bir nesne — koordinatlarına bağlan,
     // yoksa her render kamerayı yeniden oynatır (gereksiz titreme).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [takip, guide.snapped.latitude, guide.snapped.longitude, guide.heading]);
+  }, [takip, kameraHedefi.latitude, kameraHedefi.longitude, guide.heading]);
 
   // 8 sn içinde hiç sabit gelmediyse "Konum gerekli" (izin var ama servis
   // takılı olabilir). Sabit gelince ya da izin reddedilince timer anlamsız —
@@ -142,10 +154,10 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
   const ortala = useCallback(() => {
     setTakip(true);
     mapRef.current?.animateCamera(
-      { center: guide.snapped, heading: guide.heading, pitch: NAV_PITCH, zoom: NAV_ZOOM },
+      { center: kameraHedefi, heading: guide.heading, pitch: NAV_PITCH, zoom: NAV_ZOOM },
       { duration: 300 },
     );
-  }, [guide.snapped, guide.heading]);
+  }, [kameraHedefi, guide.heading]);
 
   const zoomla = useCallback(async (d: number) => {
     const cam = await mapRef.current?.getCamera();
@@ -262,6 +274,19 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
             <StationPin currentType={r.station.currentType} />
           </Marker>
         ))}
+
+        {/* Rotanın iki ucu. İşaretsizken çizgi haritada "boşlukta başlayıp
+            boşlukta biten" bir şerit gibi duruyordu (kullanıcı geri
+            bildirimi); Rota ekranındaki işaretin aynısı. */}
+        <Marker
+          coordinate={route.points[0]}
+          anchor={{ x: 0.5, y: 0.5 }}
+          title="Rota başlangıcı"
+          tracksViewChanges={false}
+        >
+          <RouteStartDot />
+        </Marker>
+        <Marker coordinate={route.points[route.points.length - 1]} title="Varış" />
       </MapView>
 
       <SafeAreaView style={styles.ust} edges={['top', 'left', 'right']} pointerEvents="box-none">
