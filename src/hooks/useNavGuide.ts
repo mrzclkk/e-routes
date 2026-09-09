@@ -35,7 +35,7 @@ export function useNavGuide(
   connectorTypes: ConnectorType[] | undefined,
   stationsActive: boolean,
 ): NavGuide {
-  const { coords, heading } = useLocation();
+  const { coords, heading, status } = useLocation();
   const metrics = useMemo(() => routeMetrics(route), [route]);
   const son = route.points[route.points.length - 1];
 
@@ -50,6 +50,7 @@ export function useNavGuide(
   const [offRoute, setOffRoute] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [stationsAhead, setStationsAhead] = useState<RouteStation[]>([]);
+  const [stationsLoading, setStationsLoading] = useState(false);
   const progressRef = useRef(0);
 
   useEffect(() => {
@@ -74,12 +75,17 @@ export function useNavGuide(
     if (!stationsActive) return;
     let active = true;
     const tazele = () => {
+      setStationsLoading(true);
       void findStationsAlongRoute(route, { connectorTypes }).then(
         (list) => {
-          if (active) setStationsAhead(aheadStations(list, progressRef.current));
+          if (active) {
+            setStationsAhead(aheadStations(list, progressRef.current));
+            setStationsLoading(false);
+          }
         },
         () => {
-          /* istasyon listesi rehberi bloklamaz */
+          // İstasyon listesi rehberi bloklamaz — sessizce düş, yükleniyor biter.
+          if (active) setStationsLoading(false);
         },
       );
     };
@@ -119,5 +125,8 @@ export function useNavGuide(
     remainingSeconds: Math.round(rem.seconds),
     eta: new Date(nowMs + rem.seconds * 1000),
     stationsAhead: stationsActive ? aheadStations(stationsAhead, p.progressMeters) : [],
+    locationStatus: status,
+    hasFix: coords !== null,
+    stationsLoading: stationsActive && stationsLoading,
   };
 }

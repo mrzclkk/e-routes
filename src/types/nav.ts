@@ -32,4 +32,13 @@ export interface NavGuide {
   eta: Date;
   /** Çekmece açıkken dolu; önümüzdeki rota-üstü istasyonlar, yakın→uzak. */
   stationsAhead: RouteStation[];
+  /**
+   * `useLocation()`'ın izin/servis durumu — NavScreen'in "konum gerekli"
+   * kartı bunu okuyup `'denied'` iken tam ekran uyarı gösterir.
+   */
+  locationStatus: 'checking' | 'granted' | 'denied';
+  /** En az bir gerçek GPS okuması geldi mi (`coords !== null`). */
+  hasFix: boolean;
+  /** Çekmece açıkken rota-üstü istasyon isteği sürüyor mu. */
+  stationsLoading: boolean;
 }
