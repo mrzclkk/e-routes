@@ -942,6 +942,17 @@ Spec 2B Track B istisnası kapsamında.) İçerik: harita `mapPadding`/`edgePadd
 kartının yoğunluğu, `TextInput`'lerde `lineHeight` kaynaklı dikey hiza. Kural
 gereği kayda geçiyor — UI sahipliği Selim'de kalıyor.
 
+**Kural — `mapPadding.bottom` = çekmecenin KAPALI yüksekliği.** Bu tuzağa üç
+ekranda ayrı ayrı düşüldü (RouteScreen, MapScreen, NavScreen). `mapPadding`
+Google Maps SDK'sına "altımın şu kadarı kapalı" diyor; SDK da logoyu ve
+ortalamayı o alanın ÜSTÜNE itiyor. Çekmecenin AÇIK yüksekliği (ekranın
+%55-62'si) verilince Google logosu ekranın tam ortasında asılı kalıyor.
+Yeni bir harita ekranı eklerken: `mapPadding` = peek yüksekliği; çekmece
+açıkken logonun panel arkasında kalması kabul (gerçek harita uygulamaları da
+böyle). Ayrıca `mapPadding` ile `fitToCoordinates`'in `edgePadding`'i AYNI
+değeri almamalı — ikisi üst üste biniyor (bkz. `RouteScreen.HARITA_KENARI`
+yorumu).
+
 **Not — `TextInput` + `lineHeight` (iOS):** `typeScale.body` 24'lük bir
 `lineHeight` taşıyor; bu doğrudan bir `TextInput`'e verilince iOS'ta yazı satır
 kutusunun içinde kayıyor ve placeholder/ikonla hizasız duruyor. `SearchField`
