@@ -33,10 +33,23 @@ type Props = {
 /** Bunun altındaki bir sürükleme "dokunma" sayılır, "sürükleme" değil. */
 const DOKUNMA_ESIGI = 4;
 
-/** `minimizedHeight` verilmezse varsayılan: tutamaç + üst/alt boşluğu kadar.
- *  Çağıran taraf (MapScreen) küçültülmüş hâlin görünür yüksekliğini bu
- *  değerden okuyabilsin diye dışa açık. */
-export const MINIMIZED_HEIGHT_DEFAULT = spacing.md * 2 + 4;
+/**
+ * `minimizedHeight` verilmezse varsayılan: `tutamacAlani`nın TAMAMI —
+ * üst/alt boşluk + tutamaç + peek satırı (etiket + ok). Yalnız çıplak
+ * tutamaç bırakmak (`peekLabel` gizlenip yalnız bir çubuk kalması) içeriği
+ * anlamsızlaştırıyordu; kullanıcı geri bildirimi: "'58 istasyon yakında'
+ * yazısı görünecek şekilde olsun, maksimum bu kadar küçülsün". Değerler
+ * `tutamacAlani`/`peekSatiri` stilleriyle senkron tutulmalı — biri
+ * değişirse öteki de değişmeli.
+ *
+ * Çağıran taraf (MapScreen) küçültülmüş hâlin görünür yüksekliğini bu
+ * değerden okuyabilsin diye dışa açık.
+ */
+export const MINIMIZED_HEIGHT_DEFAULT =
+  spacing.md * 2 /* tutamacAlani üst+alt boşluk */ +
+  4 /* tutamaç yüksekliği */ +
+  spacing.xs /* tutamaç–peek satırı arası boşluk */ +
+  typeScale.small.lineHeight; /* peek satırının çekirdek yüksekliği */
 
 /** Çekmecenin durabileceği üç basamak. `min` yalnız `onMinimizedChange` verilince var. */
 type Durum = 'acik' | 'peek' | 'min';
