@@ -895,6 +895,15 @@ bölümdeki ve plan dosyasındaki güncel notlarla süperset olarak karşılanı
 Track B tamamen bitip B4 simülatör doğrulamasından da geçtiği için o dal
 üzerinde devam etmeye gerek kalmadı.
 
+**İstisna — `reverseGeocode` (2026-09-08, `834e7fe`):** Selim, haritaya uzun
+basıp hedef seçme özelliği için `src/services/location.ts` +
+`src/services/index.ts`'e dokundu — normalde Mirza'nın katmanı. Geriye dönük
+kayıt: içerik zararsız (saf bir `Location.reverseGeocodeAsync` sarmalayıcısı,
+mevcut fonksiyonlara dokunmuyor), ama aynı commit'te bir yarış durumu vardı —
+geç dönen ters-geocode sonucu kullanıcının o sırada seçtiği başka bir hedefi
+sessizce eziyordu; `8277bb2`'de düzeltildi (`RouteScreen.tsx`'te `varisIdRef`
+ile — geç dönen sonuç yalnız hâlâ aynı noktayı hedefliyorsak uygulanıyor).
+
 ---
 
 ## Açık Sorular
