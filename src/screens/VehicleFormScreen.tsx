@@ -46,7 +46,7 @@ export default function VehicleFormScreen() {
           <BackButton />
         </SafeAreaView>
         <View style={styles.content}>
-          <Text>{error ?? 'Araç bulunamadı. Silinmiş olabilir.'}</Text>
+          <Text style={typeScale.body}>{error ?? 'Araç bulunamadı. Silinmiş olabilir.'}</Text>
           <Button label="Geri dön" onPress={() => navigation.goBack()} />
         </View>
       </View>
@@ -303,6 +303,7 @@ const styles = StyleSheet.create({
   yarim: { flex: 1 },
   sil: { marginTop: spacing.xs },
 
+  /** `Input`/`Button` diliyle aynı: hap biçim, saç teli kenarlık. */
   secimButonu: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -310,9 +311,10 @@ const styles = StyleSheet.create({
     minHeight: HIT_SLOP_MIN + 8,
     paddingHorizontal: spacing.lg,
     backgroundColor: colors.surface,
-    borderWidth: 1,
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.line,
     borderRadius: radius.pill,
+    borderCurve: 'continuous',
   },
   secimButonuBasili: { backgroundColor: colors.surfaceSunken },
   secimButonuMetni: { ...typeScale.body, flex: 1, fontWeight: '600' },
