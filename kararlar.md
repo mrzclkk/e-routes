@@ -942,6 +942,20 @@ Spec 2B Track B istisnası kapsamında.) İçerik: harita `mapPadding`/`edgePadd
 kartının yoğunluğu, `TextInput`'lerde `lineHeight` kaynaklı dikey hiza. Kural
 gereği kayda geçiyor — UI sahipliği Selim'de kalıyor.
 
+**İkinci tur (aynı istisna kapsamında):** kullanıcı üç şey daha istedi.
+(1) Harita çekmecesi kapalıyken **iki istasyon kartı** görünsün — `CEKMECE_PEEK`
+294'e çekildi. Peek'i kısaltmak yerine `mapPadding` ayrıldı: ortalama hesabı
+çekmecenin gerçek yüksekliğini kullanıyor, `mapPadding.bottom` ise sadece
+peek'i — Google logosu böylece altta kalıyor (yukarıdaki `mapPadding` kuralı).
+(2) Açık istasyon kartı **en fazla iki kapalı kart** kadar uzasın: iki ana
+eylem (`Rota oluştur` / `Haritada göster`) alt alta değil YAN YANA, "Detay ve
+puanlar" altta `quiet`; `detaylar`/`ayirac` boşlukları daraltıldı. Ölçüm:
+açık kart ~259 pt, iki kapalı kart + aradaki boşluk ~269 pt.
+(3) Rota ekranı açılışta rastgele bir yer yerine **güncel konumu** göstersin —
+`RouteScreen` de `MapScreen`'in iki kilitli ("önizleme + canlı") ilk
+odaklanma desenini kullanıyor artık; tek kilit, bayat önbellek konumuna
+kilitlenme hatasını (aşağıdaki 2026-09-07 notu) geri getirirdi.
+
 **Kural — `mapPadding.bottom` = çekmecenin KAPALI yüksekliği.** Bu tuzağa üç
 ekranda ayrı ayrı düşüldü (RouteScreen, MapScreen, NavScreen). `mapPadding`
 Google Maps SDK'sına "altımın şu kadarı kapalı" diyor; SDK da logoyu ve

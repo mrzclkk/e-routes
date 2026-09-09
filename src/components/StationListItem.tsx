@@ -197,29 +197,34 @@ function StationListItem({
             </View>
           ) : null}
 
-          {onCreateRoute ? (
-            <Button
-              label="Rota oluştur"
-              block
-              onPress={() => onCreateRoute(station)}
-              style={styles.detayButonu}
-            />
-          ) : null}
-          {onShowOnMap ? (
-            <Button
-              label="Haritada göster"
-              variant="secondary"
-              block
-              onPress={() => onShowOnMap(station)}
-              style={styles.ikinciButon}
-            />
+          {/* İki ana eylem YAN YANA: alt alta üç blok buton açık kartı iki
+              istasyon kartından uzun yapıyordu (kullanıcı geri bildirimi:
+              "detay cardı en fazla 2 istasyon cardı kadar açılsın"). */}
+          {onCreateRoute || onShowOnMap ? (
+            <View style={styles.eylemler}>
+              {onCreateRoute ? (
+                <Button
+                  label="Rota oluştur"
+                  onPress={() => onCreateRoute(station)}
+                  style={styles.eylem}
+                />
+              ) : null}
+              {onShowOnMap ? (
+                <Button
+                  label="Haritada göster"
+                  variant="secondary"
+                  onPress={() => onShowOnMap(station)}
+                  style={styles.eylem}
+                />
+              ) : null}
+            </View>
           ) : null}
           <Button
             label="Detay ve puanlar"
-            variant={onCreateRoute ? 'quiet' : 'secondary'}
+            variant={onCreateRoute || onShowOnMap ? 'quiet' : 'secondary'}
             block
             onPress={() => onOpenDetail(station)}
-            style={onCreateRoute ? styles.ikinciButon : styles.detayButonu}
+            style={styles.detayButonu}
           />
         </View>
       ) : null}
@@ -266,10 +271,15 @@ const styles = StyleSheet.create({
   },
   uygunRozetMetni: { ...typeScale.caption, color: colors.brand, fontWeight: '700' },
 
-  detaylar: { marginTop: spacing.lg, gap: spacing.sm },
-  ayirac: { height: 1, backgroundColor: colors.line, marginBottom: spacing.sm },
+  // Boşluklar bilerek dar: açık kart, kapalı iki istasyon kartından uzun
+  // olmamalı (kullanıcı geri bildirimi) — çekmecenin peek yüksekliği de o
+  // iki karta göre ayarlı.
+  detaylar: { marginTop: spacing.sm, gap: spacing.xs },
+  ayirac: { height: 1, backgroundColor: colors.line, marginBottom: spacing.xs },
   soketRozetleri: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   metaSatiri: { ...typeScale.small, color: colors.inkSoft },
-  detayButonu: { marginTop: spacing.md },
-  ikinciButon: { marginTop: spacing.sm },
+  eylemler: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm },
+  // İkisi eşit genişlikte: biri uzun etiketli diye daha geniş görünmesin.
+  eylem: { flex: 1 },
+  detayButonu: { marginTop: spacing.xs },
 });
