@@ -42,8 +42,27 @@ export const colors = {
   surface: '#FFFFFF',
   /** Basılı/seçili durumlarda hafif zemin. */
   surfaceSunken: '#E7EDF1',
-  /** Saç teli çizgiler ve kenarlıklar. Gölge yerine bunu kullanıyoruz. */
-  line: '#DAE2E7',
+  /**
+   * Taşıyıcı çizgiler ve girdi kenarlıkları. Liquid Glass'ta opak griden
+   * alfa'ya geçti: cam bir yüzeyin üstünde opak gri çizgi "yapıştırılmış"
+   * duruyor, saydam olan yüzeyle birlikte yaşıyor.
+   */
+  line: 'rgba(13, 34, 51, 0.10)',
+  /** Liste içi ince ayraçlar — `line`'dan bir kademe daha silik. */
+  separator: 'rgba(13, 34, 51, 0.06)',
+
+  /**
+   * Cam yüzey katmanları. Bunları DOĞRUDAN kullanma — cam bir yüzey her
+   * zaman `GlassSurface` primitifinden geçer, katman sırası ve
+   * gölge/kırpma tuzağı orada bir kez çözüldü.
+   */
+  glass: 'rgba(255, 255, 255, 0.55)',
+  /** Yoğun harita üstünde okunabilirlik; Android'de blur olmadığı için yedek. */
+  glassStrong: 'rgba(255, 255, 255, 0.78)',
+  /** Üstteki 1px parlaklık şeridi — "ışık yüzeyden geçiyor" hissi. */
+  glassEdge: 'rgba(255, 255, 255, 0.90)',
+  /** Camı altındaki içerikten ayıran saç teli kenar. */
+  glassBorder: 'rgba(13, 34, 51, 0.06)',
 
   /**
    * DC hızlı şarj. Elektrikli araçlarda yüksek gerilim kabloları ISO/SAE
@@ -92,11 +111,18 @@ export const spacing = {
 /**
  * Yuvarlaklık hiyerarşi taşır: küçük öğe az yuvarlak, kart daha yuvarlak,
  * rozet tam yuvarlak. Her şeye aynı değeri verme.
+ *
+ * Liquid Glass için ölçek bir kademe büyüdü — Apple'ın yüzeyleri belirgin
+ * şekilde daha yuvarlak. `borderRadius` veren HER yüzeye ayrıca
+ * `borderCurve: 'continuous'` de yaz: Apple'ın köşesi dairesel değil,
+ * süreklilik eğrisi. Dairesel köşe uygulamayı anında yabancı gösteriyor.
  */
 export const radius = {
-  sm: 8,
-  md: 10,
-  lg: 14,
+  sm: 10,
+  md: 14,
+  lg: 20,
+  /** Sheet ve çekmece — en yuvarlak kademe. */
+  xl: 28,
   pill: 999,
 } as const;
 
@@ -107,99 +133,140 @@ export const radius = {
 export const HIT_SLOP_MIN = 44;
 
 /**
- * Tipografi iki aileden oluşuyor:
+ * Tek aile: **sistem yazı tipi** (iOS'ta SF Pro, Android'de Roboto).
  *
- * - **Barlow Semi Condensed** — başlıklar, sekme etiketleri ve sayısal veri.
- *   Barlow, Kaliforniya trafik tabelalarının grotesk harflerinden türetildi;
- *   bir yol uygulaması için doğrudan akrabalık. Dar oluşu Türkçenin uzun
- *   kelimelerini ("İstasyonlar", "Elektrikli") telefon genişliğine sığdırıyor.
- * - **Sistem yazı tipi** (iOS'ta SF Pro, Android'de Roboto) — gövde metni ve
- *   form alanları. Kullanıcının işletim sisteminde zaten en okunur olan yüz.
+ * Faz 1'de başlıklar Barlow Semi Condensed'dı — Kaliforniya trafik
+ * tabelalarından türetilmiş, dar oluşuyla uzun Türkçe kelimeleri sığdıran
+ * bir yüz. Liquid Glass uyarlamasında (2026-09-09) bilinçli olarak geri
+ * alındı: Apple'ın tasarım dili baştan sona SF Pro üzerine kurulu ve iki
+ * aileyi karıştırmak camın altında yabancı duruyordu. Bedeli marka
+ * tipografisi; kazancı Apple'a sadakat. Gerekçe kararlar.md'de.
+ *
+ * Üç anahtar da aynı aileye işaret ediyor — ayrım artık `fontWeight`'te.
+ * Anahtarlar korundu ki mevcut tüketiciler kırılmasın.
  */
 export const fonts = {
-  display: 'BarlowSemiCondensed_700Bold',
-  displayMedium: 'BarlowSemiCondensed_600SemiBold',
+  display: Platform.select({ ios: 'System', default: 'sans-serif' }),
+  displayMedium: Platform.select({ ios: 'System', default: 'sans-serif' }),
   body: Platform.select({ ios: 'System', default: 'sans-serif' }),
 } as const;
 
 /**
- * Tip ölçeği. Gövde 16'dan başlıyor (araçta kol mesafesinden okunacak),
- * yukarı doğru yaklaşık 1.25 oranıyla ilerliyor.
+ * Tip ölçeği — Apple'ın iOS ölçeğine hizalandı. Gövde 17 (Apple'ın gövde
+ * boyu), başlıklar 34/28 ile belirgin şekilde iri ve sıkı harf aralıklı.
+ * Sekiz anahtarın hepsi Faz 1'den beri korunuyor; yalnız değerler değişti.
  */
 export const type = {
   display: {
     fontFamily: fonts.display,
-    fontSize: 30,
-    lineHeight: 34,
-    letterSpacing: -0.3,
+    fontSize: 34,
+    lineHeight: 41,
+    fontWeight: '700',
+    letterSpacing: -0.4,
     color: colors.ink,
   },
   title: {
     fontFamily: fonts.display,
-    fontSize: 22,
-    lineHeight: 26,
-    letterSpacing: -0.2,
+    fontSize: 28,
+    lineHeight: 34,
+    fontWeight: '700',
+    letterSpacing: -0.3,
     color: colors.ink,
   },
   subtitle: {
     fontFamily: fonts.displayMedium,
-    fontSize: 17,
-    lineHeight: 22,
+    fontSize: 20,
+    lineHeight: 25,
+    fontWeight: '600',
+    letterSpacing: -0.2,
     color: colors.ink,
   },
   body: {
     fontFamily: fonts.body,
-    fontSize: 16,
-    lineHeight: 24,
+    fontSize: 17,
+    lineHeight: 22,
     color: colors.ink,
   },
   bodySoft: {
     fontFamily: fonts.body,
-    fontSize: 16,
-    lineHeight: 24,
+    fontSize: 17,
+    lineHeight: 22,
     color: colors.inkSoft,
   },
   small: {
     fontFamily: fonts.body,
-    fontSize: 14,
+    fontSize: 15,
     lineHeight: 20,
     color: colors.inkSoft,
   },
   caption: {
     fontFamily: fonts.body,
-    fontSize: 12.5,
-    lineHeight: 16,
+    fontSize: 13,
+    lineHeight: 18,
     color: colors.inkSoft,
   },
   /**
    * Sayısal veri: kW, fiyat, mesafe. `tabular-nums` rakamları eşit genişlik
    * yapar, böylece bir listede alt alta gelen sayılar hizalanır — Faz 5'teki
-   * sıralanabilir istasyon listesinde bunun farkı gözle görülür.
+   * sıralanabilir istasyon listesinde bunun farkı gözle görülür. Barlow
+   * gidince ağırlık `fontWeight: '600'`e taşındı.
    */
   data: {
     fontFamily: fonts.display,
-    fontSize: 18,
+    fontSize: 17,
     lineHeight: 22,
+    fontWeight: '600',
     fontVariant: ['tabular-nums'],
     color: colors.ink,
   },
 } satisfies Record<string, TextStyle>;
 
 /**
- * Tek gölge, tek yerde: sekme çubuğu haritanın üstünde gerçekten "yüzdüğü"
- * için. Kartlar gölge değil, saç teli kenarlık kullanır — aksi hâlde her şey
- * aynı yumuşak gri gölgeyle birbirine benzer.
+ * Üç kademe gölge — yükseklik hiyerarşi taşır.
+ *
+ * Eskiden tek `floating` vardı ve gölgesi YUKARI bakıyordu (`height: -2`),
+ * çünkü tek müşterisi sekme çubuğuydu. Liquid Glass'ta sekme çubuğu kendi
+ * cam kenarını taşıdığı için yön aşağı döndü ve ölçek üçe ayrıldı. `floating`
+ * adı korundu — mevcut tüketiciler kırılmasın.
  */
 export const elevation = {
+  /** Kağıt zeminin üstündeki kart — neredeyse görünmez, sadece ayrışsın diye. */
+  resting: Platform.select({
+    ios: {
+      shadowColor: colors.ink,
+      shadowOpacity: 0.04,
+      shadowRadius: 8,
+      shadowOffset: { width: 0, height: 2 },
+    },
+    default: { elevation: 2 },
+  }),
+  /** Haritanın üstünde gerçekten yüzen yüzey. */
   floating: Platform.select({
     ios: {
       shadowColor: colors.ink,
-      shadowOpacity: 0.08,
-      shadowRadius: 12,
-      shadowOffset: { width: 0, height: -2 },
+      shadowOpacity: 0.1,
+      shadowRadius: 16,
+      shadowOffset: { width: 0, height: 4 },
     },
     default: { elevation: 8 },
   }),
+  /** Sheet / modal — en yüksek katman. */
+  lifted: Platform.select({
+    ios: {
+      shadowColor: colors.ink,
+      shadowOpacity: 0.14,
+      shadowRadius: 28,
+      shadowOffset: { width: 0, height: 8 },
+    },
+    default: { elevation: 16 },
+  }),
 } as const;
 
-export const theme = { colors, spacing, radius, type, fonts, elevation } as const;
+/**
+ * BlurView parametreleri tek yerde. `GlassSurface` dışında kullanma.
+ * `intensity` 40: Apple'ın "thin material"ına yakın — altındaki harita
+ * renkleri sızsın ama üstündeki metin okunsun.
+ */
+export const glassBlur = { intensity: 40, tint: 'systemThinMaterialLight' } as const;
+
+export const theme = { colors, spacing, radius, type, fonts, elevation, glassBlur } as const;
