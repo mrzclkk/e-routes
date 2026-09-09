@@ -14,6 +14,8 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import MapView, { Marker, PROVIDER_GOOGLE, type Region } from 'react-native-maps';
+import GlassSurface from '@/components/Glass';
+import { acikHaritaStili } from '@/theme/mapStyle';
 import {
   Badge,
   BottomDrawer,
@@ -504,6 +506,9 @@ export default function MapScreen() {
         // Provider'ı burada sabitliyoruz: Android'de zaten Google, iOS'ta ise
         // app.config.ts'teki anahtar sayesinde Google SDK'sı derlemeye bağlı.
         provider={PROVIDER_GOOGLE}
+        // Apple'ın soluk zeminine yaklaşan açık stil: POI gürültüsü kısılıyor,
+        // istasyon pinleri kendi renkleriyle öne çıkıyor.
+        customMapStyle={acikHaritaStili}
         style={StyleSheet.absoluteFill}
         initialRegion={TURKIYE}
         onMapReady={() => setHaritaHazir(true)}
@@ -646,34 +651,40 @@ export default function MapScreen() {
             bu. `signOut` anonim oturumu bırakıyor, RootNavigator giriş
             ekranına düşüyor. */}
         {isGuest ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Giriş yap veya hesap oluştur"
-            onPress={signOut}
-            style={({ pressed }) => [styles.misafirHap, pressed && styles.beniBulBasili]}
-          >
-            <Text style={styles.misafirHapYazi}>Giriş yap</Text>
-          </Pressable>
+          <GlassSurface radius={radius.pill} strong style={styles.misafirHap}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Giriş yap veya hesap oluştur"
+              onPress={signOut}
+              style={({ pressed }) => [styles.hapIci, pressed && styles.basiliSaydam]}
+            >
+              <Text style={styles.misafirHapYazi}>Giriş yap</Text>
+            </Pressable>
+          </GlassSurface>
         ) : null}
 
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Konumuma git"
-          disabled={!coords}
-          onPress={() => coords && konumaGit(coords)}
-          style={({ pressed }) => [
+        <GlassSurface
+          radius={radius.pill}
+          style={[
             styles.beniBul,
             // `beniBul`ün sabit alt boşluğu çekmeceyi bilmiyordu; çekmece
             // açıkken (ekranın %62'sine kadar) butonun üstüne biniyordu.
             // Çekmecenin görünür yüksekliği kadar yukarı itiyoruz — kapalıyken
             // de (peek) az miktarda kayıyor, tutamaca yapışık durmasın diye.
             { marginBottom: spacing.lg + altKaplama },
-            pressed && styles.beniBulBasili,
             !coords && styles.beniBulPasif,
           ]}
         >
-          <MaterialCommunityIcons name="crosshairs-gps" size={22} color={colors.ink} />
-        </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Konumuma git"
+            disabled={!coords}
+            onPress={() => coords && konumaGit(coords)}
+            style={({ pressed }) => [styles.hapIci, pressed && styles.basiliSaydam]}
+          >
+            <MaterialCommunityIcons name="crosshairs-gps" size={22} color={colors.ink} />
+          </Pressable>
+        </GlassSurface>
       </SafeAreaView>
 
       {/* Bu üç hap da ekranın altında duruyor -- tıpkı çekmece gibi. Çekmece
@@ -780,6 +791,7 @@ const styles = StyleSheet.create({
   // Harita tam ekran; kontroller onun üstünde ayrı bir katmanda duruyor.
   katman: { flex: 1, alignItems: 'flex-end', justifyContent: 'flex-end' },
   // `marginBottom: 'auto'` bu hapı yukarı itiyor, "beni bul" aşağıda kalıyor.
+  // Zemin/kenarlık/gölge `GlassSurface`'te; burada yalnız yerleşim.
   misafirHap: {
     marginBottom: 'auto',
     marginTop: spacing.lg,
@@ -787,26 +799,25 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     height: 36,
     justifyContent: 'center',
-    borderRadius: radius.pill,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.line,
-    ...elevation.floating,
   },
   misafirHapYazi: { ...typeScale.small, color: colors.ink, fontWeight: '600' },
   beniBul: {
     width: HIT_SLOP_MIN,
     height: HIT_SLOP_MIN,
-    borderRadius: radius.pill,
+    margin: spacing.lg,
+  },
+  /** Cam yüzeyin içindeki dokunma alanı — yüzeyi tamamen doldurur. */
+  hapIci: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.line,
-    margin: spacing.lg,
-    ...elevation.floating,
   },
-  beniBulBasili: { backgroundColor: colors.surfaceSunken },
+  /** Cam üstünde basılı geri bildirimi: opak zemin yerine hafif sönme. */
+  basiliSaydam: { opacity: 0.55 },
 
   kartSarmal: {
     position: 'absolute',
@@ -844,9 +855,10 @@ const styles = StyleSheet.create({
   aramaSonuclari: {
     marginTop: spacing.sm,
     maxHeight: 280,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
+    borderCurve: 'continuous',
     backgroundColor: colors.surface,
-    borderWidth: 1,
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.line,
     overflow: 'hidden',
     ...elevation.floating,
@@ -855,8 +867,8 @@ const styles = StyleSheet.create({
   aramaSatiri: {
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.line,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.separator,
     gap: 2,
   },
   aramaSatiriBasili: { backgroundColor: colors.surfaceSunken },
@@ -878,7 +890,13 @@ const styles = StyleSheet.create({
 
   // `BottomDrawer`ın gövdesi kendi kaydırmasını getirmiyor (çocuğu ne
   // verirse o) -- listeyi burada bir ScrollView'a sarıyoruz.
-  cekmeceListe: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl, gap: spacing.md },
+  // Alt boşluk cam sekme çubuğunu (absolute) hesaba katıyor: son kart
+  // çubuğun arkasında kalmasın.
+  cekmeceListe: {
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.xxxl + spacing.lg,
+    gap: spacing.md,
+  },
 
   hataHap: {
     flexDirection: 'row',
