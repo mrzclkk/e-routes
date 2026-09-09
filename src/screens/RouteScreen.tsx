@@ -268,26 +268,30 @@ export default function RouteScreen() {
   const aramaBlogu = (
     <>
       {aramaModu ? (
-        <View style={styles.aramaSarmal}>
-          <SearchField
-            value={baslangicDuzenle ? baslangicArama.query : varisArama.query}
-            onChangeText={(metin) => {
-              if (baslangicDuzenle) {
-                setAktifKutu('baslangic');
-                baslangicArama.setQuery(metin);
-                if (baslangicArama.selected) clear();
-              } else {
-                setAktifKutu('varis');
-                varisArama.setQuery(metin);
-                if (varisArama.selected) clear();
-              }
-            }}
-            placeholder={
-              baslangicDuzenle ? 'Başlangıç noktası' : selected ? 'Varış noktası' : 'Rotanı oluştur'
+        <SearchField
+          value={baslangicDuzenle ? baslangicArama.query : varisArama.query}
+          onChangeText={(metin) => {
+            // Boş metin (İptal ya da ✕) seçili rotayı SİLMEZ — yalnız kutuyu
+            // temizler; `clear()` yalnız kullanıcı yeni bir şey yazınca.
+            if (baslangicDuzenle) {
+              setAktifKutu('baslangic');
+              baslangicArama.setQuery(metin);
+              if (metin.length > 0 && baslangicArama.selected) clear();
+            } else {
+              setAktifKutu('varis');
+              varisArama.setQuery(metin);
+              if (metin.length > 0 && varisArama.selected) clear();
             }
-            accessibilityLabel={baslangicDuzenle ? 'Başlangıç noktası ara' : 'Varış noktası ara'}
-          />
-        </View>
+          }}
+          onCancel={() => {
+            setDuzenle(null);
+            setAktifKutu(null);
+          }}
+          placeholder={
+            baslangicDuzenle ? 'Başlangıç noktası' : selected ? 'Varış noktası' : 'Rotanı oluştur'
+          }
+          accessibilityLabel={baslangicDuzenle ? 'Başlangıç noktası ara' : 'Varış noktası ara'}
+        />
       ) : (
         <DestinationBar
           originLabel={baslangicArama.selected?.name ?? 'Konumunuz'}
@@ -515,7 +519,6 @@ const styles = StyleSheet.create({
   dolu: { flex: 1, backgroundColor: colors.paper },
 
   ustKatman: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.sm },
-  aramaSarmal: { ...elevation.floating, borderRadius: radius.pill },
 
   // Harita⇆İstasyonlar: ortada duran yüzen bir pill (segmentli).
   toggle: {

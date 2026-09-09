@@ -181,15 +181,19 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
       </MapView>
 
       <SafeAreaView style={styles.ust} edges={['top', 'left', 'right']} pointerEvents="box-none">
-        <BackButton onPress={() => setCikisSor(true)} style={styles.geri} />
-        {guide.phase === 'arrived' ? (
-          <View style={styles.varis}>
-            <Text style={typeScale.subtitle}>Vardınız</Text>
-            <Button label="Bitir" onPress={onBitir} style={styles.varisBtn} />
+        <View style={styles.ustRow}>
+          <BackButton onPress={() => setCikisSor(true)} style={styles.geri} />
+          <View style={styles.bannerSlot}>
+            {guide.phase === 'arrived' ? (
+              <View style={styles.varis}>
+                <Text style={typeScale.subtitle}>Vardınız</Text>
+                <Button label="Bitir" onPress={onBitir} style={styles.varisBtn} />
+              </View>
+            ) : (
+              <ManeuverBanner maneuver={guide.nextManeuver} offRoute={guide.phase === 'offRoute'} />
+            )}
           </View>
-        ) : (
-          <ManeuverBanner maneuver={guide.nextManeuver} offRoute={guide.phase === 'offRoute'} />
-        )}
+        </View>
       </SafeAreaView>
 
       {!cekmeceAcik ? (
@@ -266,7 +270,9 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
 const styles = StyleSheet.create({
   dolu: { flex: 1, backgroundColor: colors.paper },
   ust: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
-  geri: { alignSelf: 'flex-start', marginBottom: spacing.sm },
+  ustRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  geri: { flexShrink: 0 },
+  bannerSlot: { flex: 1 },
   varis: {
     flexDirection: 'row',
     alignItems: 'center',

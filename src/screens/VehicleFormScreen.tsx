@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   Alert,
   ActivityIndicator,
@@ -36,15 +36,16 @@ export default function VehicleFormScreen() {
   const navigation = useNavigation();
   const route = useRoute<RouteProp<RootStackParamList, 'VehicleForm'>>();
   const { vehicles, loading, error } = useVehicles();
-  const insets = useSafeAreaInsets();
   const vehicleId = route.params?.vehicleId;
   const vehicle = vehicles.find((v) => v.id === vehicleId);
   if (vehicleId && loading) return <ActivityIndicator color={colors.ink} />;
   if (vehicleId && !vehicle)
     return (
       <View style={styles.flex}>
-        <BackButton />
-        <View style={[styles.content, { paddingTop: insets.top + spacing.xxl }]}>
+        <SafeAreaView edges={['top']} style={styles.hdr}>
+          <BackButton />
+        </SafeAreaView>
+        <View style={styles.content}>
           <Text>{error ?? 'Araç bulunamadı. Silinmiş olabilir.'}</Text>
           <Button label="Geri dön" onPress={() => navigation.goBack()} />
         </View>
@@ -58,7 +59,6 @@ type Mod = 'secilecek' | 'ozet' | 'elle';
 
 function VehicleEditor({ duzenlenen }: { duzenlenen: Vehicle | undefined }) {
   const navigation = useNavigation();
-  const insets = useSafeAreaInsets();
   const { addVehicle, updateVehicle, removeVehicle, busy, error } = useVehicles();
 
   const duzenlemeMi = Boolean(duzenlenen);
@@ -152,17 +152,16 @@ function VehicleEditor({ duzenlenen }: { duzenlenen: Vehicle | undefined }) {
 
   return (
     <View style={styles.flex}>
-      <BackButton />
+      <SafeAreaView edges={['top']} style={styles.hdr}>
+        <BackButton />
+        <Text style={styles.baslik}>{duzenlemeMi ? 'Aracı düzenle' : 'Araç ekle'}</Text>
+      </SafeAreaView>
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         keyboardVerticalOffset={Platform.OS === 'ios' ? 96 : 0}
       >
-        <ScrollView
-          contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.md }]}
-          keyboardShouldPersistTaps="handled"
-        >
-          <Text style={styles.baslik}>{duzenlemeMi ? 'Aracı düzenle' : 'Araç ekle'}</Text>
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <Text style={styles.giris}>
             Bu bilgiler, sana hangi istasyonların uyduğunu ve şarjın ne kadar süreceğini
             belirleyecek.
@@ -284,12 +283,20 @@ function VehicleEditor({ duzenlenen }: { duzenlenen: Vehicle | undefined }) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: colors.paper },
+  hdr: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.sm,
+  },
   content: {
     padding: spacing.xl,
     gap: spacing.lg,
     flexGrow: 1,
   },
-  baslik: { ...typeScale.display },
+  baslik: { ...typeScale.title, flexShrink: 1 },
   giris: { ...typeScale.bodySoft, maxWidth: 340 },
   hata: { ...typeScale.small, color: colors.danger },
   ikili: { flexDirection: 'row', gap: spacing.md, marginTop: spacing.md },

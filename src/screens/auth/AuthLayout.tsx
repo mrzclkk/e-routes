@@ -34,10 +34,12 @@ export default function AuthLayout({ title, intro, children, footer, onBack }: P
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
         >
-          {onBack ? <BackButton onPress={onBack} style={styles.geri} /> : null}
-          <View style={styles.brand}>
-            <Text style={styles.bolt}>⚡</Text>
-            <Text style={styles.wordmark}>E-Route</Text>
+          <View style={styles.ust}>
+            {onBack ? <BackButton onPress={onBack} style={styles.geri} /> : null}
+            <View style={styles.brand}>
+              <Text style={styles.bolt}>⚡</Text>
+              <Text style={styles.wordmark}>E-Route</Text>
+            </View>
           </View>
           <View style={styles.heading}>
             <Text style={typeScale.display}>{title}</Text>
@@ -61,7 +63,8 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.xl,
     gap: spacing.xl,
   },
-  geri: { alignSelf: 'flex-start', marginBottom: -spacing.md },
+  ust: { gap: spacing.md },
+  geri: { alignSelf: 'flex-start' },
   brand: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   bolt: { fontSize: 22 },
   wordmark: { ...typeScale.subtitle, letterSpacing: 0.2 },
