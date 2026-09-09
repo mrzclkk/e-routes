@@ -243,7 +243,7 @@ const styles = StyleSheet.create({
     minHeight: HIT_SLOP_MIN,
     paddingHorizontal: spacing.sm,
     borderBottomWidth: 1,
-    borderBottomColor: colors.line,
+    borderBottomColor: colors.separator,
   },
   ilMetni: { ...typeScale.body },
 
@@ -255,7 +255,11 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xs,
   },
   geriMetni: { ...typeScale.small, color: colors.inkSoft },
-  ayirac: { height: 1, backgroundColor: colors.line, marginVertical: spacing.sm },
+  ayirac: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: colors.separator,
+    marginVertical: spacing.sm,
+  },
   ilceSatiri: {
     flexDirection: 'row',
     alignItems: 'center',
