@@ -604,19 +604,23 @@ sonra yükleniyor, sonra hata; kart açıkken (`secili`) hiçbiri görünmüyor.
 > `app.config.ts`, `firestore.rules`, `src/config/env.ts`) dokunan bir
 > değişiklik gelirse haber verilecek.
 
-### Selim — simülatör kabul testleri Codex'e (2026-09-09)
+### Selim — simülatör kabul testlerini Claude koşar (2026-09-09)
 
-Selim tarafında bir UI değişikliğinin **simülatör kabul turunu Codex koşuyor**,
-Claude değil. Claude (Selim oturumu) kodu yazar + dört kapıyı geçer + subagent
-review'larını çalıştırır + **Codex için bir test paketi üretir** (kopyala-yapıştırlık,
-adım + beklenen sonuç + `simctl` koordinatları). Selim paketi Codex'e verir,
-Codex simülatörde koşup ekran görüntüleriyle raporlar, Selim raporu Claude'a
-iletir. Yordam + paket şablonu: [`docs/codex-sim-testleri.md`](docs/codex-sim-testleri.md).
+Selim tarafında bir UI değişikliğinin **simülatör kabul turunu Claude'un
+kendisi** koşuyor: booted simülatörde uygulamayı açar (zaten ayakta olan
+Metro'ya dev-client deep link ile bağlanır — **Metro'ya dokunulmaz**, Selim
+aynı anda fiziksel telefonda debug modda çalışıyor), adımları uygular,
+`xcrun simctl io booted screenshot` ile doğrular, sohbette raporlar. Dört kapı
+
+- subagent review'lar da geçerli. Aynı değişiklik için tekrar tekrar koşturma
+  yok — bir kez, küçük delta için hiç. Yordam:
+  [`docs/sim-kabul-testleri.md`](docs/sim-kabul-testleri.md).
 
 **Mirza tarafı değişmedi** — kendi doğrulama akışına devam.
 
-_(Eski karar, üzeri çizili: 2026-09-09 sabahı kısa süre "sim testlerini Claude
-kendisi koşsun" denendi; Selim aynı gün Codex'e devretti.)_
+_Karar tarihçesi (hepsi 2026-09-09): sabah "Claude koşsun" → öğlen "Codex
+koşsun, Claude test paketi üretsin" → öğleden sonra Selim geri aldı, tekrar
+Claude: "test için codex kullanmaktan vazgeçtim sen yap"._
 
 ---
 
@@ -1026,6 +1030,20 @@ Düzeltmek OSM taban haritaya geçmeyi (S2/S7 — Google lisansı yüzünden
 seçilmedi) ya da Google Roads API ile snap etmeyi (ek maliyet) gerektirir.
 Bunun yerine `RouteScreen`'e **başlangıç işareti** eklendi: çizginin nerede
 başladığı artık belirsiz değil.
+
+**İstisna — yer araması sonuç listesi (2026-09-09, `selim/rota-arama`):**
+Kullanıcı "rota aramadaki liste hem sonuç kalitesi hem görünüş olarak kötü,
+Apple Maps gibi olsun, harita gözükmesin" dedi ve servis düzeltmesini de bu
+turda Selim'e verdi. Selim `src/services/providers/tomtom.ts` +
+yeni `src/services/providers/placeSearch.ts` (Mirza'nın katmanı) ile birlikte
+`src/screens/RouteScreen.tsx` + yeni `src/components/PlaceResultList.tsx`
+(Selim'in katmanı) değiştirdi. Servis tarafı: `searchPlaces` artık
+`maxFuzzyLevel=2` (fuzzy "samsun→Samsung" biter), ham→`PlaceResult` eşlemesi
+saf `placeSearch.ts`'e taşındı (`islePlaceSonuclari`: `kind` türetme + ad+koordinat
+yineleme ayıklama + coğrafya-önce sıralama), `PlaceResult`'a opsiyonel `kind`
+alanı. `tests/placeSearch.test.ts` (7 vaka, TDD). UI: arama sonucu varken
+harita render edilmiyor, tam ekran temiz liste (`PlaceResultList` — tür ikonu +
+ince ayraç). `usePlaceSearch` (Mirza) imzası değişmedi.
 
 **Karar — sürüş rehberinde istasyonlar çekmeceye bağlı değil (2026-09-09).**
 Spec 2B'de `useNavGuide` rota-üstü istasyonları YALNIZ çekmece açıkken

@@ -1,13 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  FlatList,
-  Keyboard,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import MapView, {
@@ -22,6 +14,7 @@ import {
   Card,
   DestinationBar,
   MapControls,
+  PlaceResultList,
   ROUTE_SHEET_PEEK,
   RoutePlanSheet,
   RouteStartDot,
@@ -42,7 +35,7 @@ import { reverseGeocode, type PlaceResult } from '@/services';
 import type { TabParamList } from '@/navigation/types';
 import type { Coords, Station } from '@/types';
 import { env } from '@/config/env';
-import { colors, elevation, radius, spacing, type as typeScale } from '@/theme';
+import { colors, elevation, HIT_SLOP_MIN, radius, spacing, type as typeScale } from '@/theme';
 
 /**
  * `fitToCoordinates`'e verilen SALT GÖRSEL kenar payı — rota çizgisi ekranın
@@ -307,6 +300,44 @@ export default function RouteScreen() {
   }, [clear, varisArama, baslangicArama]);
 
   /**
+   * Rota varken bir durağa dokununca açılan tam ekran "durağı değiştir"
+   * editörünün önceki seçimi — kullanıcı seçim yapmadan ✕'lerse geri konur,
+   * yoksa rota yarım kalırdı (varış null → alt kart + pin kaybolur).
+   */
+  const oncekiSecimRef = useRef<PlaceResult | null>(null);
+
+  /** DestinationBar satırına dokunuş: tam ekran editörü aç (adı yazılı + seçili). */
+  const stopDuzenleAc = useCallback(
+    (hangi: 'baslangic' | 'varis') => {
+      const arama = hangi === 'baslangic' ? baslangicArama : varisArama;
+      oncekiSecimRef.current = arama.selected;
+      setDuzenle(hangi);
+      setAktifKutu(hangi);
+      // Apple deseni: mevcut ad kutuda dursun ve o ad için sonuçlar hemen
+      // gelsin. `setQuery` seçimi null'lar → `usePlaceSearch` aramayı tetikler.
+      arama.setQuery(arama.selected?.name ?? '');
+    },
+    [baslangicArama, varisArama],
+  );
+
+  /** Editörün başlık ✕'i: seçim yapılmadıysa önceki durağı geri koy, kapat. */
+  const stopDuzenleKapat = useCallback(() => {
+    const arama = duzenle === 'baslangic' ? baslangicArama : varisArama;
+    if (!arama.selected && oncekiSecimRef.current) arama.select(oncekiSecimRef.current);
+    oncekiSecimRef.current = null;
+    setDuzenle(null);
+    setAktifKutu(null);
+  }, [duzenle, baslangicArama, varisArama]);
+
+  /** Editördeki "Şu anki konumum" satırı: durağı cihaz konumuna ayarla. */
+  const konumSec = useCallback(() => {
+    if (!coords) return;
+    const yer: PlaceResult = { id: 'konum', name: 'Konumunuz', address: '', coords };
+    if (duzenle === 'baslangic') void baslangicSec(yer);
+    else void varisSec(yer);
+  }, [coords, duzenle, baslangicSec, varisSec]);
+
+  /**
    * Harita ekranındaki istasyon aramasından "rota oluştur" ile geldiğimizde
    * varış noktası `route.params`'ta duruyor. Aynı hedefi ikinci kez
    * işlememek için kimliği bir ref'te tutuyoruz.
@@ -391,19 +422,13 @@ export default function RouteScreen() {
         <DestinationBar
           originLabel={baslangicArama.selected?.name ?? 'Konumunuz'}
           destinationLabel={varis?.name ?? ''}
-          onEditOrigin={() => {
-            setDuzenle('baslangic');
-            setAktifKutu('baslangic');
-          }}
-          onEditDestination={() => {
-            setDuzenle('varis');
-            setAktifKutu('varis');
-          }}
+          onEditOrigin={() => stopDuzenleAc('baslangic')}
+          onEditDestination={() => stopDuzenleAc('varis')}
           onSwap={() => void swapUclar()}
         />
       )}
 
-      {selected ? (
+      {selected && !aramaModu ? (
         <View style={styles.toggle}>
           {(['harita', 'liste'] as const).map((secenek) => {
             const etkin = gorunum === secenek;
@@ -428,61 +453,94 @@ export default function RouteScreen() {
     </>
   );
 
-  const aramaSonuclari =
-    aktifArama && (aktifArama.results.length > 0 || aktifArama.loading || aktifArama.error) ? (
-      <View style={styles.sonucKatmani}>
-        {aktifArama.loading && aktifArama.results.length === 0 ? (
-          <View style={styles.ortalaKutu}>
-            <ActivityIndicator color={colors.ink} />
-          </View>
-        ) : aktifArama.error ? (
-          <Text style={styles.sonucHatasi}>{aktifArama.error}</Text>
-        ) : (
-          <FlatList
-            data={aktifArama.results}
-            keyExtractor={(yer) => yer.id}
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={styles.sonucListesi}
-            renderItem={({ item }) => (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`${item.name}, ${item.address}`}
-                onPress={() => (aktifKutu === 'baslangic' ? baslangicSec(item) : varisSec(item))}
-                style={({ pressed }) => [styles.sonuc, pressed && styles.sonucBasili]}
-              >
-                <MaterialCommunityIcons
-                  name="map-marker-outline"
-                  size={20}
-                  color={colors.inkSoft}
-                />
-                <View style={styles.sonucMetin}>
-                  <Text style={typeScale.subtitle} numberOfLines={1}>
-                    {item.name}
-                  </Text>
-                  <Text style={typeScale.caption} numberOfLines={1}>
-                    {item.address}
-                  </Text>
-                </View>
-              </Pressable>
-            )}
+  /**
+   * Rota varken bir durağa dokununca: Apple "Durağı Değiştir" deseni — tam
+   * ekran, başlıklı yüzey; ad kutuda yazılı + seçili gelir, altında liste hep
+   * dolu (sonuç yoksa "Şu anki konumum"). Haritanın üstünde tek başına kutu
+   * kalmıyor. Başlık ✕'i editörü kapatır (seçim yapılmadıysa önceki durak
+   * geri gelir); kutu içi ✕ yalnız metni siler.
+   */
+  if (selected && duzenle !== null) {
+    const duzArama = duzenle === 'baslangic' ? baslangicArama : varisArama;
+    const duzBaslik = duzenle === 'baslangic' ? 'Başlangıç noktası' : 'Varış noktası';
+    const listeDolu = duzArama.results.length > 0 || duzArama.loading || !!duzArama.error;
+    return (
+      <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+        <View style={styles.duzenleUst}>
+          <Text style={typeScale.title}>{duzBaslik}</Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Durak düzenlemeyi kapat"
+            onPress={stopDuzenleKapat}
+            hitSlop={HIT_SLOP_MIN}
+          >
+            <MaterialCommunityIcons name="close" size={24} color={colors.inkSoft} />
+          </Pressable>
+        </View>
+        <View style={styles.baslikAlani}>
+          <SearchField
+            value={duzArama.query}
+            onChangeText={(metin) => duzArama.setQuery(metin)}
+            autoFocus
+            selectTextOnFocus
+            placeholder={duzBaslik}
+            accessibilityLabel={`${duzBaslik} ara`}
           />
-        )}
-      </View>
-    ) : null;
+        </View>
+        {listeDolu ? (
+          <PlaceResultList
+            results={duzArama.results}
+            loading={duzArama.loading}
+            error={duzArama.error}
+            onSelect={(yer) => (duzenle === 'baslangic' ? baslangicSec(yer) : varisSec(yer))}
+          />
+        ) : coords ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={konumSec}
+            style={({ pressed }) => [styles.oneriSatir, pressed && styles.oneriBasili]}
+          >
+            <View style={styles.oneriIkon}>
+              <MaterialCommunityIcons name="crosshairs-gps" size={20} color={colors.inkSoft} />
+            </View>
+            <Text style={typeScale.body}>Şu anki konumum</Text>
+          </Pressable>
+        ) : null}
+      </SafeAreaView>
+    );
+  }
+
+  /** Arama kutusuna yazılmış ve gösterilecek bir şey var mı (sonuç/yükleniyor/hata). */
+  const aramaAktif =
+    !!aktifArama && (aktifArama.results.length > 0 || aktifArama.loading || !!aktifArama.error);
+
+  // Arama sonucu varken harita GİZLENİR: üstte kutu, altında tam ekran temiz
+  // liste (Apple Maps deseni). Sonuç seçilince / ✕'le eski harita akışına dönülür.
+  if (aramaModu && aramaAktif && aktifArama) {
+    return (
+      <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+        <View style={styles.baslikAlani}>{aramaBlogu}</View>
+        <PlaceResultList
+          results={aktifArama.results}
+          loading={aktifArama.loading}
+          error={aktifArama.error}
+          onSelect={(yer) => (aktifKutu === 'baslangic' ? baslangicSec(yer) : varisSec(yer))}
+        />
+      </SafeAreaView>
+    );
+  }
 
   // Liste görünümü: harita yerine tam ekran liste, üst blok normal başlık.
   if (selected && gorunum === 'liste') {
     return (
       <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
         <View style={styles.baslikAlani}>{aramaBlogu}</View>
-        {aramaSonuclari ?? (
-          <RouteStationList
-            stations={rotaIstasyonlari}
-            loading={istasyonlarYukleniyor}
-            error={istasyonHatasi}
-            onOpenDetail={detayaGit}
-          />
-        )}
+        <RouteStationList
+          stations={rotaIstasyonlari}
+          loading={istasyonlarYukleniyor}
+          error={istasyonHatasi}
+          onOpenDetail={detayaGit}
+        />
       </SafeAreaView>
     );
   }
@@ -570,15 +628,12 @@ export default function RouteScreen() {
         pointerEvents="box-none"
       >
         {aramaBlogu}
-        {aramaSonuclari ? null : (
-          <MapControls
-            onRecenter={ortala}
-            onZoomIn={yakinlas}
-            onZoomOut={uzaklas}
-            style={styles.kontroller}
-          />
-        )}
-        {aramaSonuclari}
+        <MapControls
+          onRecenter={ortala}
+          onZoomIn={yakinlas}
+          onZoomOut={uzaklas}
+          style={styles.kontroller}
+        />
       </SafeAreaView>
 
       {loading ? (
@@ -654,31 +709,34 @@ const styles = StyleSheet.create({
   // Arama bloğunun hemen altında, sağa yaslı — ortada yüzmesin.
   kontroller: { alignSelf: 'flex-end' },
 
-  sonucKatmani: {
-    maxHeight: 320,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.line,
-    overflow: 'hidden',
-    ...elevation.floating,
-  },
-  sonucHatasi: { ...typeScale.small, color: colors.danger, padding: spacing.md },
   baslikAlani: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.sm },
 
-  sonucListesi: { gap: spacing.sm, paddingBottom: spacing.xl },
-  sonuc: {
+  // "Durağı değiştir" editörünün başlık satırı: başlık solda, kapat ✕ sağda.
+  duzenleUst: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.xs,
+  },
+  // Sonuç yokken tek öneri satırı ("Şu anki konumum") — PlaceResultList satır dili.
+  oneriSatir: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    padding: spacing.lg,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.line,
-    borderRadius: radius.md,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.lg,
   },
-  sonucBasili: { backgroundColor: colors.surfaceSunken },
-  sonucMetin: { flex: 1, gap: 2 },
+  oneriBasili: { backgroundColor: colors.surfaceSunken },
+  oneriIkon: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surfaceSunken,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 
   yukleniyorKatmani: {
     position: 'absolute',
@@ -705,7 +763,6 @@ const styles = StyleSheet.create({
 
   durum: { flex: 1, paddingHorizontal: spacing.xl, paddingTop: spacing.xxl, gap: spacing.lg },
   durumAciklama: { ...typeScale.bodySoft, maxWidth: 340 },
-  ortalaKutu: { paddingVertical: spacing.xxl, alignItems: 'center' },
   hata: { ...typeScale.small, color: colors.danger },
   bosAciklama: { ...typeScale.small, marginTop: spacing.xs },
 });
