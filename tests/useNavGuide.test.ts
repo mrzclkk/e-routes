@@ -81,10 +81,30 @@ test('hedefe çok yakın konum → phase arrived, nextManeuver null', async () =
   await hook.unmount();
 });
 
-test('stationsActive false → findStationsAlongRoute çağrılmaz', async () => {
+test('stationsVisible false olsa da istasyonlar bir kez yükleniyor', async () => {
+  // Çekmece kapalıyken de haritada pin ve tutamaçta "N istasyon önünde"
+  // gösteriliyor; liste görünürlüğü yalnız 30 sn'lik tazelemeyi kapatıyor.
+  vi.mocked(findStationsAlongRoute).mockResolvedValue([]);
   vi.mocked(useLocation).mockReturnValue(konum({}) as never);
   const hook = await renderHook(() => useNavGuide(rota, undefined, false), undefined);
-  expect(findStationsAlongRoute).not.toHaveBeenCalled();
+  expect(findStationsAlongRoute).toHaveBeenCalledTimes(1);
+  await hook.unmount();
+});
+
+test('çekmece açılıp kapanmak yeni istek atmaz', async () => {
+  // `stationsVisible` yalnız 30 sn'lik tazelemeyi açıp kapatıyor; istek
+  // effect'inin bağımlılığı DEĞİL. Aksi hâlde her açma/kapama bir OSRM
+  // `/table` çağrısı ve tutamaçta "aranıyor…" titremesi olurdu.
+  vi.mocked(findStationsAlongRoute).mockResolvedValue([]);
+  vi.mocked(useLocation).mockReturnValue(konum({}) as never);
+  const hook = await renderHook(
+    (acik: boolean) => useNavGuide(rota, undefined, acik),
+    false as boolean,
+  );
+  expect(findStationsAlongRoute).toHaveBeenCalledTimes(1);
+  await hook.rerender(true);
+  await hook.rerender(false);
+  expect(findStationsAlongRoute).toHaveBeenCalledTimes(1);
   await hook.unmount();
 });
 
