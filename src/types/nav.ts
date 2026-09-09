@@ -42,6 +42,12 @@ export interface NavGuide {
   locationStatus: 'checking' | 'granted' | 'denied';
   /** En az bir gerçek GPS okuması geldi mi (`coords !== null`). */
   hasFix: boolean;
+  /**
+   * Ham konum okuması — rotaya oturtulmamış hâli, sabit yoksa `null`.
+   * Rotadan çıkıldığında kamera buna bakmalı: `snapped` o an sürücünün
+   * BULUNMADIĞI bir noktayı gösteriyor.
+   */
+  coords: Coords | null;
   /** Rota-üstü istasyon isteği sürüyor mu. */
   stationsLoading: boolean;
 }
