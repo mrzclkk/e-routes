@@ -931,6 +931,23 @@ olan `projectOntoPolyline`/`cumulativeAlong`'a dokunmuyor, kendi testleri var
 edildi — `MapScreen.tsx`/`chargingStations.ts`/`regionSearch.ts`'te üç ayrı
 kopyası var, birleştirme ayrı bir temizlik işi (kapsam dışı bırakıldı).
 
+**İstisna — gerçek cihaz arayüz düzeltmeleri (2026-09-09, `mirza/arayuz-duzeltmeleri`):**
+Kullanıcı uygulamayı ilk kez gerçek telefonda çalıştırıp sekiz madde bildirdi;
+düzeltmeler Selim'in katmanındaki şu dosyalara dokundu: `src/screens/MapScreen.tsx`,
+`src/components/StationListItem.tsx`, `src/components/SearchField.tsx`,
+`src/components/Input.tsx`, `src/components/MapAppButtons.tsx`,
+`src/components/index.ts`. (`RouteScreen.tsx` + `RoutePlanSheet.tsx` yukarıdaki
+Spec 2B Track B istisnası kapsamında.) İçerik: harita `mapPadding`/`edgePadding`
+çakışması, koridor pinlerine üst sınır, çekmece peek yüksekliği, açık istasyon
+kartının yoğunluğu, `TextInput`'lerde `lineHeight` kaynaklı dikey hiza. Kural
+gereği kayda geçiyor — UI sahipliği Selim'de kalıyor.
+
+**Not — `TextInput` + `lineHeight` (iOS):** `typeScale.body` 24'lük bir
+`lineHeight` taşıyor; bu doğrudan bir `TextInput`'e verilince iOS'ta yazı satır
+kutusunun içinde kayıyor ve placeholder/ikonla hizasız duruyor. `SearchField`
+ve `Input` artık `fontFamily`/`fontSize`/`color`'ı tek tek alıyor. Yeni bir
+metin girdisi eklerken `...typeScale.X` yayılımını olduğu gibi kullanma.
+
 ---
 
 ## Açık Sorular
