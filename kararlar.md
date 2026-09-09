@@ -956,6 +956,34 @@ açık kart ~259 pt, iki kapalı kart + aradaki boşluk ~269 pt.
 odaklanma desenini kullanıyor artık; tek kilit, bayat önbellek konumuna
 kilitlenme hatasını (aşağıdaki 2026-09-07 notu) geri getirirdi.
 
+**İstisna — NavScreen harita pin'leri (2026-09-09, `mirza/nav-istasyon-pinleri`):**
+Kullanıcı "navigasyon ekranında yol üstündeki istasyonları göstermiyor" dedi.
+Düzeltme `src/hooks/useNavGuide.ts` + `src/types/nav.ts` (Mirza'nın katmanı) ile
+birlikte `src/screens/NavScreen.tsx`'e de dokundu — Selim'in katmanı. Spec 2B
+Track B istisnası "cila" turunda kapanmıştı (bkz. yukarısı), bu yüzden yeni bir
+istisna olarak kayda geçiyor; UI sahipliği Selim'de kalıyor. Değişiklik
+`NavScreen`'de dar: `Marker` + `StationPin` çizimi ve `MAX_NAV_PIN` (24) sınırı.
+
+**Karar — sürüş rehberinde istasyonlar çekmeceye bağlı değil (2026-09-09).**
+Spec 2B'de `useNavGuide` rota-üstü istasyonları YALNIZ çekmece açıkken
+yüklüyordu. Artık istasyonlar sürüş başlar başlamaz bir kez yükleniyor;
+çekmece durumu sadece **30 sn'lik tazelemeyi** açıp kapatıyor. Gerekçe:
+haritadaki pin'ler ve tutamaçtaki "N istasyon önünde" ipucu çekmece hiç
+açılmadan da doğru olmalı — kullanıcı istasyonları çekmeceyi açmadan
+göremiyordu. Bedeli: her "Rotayı Başlat" bir OSRM `/table` çağrısı (Serdivan→
+Ankara ölçümü: 316 km / 165 istasyon, kabul edildi).
+
+Uygulamada iki nokta önemli:
+
+- **İstek ve tazeleme AYRI effect.** Tek effect'te toplansaydı `stationsVisible`
+  bir bağımlılık olurdu ve çekmeceyi her açıp kapatmak yeni bir `/table`
+  çağırırdı (react-compiler-purity-reviewer bulgusu).
+- **"Yükleniyor" state değil, türetme** (`useRouteStations` deseni): anlık
+  görüntü (`snapshot`) rota+soket anahtarıyla eşleşmiyorsa yükleniyor. Böylece
+  30 sn'lik tazeleme sırasında eski liste ekranda kalıyor, liste boşalıp
+  "İstasyonlar aranıyor…" diye titremiyor. `setStationsLoading(true)`'yu effect
+  gövdesinde çağırmak zaten `react-hooks/set-state-in-effect`'e takılıyordu.
+
 **Kural — `mapPadding.bottom` = çekmecenin KAPALI yüksekliği.** Bu tuzağa üç
 ekranda ayrı ayrı düşüldü (RouteScreen, MapScreen, NavScreen). `mapPadding`
 Google Maps SDK'sına "altımın şu kadarı kapalı" diyor; SDK da logoyu ve
