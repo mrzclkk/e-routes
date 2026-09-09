@@ -2,11 +2,13 @@ import { act } from 'react-test-renderer';
 import { afterEach, expect, test, vi } from 'vitest';
 import { deferred, renderHook } from './helpers';
 import { useNavGuide } from '@/hooks/useNavGuide';
+import { useCompassHeading } from '@/hooks/useCompassHeading';
 import { useLocation } from '@/hooks/useLocation';
 import { findStationsAlongRoute } from '@/services/routeStations';
 import type { Route, RouteStation } from '@/types';
 
 vi.mock('@/hooks/useLocation', () => ({ useLocation: vi.fn() }));
+vi.mock('@/hooks/useCompassHeading', () => ({ useCompassHeading: vi.fn(() => null) }));
 vi.mock('@/services/routeStations', () => ({ findStationsAlongRoute: vi.fn() }));
 
 const rota: Route = {
@@ -44,12 +46,13 @@ const konum = (
   o: Partial<{
     coords: unknown;
     heading: number | null;
+    speed: number | null;
     status: 'checking' | 'granted' | 'denied';
   }>,
 ) => ({
   coords: 'coords' in o ? o.coords : { latitude: 40, longitude: 30.01 },
   heading: o.heading ?? 90,
-  speed: null,
+  speed: o.speed ?? null,
   status: o.status ?? 'granted',
   live: true,
   error: null,
@@ -68,6 +71,24 @@ test('rota başındaki konum → phase guiding, sıradaki manevra B', async () =
   expect(hook.result.nextManeuver?.streetName).toBe('B');
   expect(hook.result.heading).toBe(90);
   await hook.unmount();
+});
+
+test('dururken yön pusuladan, sürerken GPS gidiş yönünden gelir', async () => {
+  vi.mocked(findStationsAlongRoute).mockResolvedValue([]);
+  vi.mocked(useCompassHeading).mockReturnValue(200);
+
+  // Duruyor (speed null): GPS'in gidiş yönü anlamsız, pusula kazanır —
+  // kullanıcı telefonu çevirince harita da dönmeli.
+  vi.mocked(useLocation).mockReturnValue(konum({ heading: 90 }) as never);
+  const duran = await renderHook(() => useNavGuide(rota, undefined, false), undefined);
+  expect(duran.result.heading).toBe(200);
+  await duran.unmount();
+
+  // Sürüyor (10 m/s): araç içinde manyetik alan saptığı için GPS yönü kazanır.
+  vi.mocked(useLocation).mockReturnValue(konum({ heading: 90, speed: 10 }) as never);
+  const suren = await renderHook(() => useNavGuide(rota, undefined, false), undefined);
+  expect(suren.result.heading).toBe(90);
+  await suren.unmount();
 });
 
 test('hedefe çok yakın konum → phase arrived, nextManeuver null', async () => {

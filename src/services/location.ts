@@ -144,6 +144,37 @@ export async function watchCoords(
 }
 
 /**
+ * PUSULAYI dinlemeye başlar; aboneliği kapatan fonksiyonu döndürür.
+ *
+ * `watchCoords`'un verdiği `heading` GPS'in "gidiş yönü"dür (course over
+ * ground) — yalnız HAREKET HÂLİNDEYKEN geçerli, dururken `-1`/`null`. Sürüş
+ * ekranında haritayı "baktığın yöne" çevirmek için pusula (magnetometre)
+ * gerekiyor; Google/Apple da dururken pusulaya, sürerken GPS yönüne bakıyor.
+ *
+ * `trueHeading` konum izni ister ve izin yoksa `-1` döner; o durumda manyetik
+ * kuzeye düşüyoruz. Magnetometresi olmayan cihazlarda (ve iOS Simulator'da)
+ * hiç güncelleme gelmeyebilir — çağıran taraf `null` ile yaşayabilmeli.
+ *
+ * Dönen fonksiyon MUTLAKA çağrılmalı, yoksa magnetometre arkada çalışmaya
+ * devam eder.
+ */
+export async function watchHeading(
+  onChange: (derece: number) => void,
+  onError?: (error: Error) => void,
+): Promise<() => void> {
+  const subscription = await Location.watchHeadingAsync(
+    ({ trueHeading, magHeading }) => {
+      const derece = trueHeading >= 0 ? trueHeading : magHeading;
+      if (typeof derece === 'number' && derece >= 0) onChange(derece);
+    },
+    // `watchCoords`taki gibi: `expo-location` buraya düz metin veriyor,
+    // diğer servislerle aynı biçimde taşınsın diye sarıyoruz.
+    (reason) => onError?.(new Error(reason)),
+  );
+  return () => subscription.remove();
+}
+
+/**
  * Yakalanan bir konum hatasını gösterilebilir Türkçe cümleye çevirir.
  *
  * `expo-location`ın hata kodları platforma göre değişiyor ve hepsi
