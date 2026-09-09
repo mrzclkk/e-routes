@@ -68,5 +68,18 @@ const styles = StyleSheet.create({
     // "pill" olmayan tek beyaz kutuydu.
     borderRadius: radius.pill,
   },
-  girdi: { ...typeScale.body, flex: 1, paddingVertical: spacing.sm },
+  /**
+   * `lineHeight` BİLEREK dışarıda: `typeScale.body` 24 veriyor ve iOS'ta tek
+   * satırlık `TextInput`'e satır yüksekliği verilince yazı, satır kutusunun
+   * içinde aşağı kayıp placeholder/ikonla aynı hizada durmuyor (kullanıcı
+   * geri bildirimi: "metin çubuklarındaki yazılar hizalı değil"). Dikey
+   * ortalamayı kabın `alignItems: 'center'`i zaten yapıyor.
+   */
+  girdi: {
+    fontFamily: typeScale.body.fontFamily,
+    fontSize: typeScale.body.fontSize,
+    color: typeScale.body.color,
+    flex: 1,
+    paddingVertical: spacing.sm,
+  },
 });
