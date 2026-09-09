@@ -15,6 +15,10 @@ type Props = {
    * kullanıyor; verilmezse yalnız kapat/temizle yeter (MapScreen vb.).
    */
   onCancel?: () => void;
+  /** Bileşen mount olunca odağı al (tam ekran editörde klavye hemen açılsın). */
+  autoFocus?: boolean;
+  /** Odağa gelince mevcut metni seç — tek tuşla üzerine yazılsın. */
+  selectTextOnFocus?: boolean;
 };
 
 /**
@@ -35,6 +39,8 @@ export default function SearchField({
   placeholder,
   accessibilityLabel,
   onCancel,
+  autoFocus,
+  selectTextOnFocus,
 }: Props) {
   const inputRef = useRef<TextInput>(null);
   const [odakli, setOdakli] = useState(false);
@@ -59,6 +65,8 @@ export default function SearchField({
         placeholderTextColor={colors.inkMuted}
         autoCorrect={false}
         autoCapitalize="none"
+        autoFocus={autoFocus}
+        selectTextOnFocus={selectTextOnFocus}
         returnKeyType="search"
         clearButtonMode="never"
         style={styles.girdi}
