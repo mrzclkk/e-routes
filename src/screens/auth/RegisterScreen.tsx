@@ -43,6 +43,7 @@ export default function RegisterScreen() {
     <AuthLayout
       title="Hesap oluştur"
       intro="Aracını bir kez tanımla; istasyon önerileri ona göre gelsin."
+      onBack={() => navigation.goBack()}
       footer={
         <View style={styles.footerRow}>
           <Text style={typeScale.small}>Zaten hesabın var mı?</Text>

@@ -50,3 +50,6 @@ scripts/.cache/
 # generated native folders
 /ios
 /android
+
+# Codex simülatör test ekran görüntüleri (docs/codex-sim-testleri.md)
+test-artifacts/
