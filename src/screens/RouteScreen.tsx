@@ -93,6 +93,17 @@ export default function RouteScreen() {
 
   const baslangicKoordinati: Coords | null = baslangicArama.selected?.coords ?? coords ?? null;
   const varis = varisArama.selected;
+  /**
+   * `varis?.id`'nin en güncel hâli, bir ref'te. Haritaya uzun basınca başlayan
+   * `reverseGeocode` isteği bitene kadar kullanıcı başka bir hedef seçebilir
+   * (arama, ✕, ikinci bir uzun basış) — geç dönen sonuç hâlâ AYNI noktayı mı
+   * hedefliyoruz diye bunu kontrol ediyor, yoksa geriye yazıp geçerli seçimi
+   * sessizce eziyordu.
+   */
+  const varisIdRef = useRef<string | null>(null);
+  useEffect(() => {
+    varisIdRef.current = varis?.id ?? null;
+  }, [varis?.id]);
   /** Başlangıç arama alanı yalnız rota varken (DestinationBar açıkken) anlamlı. */
   const baslangicDuzenle = duzenle === 'baslangic' && !!selected;
   /** DestinationBar yerine bir arama alanı gösterilecek mi? */
@@ -165,7 +176,9 @@ export default function RouteScreen() {
       varisArama.select(yer);
       void rotayiHesapla(baslangicKoordinati, yer);
       void reverseGeocode(nokta).then((ad) => {
-        if (ad) varisArama.select({ ...yer, name: ad });
+        // Kullanıcı bu arada başka bir hedef seçmiş/rotayı kapatmışsa
+        // (varisIdRef artık bu noktayı göstermiyor) eski sonucu uygulama.
+        if (ad && varisIdRef.current === yer.id) varisArama.select({ ...yer, name: ad });
       });
     },
     [varisArama, baslangicKoordinati, rotayiHesapla],
