@@ -37,6 +37,21 @@ test('OSRM /route: alternatifleri gerçek süreye göre sıralar, id yeniden ver
   expect(routes[0].encodedPolyline).toBe(GEOM);
 });
 
+test('waypoints verilince ARADA sıralanır ve alternatives=false gönderilir', async () => {
+  const mock = vi
+    .mocked(fetchJson)
+    .mockResolvedValue(
+      okBody([{ geometry: GEOM, distance: 100, duration: 100, legs: [{ steps: [] }] }]),
+    );
+  await computeRoutes({ latitude: 41, longitude: 29 }, { latitude: 39, longitude: 32 }, [
+    { latitude: 40, longitude: 30 },
+  ]);
+  const url = mock.mock.calls[0][0] as string;
+  // origin ; waypoint ; destination -- sırayla, OSRM'in beklediği lon,lat.
+  expect(url).toContain('/route/v1/driving/29,41;30,40;32,39');
+  expect(url).toContain('alternatives=false');
+});
+
 test('lon,lat sırası + steps=true + geometries=polyline; Google başlık yok', async () => {
   const mock = vi
     .mocked(fetchJson)

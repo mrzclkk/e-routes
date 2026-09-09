@@ -21,7 +21,11 @@ import type { PlaceResult } from '@/services/providers/tomtom';
  * `decodePolyline` değişmeden çalışsın. `polyline6` KULLANMA.
  *
  * **Alternatifler:** `alternatives=3` — OSRM en çok 3 aday döndürür, garanti
- * etmez. Kısa mesafede çoğu zaman tek rota; çağıran taraf buna hazır.
+ * etmez. Kısa mesafede çoğu zaman tek rota; çağıran taraf buna hazır. Ara
+ * durak (`waypoints`) verilince alternatifler İSTENMİYOR — OSRM'in
+ * `/route` alternatif araması yalnız iki uçlu istekte çalışıyor, üç+ noktalı
+ * istekte parametreyi ya yok sayıyor ya hata veriyor; güvenli olan onu hiç
+ * göndermemek.
  *
  * **`steps`:** manevra listesi Spec 2B (NavScreen) için alınıyor; 2A
  * kullanmıyor ama `Route.steps` sözleşmesi sabit kalsın diye burada
@@ -88,16 +92,23 @@ function toStep(raw: OsrmStep): RouteStep {
 /**
  * İki nokta arasında alternatifli rota hesaplar (OSRM `/route`).
  */
-export async function computeRoutes(origin: Coords, destination: Coords): Promise<Route[]> {
+export async function computeRoutes(
+  origin: Coords,
+  destination: Coords,
+  /** Sırayla uğranacak ara duraklar (rota koridorundan "durağa ekle"). */
+  waypoints: Coords[] = [],
+): Promise<Route[]> {
   const base = env.osrmUrl;
   if (!base) {
     throw new UserError('Rota servisi yapılandırılmamış (EXPO_PUBLIC_OSRM_URL).');
   }
 
-  const coords = `${toLonLat(origin)};${toLonLat(destination)}`;
+  const tumNoktalar = [origin, ...waypoints, destination];
+  const coords = tumNoktalar.map(toLonLat).join(';');
+  const alternatifIzinli = waypoints.length === 0;
   const url =
     `${base}/route/v1/driving/${coords}` +
-    `?alternatives=3&overview=full&geometries=polyline&steps=true`;
+    `?alternatives=${alternatifIzinli ? 3 : 'false'}&overview=full&geometries=polyline&steps=true`;
 
   const response = await fetchJson<OsrmRouteResponse>(url);
   const body = response.body ?? {};
