@@ -91,6 +91,24 @@ function adOf(item: TomTomHamYer): string {
 
 const tr = (s: string) => s.trim().toLocaleLowerCase('tr');
 
+/** Ad/sorgu kelimelere bölünürken kullanılan ayraçlar (boşluk + tire + eğik + noktalama). */
+const AYIRAC = /[\s\-–—/,.()]+/;
+
+/**
+ * Marka çakışması temizliği: TomTom fuzzy "samsun" için "Samsung" bayilerini
+ * döndürüyor ("samsun" → "samsung" tek harf ikamesi). **Tek kelimelik, ≥4
+ * harflik** bir sorguda coğrafya (il/ilçe) DIŞINDAKİ bir sonuç, ancak sorgu
+ * adında **tam kelime** olarak geçiyorsa tutulur. Çok kelimeli / kısa
+ * sorgularda fuzzy serbest bırakılır (çakışma riski düşük, aşırı süzme pahalı).
+ */
+function alakali(r: PlaceResult, sorguKelimeleri: string[]): boolean {
+  if (r.kind === 'city' || r.kind === 'district') return true;
+  if (sorguKelimeleri.length !== 1) return true;
+  const q = sorguKelimeleri[0];
+  if (q.length < 4) return true;
+  return tr(r.name).split(AYIRAC).includes(q);
+}
+
 /**
  * Ham TomTom sonuçları → sıralı, yinelemesiz `PlaceResult[]`.
  * - geçersiz (id/konum yok) kayıtlar atılır
@@ -120,8 +138,13 @@ export function islePlaceSonuclari(ham: TomTomHamYer[], sorgu: string): PlaceRes
     });
   }
 
+  const qKelime = tr(sorgu).split(AYIRAC).filter(Boolean);
+  const alakalilar = gecerli.filter((r) => alakali(r, qKelime));
+  // Hepsi elenirse boş liste göstermektense ham sonuçlara düş.
+  const suzulmus = alakalilar.length > 0 ? alakalilar : gecerli;
+
   const tutulan: PlaceResult[] = [];
-  for (const r of gecerli) {
+  for (const r of suzulmus) {
     const yineleme = tutulan.some(
       (t) =>
         tr(t.name) === tr(r.name) &&
