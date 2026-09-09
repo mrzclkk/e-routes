@@ -74,7 +74,7 @@ export {
 export { computeRoutes, stationToPlace } from '@/services/routing';
 export { decodePolyline } from '@/services/polyline';
 
-export { searchPlaces, type PlaceResult } from '@/services/providers/tomtom';
+export { searchPlaces, type PlaceResult, type PlaceKind } from '@/services/providers/tomtom';
 
 export {
   DEFAULT_CORRIDOR_M,
