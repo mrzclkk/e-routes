@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation } from '@/hooks/useLocation';
 import { findStationsAlongRoute } from '@/services/routeStations';
 import {
@@ -15,13 +15,16 @@ import type { ConnectorType, NavGuide, NavPhase, Route, RouteStation } from '@/t
 const OFFROUTE_DEBOUNCE_MS = 5000;
 const ARRIVE_M = 40;
 const STATIONS_REFRESH_MS = 30_000;
+/** Sabit boş dizi — her render'da yenisi dönerse tüketen memo'lar boşa döner. */
+const NO_STATIONS: RouteStation[] = [];
 
 /**
  * Seçili rotayı sürerken canlı rehber verisi (Spec 2B).
  *
  * Konum akışını (`useLocation`, heading'li) `navGuide.ts` matematiğiyle
- * birleştirir; çekmece açıkken 30 sn'de bir rota-üstü istasyonları tazeler.
- * Yeniden hesaplama (reroute) YOK — o Spec 2C.
+ * birleştirir; rota-üstü istasyonlar sürüş başlar başlamaz bir kez yüklenir,
+ * liste açıkken 30 sn'de bir tazelenir. Yeniden hesaplama (reroute) YOK —
+ * o Spec 2C.
  *
  * **Off-route sönümleme:** tek bir sapmalı okuma banner'ı tetiklemesin diye
  * `offRoute` GİRİŞ'i `OFFROUTE_DEBOUNCE_MS` kadar zamanlayıcıyla ertelenir —
@@ -33,7 +36,13 @@ const STATIONS_REFRESH_MS = 30_000;
 export function useNavGuide(
   route: Route,
   connectorTypes: ConnectorType[] | undefined,
-  stationsActive: boolean,
+  /**
+   * İstasyon listesi görünür mü (NavScreen'de çekmece açık mı). Listeyi
+   * GİZLEMİYOR — yalnızca 30 sn'lik tazelemeyi açıyor. İstasyonlar her
+   * durumda bir kez yükleniyor: haritadaki pin'ler ve çekmece tutamacındaki
+   * "N istasyon önünde" ipucu çekmece kapalıyken de doğru olmalı.
+   */
+  stationsVisible: boolean,
 ): NavGuide {
   const { coords, heading, status } = useLocation();
   const metrics = useMemo(() => routeMetrics(route), [route]);
@@ -49,13 +58,6 @@ export function useNavGuide(
 
   const [offRoute, setOffRoute] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
-  const [stationsAhead, setStationsAhead] = useState<RouteStation[]>([]);
-  const [stationsLoading, setStationsLoading] = useState(false);
-  const progressRef = useRef(0);
-
-  useEffect(() => {
-    progressRef.current = p.progressMeters;
-  }, [p.progressMeters]);
 
   // Ham okuma histerezisten (isOffRoute) geçer; yalnız GİRİŞ ertelenir.
   const rawOff = isOffRoute(p.perpendicularMeters, offRoute);
@@ -70,34 +72,63 @@ export function useNavGuide(
     return () => clearTimeout(id);
   }, [p.progressMeters]);
 
-  // --- 30 sn istasyon tazeleme (yalnız çekmece açıkken) ---
-  useEffect(() => {
-    if (!stationsActive) return;
-    let active = true;
-    const tazele = () => {
-      setStationsLoading(true);
-      void findStationsAlongRoute(route, { connectorTypes }).then(
+  // --- Rota-üstü istasyonlar: bir kez yükle, liste açıkken 30 sn'de bir tazele ---
+  //
+  // İSTEK ve TAZELEME ayrı iki effect. Tek effect'te toplansaydı
+  // `stationsVisible` bir bağımlılık olacağı için çekmeceyi her açıp kapatmak
+  // effect'i baştan kurar ve yeni bir `findStationsAlongRoute` (yani yeni bir
+  // OSRM `/table`) çağırırdı — hem boşuna istek hem tutamaçta "aranıyor…"
+  // titremesi.
+  //
+  // "Yükleniyor" bir state DEĞİL, anlık görüntüden türetiliyor
+  // (`useRouteStations` deseni): tazeleme sırasında eski liste ekranda kalıyor,
+  // yenisi gelince yerini alıyor. Böylece 30 sn'de bir liste boşalmıyor.
+  const connectorAnahtari = (connectorTypes ?? []).join(',');
+  const [snapshot, setSnapshot] = useState<{
+    route: Route;
+    conn: string;
+    list: RouteStation[];
+  } | null>(null);
+
+  const yukle = useCallback(
+    (canli: () => boolean) =>
+      findStationsAlongRoute(route, { connectorTypes }).then(
         (list) => {
-          if (active) {
-            setStationsAhead(aheadStations(list, progressRef.current));
-            setStationsLoading(false);
-          }
+          if (canli()) setSnapshot({ route, conn: connectorAnahtari, list });
         },
         () => {
-          // İstasyon listesi rehberi bloklamaz — sessizce düş, yükleniyor biter.
-          if (active) setStationsLoading(false);
+          // İstasyon listesi rehberi bloklamaz — hata boş listeye düşüyor.
+          if (canli()) setSnapshot({ route, conn: connectorAnahtari, list: [] });
         },
-      );
+      ),
+    // connectorTypes referansı yerine sabit anahtar — Spec 1 useRouteStations deseni.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [route, connectorAnahtari],
+  );
+
+  // İlk yükleme — çekmece kapalı olsa da. Pin'ler ve peek etiketi buna bağlı.
+  useEffect(() => {
+    let active = true;
+    void yukle(() => active);
+    return () => {
+      active = false;
     };
-    tazele();
-    const id = setInterval(tazele, STATIONS_REFRESH_MS);
+  }, [yukle]);
+
+  // 30 sn tazeleme yalnız liste görünürken. Kurulumda istek YOK — yukarıdaki
+  // effect zaten taze bir liste bıraktı.
+  useEffect(() => {
+    if (!stationsVisible) return;
+    let active = true;
+    const id = setInterval(() => void yukle(() => active), STATIONS_REFRESH_MS);
     return () => {
       active = false;
       clearInterval(id);
     };
-    // connectorTypes referansı yerine sabit anahtar — Spec 1 useRouteStations deseni.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [route, stationsActive, (connectorTypes ?? []).join(',')]);
+  }, [stationsVisible, yukle]);
+
+  // Rota ya da soket seti değişmişse eldeki liste artık bu sürüşe ait değil.
+  const guncel = snapshot?.route === route && snapshot.conn === connectorAnahtari ? snapshot : null;
 
   // Varış bir MANDAL: hedefe ~ARRIVE_M kadar yaklaşılınca `true` olur ve öyle
   // kalır. Kilitlemezsek GPS gürültüsü sınırda "Vardınız" ekranı ile banner
@@ -124,9 +155,9 @@ export function useNavGuide(
     remainingMeters: Math.round(rem.meters),
     remainingSeconds: Math.round(rem.seconds),
     eta: new Date(nowMs + rem.seconds * 1000),
-    stationsAhead: stationsActive ? aheadStations(stationsAhead, p.progressMeters) : [],
+    stationsAhead: aheadStations(guncel?.list ?? NO_STATIONS, p.progressMeters),
     locationStatus: status,
     hasFix: coords !== null,
-    stationsLoading: stationsActive && stationsLoading,
+    stationsLoading: guncel === null,
   };
 }
