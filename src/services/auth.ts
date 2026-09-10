@@ -1,10 +1,13 @@
 import {
   createUserWithEmailAndPassword,
+  EmailAuthProvider,
   signInAnonymously,
   onAuthStateChanged,
+  reauthenticateWithCredential,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signOut as firebaseSignOut,
+  updatePassword as firebaseUpdatePassword,
   updateProfile as firebaseUpdateAuthProfile,
   type User,
 } from 'firebase/auth';
@@ -80,6 +83,10 @@ const AUTH_ERROR_MESSAGES: Record<string, string> = {
     'Bu giriş yöntemi Firebase konsolunda açık değil. Authentication → Sign-in method bölümünden etkinleştir (e-posta/şifre ve misafir girişi için Anonymous).',
   'auth/admin-restricted-operation':
     'Misafir girişi Firebase konsolunda kapalı. Authentication → Sign-in method → Anonymous bölümünden aç.',
+  // `changePassword` reauth adımı başarısız olup Firebase oturumu iptal
+  // ederse (nadiren) düşülen genel kod — normalde reauth kendi hatasını
+  // (invalid-credential/wrong-password) veriyor, bu yalnız yedek.
+  'auth/requires-recent-login': 'Bu işlem için tekrar giriş yapman gerekiyor.',
 };
 
 /**
@@ -182,6 +189,33 @@ export async function signOut(): Promise<void> {
 export async function sendPasswordReset(email: string): Promise<void> {
   try {
     await sendPasswordResetEmail(getFirebaseAuth(), email.trim());
+  } catch (error) {
+    throw toAuthError(error);
+  }
+}
+
+/**
+ * Oturum açıkken şifreyi değiştirir. Firebase, bunu "yakın zamanda giriş
+ * yapılmış" bir oturumla sınırlıyor (`auth/requires-recent-login`) — bir
+ * ayarlar ekranında kaç saattir açık kalmış bir oturumda bu neredeyse hep
+ * başarısız olur. Bu yüzden ÖNCE mevcut şifreyle yeniden kimlik doğrulaması
+ * (`reauthenticateWithCredential`) yapılıyor, sonra `updatePassword`
+ * çağrılıyor — kullanıcı "mevcut şifre" alanını zaten dolduruyor, ekstra bir
+ * adım değil.
+ *
+ * Kullanıcı e-posta/şifreyle girmemişse (misafir oturumu, `isAnonymous`)
+ * `currentUser.email` boş olur; bu durumda çağrı `auth/invalid-email` ile
+ * başarısız olur — ekran bu butonu misafire zaten göstermemeli.
+ */
+export async function changePassword(currentPassword: string, newPassword: string): Promise<void> {
+  const user = getFirebaseAuth().currentUser;
+  if (!user?.email) {
+    throw new AuthError('auth/no-current-user', 'Bu işlem için giriş yapmış olman gerekiyor.');
+  }
+  try {
+    const kimlik = EmailAuthProvider.credential(user.email, currentPassword);
+    await reauthenticateWithCredential(user, kimlik);
+    await firebaseUpdatePassword(user, newPassword);
   } catch (error) {
     throw toAuthError(error);
   }
