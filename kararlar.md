@@ -1110,6 +1110,46 @@ içinde). UI sahipliği Selim'de kalıyor.
   (`onSubmitEditing`, `Button.disabled`'a bakmıyor) bir işlem sürerken diğerini
   tetikleyip aynı yarışı geri getiriyordu (reviewer'ın ikinci tur bulgusu).
 
+**İkinci tur (aynı istisna kapsamında, 2026-09-10):** Kullanıcı üç şey daha
+istedi: (1) `ProfileScreen` başlığının en sağına, ada hizalı bir dişli ikonu
+(`cog-outline`, `Pressable` + `HIT_SLOP_MIN` dokunma alanı) — eski tam-genişlik
+"Ayarlar" butonunun yerine geçti. (2) "Çıkış yap" `ProfileScreen`'den kaldırılıp
+`SettingsScreen`'e taşındı. (3) "Hesabı sil" eklendi. Selim'in katmanına giren
+dosyalar aynı kaldı (`ProfileScreen.tsx`, `SettingsScreen.tsx`), yenisi yok.
+
+Hesap silme akışı `verifyPassword` → `deleteUserData` → `deleteCurrentUser`
+sırasıyla çalışıyor (`src/services/auth.ts`, `src/services/users.ts`,
+`src/hooks/useAuth.ts`):
+
+- **Sıra zorunlu, atomik DEĞİL.** Firestore verisi Auth kaydından ÖNCE
+  silinmeli — Auth kaydı gidince `request.auth` client'ta anında düşüyor,
+  ondan sonraki hiçbir Firestore isteği `isOwner()` kontrolünden geçmiyor.
+  Ama iki sistem arası (Firestore batch + Auth SDK çağrısı) gerçek bir
+  atomiklik yok: `deleteUserData` başarılı olup `deleteCurrentUser` şebeke
+  kopması gibi bir sebeple başarısız olursa hesap "yarım silinmiş" kalır —
+  Auth kaydı (ve şifre) duruyor, profil/araç verisi gitti. Bir sonraki
+  girişte `watchProfile` (`authStore.ts`) bunu fark etmeden `ensureUserProfile`
+  ile profili varsayılanlarla (`preferredSort`, `defaultVehicleId`) yeniden
+  oluşturuyor — ad/e-posta hâlâ yaşayan Auth kaydından geldiği için boş değil,
+  ama tercihler sıfırlanmış oluyor. Cloud Functions olmadan (bu projede yok) client'tan
+  tam atomiklik sağlanamaz; kabul edilen risk. İki adım da tekrar
+  çağrıldığında güvenli (ikisi de kendi no-op'unu tanıyor), bu yüzden
+  `deleteCurrentUser` özel olarak başarısız olursa kullanıcıya jenerik değil,
+  "verilerin silindi, tekrar dene" diyen ayrı bir hata mesajı gösteriliyor.
+- **Puanlar dahil değil.** `stations/{stationId}/ratings/{uid}` silinmiyor —
+  kullanıcının hangi istasyonlara puan verdiği hiçbir yerde global olarak
+  indekslenmiş değil (`ratings.ts`), client'tan bulmak bir collection-group
+  sorgusu + yeni bir güvenlik kuralı gerektirir. Bilinçli kapsam dışı.
+- **`firestore.rules`:** `users/{uid}` → `allow delete: if false;` idi,
+  `allow delete: if isOwner(uid) && !isGuest();` oldu (`create`/`update` ile
+  aynı desen). **Firebase Console → Firestore Database → Rules'a elle
+  yapıştırılmalı** — otomatik dağıtılmıyor.
+- **"Çıkış yap" da diğer üçüyle aynı `busy` korumasını almalı.** İlk turda bu
+  buton `if (busy) return;` olmadan eklenmişti; reviewer "hesap silme
+  `deleteUserData`/`deleteCurrentUser` arasındayken çıkış tetiklenirse oturum
+  kapanır, silme `auth/no-current-user`'a düşer — yukarıdaki yarım-silinme
+  senaryosunu kendi kendine tetikler" dedi. Düzeltildi.
+
 ---
 
 ## Açık Sorular

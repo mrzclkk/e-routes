@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   ActivityIndicator,
+  Alert,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -16,12 +17,13 @@ import type { UserProfile } from '@/types';
 import { colors, spacing, type as typeScale } from '@/theme';
 
 /**
- * Ayarlar: hesap bilgisi (ad) + şifre değiştirme.
+ * Ayarlar: hesap bilgisi (ad), şifre değiştirme, çıkış ve hesap silme.
  *
  * Yalnız oturum açmış (misafir olmayan) kullanıcılar buraya ulaşıyor —
  * `ProfileScreen`'in kendisi zaten misafire hiç gösterilmiyor
- * (`TabNavigator`), bu ekran de yalnız oradan açılıyor. `changePassword`
- * servis katmanında bu varsayıma güveniyor (`user.email` dolu olmalı).
+ * (`TabNavigator`), bu ekran de yalnız oradan açılıyor. `changePassword`/
+ * `deleteAccount` servis katmanında bu varsayıma güveniyor (`user.email`
+ * dolu olmalı).
  *
  * Koyu tema burada YOK — bilinçli (kararlar.md/Liquid Glass planı: "Koyu mod
  * kapsam dışı", tema token'larını ikiye katlar). Kullanıcı isterse ayrı bir
@@ -54,13 +56,14 @@ export default function SettingsScreen() {
 }
 
 function AyarlarFormu({ user, profile }: { user: AuthUser | null; profile: UserProfile | null }) {
-  const { busy, error, updateProfile, changePassword, clearError } = useAuth();
+  const { busy, error, updateProfile, changePassword, deleteAccount, signOut, clearError } =
+    useAuth();
   // `useAuth()`'un `busy`/`error`'u tek işlemlik bir ekran varsayımıyla
-  // tasarlandı (bkz. useAuth.ts). Bu ekranda İKİ bağımsız işlem var (ad kaydet,
-  // şifre değiştir) — hangisinin tetiklendiğini burada tutmazsak biri
-  // çalışırken diğer buton da dönmeye başlar, hata da her zaman aynı yerde
-  // (şifre kartının altında) çıkar.
-  const [sonIslem, setSonIslem] = useState<'ad' | 'sifre' | null>(null);
+  // tasarlandı (bkz. useAuth.ts). Bu ekranda birden fazla bağımsız işlem var
+  // (ad kaydet, şifre değiştir, hesap sil) — hangisinin tetiklendiğini burada
+  // tutmazsak biri çalışırken diğer buton da dönmeye başlar, hata da her
+  // zaman aynı yerde çıkar.
+  const [sonIslem, setSonIslem] = useState<'ad' | 'sifre' | 'sil' | null>(null);
 
   const [ad, setAd] = useState(profile?.displayName ?? user?.displayName ?? '');
   const [adKaydedildi, setAdKaydedildi] = useState(false);
@@ -109,6 +112,47 @@ function AyarlarFormu({ user, profile }: { user: AuthUser | null; profile: UserP
       setYeniSifreTekrar('');
       setSifreHatalari({});
     }
+  };
+
+  const cikisYap = async () => {
+    // Diğer üç işlemle aynı koruma: `busy` sürerken (özellikle `hesabiSil`'in
+    // `deleteUserData` başarılı olup `deleteCurrentUser` henüz bitmediği
+    // aralıkta) çıkış tetiklenirse oturum burada kapanır, yarım kalan hesap
+    // silme çağrısı `auth/no-current-user`'a düşer — repo-conventions-reviewer
+    // bulgusu (bkz. kararlar.md → "İstisna — Ayarlar ekranı").
+    if (busy) return;
+    await signOut();
+  };
+
+  const [silSifre, setSilSifre] = useState('');
+  const [silHatasi, setSilHatasi] = useState<string | undefined>();
+
+  const hesabiSil = async () => {
+    clearError();
+    setSonIslem('sil');
+    // Başarılıysa `deleteAccount` içeride Auth kaydını da siliyor; oturum
+    // kapanınca `RootNavigator` ekranı kendiliğinden Login'e çeviriyor,
+    // burada ekstra bir yönlendirmeye gerek yok. Başarısızsa `error` state'e
+    // düşer, aşağıdaki `sonIslem === 'sil'` bloğu gösterir.
+    await deleteAccount(silSifre);
+  };
+
+  const hesabiSilOnayla = () => {
+    if (busy) return;
+    clearError();
+    if (!silSifre) {
+      setSilHatasi('Şifreni gir.');
+      return;
+    }
+    setSilHatasi(undefined);
+    Alert.alert(
+      'Hesabını sil',
+      'Bu işlem geri alınamaz. Hesabın, araçların ve profil bilgilerin kalıcı olarak silinecek.',
+      [
+        { text: 'Vazgeç', style: 'cancel' },
+        { text: 'Hesabı sil', style: 'destructive', onPress: () => void hesabiSil() },
+      ],
+    );
   };
 
   return (
@@ -191,6 +235,50 @@ function AyarlarFormu({ user, profile }: { user: AuthUser | null; profile: UserP
             />
           </Card>
         </View>
+
+        <View style={styles.bolum}>
+          <Card style={styles.kart}>
+            <Button
+              label="Çıkış yap"
+              variant="secondary"
+              onPress={() => void cikisYap()}
+              disabled={busy}
+            />
+          </Card>
+        </View>
+
+        <View style={styles.bolum}>
+          <Text style={styles.tehlikeBaslik}>Hesabı sil</Text>
+          <Card style={styles.tehlikeKart}>
+            <Text style={typeScale.small}>
+              Bu işlem geri alınamaz. Hesabın, araçların ve profil bilgilerin kalıcı olarak silinir.
+            </Text>
+            <Input
+              label="Şifreni gir"
+              value={silSifre}
+              onChangeText={(deger) => {
+                setSilSifre(deger);
+                setSilHatasi(undefined);
+              }}
+              placeholder="••••••"
+              secureTextEntry
+              autoComplete="current-password"
+              textContentType="password"
+              error={silHatasi}
+              onSubmitEditing={hesabiSilOnayla}
+              returnKeyType="done"
+            />
+            {sonIslem === 'sil' && error ? <Text style={styles.hata}>{error}</Text> : null}
+            <Button
+              label="Hesabı sil"
+              variant="secondary"
+              onPress={hesabiSilOnayla}
+              loading={busy && sonIslem === 'sil'}
+              disabled={busy}
+              style={styles.tehlikeButon}
+            />
+          </Card>
+        </View>
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -215,4 +303,7 @@ const styles = StyleSheet.create({
   epostaMetni: { ...typeScale.body, marginTop: 2 },
   basari: { ...typeScale.small, color: colors.brand },
   hata: { ...typeScale.small, color: colors.danger },
+  tehlikeBaslik: { ...typeScale.small, color: colors.danger, fontWeight: '700' },
+  tehlikeKart: { gap: spacing.lg, borderWidth: 1, borderColor: colors.danger },
+  tehlikeButon: { borderColor: colors.danger },
 });

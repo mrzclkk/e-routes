@@ -1,10 +1,13 @@
 import {
+  collection,
   doc,
   getDoc,
+  getDocs,
   onSnapshot,
   serverTimestamp,
   runTransaction,
   updateDoc,
+  writeBatch,
   type DocumentData,
   type DocumentSnapshot,
   type Unsubscribe,
@@ -107,6 +110,29 @@ export async function getUserProfile(uid: string): Promise<UserProfile | null> {
 export async function updateUserProfile(uid: string, patch: UserProfilePatch): Promise<void> {
   // `updatedAt`i çağıranın göndermesine bırakmıyoruz; unutulmayacak tek yol bu.
   await updateDoc(userRef(uid), { ...patch, updatedAt: serverTimestamp() });
+}
+
+/**
+ * Hesap silme: kullanıcının profilini ve araç listesini tek `WriteBatch` ile
+ * kaldırır. Atomik olması önemli — yarıda kesilirse (bağlantı koptu) "araçlar
+ * silindi ama profil kaldı" gibi yarım bir durum oluşmamalı.
+ *
+ * Alt koleksiyon adı (`'vehicles'`) burada sabit yazılı; `vehicles.ts`'teki
+ * `VEHICLES_COLLECTION`'ı import etmiyoruz çünkü o dosya zaten
+ * `USERS_COLLECTION`'ı buradan alıyor — çapraz import döngüsel olurdu.
+ *
+ * Puanlar (`stations/{stationId}/ratings/{uid}`) buraya DAHİL DEĞİL: hangi
+ * istasyonlara puan verildiği hiçbir yerde global olarak indekslenmiyor,
+ * client'tan bulmak bir collection-group sorgusu + ayrı bir güvenlik kuralı
+ * gerektirir. Bilinçli kapsam dışı bırakıldı — bkz. kararlar.md →
+ * "İstisna — Ayarlar ekranı".
+ */
+export async function deleteUserData(uid: string): Promise<void> {
+  const vehicles = await getDocs(collection(getDb(), USERS_COLLECTION, uid, 'vehicles'));
+  const batch = writeBatch(getDb());
+  vehicles.docs.forEach((item) => batch.delete(item.ref));
+  batch.delete(userRef(uid));
+  await batch.commit();
 }
 
 /**

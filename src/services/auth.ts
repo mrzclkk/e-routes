@@ -1,5 +1,6 @@
 import {
   createUserWithEmailAndPassword,
+  deleteUser as firebaseDeleteUser,
   EmailAuthProvider,
   signInAnonymously,
   onAuthStateChanged,
@@ -195,27 +196,68 @@ export async function sendPasswordReset(email: string): Promise<void> {
 }
 
 /**
- * Oturum açıkken şifreyi değiştirir. Firebase, bunu "yakın zamanda giriş
- * yapılmış" bir oturumla sınırlıyor (`auth/requires-recent-login`) — bir
+ * Firebase, hassas işlemleri (şifre değiştirme, hesap silme) "yakın zamanda
+ * giriş yapılmış" bir oturumla sınırlıyor (`auth/requires-recent-login`) — bir
  * ayarlar ekranında kaç saattir açık kalmış bir oturumda bu neredeyse hep
- * başarısız olur. Bu yüzden ÖNCE mevcut şifreyle yeniden kimlik doğrulaması
- * (`reauthenticateWithCredential`) yapılıyor, sonra `updatePassword`
- * çağrılıyor — kullanıcı "mevcut şifre" alanını zaten dolduruyor, ekstra bir
- * adım değil.
+ * başarısız olur. Her iki işlem de aynı şekilde ÖNCE mevcut şifreyle yeniden
+ * kimlik doğrulaması istiyor; kullanıcı zaten "mevcut şifre" alanını
+ * dolduruyor, ekstra bir adım değil.
  *
  * Kullanıcı e-posta/şifreyle girmemişse (misafir oturumu, `isAnonymous`)
- * `currentUser.email` boş olur; bu durumda çağrı `auth/invalid-email` ile
- * başarısız olur — ekran bu butonu misafire zaten göstermemeli.
+ * `currentUser.email` boş olur; bu durumda çağrı `auth/no-current-user` ile
+ * başarısız olur — ekran bu butonları misafire zaten göstermemeli.
  */
-export async function changePassword(currentPassword: string, newPassword: string): Promise<void> {
+async function reauthenticate(currentPassword: string): Promise<User> {
   const user = getFirebaseAuth().currentUser;
   if (!user?.email) {
     throw new AuthError('auth/no-current-user', 'Bu işlem için giriş yapmış olman gerekiyor.');
   }
+  const kimlik = EmailAuthProvider.credential(user.email, currentPassword);
+  await reauthenticateWithCredential(user, kimlik);
+  return user;
+}
+
+/** Oturum açıkken şifreyi değiştirir. Bkz. `reauthenticate` üstündeki not. */
+export async function changePassword(currentPassword: string, newPassword: string): Promise<void> {
   try {
-    const kimlik = EmailAuthProvider.credential(user.email, currentPassword);
-    await reauthenticateWithCredential(user, kimlik);
+    const user = await reauthenticate(currentPassword);
     await firebaseUpdatePassword(user, newPassword);
+  } catch (error) {
+    throw toAuthError(error);
+  }
+}
+
+/**
+ * Hesap silme akışının İLK adımı: şifreyi doğrular (bu sırada Firebase'in
+ * "yakın geçmişte giriş" şartı da tazelenmiş olur). Bilerek Firestore verisini
+ * silmeden ÖNCE, ayrı bir çağrı olarak duruyor — yanlış şifre yüzünden geri
+ * dönüşü olmayan bir silmeye başlayıp sonra hata almak istemiyoruz. Sıralama:
+ * `verifyPassword` → `deleteUserData` (`src/services/users.ts`) →
+ * `deleteCurrentUser`, orkestrasyon `useAuth.ts`'te.
+ */
+export async function verifyPassword(currentPassword: string): Promise<void> {
+  try {
+    await reauthenticate(currentPassword);
+  } catch (error) {
+    throw toAuthError(error);
+  }
+}
+
+/**
+ * Firebase Auth hesabını kalıcı olarak siler. Yalnız `verifyPassword`
+ * çağrısından hemen sonra çağrılmalı — o çağrı hem şifreyi doğrulamış hem
+ * oturumu "taze" hâle getirmiş oluyor, bu yüzden burada şifre tekrar
+ * istenmiyor. Firestore verisi (`deleteUserData`) bu çağrıdan ÖNCE silinmeli:
+ * Auth kaydı silinince oturum de facto kapanıyor, o andan sonra Firestore'a
+ * "bu kullanıcı" olarak yazılan hiçbir istek güvenlik kurallarından geçmez.
+ */
+export async function deleteCurrentUser(): Promise<void> {
+  const user = getFirebaseAuth().currentUser;
+  if (!user) {
+    throw new AuthError('auth/no-current-user', 'Bu işlem için giriş yapmış olman gerekiyor.');
+  }
+  try {
+    await firebaseDeleteUser(user);
   } catch (error) {
     throw toAuthError(error);
   }

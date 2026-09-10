@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   changePassword as authChangePassword,
+  deleteCurrentUser,
   register as authRegister,
   signIn as authSignIn,
   signInAsGuest as authSignInAsGuest,
@@ -8,9 +9,10 @@ import {
   sendPasswordReset as authSendPasswordReset,
   toAuthError,
   updateAuthDisplayName,
+  verifyPassword,
   type AuthUser,
 } from '@/services/auth';
-import { ensureUserProfile, updateUserProfile } from '@/services/users';
+import { deleteUserData, ensureUserProfile, updateUserProfile } from '@/services/users';
 import { startAuthListener, useAuthStore, type AuthStatus } from '@/store/authStore';
 import type { UserProfile, UserProfilePatch } from '@/types';
 
@@ -62,6 +64,12 @@ export interface UseAuthResult {
   /** Oturum açıkken şifre değiştirir — önce mevcut şifreyle yeniden kimlik
    *  doğrulaması yapar (bkz. `@/services/auth`), sonra günceller. */
   changePassword: (currentPassword: string, newPassword: string) => Promise<boolean>;
+  /**
+   * Hesabı KALICI olarak siler: şifreyi doğrular, Firestore verisini
+   * (profil + araç listesi) kaldırır, sonra Auth kaydını siler. Geri dönüşü
+   * yok — ekran bir onay adımı olmadan çağırmamalı.
+   */
+  deleteAccount: (currentPassword: string) => Promise<boolean>;
   updateProfile: (patch: UserProfilePatch) => Promise<boolean>;
   clearError: () => void;
 }
@@ -165,6 +173,34 @@ export function useAuth(): UseAuthResult {
     [run],
   );
 
+  const deleteAccount = useCallback(
+    (currentPassword: string) =>
+      run(async () => {
+        const uid = useAuthStore.getState().user?.uid;
+        if (!uid) throw new Error('Bu işlem için giriş yapmış olman gerekiyor.');
+
+        // Sıra önemli: şifre önce doğrulanıyor (yanlışsa hiçbir veri
+        // silinmeden burada duruyor), Firestore verisi Auth kaydından ÖNCE
+        // siliniyor (bkz. `deleteCurrentUser`'ın doc-comment'i, @/services/auth).
+        await verifyPassword(currentPassword);
+        await deleteUserData(uid);
+        try {
+          await deleteCurrentUser();
+        } catch {
+          // Firestore verisi zaten gitti; bu noktadan sonraki bir hata "yarım
+          // silinmiş" bir hesap bırakıyor (bkz. kararlar.md → "İstisna —
+          // Ayarlar ekranı"). İki adım da yeniden çağrıldığında güvenli
+          // (`deleteUserData` zaten boş bir koleksiyonda no-op, `verifyPassword`
+          // + `deleteCurrentUser` tek başına yeterli) — kullanıcıya bunu
+          // söylüyoruz, jenerik bir hata değil.
+          throw new Error(
+            'Verilerin silindi ama hesabın hâlâ duruyor. Şifreni tekrar girip "Hesabı sil"e bas.',
+          );
+        }
+      }),
+    [run],
+  );
+
   const updateProfile = useCallback(
     (patch: UserProfilePatch) =>
       run(async () => {
@@ -196,6 +232,7 @@ export function useAuth(): UseAuthResult {
     signOut,
     sendPasswordReset,
     changePassword,
+    deleteAccount,
     updateProfile,
     clearError,
   };
