@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
+  changePassword as authChangePassword,
   register as authRegister,
   signIn as authSignIn,
   signInAsGuest as authSignInAsGuest,
@@ -58,6 +59,9 @@ export interface UseAuthResult {
   signInAsGuest: () => Promise<boolean>;
   signOut: () => Promise<void>;
   sendPasswordReset: (email: string) => Promise<boolean>;
+  /** Oturum açıkken şifre değiştirir — önce mevcut şifreyle yeniden kimlik
+   *  doğrulaması yapar (bkz. `@/services/auth`), sonra günceller. */
+  changePassword: (currentPassword: string, newPassword: string) => Promise<boolean>;
   updateProfile: (patch: UserProfilePatch) => Promise<boolean>;
   clearError: () => void;
 }
@@ -153,6 +157,14 @@ export function useAuth(): UseAuthResult {
     [run],
   );
 
+  const changePassword = useCallback(
+    (currentPassword: string, newPassword: string) =>
+      run(async () => {
+        await authChangePassword(currentPassword, newPassword);
+      }),
+    [run],
+  );
+
   const updateProfile = useCallback(
     (patch: UserProfilePatch) =>
       run(async () => {
@@ -183,6 +195,7 @@ export function useAuth(): UseAuthResult {
     signInAsGuest,
     signOut,
     sendPasswordReset,
+    changePassword,
     updateProfile,
     clearError,
   };

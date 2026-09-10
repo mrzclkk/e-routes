@@ -80,6 +80,12 @@ export default function ProfileScreen() {
         </View>
 
         <Button
+          label="Ayarlar"
+          variant="secondary"
+          block
+          onPress={() => navigation.navigate('Settings')}
+        />
+        <Button
           label="Çıkış yap"
           variant="secondary"
           block

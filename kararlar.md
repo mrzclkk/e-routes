@@ -1082,6 +1082,34 @@ kutusunun içinde kayıyor ve placeholder/ikonla hizasız duruyor. `SearchField`
 ve `Input` artık `fontFamily`/`fontSize`/`color`'ı tek tek alıyor. Yeni bir
 metin girdisi eklerken `...typeScale.X` yayılımını olduğu gibi kullanma.
 
+**İstisna — Ayarlar ekranı (2026-09-10, `mirza/ayarlar`):** Kullanıcı "ayarlar
+kısmı yap (hesap ayarları, şifre değiştir, koyu tema vb.)" dedi; koyu tema
+açıkça kapsam dışı bırakıldı (kullanıcı seçimi — bkz. yukarıdaki Liquid Glass
+kararı). Servis/hook tarafı Mirza'nın katmanında kaldı (`src/services/auth.ts`
+→ `changePassword`, reauthenticate-then-updatePassword; `src/hooks/useAuth.ts`
+→ aynı işlevi `run()` sarmalayıcısıyla dışa açtı). Ama yeni ekran + rota kaydı
+Selim'in katmanına girdi: `src/screens/SettingsScreen.tsx` (yeni),
+`src/screens/ProfileScreen.tsx` (giriş butonu), `src/navigation/types.ts` +
+`src/navigation/RootNavigator.tsx` (`Settings` rotası, oturumlu `Stack.Group`
+içinde). UI sahipliği Selim'de kalıyor.
+
+`SettingsScreen` iki asenkron/eşzamanlılık deseni izliyor:
+
+- **Asenkron veriyle form kurma tuzağı** (bkz. CLAUDE.md): `AyarlarFormu`
+  `profile` (Firestore) gelmeden hiç DOĞMUYOR — `SettingsScreen` bunu
+  `profile !== null || error !== null` ile bekleyip `ActivityIndicator`
+  gösteriyor, sonra `key={user?.uid ?? 'yeni'}` ile bir kere kuruyor
+  (`VehicleFormScreen.tsx`'teki gate-sonra-key deseniyle aynı). `repo-conventions-reviewer`
+  bunu ilk turda "profil `user`'dan birkaç yüz ms sonra geldiği için form
+  eski/yanlış adla kalıcı seed'lenebilir" diye işaretledi, bu gate onu kapattı.
+- **Tek ekranda iki bağımsız işlem, tek `useAuth()`:** ad kaydetme ve şifre
+  değiştirme aynı paylaşılan `busy`/`error`'ı kullanıyor (`useAuth` tek işlemlik
+  varsayımıyla tasarlandı). Yerel `sonIslem: 'ad' | 'sifre' | null` ile hangi
+  butonun döneceği/hangi hata metninin nereye çıkacağı ayrıldı; ayrıca her iki
+  handler'ın başına `if (busy) return;` eklendi — yoksa klavyenin "Git" tuşu
+  (`onSubmitEditing`, `Button.disabled`'a bakmıyor) bir işlem sürerken diğerini
+  tetikleyip aynı yarışı geri getiriyordu (reviewer'ın ikinci tur bulgusu).
+
 ---
 
 ## Açık Sorular

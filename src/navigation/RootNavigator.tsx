@@ -3,6 +3,7 @@ import { NavigationContainer, type Theme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import LoginScreen from '@/screens/auth/LoginScreen';
 import RegisterScreen from '@/screens/auth/RegisterScreen';
+import SettingsScreen from '@/screens/SettingsScreen';
 import StationDetailScreen from '@/screens/StationDetailScreen';
 import VehicleFormScreen from '@/screens/VehicleFormScreen';
 import NavScreen from '@/screens/NavScreen';
@@ -42,7 +43,8 @@ const navigationTheme: Theme = {
  *   oturum var  →  RootStack
  *                  ├── Tabs (Harita | İstasyonlar | Rota | Profil)
  *                  ├── StationDetail
- *                  └── VehicleForm
+ *                  ├── VehicleForm
+ *                  └── Settings
  *
  * Yönlendirmeyi `navigate` çağrılarıyla DEĞİL, ekran kümesini değiştirerek
  * yapıyoruz: oturum açılınca giriş ekranları ağaçtan tamamen çıkıyor. Böylece
@@ -82,6 +84,7 @@ export default function RootNavigator() {
             <Stack.Screen name="Tabs" component={TabNavigator} />
             <Stack.Screen name="StationDetail" component={StationDetailScreen} />
             <Stack.Screen name="VehicleForm" component={VehicleFormScreen} />
+            <Stack.Screen name="Settings" component={SettingsScreen} />
             <Stack.Screen name="Navigation" component={NavScreen} options={{ animation: 'fade' }} />
           </Stack.Group>
         ) : (

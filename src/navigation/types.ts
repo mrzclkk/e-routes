@@ -52,6 +52,8 @@ export type RootStackParamList = {
   StationDetail: { station: Station };
   /** Araç ekleme/düzenleme. `vehicleId` varsa düzenleme, yoksa ekleme. */
   VehicleForm: { vehicleId?: string };
+  /** Hesap ayarları (ad, şifre değiştir). Yalnız oturum açmış kullanıcı. */
+  Settings: undefined;
   /** Sessiz canlı rehber (Spec 2B). Seçili rota parametre olarak taşınır. */
   Navigation: { route: Route };
 };
