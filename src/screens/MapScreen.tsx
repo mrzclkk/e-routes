@@ -165,6 +165,15 @@ function IstasyonKarti({
           {station.maxPowerKw !== null ? (
             <Text style={typeScale.data}>{station.maxPowerKw} kW</Text>
           ) : null}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Kartı kapat"
+            onPress={onClose}
+            hitSlop={10}
+            style={({ pressed }) => [styles.kartKapat, pressed && styles.basiliSaydam]}
+          >
+            <MaterialCommunityIcons name="close" size={18} color={colors.inkSoft} />
+          </Pressable>
         </View>
 
         <View style={styles.soketler}>
@@ -198,14 +207,13 @@ function IstasyonKarti({
           onPress={() => onRoute(station)}
           style={styles.rotaButonu}
         />
-        <View style={styles.kartButonlar}>
-          <Button
-            label="Detay"
-            variant="secondary"
-            onPress={() => navigation.navigate('StationDetail', { station })}
-          />
-          <Button label="Kapat" variant="quiet" onPress={onClose} />
-        </View>
+        <Button
+          label="Detay ve puanlar"
+          variant="secondary"
+          block
+          onPress={() => navigation.navigate('StationDetail', { station })}
+          style={styles.kartButonlar}
+        />
       </Card>
     </View>
   );
@@ -507,6 +515,67 @@ export default function MapScreen() {
     );
   }
 
+  // İstasyon araması: yazınca harita GİZLENİR, tam ekran temiz liste açılır
+  // (RouteScreen'deki yer seçimiyle aynı desen). Yüzen dropdown kalktı.
+  if (arama.trim().length > 0) {
+    return (
+      <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+        <View style={styles.aramaBasligi}>
+          <SearchField
+            value={arama}
+            onChangeText={setArama}
+            placeholder="İstasyon ara"
+            accessibilityLabel="İstasyon ara"
+            autoFocus
+          />
+        </View>
+        {aramaSonuclari.length > 0 ? (
+          <ScrollView
+            style={styles.tamAramaListe}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
+          >
+            {aramaSonuclari.map((istasyon, i) => (
+              <Pressable
+                key={istasyon.id}
+                accessibilityRole="button"
+                accessibilityLabel={istasyon.name}
+                onPress={() => aramaSonucSecildi(istasyon)}
+                style={({ pressed }) => [
+                  styles.tamAramaSatiri,
+                  i > 0 && styles.tamAramaAyrac,
+                  pressed && styles.aramaSatiriBasili,
+                ]}
+              >
+                <View style={styles.tamAramaIkon}>
+                  <MaterialCommunityIcons
+                    name="ev-station"
+                    size={20}
+                    color={istasyon.currentType === 'dc' ? colors.dc : colors.ac}
+                  />
+                </View>
+                <View style={styles.tamAramaMetin}>
+                  <Text style={typeScale.body} numberOfLines={1}>
+                    {istasyon.name}
+                  </Text>
+                  <Text style={typeScale.small} numberOfLines={1}>
+                    {[istasyon.province, istasyon.town].filter(Boolean).join(' \u00b7 ') ||
+                      istasyon.operator ||
+                      'Operat\u00f6r bilinmiyor'}
+                  </Text>
+                </View>
+              </Pressable>
+            ))}
+          </ScrollView>
+        ) : (
+          <View style={styles.tamAramaBos}>
+            <Text style={typeScale.small}>Eşleşen istasyon yok</Text>
+          </View>
+        )}
+      </SafeAreaView>
+    );
+  }
+
   return (
     <View style={styles.dolu}>
       <MapView
@@ -580,45 +649,12 @@ export default function MapScreen() {
         edges={['top', 'left', 'right']}
         pointerEvents="box-none"
       >
-        <View>
-          <SearchField
-            value={arama}
-            onChangeText={setArama}
-            placeholder="İstasyon ara"
-            accessibilityLabel="İstasyon ara"
-          />
-          {arama.trim().length > 0 ? (
-            <View style={styles.aramaSonuclari}>
-              {aramaSonuclari.length > 0 ? (
-                <ScrollView keyboardShouldPersistTaps="handled" style={styles.aramaListesi}>
-                  {aramaSonuclari.map((istasyon) => (
-                    <Pressable
-                      key={istasyon.id}
-                      accessibilityRole="button"
-                      accessibilityLabel={istasyon.name}
-                      onPress={() => aramaSonucSecildi(istasyon)}
-                      style={({ pressed }) => [
-                        styles.aramaSatiri,
-                        pressed && styles.aramaSatiriBasili,
-                      ]}
-                    >
-                      <Text style={typeScale.body} numberOfLines={1}>
-                        {istasyon.name}
-                      </Text>
-                      <Text style={typeScale.small} numberOfLines={1}>
-                        {[istasyon.province, istasyon.town].filter(Boolean).join(' · ') ||
-                          istasyon.operator ||
-                          'Operatör bilinmiyor'}
-                      </Text>
-                    </Pressable>
-                  ))}
-                </ScrollView>
-              ) : (
-                <Text style={styles.aramaBos}>Eşleşen istasyon yok</Text>
-              )}
-            </View>
-          ) : null}
-        </View>
+        <SearchField
+          value={arama}
+          onChangeText={setArama}
+          placeholder="İstasyon ara"
+          accessibilityLabel="İstasyon ara"
+        />
 
         {/* Soket tipi filtreleri: arama sonuçları açıkken yer kaplamasınlar. */}
         {arama.trim().length === 0 ? (
@@ -850,7 +886,9 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 0,
     right: 0,
-    bottom: 0,
+    // Cam sekme çubuğu (absolute) kartın alt kısmını — "Detay/Kapat" — örtüyordu
+    // (kullanıcı: "kartın bir kısmı gözükmüyor", 2026-09-10). Çubuğun üstünde bitir.
+    bottom: TAB_BAR_KAPLAMA,
     padding: spacing.lg,
   },
   kartUst: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
@@ -858,7 +896,15 @@ const styles = StyleSheet.create({
   soketler: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.md },
   fiyat: { ...typeScale.small, marginTop: spacing.md },
   rotaButonu: { marginTop: spacing.lg },
-  kartButonlar: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm },
+  kartButonlar: { marginTop: spacing.sm },
+  kartKapat: {
+    width: 32,
+    height: 32,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surfaceSunken,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 
   bilgiSarmal: { position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center' },
   bilgiHap: {
@@ -879,27 +925,29 @@ const styles = StyleSheet.create({
   // Arama çubuğu ayrı bir katmanda: `katman`ın `alignItems: 'flex-end'`i
   // yalnızca sağdaki butonlar için, arama tam genişlik olmalı.
   aramaKatman: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
-  aramaSonuclari: {
-    marginTop: spacing.sm,
-    maxHeight: 280,
-    borderRadius: radius.lg,
-    borderCurve: 'continuous',
-    backgroundColor: colors.surface,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.line,
-    overflow: 'hidden',
-    ...elevation.floating,
-  },
-  aramaListesi: { flexGrow: 0 },
-  aramaSatiri: {
-    paddingHorizontal: spacing.md,
+
+  // Tam ekran istasyon araması (RouteScreen yer seçimiyle aynı dil).
+  aramaBasligi: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
+  tamAramaListe: { flex: 1, marginTop: spacing.sm },
+  tamAramaSatiri: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
     paddingVertical: spacing.md,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.separator,
-    gap: 2,
+    paddingHorizontal: spacing.lg,
   },
+  tamAramaAyrac: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.separator },
+  tamAramaIkon: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surfaceSunken,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tamAramaMetin: { flex: 1, gap: 2 },
+  tamAramaBos: { alignItems: 'center', paddingVertical: spacing.xxl },
   aramaSatiriBasili: { backgroundColor: colors.surfaceSunken },
-  aramaBos: { ...typeScale.small, color: colors.inkSoft, padding: spacing.md },
 
   tipSatiri: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm },
   tipHap: {
