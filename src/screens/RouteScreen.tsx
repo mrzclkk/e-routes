@@ -233,7 +233,7 @@ export default function RouteScreen() {
    * konumda kalabiliyordu").
    *
    * `haritaHazir` şart: `mapRef.current`'ın dolu olması yerli haritanın hazır
-   * olduğu anlamına gelmiyor, `onMapReady` öncesi `animateToRegion` sessizce
+   * olduğu anlamına gelmiyor, `onMapReady` öncesi `animateCamera` sessizce
    * düşüyor. Kilit çağrının başarısına bakmadan yandığı için, ilk değer zaten
    * canlıysa (önbellek hiç gelmemişse) ikinci bir şans olmazdı.
    */
@@ -244,7 +244,9 @@ export default function RouteScreen() {
     const kilit = live ? ilkCanliKonumaGidildiRef : ilkKonumaGidildiRef;
     if (kilit.current) return;
     kilit.current = true;
-    mapRef.current?.animateToRegion({ ...coords, latitudeDelta: 0.08, longitudeDelta: 0.08 }, 400);
+    // "Konumuma dön" ile aynı zoom: ekran önce uzakta açılıp ancak butona
+    // basınca yakınlaşmasın.
+    mapRef.current?.animateCamera({ center: coords, zoom: ODAK_ZOOM }, { duration: 400 });
   }, [haritaHazir, coords, live, selected]);
 
   // Seçili rota değiştiğinde haritayı ona sığdır.
@@ -832,17 +834,13 @@ export default function RouteScreen() {
         pointerEvents="box-none"
       >
         {aramaBlogu}
-        {/* Rota yokken çekmece de yok — kontroller üst blokta. Rota varken
-            RoutePlanSheet'in `aboveSlot`'una taşınıyor (çekmeceyle birlikte
-            hareket etsin diye). */}
-        {!selected ? (
-          <MapControls
-            onRecenter={ortala}
-            onZoomIn={yakinlas}
-            onZoomOut={uzaklas}
-            style={styles.kontroller}
-          />
-        ) : null}
+        {/* Rota durumundan ve alt çekmeceden bağımsız, hep aynı sağ-üst konum. */}
+        <MapControls
+          onRecenter={ortala}
+          onZoomIn={yakinlas}
+          onZoomOut={uzaklas}
+          style={styles.kontroller}
+        />
       </SafeAreaView>
 
       <LoadingOverlay visible={loading} label="Rota hesaplanıyor…" />
@@ -875,14 +873,6 @@ export default function RouteScreen() {
           destination={varis.coords}
           destinationLabel={varis.name}
           origin={baslangicArama.selected?.coords ?? null}
-          aboveSlot={
-            <MapControls
-              onRecenter={ortala}
-              onZoomIn={yakinlas}
-              onZoomOut={uzaklas}
-              style={styles.kontrollerCam}
-            />
-          }
         />
       ) : null}
     </View>
@@ -931,7 +921,6 @@ const styles = StyleSheet.create({
 
   // Arama bloğunun hemen altında, sağa yaslı — ortada yüzmesin.
   kontroller: { alignSelf: 'flex-end' },
-  kontrollerCam: { alignSelf: 'flex-end', marginRight: spacing.lg, marginBottom: spacing.md },
 
   baslikAlani: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.sm },
 
