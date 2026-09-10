@@ -664,7 +664,7 @@ export default function MapScreen() {
               accessibilityRole="button"
               accessibilityLabel="Giriş yap veya hesap oluştur"
               onPress={signOut}
-              style={({ pressed }) => [styles.hapIci, pressed && styles.basiliSaydam]}
+              style={({ pressed }) => [styles.misafirHapIci, pressed && styles.basiliSaydam]}
             >
               <Text style={styles.misafirHapYazi}>Giriş yap</Text>
             </Pressable>
@@ -804,9 +804,23 @@ const styles = StyleSheet.create({
     marginBottom: 'auto',
     marginTop: spacing.lg,
     marginRight: spacing.lg,
-    paddingHorizontal: spacing.lg,
     height: 36,
     justifyContent: 'center',
+  },
+  /**
+   * Metin hapının dokunma alanı `hapIci` gibi MUTLAK olamaz: mutlak konumlu
+   * çocuk kabına genişlik VERMİYOR, dolayısıyla hap yalnız kendi yatay iç
+   * boşluğu kadar kalıp "Giriş yap" yazısı dışarı taşıyordu (kullanıcı geri
+   * bildirimi: "giriş yap yazısı ortada kalmış", 2026-09-10). Sabit ölçülü
+   * yüzeylerde (`beniBul` 44x44, `BackButton`) `hapIci` doğru; genişliğini
+   * İÇERİĞİNDEN alan yüzeylerde dokunma alanı akışta kalmalı ve yatay
+   * boşluğu kendisi taşımalı.
+   */
+  misafirHapIci: {
+    height: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.lg,
   },
   misafirHapYazi: { ...typeScale.small, color: colors.ink, fontWeight: '600' },
   beniBul: {
