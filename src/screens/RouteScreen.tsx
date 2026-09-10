@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import MapView, {
@@ -13,6 +13,7 @@ import { useNavigation, useRoute, type RouteProp } from '@react-navigation/nativ
 import {
   Card,
   DestinationBar,
+  LoadingOverlay,
   MapControls,
   PlaceResultList,
   ROUTE_SHEET_PEEK,
@@ -79,6 +80,9 @@ const MAX_KORIDOR_PIN = 80;
 
 /** Başlangıç da konum da yokken haritanın açılacağı yer. */
 const TURKIYE_MERKEZI = { latitude: 39.0, longitude: 35.0 };
+
+/** "Beni bul" / istasyona odak yakınlığı — mahalle ölçeği. NavScreen daha yakın (NAV_ZOOM). */
+const ODAK_ZOOM = 15;
 
 type Gorunum = 'harita' | 'liste';
 /** Hangi arama kutusunun sonuç listesi açık. */
@@ -436,7 +440,11 @@ export default function RouteScreen() {
     // "Beni bul" canlı takibi de yeniden açıyor -- kullanıcı elle kaydırıp
     // takibi durdurduysa buraya dokunmak eski hâline dönmenin yolu.
     setTakipEt(true);
-    if (coords) mapRef.current?.animateCamera({ center: coords }, { duration: 300 });
+    // Yalnız ortalamak yetmiyordu (harita uzaktaysa uzak kalıyordu). Mahalle
+    // ölçeğine (Apple Maps'in orta uzaklığı) da çekiyoruz.
+    if (coords) {
+      mapRef.current?.animateCamera({ center: coords, zoom: ODAK_ZOOM }, { duration: 350 });
+    }
   }, [coords]);
 
   /**
@@ -791,12 +799,7 @@ export default function RouteScreen() {
         />
       </SafeAreaView>
 
-      {loading ? (
-        <View style={styles.yukleniyorKatmani}>
-          <ActivityIndicator color={colors.ink} />
-          <Text style={typeScale.small}>Rota hesaplanıyor…</Text>
-        </View>
-      ) : null}
+      <LoadingOverlay visible={loading} label="Rota hesaplanıyor…" />
 
       {baslangicYok ? (
         <View style={styles.altKatman}>
@@ -904,20 +907,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
 
-  yukleniyorKatmani: {
-    position: 'absolute',
-    top: spacing.lg,
-    alignSelf: 'center',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    backgroundColor: colors.surface,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.line,
-  },
   altKatman: {
     position: 'absolute',
     left: 0,

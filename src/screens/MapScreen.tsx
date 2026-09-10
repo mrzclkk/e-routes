@@ -69,7 +69,8 @@ const METRE_BASINA_DERECE = 111_320;
  * Değer eski davranıştan kalibre edildi: sabit 0.02° delta, çekmece kapalıyken
  * ~580pt'lik görünür alanda ~2.4 km'ye denk geliyordu.
  */
-const YAKIN_METRE_BASINA_NOKTA = 4.2;
+// 4.2 -> 2.6: "beni bul" sonrası harita çok uzak kalıyordu; mahalle ölçeğine indi.
+const YAKIN_METRE_BASINA_NOKTA = 2.6;
 
 /**
  * Verilen noktayı ortalayan, GÖRÜNÜR alanın hem ölçeğine hem en-boy oranına
