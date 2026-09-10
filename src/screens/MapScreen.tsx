@@ -21,6 +21,7 @@ import {
   BottomDrawer,
   Button,
   Card,
+  MapControls,
   MINIMIZED_HEIGHT_DEFAULT,
   SearchField,
   StationListItem,
@@ -354,6 +355,14 @@ export default function MapScreen() {
     },
     [pencere.width, gorunurYukseklik],
   );
+
+  const zoomla = useCallback(async (delta: number) => {
+    const cam = await mapRef.current?.getCamera();
+    if (!cam) return;
+    mapRef.current?.animateCamera({ ...cam, zoom: (cam.zoom ?? 12) + delta }, { duration: 200 });
+  }, []);
+  const yakinlas = useCallback(() => void zoomla(1), [zoomla]);
+  const uzaklas = useCallback(() => void zoomla(-1), [zoomla]);
 
   /** Bir istasyon seçildiğinde (pin, çekmece ya da arama): haritayı oraya
    *  götür, kartını aç. */
@@ -709,28 +718,15 @@ export default function MapScreen() {
       </SafeAreaView>
 
       <SafeAreaView style={styles.katman} edges={['top', 'left', 'right']} pointerEvents="box-none">
-        <GlassSurface
-          radius={radius.pill}
-          style={[
-            styles.beniBul,
-            // `beniBul`ün sabit alt boşluğu çekmeceyi bilmiyordu; çekmece
-            // açıkken (ekranın %62'sine kadar) butonun üstüne biniyordu.
-            // Çekmecenin görünür yüksekliği kadar yukarı itiyoruz — kapalıyken
-            // de (peek) az miktarda kayıyor, tutamaca yapışık durmasın diye.
-            { marginBottom: spacing.lg + altKaplama },
-            !coords && styles.beniBulPasif,
-          ]}
-        >
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Konumuma git"
-            disabled={!coords}
-            onPress={() => coords && konumaGit(coords)}
-            style={({ pressed }) => [styles.hapIci, pressed && styles.basiliSaydam]}
-          >
-            <MaterialCommunityIcons name="crosshairs-gps" size={22} color={colors.ink} />
-          </Pressable>
-        </GlassSurface>
+        {/* Konum + yakınlaştır + uzaklaştır — Rota/Nav ile birebir aynı bileşen.
+            Çekmecenin görünür yüksekliği kadar yukarıda; TODO: sürükleme anında
+            1:1 takip için Mirza'nın `BottomDrawer.aboveSlot` API'si (kararlar). */}
+        <MapControls
+          onRecenter={() => coords && konumaGit(coords)}
+          onZoomIn={yakinlas}
+          onZoomOut={uzaklas}
+          style={[styles.kontroller, { marginBottom: spacing.lg + altKaplama }]}
+        />
       </SafeAreaView>
 
       {/* Bu üç hap da ekranın altında duruyor -- tıpkı çekmece gibi. Çekmece
@@ -874,11 +870,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
   },
   misafirHapYazi: { ...typeScale.small, color: colors.ink, fontWeight: '600' },
-  beniBul: {
-    width: HIT_SLOP_MIN,
-    height: HIT_SLOP_MIN,
-    margin: spacing.lg,
-  },
+  kontroller: { margin: spacing.lg },
   /** Cam yüzeyin içindeki dokunma alanı — yüzeyi tamamen doldurur. */
   hapIci: {
     position: 'absolute',
@@ -930,7 +922,6 @@ const styles = StyleSheet.create({
     borderColor: colors.line,
     ...elevation.floating,
   },
-  beniBulPasif: { opacity: 0.5 },
 
   // Arama çubuğu ayrı bir katmanda: `katman`ın `alignItems: 'flex-end'`i
   // yalnızca sağdaki butonlar için, arama tam genişlik olmalı.
