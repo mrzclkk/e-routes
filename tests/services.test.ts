@@ -202,6 +202,23 @@ test('provider failures are not cached as an empty region', async () => {
   expect(await searchStations(center, 5000)).toHaveLength(1);
 });
 
+test('TomTom-sourced results are never cached (kararlar.md S7, Clause 11.4)', async () => {
+  const center = { latitude: 41.5, longitude: 33.5 };
+  vi.mocked(tomtom.searchStations).mockResolvedValue([{ id: 'a', coords: center } as Station]);
+  await searchStations(center, 4000);
+  await searchStations(center, 4000);
+  expect(tomtom.searchStations).toHaveBeenCalledTimes(2);
+});
+
+test('OCM fallback results are cached across repeat calls', async () => {
+  const center = { latitude: 41.6, longitude: 33.6 };
+  vi.mocked(tomtom.searchStations).mockResolvedValue([]);
+  vi.mocked(ocm.searchStations).mockResolvedValue([{ id: 'b', coords: center } as Station]);
+  await searchStations(center, 4000);
+  await searchStations(center, 4000);
+  expect(ocm.searchStations).toHaveBeenCalledTimes(1);
+});
+
 test('timeout also aborts a stalled response body', async () => {
   vi.useFakeTimers();
   let signal!: AbortSignal;

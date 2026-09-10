@@ -26,7 +26,13 @@ import {
 } from '@/components';
 import GlassSurface from '@/components/Glass';
 import { acikHaritaStili } from '@/theme/mapStyle';
-import { filterToViewport, useNavGuide, useRoutes, useVehicles } from '@/hooks';
+import {
+  filterToViewport,
+  useNavGuide,
+  useRoutes,
+  useTomTomAttribution,
+  useVehicles,
+} from '@/hooks';
 import { formatDuration, formatDetourLabel } from '@/types';
 import type { RootStackParamList } from '@/navigation/types';
 import type { Route, Station } from '@/types';
@@ -111,6 +117,7 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
   useKeepAwake();
   const navigation = useNavigation();
   const { defaultVehicle } = useVehicles();
+  const tomtomAtfi = useTomTomAttribution();
   const { height } = useWindowDimensions();
 
   const [cekmeceAcik, setCekmeceAcik] = useState(false);
@@ -450,7 +457,14 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
               />
             ))
           )}
-          <Text style={styles.atif}>Sapma süreleri: © OpenStreetMap katkıcıları · OSRM</Text>
+          <Text style={styles.atif}>
+            {/* Liste TomTom+OCM+Google karışık olabilir; atıf yalnız listede
+                gerçekten TomTom kaynaklı istasyon varsa. */}
+            {guide.stationsAhead.some((r) => r.station.source === 'tomtom')
+              ? `İstasyonlar: ${tomtomAtfi} · `
+              : ''}
+            Sapma süreleri: © OpenStreetMap katkıcıları · OSRM
+          </Text>
         </ScrollView>
       </BottomDrawer>
 

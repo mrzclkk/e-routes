@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useTomTomAttribution } from '@/hooks';
 import Card from '@/components/Card';
 import ChipSelect from '@/components/ChipSelect';
 import OptionRow from '@/components/OptionRow';
@@ -72,6 +73,7 @@ export default function RouteStationList({
   const [minKw, setMinKw] = useState<number | null>(null);
   const [panelAcik, setPanelAcik] = useState(false);
   const [acikId, setAcikId] = useState<string | null>(null);
+  const tomtomAtfi = useTomTomAttribution();
 
   const gosterilen = useMemo(() => {
     const aranan = normalize(arama.trim());
@@ -166,8 +168,14 @@ export default function RouteStationList({
         }
         ListFooterComponent={
           gosterilen.length > 0 ? (
-            /* Sapma süreleri OSRM'den (OpenStreetMap yol verisi); ODbL atfı. */
-            <Text style={styles.atif}>Sapma süreleri: © OpenStreetMap katkıcıları · OSRM</Text>
+            <Text style={styles.atif}>
+              {/* Liste TomTom+OCM+Google karışık olabilir; TomTom atfı
+                  yalnız listede gerçekten TomTom kaynaklı istasyon varsa. */}
+              {gosterilen.some(({ station }) => station.source === 'tomtom')
+                ? `İstasyonlar: ${tomtomAtfi} · `
+                : ''}
+              Sapma süreleri: © OpenStreetMap katkıcıları · OSRM
+            </Text>
           ) : null
         }
         ListEmptyComponent={

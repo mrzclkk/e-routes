@@ -1150,6 +1150,19 @@ sırasıyla çalışıyor (`src/services/auth.ts`, `src/services/users.ts`,
   kapanır, silme `auth/no-current-user`'a düşer — yukarıdaki yarım-silinme
   senaryosunu kendi kendine tetikler" dedi. Düzeltildi.
 
+**İstisna — TomTom atfı, S7 düzeltmesi (2026-09-10, Mirza):** Açık
+Sorular → "S7" (TomTom kullanım şartları) altında anlatılan Madde 17.3 atıf
+zorunluluğunu kapatmak için Mirza `src/screens/MapScreen.tsx`,
+`src/screens/StationsScreen.tsx`, `src/screens/StationDetailScreen.tsx`,
+`src/screens/NavScreen.tsx` ve `src/components/RouteStationList.tsx`'e
+(hepsi Selim'in katmanı) tek satırlık bir atıf `<Text>`'i + yeni
+`useTomTomAttribution` hook çağrısı ekledi. Servis/hook tarafı kendi
+katmanında kaldı (`src/services/providers/tomtom.ts` →
+`fetchCopyrightCaption`, `src/hooks/useTomTomAttribution.ts`). İçerik dar
+ve tekrarlanan bir desen (var olan OSM/OSRM atıf satırlarının yanına
+eklendi ya da aynı stil kopyalandı), yeni bir ekran/bileşen yok — UI
+sahipliği Selim'de kalıyor.
+
 ---
 
 ## Açık Sorular
@@ -1193,9 +1206,88 @@ ama REST için eşdeğer bir madde var mı görülemedi.
 bellekte tutulacak; uygulama kapanınca silinecek. Bu, Faz 8/9'daki bildirim
 özelliğinin tasarımını da belirliyor.
 
-**Yapılacak:** TomTom geliştirici desteğine ya da
-[devforum.tomtom.com](https://devforum.tomtom.com) üzerinden doğrudan
-sorulacak. Ticari yayına çıkmadan önce net cevap şart.
+**Yapılacak (2026-09-06'da yazılan, artık kısmen eskimiş):** ~~TomTom
+geliştirici desteğine ya da devforum.tomtom.com üzerinden doğrudan
+sorulacak.~~ Aşağıya bak — asıl metne ulaşıldı, soru tamamen kapanmadı ama
+yönü değişti.
+
+---
+
+**Güncelleme (2026-09-10, Mirza) — tam metne ulaşıldı, iki soru cevaplandı,
+ÜÇÜNCÜ ve daha büyük bir soru açıldı.**
+
+`devforum.tomtom.com` artık yok (docs.tomtom.com'a yönleniyor); şartların
+tam metni JS render sorunu olmadan doğrudan okunabildi:
+`docs.tomtom.com/legal/terms-and-conditions`. Madde 11.4'ün tam metni:
+
+> "11.4. The caching or storing of any Results shall be prohibited except
+> that you may cache Results delivered by the Licensed Products provided
+> that: 11.4.1. such Results may only be cached in clients where the
+> control headers are present in the Result; 11.4.2. such Results must not
+> be cached in clients for longer than the maximum age period indicated in
+> such cache control headers; 11.4.3. where supported in the Permitted
+> Solution, client caches should be invalidated when a content update has
+> occurred. Nothing under Clause 11.4 entitles any form of caching for the
+> purpose of scaling results to serve multiple clients or users."
+
+**Soru 1 — Google haritasında gösterim: KAPANDI, sorun yok.** Harita/SDK'yla
+ilgili tek kısıt Madde 4.2: SDK'yı "benzer üçüncü taraf online API'lerle"
+birlikte kullanamazsın. Bizi kapsamıyor — TomTom SDK'sı hiç kullanılmıyor,
+yalnızca REST API (Search) çağrılıp sonuç Google haritasının üstüne
+çiziliyor. Sonuçların yalnızca TomTom'un kendi haritasında gösterilebileceğini
+söyleyen hiçbir madde yok.
+
+**Soru 2 — cihazda ne kadar saklanabilir: KISMEN KAPANDI (dar kapsamda).**
+TomTom'un Search API cevabını `.env`'deki gerçek anahtarla canlı test ettim
+(`curl -D -`) — **hiç `Cache-Control` başlığı yok**. Madde 11.4.1'in
+harfine göre bu, önbelleklemenin TAMAMEN YASAK olduğu durum. Kodda
+`chargingStations.ts`'in `CACHE_TTL_MS = 10 dk` sabiti hiçbir başlığı
+okumuyordu (`http.ts` zaten `response.headers`'ı atıyor). **Düzeltildi:**
+`loadStations` artık sonucu `cacheable` bayrağıyla işaretliyor —
+yalnızca OCM'e düşülen sonuçlar (TomTom boş/hatalı döndüğünde ya da günlük
+kota dolduğunda) önbelleğe yazılıyor, TomTom'un kendi döndürdüğü hiçbir
+sonuç asla önbelleklenmiyor.
+
+**Yeni bulgu — Madde 17.3, atıf zorunluluğu.** "For all other Maps API
+services, you agree to implement to the TomTom Copyright API in order to
+generate the applicable copyright and logo attribution." Uygulamada TomTom
+atfı **hiç yoktu** (yalnızca rota için OSM/OSRM atfı vardı). TomTom'un
+Copyright API'sini (`/map/1/copyrights/caption.json`) canlı test ettim —
+bu uç nokta `Cache-Control: max-age=86400` DÖNDÜRÜYOR, yani 11.4 burada
+önbelleklemeye açıkça izin veriyor. **Eklendi:** `fetchCopyrightCaption`
+(`providers/tomtom.ts`, 1 saatlik önbellek — 24 saatlik üst sınırın güvenle
+altında) + `useTomTomAttribution` hook'u; `MapScreen`, `StationsScreen`,
+`StationDetailScreen`, `NavScreen`, `RouteStationList`'e atıf metni eklendi
+— her yerde yalnızca listede GERÇEKTEN TomTom kaynaklı istasyon varsa
+gösteriliyor (`station.source === 'tomtom'`; liste TomTom+OCM+Google karışık
+olabildiği için, `repo-conventions-reviewer` bulgusu).
+
+**⚠️ AÇILAN ÜÇÜNCÜ SORU — S7 bu yüzden HÂLÂ AÇIK, bu en büyüğü:**
+Yukarıdaki düzeltme yalnızca `chargingStations.ts`'in 10 dk'lık CANLI
+önbelleğini (yalnız `regionSearch.liveGridSearch`'ün taranmamış-il yedeği,
+nadiren tetiklenir) kapsıyor. Uygulamanın asıl istasyon verisi buradan
+GELMİYOR — `provinceStations/{il}` Firestore koleksiyonundan geliyor
+(`scripts/scanProvinceStations.ts` ile ~30 günde bir taranıp yazılıyor,
+`stationRepository.loadProvince` → `stationStore` → hemen hemen her ekran).
+Bu, TomTom'un sonuçlarını **kalıcı olarak (30 gün) saklayıp TÜM
+kullanıcılara servis etmek** demek — Madde 11.4'ün son cümlesinin ("Nothing
+under Clause 11.4 entitles any form of caching for the purpose of scaling
+results to serve multiple clients or users") tam olarak yasakladığı senaryo
+bu gibi görünüyor.
+
+Bu, 2026-09-06'daki savunmacı kararla ("TomTom verisi kalıcı olarak
+saklanmayacak") doğrudan çelişiyor — ama "DB öncelikli istasyon verisi"
+mimarisi ertesi gün (2026-09-07, "Alınan Kararlar — DB öncelikli istasyon
+verisi, okuma tarafı") kabul edilirken bu çelişki fark edilmemiş/geri
+dönülmemiş görünüyor. **Bu, kod tarafında sessizce "düzeltilecek" bir şey
+DEĞİL** — mimarinin kendisi (81 il tek seferde taranıp önbelleğe yazılması)
+projenin temel taşı; canlı-per-kullanıcı sorguya dönmek TomTom'un günlük
+2500 istek ücretsiz kotasını çok kullanıcılı bir uygulamada anında
+tüketirdi. **Yapılacak:** TomTom ile bu kullanım şeklini (çok kullanıcılı,
+periyodik yeniden taranan bir önbellek) açıkça kapsayan bir ticari/lisans
+görüşmesi gerekiyor — bu bir geliştirici forumu sorusu değil, satış/lisans
+ekibiyle konuşulacak bir konu. **Ticari (App Store) yayına çıkmadan önce
+netleşmeli.**
 
 ### S4 — Faz 0 sürecinde oluşan yan etki (bilgi)
 

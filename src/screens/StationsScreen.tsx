@@ -24,7 +24,7 @@ import {
   StationListItem,
   type ProvinceSelection,
 } from '@/components';
-import { useLocation, useProvinceStations, useStationFilters } from '@/hooks';
+import { useLocation, useProvinceStations, useStationFilters, useTomTomAttribution } from '@/hooks';
 import { stationToPlace } from '@/services';
 import { provinceForPoint } from '@/data/turkeyProvinces';
 import { SORT_PREFERENCE_LABELS, type SortPreference, type Station } from '@/types';
@@ -133,6 +133,7 @@ export default function StationsScreen() {
   );
 
   const { stations, loading, error } = useProvinceStations(etkinBolge);
+  const tomtomAtfi = useTomTomAttribution();
 
   const [arama, setArama] = useState('');
   const [siralama, setSiralama] = useState<Siralama>({ anahtar: 'distance', yon: 'asc' });
@@ -351,6 +352,13 @@ export default function StationsScreen() {
             </Text>
           </View>
         }
+        ListFooterComponent={
+          // Liste TomTom+OCM+Google karışık olabilir (bkz. StationSource);
+          // atıf yalnız listede gerçekten TomTom kaynaklı istasyon varsa.
+          gosterilen.some(({ station }) => station.source === 'tomtom') ? (
+            <Text style={styles.atif}>İstasyonlar: {tomtomAtfi}</Text>
+          ) : null
+        }
         ListEmptyComponent={
           loading ? (
             <View style={styles.durumKucuk}>
@@ -450,6 +458,12 @@ export default function StationsScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.paper },
+  atif: {
+    ...typeScale.caption,
+    color: colors.inkMuted,
+    textAlign: 'center',
+    paddingTop: spacing.md,
+  },
   liste: {
     paddingHorizontal: spacing.xl,
     paddingTop: spacing.xxl,

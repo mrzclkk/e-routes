@@ -23,4 +23,5 @@ export {
   type UseLiveLocationResult,
 } from '@/hooks/useLiveLocation';
 export { useProvinceStations, type ProvinceSelection } from '@/hooks/useProvinceStations';
+export { useTomTomAttribution } from '@/hooks/useTomTomAttribution';
 export { useStationFilters } from '@/store/stationFilters';

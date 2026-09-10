@@ -10,6 +10,20 @@ import type { Coords, Station, StationAvailabilitySummary } from '@/types';
  * Üç iş yapıyor: kaynak seçimi (TomTom birincil, OCM yedek), geniş alanları
  * hücrelere bölme, ve önbellek. Hepsinin ortak amacı aynı: kotayı korurken
  * kullanıcıya dolu bir harita göstermek.
+ *
+ * **Önbellek yalnızca OCM kaynaklı sonuçlar için.** TomTom'un kullanım
+ * şartları (Madde 11.4) sonuçların yalnızca cevapta cache-control başlığı
+ * VARSA önbelleklenmesine izin veriyor; TomTom'un Search API'si bu başlığı
+ * hiç göndermiyor (2026-09-10'da canlı test edildi). Yani TomTom'dan gelen
+ * sonuçları önbelleklemek şartlara aykırı — `loadStations` bu yüzden
+ * `cacheable` bayrağıyla kaynağı işaretliyor, `searchStations` yalnızca
+ * `cacheable: true` (OCM) olan sonucu `cache`'e yazıyor.
+ *
+ * BU DÜZELTME YALNIZ BU DOSYANIN 10 DK'LIK CANLI ÖNBELLEĞİNİ KAPSIYOR — asıl
+ * istasyon verisinin geldiği `provinceStations` (Firestore, ~30 günde bir
+ * taranıp TÜM kullanıcılara servis ediliyor) ayrı ve çok daha büyük bir açık
+ * soru; Madde 11.4'ün "çoklu kullanıcıya servis için önbellek yasak" cümlesine
+ * aykırı görünüyor. S7 bu yüzden HÂLÂ AÇIK — bkz. kararlar.md → "S7".
  */
 
 /**
@@ -22,7 +36,7 @@ import type { Coords, Station, StationAvailabilitySummary } from '@/types';
  */
 export const MAX_SEARCH_RADIUS_M = 25_000;
 
-/** Önbellek ömrü. İstasyon listesi hızlı değişen bir veri değil. */
+/** Önbellek ömrü (yalnızca OCM kaynaklı sonuçlar). İstasyon listesi hızlı değişen bir veri değil. */
 const CACHE_TTL_MS = 10 * 60 * 1000;
 
 /**
@@ -123,12 +137,15 @@ export async function searchStations(center: Coords, radiusMeters: number): Prom
   const pending = inFlight.get(key);
   if (pending) return pending;
   const request = loadStations(center, radiusMeters)
-    .then((stations) => {
-      for (const [entryKey, entry] of cache) {
-        if (Date.now() - entry.at >= CACHE_TTL_MS) cache.delete(entryKey);
+    .then(({ stations, cacheable }) => {
+      // TomTom kaynaklı sonuç asla buraya yazılmıyor — bkz. dosya başındaki not.
+      if (cacheable) {
+        for (const [entryKey, entry] of cache) {
+          if (Date.now() - entry.at >= CACHE_TTL_MS) cache.delete(entryKey);
+        }
+        if (cache.size >= MAX_CACHE_ENTRIES) cache.delete(cache.keys().next().value!);
+        cache.set(key, { stations, at: Date.now() });
       }
-      if (cache.size >= MAX_CACHE_ENTRIES) cache.delete(cache.keys().next().value!);
-      cache.set(key, { stations, at: Date.now() });
       return stations;
     })
     .finally(() => inFlight.delete(key));
@@ -136,7 +153,10 @@ export async function searchStations(center: Coords, radiusMeters: number): Prom
   return request;
 }
 
-async function loadStations(center: Coords, radiusMeters: number): Promise<Station[]> {
+async function loadStations(
+  center: Coords,
+  radiusMeters: number,
+): Promise<{ stations: Station[]; cacheable: boolean }> {
   let stations: Station[] = [];
   // Hatalar saklanıyor: "bölgede istasyon yok" ile "istasyonlara ulaşamadık"
   // aynı şey değil. Faz 10'a kadar ikisi de sessizce boş liste dönüyordu, yani
@@ -144,6 +164,10 @@ async function loadStations(center: Coords, radiusMeters: number): Promise<Stati
   let tomtomHatasi: unknown = null;
   let ocmHatasi: unknown = null;
   const kotaDoldu = !withinBudget(1);
+  // TomTom'a hiç gidilmediyse (kota doldu) ya da TomTom boş dönüp OCM'e
+  // düşüldüyse sonuç OCM'e ait sayılır — önbelleklenebilir. TomTom bir şey
+  // döndürdüyse (dolu ya da onaylı boş) hiç önbelleklenmez.
+  let cacheable = kotaDoldu;
 
   if (!kotaDoldu) {
     try {
@@ -165,6 +189,7 @@ async function loadStations(center: Coords, radiusMeters: number): Promise<Stati
   if (stations.length === 0) {
     try {
       stations = await ocm.searchStations(center, radiusMeters);
+      cacheable = true;
     } catch (hata) {
       ocmHatasi = hata;
     }
@@ -183,7 +208,10 @@ async function loadStations(center: Coords, radiusMeters: number): Promise<Stati
     }
   }
 
-  return stations.filter((station) => distanceMeters(center, station.coords) <= radiusMeters);
+  return {
+    stations: stations.filter((station) => distanceMeters(center, station.coords) <= radiusMeters),
+    cacheable,
+  };
 }
 
 /**

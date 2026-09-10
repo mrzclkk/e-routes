@@ -28,7 +28,14 @@ import {
   StationListItem,
   StationPin,
 } from '@/components';
-import { useAreaStations, useAuth, useLiveLocation, useLocation, useOperatorPrices } from '@/hooks';
+import {
+  useAreaStations,
+  useAuth,
+  useLiveLocation,
+  useLocation,
+  useOperatorPrices,
+  useTomTomAttribution,
+} from '@/hooks';
 import { sonIstasyonEkle, sonIstasyonlariYukle } from '@/data/recents';
 import { stationToPlace } from '@/services';
 import type { TabParamList } from '@/navigation/types';
@@ -281,6 +288,7 @@ export default function MapScreen() {
   const mapRef = useRef<MapView>(null);
   const pencere = useWindowDimensions();
   const guvenliAlan = useSafeAreaInsets();
+  const tomtomAtfi = useTomTomAttribution();
   // İki ayrı kilit: önbellek konumuna bir kez, gerçek GPS'e bir kez. Tek
   // kilit olsaydı ve ilk gelen değer önbellekten (bayat, `live: false`)
   // gelseydi, harita o bayat konumda kalır, birkaç saniye sonra gelen
@@ -922,6 +930,12 @@ export default function MapScreen() {
                 onCreateRoute={rotaOlustur}
               />
             ))}
+            {nearestStations.some(({ station }) => station.source === 'tomtom') ? (
+              // Liste TomTom+OCM+Google karışık olabilir (bkz. StationSource);
+              // atıf yalnız listede gerçekten TomTom kaynaklı istasyon varsa
+              // gösteriliyor — Madde 17.3.
+              <Text style={styles.tomtomAtfi}>{tomtomAtfi}</Text>
+            ) : null}
           </ScrollView>
         </BottomDrawer>
       ) : null}
@@ -1115,6 +1129,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingBottom: TAB_BAR_KAPLAMA + spacing.lg,
     gap: spacing.md,
+  },
+  tomtomAtfi: {
+    ...typeScale.caption,
+    color: colors.inkMuted,
+    textAlign: 'center',
   },
 
   hataHap: {

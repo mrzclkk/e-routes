@@ -206,6 +206,47 @@ export async function fetchAvailability(
 }
 
 /**
+ * TomTom "Copyright API" — atıf metni.
+ *
+ * TomTom'un kullanım şartları (Madde 17.3), bir Maps API servisi otomatik
+ * logo/telif üretmiyorsa geliştiricinin bu API'yi çağırıp sonucu göstermesini
+ * ZORUNLU tutuyor — istasyon aradığımız Search API otomatik üretmiyor. Statik
+ * "© TomTom" yazmak yerine buradan gelmesinin sebebi bu: metin TomTom'un
+ * kendi kararına göre değişebilir (ör. bölgesel ek bir telif notu).
+ *
+ * Cevap `Cache-Control: max-age=86400` (24 sa) döndürüyor — 2026-09-10'da
+ * canlı test edildi. Bu, Madde 11.4'ün önbelleklemeye açıkça izin verdiği bir
+ * durum (Search API'nin aksine — bkz. `chargingStations.ts` dosya başı notu).
+ * `CAPTION_CACHE_MS` o üst sınırın güvenli şekilde altında.
+ */
+const CAPTION_CACHE_MS = 60 * 60 * 1000;
+let captionCache: { text: string; at: number } | null = null;
+// Birden fazla ekran aynı anda ilk isteği atarsa (ör. bir yığında iki ekran
+// birden mount olursa) tek çağrı paylaşılsın — `chargingStations.ts`/
+// `stationStore.ts`'teki aynı `inFlight` deseni.
+let captionInFlight: Promise<string> | null = null;
+
+export async function fetchCopyrightCaption(): Promise<string> {
+  if (captionCache && Date.now() - captionCache.at < CAPTION_CACHE_MS) return captionCache.text;
+  if (captionInFlight) return captionInFlight;
+
+  captionInFlight = (async () => {
+    const key = requireEnv(env.tomtomApiKey, 'EXPO_PUBLIC_TOMTOM_API_KEY');
+    const url = `https://api.tomtom.com/map/1/copyrights/caption.json?key=${encodeURIComponent(key)}`;
+    const response = await fetchJson<{ copyrightsCaption?: string }>(url);
+    if (!response.ok || !response.body.copyrightsCaption) {
+      throw new Error(`TomTom telif metni alınamadı (HTTP ${response.status})`);
+    }
+    captionCache = { text: response.body.copyrightsCaption, at: Date.now() };
+    return captionCache.text;
+  })().finally(() => {
+    captionInFlight = null;
+  });
+
+  return captionInFlight;
+}
+
+/**
  * Adres/yer araması — varış noktası seçimi için (Faz 7).
  *
  * Google'ın Geocoding API'si ayrı bir ücretli kalem olurdu; TomTom'un
