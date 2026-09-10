@@ -21,6 +21,7 @@ import {
   BottomDrawer,
   Button,
   Card,
+  LoadingOverlay,
   MapControls,
   MINIMIZED_HEIGHT_DEFAULT,
   SearchField,
@@ -428,6 +429,9 @@ export default function MapScreen() {
     (istasyon: Station) => {
       konumaGit(istasyon.coords);
       setSecili(istasyon);
+      // Çekmece kapanıyor — açık kalan liste kartını da sıfırla ki çekmece
+      // yeniden göründüğünde `snapHeight` ile açık başlamasın.
+      setAcikId(null);
     },
     [konumaGit],
   );
@@ -543,7 +547,7 @@ export default function MapScreen() {
   if (status === 'checking') {
     return (
       <View style={styles.yukleniyor}>
-        <ActivityIndicator color={colors.ink} />
+        <LoadingOverlay visible label="Konum kontrol ediliyor…" />
       </View>
     );
   }
@@ -876,6 +880,12 @@ export default function MapScreen() {
           minimized={cekmeceKucuk}
           onMinimizedChange={setCekmeceKucuk}
           minimizedHeight={CEKMECE_KUCUK}
+          // Listede bir istasyon kartı açılınca çekmece o kartı görecek kadar
+          // (tam açık) yüksekliğe oturuyor; kart kapanınca eski basamağına
+          // kendiliğinden dönüyor (kullanıcı isteği: "tıklayınca detay
+          // boyutuna gelsin, kapatınca eski haline"). `cekmeceAcik`'i
+          // değiştirmiyor — kullanıcı elle açtıysa kart kapanınca kapanmasın.
+          snapHeight={acikId !== null ? cekmeceYuksekligi : null}
           peekLabel={`${nearestStations.length} istasyon yakında`}
           aboveSlot={
             <MapControls
