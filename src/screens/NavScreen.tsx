@@ -325,21 +325,22 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
         </View>
       </SafeAreaView>
 
-      {!cekmeceAcik ? (
-        <MapControls
-          onRecenter={ortala}
-          onZoomIn={() => void zoomla(1)}
-          onZoomOut={() => void zoomla(-1)}
-          style={styles.kontroller}
-        />
-      ) : null}
-
       <BottomDrawer
         peekHeight={PEEK_HEIGHT}
         expandedHeight={Math.round(bar)}
         expanded={cekmeceAcik}
         onExpandedChange={setCekmeceAcik}
         peekLabel={istasyonEtiketi}
+        // Diğer harita ekranlarıyla (Map/Route) birebir aynı davranış: artık
+        // `!cekmeceAcik` koşuluyla ışınlanarak görünüp kaybolmuyor, çekmeceyle
+        // birlikte sürekli kayıyor (kararlar.md → "aboveSlot sözleşmesi").
+        aboveSlot={
+          <MapControls
+            onRecenter={ortala}
+            onZoomIn={() => void zoomla(1)}
+            onZoomOut={() => void zoomla(-1)}
+          />
+        }
       >
         {/* Sürüş barı sabit; istasyon listesi altında KAYDIRILABİLİR. Önce
             hepsi tek bir `View` içindeydi: çekmece yüksekliği sabit olduğu
@@ -417,7 +418,6 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
   },
   varisBtn: { minWidth: 96 },
-  kontroller: { position: 'absolute', right: spacing.lg, bottom: PEEK_HEIGHT + spacing.md },
   /**
    * Sürüş özeti. Çekmecenin içinde ama kendi cam yüzeyinde — çekmecenin düz
    * beyazından bir tile gibi ayrışıyor, altındaki liste ise düz kalıyor

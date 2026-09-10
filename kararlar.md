@@ -2578,3 +2578,33 @@ olarak eski `marginBottom` deseniyle bekletir).
 - Dosya sahipliğine sadık kal; yukarıdaki tabloda olmayan bir dosyaya
   dokunman gerekiyorsa önce haber ver.
 - Görev sonunda dört kapı + simülatör göz kontrolü, ayrı commit.
+
+### `BottomDrawer` — `aboveSlot` + `snapHeight` sözleşmesi teslim edildi (2026-09-10, Mirza)
+
+Yukarıdaki sözleşmenin Mirza tarafı bitti: `aboveSlot` ve `snapHeight`
+`BottomDrawer.tsx`'e eklendi, `NavScreen` tüketti.
+
+- `aboveSlot`: çekmecenin AYNI `Animated.Value` (`translateY`) değerini
+  paylaşan bir kardeş `Animated.View` — `bottom: expandedHeight` ile
+  çekmecenin dönüşümsüz üst kenarına sabitlenip aynı transform'u alıyor, bu
+  yüzden sürükleme sırasında da (spring bitişini beklemeden) birebir takip
+  ediyor. Sağa yaslı, `spacing.lg` sağ + `spacing.md` alt boşluk üç ekranda
+  da aynıydı, tek yere toplandı. `pointerEvents="box-none"` şart — yoksa tam
+  genişlikteki görünmez kutu haritanın dokunuşlarını yutuyor.
+- `snapHeight`: `disaridanDurum` senkron effect'ine binen bir öncelik. Aktif
+  olduğu sürece normal `acik`/`peek`/`min` basamak hesabı atlanıp doğrudan
+  `expandedHeight - snapHeight`'e gidiliyor. `null` olunca son basamağa
+  dönüyor — bunun için `snapliydiRef` gerekti: snap boyunca durum ETİKETİ
+  hiç değişmemiş olabilir (`disaridanDurum` hep 'peek' kalmış olabilir),
+  salt etiket karşılaştırması görsel geri-dönüşü YAKALAMAZDI.
+- Peek'in "kaybolmama" isteği (bug 2) zaten `MINIMIZED_HEIGHT_DEFAULT`
+  ile karşılanıyordu (2026-09-09 girdisi) — yeni kod bunu bozmadı, ayrıca
+  bir şey eklemedi.
+- `NavScreen`: `MapControls` artık `!cekmeceAcik` koşuluyla ışınlanarak
+  gizlenip görünmüyor, `aboveSlot`'a taşındı — Map/Route ekranlarıyla
+  aynı davranış. Eski `styles.kontroller` kaldırıldı.
+- `react-compiler-purity-reviewer` PASS: `snapliydiRef` yalnız effect
+  içinde okunuyor/yazılıyor, `useState`'in tembel başlatıcısı saf kalıyor.
+
+Selim `MapScreen`/`RouteScreen`/`RoutePlanSheet`'te tüketecek — API hazır,
+stub'lamaya gerek yok artık.
