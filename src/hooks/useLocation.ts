@@ -61,8 +61,13 @@ export interface UseLocationResult {
   canAskAgain: boolean;
   /** İzni iste. Ekrandaki "Konum iznini ver" butonu bunu çağırıyor. */
   request: () => Promise<void>;
-  /** Taze, tek seferlik okuma. Dinleyici zaten güncelliyor; bu elle tazeleme. */
-  refresh: () => Promise<void>;
+  /**
+   * Taze, tek seferlik okuma. Dinleyici zaten güncelliyor; bu elle tazeleme.
+   * Sonucu da döndürür (`null` = başarısız) — "canlı konuma dön" gibi bir
+   * dokunuşun SONUCA hemen ihtiyacı varsa `state.coords` güncellenmesini
+   * beklemeden kullanabilir.
+   */
+  refresh: () => Promise<Coords | null>;
 }
 
 interface State {
@@ -269,7 +274,13 @@ export function useLocation(): UseLocationResult {
   }, [degerlendir]);
 
   /**
-   * Tek seferlik taze okuma.
+   * Tek seferlik taze okuma. Sonucu DÖNDÜRÜYOR (`Coords | null`) — "canlı
+   * konuma dön" butonları `coords` henüz `null`ken (ilk GPS sabiti gelmeden
+   * önce, uygulama yeni açılmışken birkaç saniye sürebiliyor) bunu senkron
+   * bir alternatif olarak çağırıp SONUCUYLA doğrudan kamerayı taşıyabilsin —
+   * `state.coords` güncellenmesini bekleyip ayrı bir effect'le yakalamaya
+   * gerek kalmıyor (kullanıcı geri bildirimi: "ilk tıkladığında çalışmıyor",
+   * 2026-09-10).
    *
    * Aboneliği yeniden kurmuyoruz — o, GPS'i baştan başlatmak demek olurdu.
    * İzin yoksa çağrı zaten hata veriyor ve mesajı kullanıcıya gösteriyoruz,
@@ -281,20 +292,23 @@ export function useLocation(): UseLocationResult {
     try {
       // Tek seferlik ama YİNE DE gerçek bir GPS okuması — önbellek değil.
       const fix = await getCurrentCoords();
+      const yeniKonum = { latitude: fix.latitude, longitude: fix.longitude };
       if (canlıRef.current && generation === kusakRef.current) {
         setState((önceki) => ({
           ...önceki,
-          coords: { latitude: fix.latitude, longitude: fix.longitude },
+          coords: yeniKonum,
           heading: fix.heading ?? önceki.heading,
           speed: fix.speed ?? önceki.speed,
           live: true,
           error: null,
         }));
       }
+      return yeniKonum;
     } catch (hata) {
       if (canlıRef.current && generation === kusakRef.current) {
         setState((önceki) => ({ ...önceki, error: locationErrorMessage(hata) }));
       }
+      return null;
     }
   }, []);
 

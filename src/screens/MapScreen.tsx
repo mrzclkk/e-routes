@@ -275,7 +275,7 @@ function IstasyonKarti({
 
 export default function MapScreen() {
   const route = useRoute<RouteProp<TabParamList, 'Map'>>();
-  const { status, coords, live, error, canAskAgain, request } = useLocation();
+  const { status, coords, live, error, canAskAgain, request, refresh } = useLocation();
   const { isGuest, signOut } = useAuth();
   const navigation = useNavigation();
   const mapRef = useRef<MapView>(null);
@@ -428,6 +428,19 @@ export default function MapScreen() {
     },
     [pencere.width, gorunurYukseklik],
   );
+
+  /**
+   * "Konumuma dön" butonu. `coords` henüz `null`ken (uygulama yeni açılmış,
+   * ilk GPS sabiti gelmemiş — birkaç saniye sürebiliyor) eski hâli sessizce
+   * hiçbir şey yapmıyordu: kullanıcı ilk dokunuşta "çalışmıyor" sanıp tekrar
+   * dokunuyordu, o ana kadar sabit gelmiş oluyordu (kullanıcı geri bildirimi:
+   * "ilk tıkladığında çalışmıyor", 2026-09-10). Şimdi `coords` yoksa taze bir
+   * okuma (`refresh`) isteyip SONUCUYLA doğrudan ortalıyor.
+   */
+  const konumaDon = useCallback(async () => {
+    const hedef = coords ?? (await refresh());
+    if (hedef) konumaGit(hedef);
+  }, [coords, refresh, konumaGit]);
 
   const zoomla = useCallback(async (delta: number) => {
     const cam = await mapRef.current?.getCamera();
@@ -837,7 +850,7 @@ export default function MapScreen() {
           pointerEvents="box-none"
         >
           <MapControls
-            onRecenter={() => coords && konumaGit(coords)}
+            onRecenter={() => void konumaDon()}
             onZoomIn={yakinlas}
             onZoomOut={uzaklas}
             style={[
@@ -901,7 +914,7 @@ export default function MapScreen() {
           peekLabel={`${nearestStations.length} istasyon yakında`}
           aboveSlot={
             <MapControls
-              onRecenter={() => coords && konumaGit(coords)}
+              onRecenter={() => void konumaDon()}
               onZoomIn={yakinlas}
               onZoomOut={uzaklas}
               style={styles.kontrollerCam}
