@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import BottomDrawer from '@/components/BottomDrawer';
@@ -19,8 +19,6 @@ type Props = {
   destination: Coords;
   destinationLabel: string;
   origin: Coords | null;
-  /** Çekmecenin üstünde, onunla birlikte hareket eden yüzen alan (MapControls). */
-  aboveSlot?: ReactNode;
 };
 
 /**
@@ -57,7 +55,6 @@ export default function RoutePlanSheet({
   destination,
   destinationLabel,
   origin,
-  aboveSlot,
 }: Props) {
   const { height } = useWindowDimensions();
   const [acik, setAcik] = useState(false);
@@ -75,7 +72,6 @@ export default function RoutePlanSheet({
       expanded={acik}
       onExpandedChange={setAcik}
       peekLabel=""
-      aboveSlot={aboveSlot}
     >
       <View style={styles.govde}>
         {/* Özet tek satırda: süre solda iri, mesafe/varış hemen altında tek
