@@ -2608,3 +2608,33 @@ Yukarıdaki sözleşmenin Mirza tarafı bitti: `aboveSlot` ve `snapHeight`
 
 Selim `MapScreen`/`RouteScreen`/`RoutePlanSheet`'te tüketecek — API hazır,
 stub'lamaya gerek yok artık.
+
+### `BottomDrawer` sekme çubuğunun altında: peek/minimized'e `TAB_BAR_KAPLAMA` şart (2026-09-10, Selim)
+
+Tüketim sırasında çıkan tuzak (`MapScreen`, `f9889db`). `BottomDrawer`'ın
+`kap`'ı `bottom: 0` — yani en alt kısmı, Liquid Glass sekme çubuğunun
+(absolute cam, `TAB_BAR_KAPLAMA = 83`) ARKASINA denk geliyor. Sonuç:
+
+- **peek**: en alttaki kart(lar)ın ~83pt'si çubuğun altında kalıyor.
+- **minimized**: `MINIMIZED_HEIGHT_DEFAULT` (~52pt) < 83pt olduğu için
+  tutamaç şeridi TÜMÜYLE çubuğun arkasında — çekmece görünmüyor, yukarı
+  çekilemiyor. `aboveSlot`'taki `MapControls` da aynı `translateY`'i
+  paylaştığı için "+/–" ekranın altında kayboluyor (kullanıcı raporu).
+
+Çözüm çağıran tarafta: sekme İÇİNDEKİ ekranlarda `peekHeight` ve
+`minimizedHeight`'e `TAB_BAR_KAPLAMA` ekle (`MapScreen` → `CEKMECE_PEEK` /
+`CEKMECE_KUCUK`). Küçük ekranda peek, açık yüksekliği geçmesin diye alt
+sınır `cekmeceYuksekligi - spacing.xl`. Sekme DIŞI ekranlarda (NavScreen)
+gerekmez. `RoutePlanSheet` zaten `ROUTE_SHEET_PEEK = 244 + TAB_BAR_KAPLAMA`
+ile bunu yapıyordu — `MapScreen` yapmıyordu, tutarsızlık giderildi.
+
+**Bug 10 (`b3887e2`):** `MapScreen` çekmecesinde `snapHeight={acikId !== null
+? cekmeceYuksekligi : null}` — listede kart açılınca çekmece tam açık
+yüksekliğe oturuyor, kapanınca eski basamağına dönüyor. `cekmeceAcik`'e
+DOKUNMUYOR: kullanıcı elle açtıysa kart kapanınca çekmece kapanmasın.
+`istasyonSec`'te `setAcikId(null)` — çekmece kapanıp yeniden açılınca
+snap'li başlamasın.
+
+**LoadingOverlay her ekranda:** `MapScreen` (`status === 'checking'`) ve
+`NavScreen` (ilk GPS sabiti beklenirken) artık ortalı Liquid Glass
+`LoadingOverlay` gösteriyor — RouteScreen deseniyle aynı.
