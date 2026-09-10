@@ -1,10 +1,11 @@
 import { useNavigation } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Badge, Button, Card } from '@/components';
 import { useAuth, useVehicles } from '@/hooks';
 import { CONNECTOR_INFO, type Vehicle } from '@/types';
-import { colors, spacing, TAB_BAR_KAPLAMA, type as typeScale } from '@/theme';
+import { colors, HIT_SLOP_MIN, radius, spacing, TAB_BAR_KAPLAMA, type as typeScale } from '@/theme';
 
 function AracKarti({ vehicle, onPress }: { vehicle: Vehicle; onPress: () => void }) {
   return (
@@ -31,19 +32,30 @@ function AracKarti({ vehicle, onPress }: { vehicle: Vehicle; onPress: () => void
 
 export default function ProfileScreen() {
   const navigation = useNavigation();
-  const { user, profile, signOut } = useAuth();
+  const { user, profile } = useAuth();
   const { vehicles, loading, error } = useVehicles();
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.baslik}>
-          {/* Ad iki yerde duruyor: Firestore profili (asıl) ve Auth kaydı
-              (çevrimdışı açılışta elimizde olan). Profil birkaç yüz ms sonra
-              geldiği için ikisi de yoksa nötr bir başlık gösteriyoruz. */}
-          <Text style={typeScale.display}>
-            {profile?.displayName || user?.displayName || 'Profil'}
-          </Text>
+          <View style={styles.baslikSatiri}>
+            {/* Ad iki yerde duruyor: Firestore profili (asıl) ve Auth kaydı
+                (çevrimdışı açılışta elimizde olan). Profil birkaç yüz ms sonra
+                geldiği için ikisi de yoksa nötr bir başlık gösteriyoruz. */}
+            <Text style={[typeScale.display, styles.baslikMetni]} numberOfLines={1}>
+              {profile?.displayName || user?.displayName || 'Profil'}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Ayarlar"
+              hitSlop={8}
+              onPress={() => navigation.navigate('Settings')}
+              style={({ pressed }) => [styles.ayarlarTus, pressed && styles.ayarlarTusBasili]}
+            >
+              <MaterialCommunityIcons name="cog-outline" size={26} color={colors.ink} />
+            </Pressable>
+          </View>
           <Text style={typeScale.bodySoft}>{user?.email}</Text>
         </View>
 
@@ -78,20 +90,6 @@ export default function ProfileScreen() {
             onPress={() => navigation.navigate('VehicleForm', {})}
           />
         </View>
-
-        <Button
-          label="Ayarlar"
-          variant="secondary"
-          block
-          onPress={() => navigation.navigate('Settings')}
-        />
-        <Button
-          label="Çıkış yap"
-          variant="secondary"
-          block
-          onPress={signOut}
-          style={styles.cikis}
-        />
       </ScrollView>
     </SafeAreaView>
   );
@@ -102,14 +100,24 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: spacing.xl,
     paddingTop: spacing.xxl,
-    // Sekme çubuğu artık `position: 'absolute'` — bu boşluk olmadan en alttaki
-    // "Çıkış yap" butonu (marginTop: 'auto' ile en dibe oturuyor) çubuğun
-    // arkasında kalıyor.
+    // Sekme çubuğu artık `position: 'absolute'` — bu boşluk olmadan içerik
+    // çubuğun arkasında kalıyor.
     paddingBottom: TAB_BAR_KAPLAMA + spacing.lg,
     gap: spacing.xxl,
     flexGrow: 1,
   },
   baslik: { gap: spacing.xs },
+  baslikSatiri: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  baslikMetni: { flex: 1 },
+  ayarlarTus: {
+    width: HIT_SLOP_MIN,
+    height: HIT_SLOP_MIN,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.pill,
+    borderCurve: 'continuous',
+  },
+  ayarlarTusBasili: { backgroundColor: colors.surfaceSunken },
   bolum: { gap: spacing.xl },
   aracUst: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
   aracAd: { flex: 1, gap: 2 },
@@ -117,5 +125,4 @@ const styles = StyleSheet.create({
   bosAciklama: { ...typeScale.small, marginTop: spacing.xs },
   yukleniyor: { alignSelf: 'flex-start', paddingVertical: spacing.lg },
   hata: { ...typeScale.small, color: colors.danger },
-  cikis: { marginTop: 'auto' },
 });
