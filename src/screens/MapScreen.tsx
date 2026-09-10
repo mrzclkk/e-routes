@@ -357,8 +357,7 @@ export default function MapScreen() {
   // + TAB_BAR_KAPLAMA: çekmecenin `bottom: 0`'ı sekme çubuğunun (absolute cam,
   // 83pt) ARKASINA denk geliyor -- görünmesi gereken içerik (kartlar / tutamaç)
   // o kadar yukarı itilmezse çubuğun altında kalıyor. Küçültülmüşken tutamaç
-  // TÜMÜYLE çubuğun arkasında kaybolup çekmece bir daha yukarı çekilemiyordu
-  // (ve aboveSlot'taki MapControls aynı sebeple çubuğa giriyordu).
+  // TÜMÜYLE çubuğun arkasında kaybolup çekmece bir daha yukarı çekilemiyordu.
   // Alt sınır `cekmeceYuksekligi - spacing.xl`: küçük ekranda peek, açık
   // yüksekliği geçmesin (çubuk payı eklenince eski `- 80` marjı yetmiyordu).
   const CEKMECE_PEEK = Math.min(294 + TAB_BAR_KAPLAMA, cekmeceYuksekligi - spacing.xl);
@@ -837,29 +836,16 @@ export default function MapScreen() {
             ) : null}
           </View>
         ) : null}
-      </SafeAreaView>
 
-      {/* Çekmece varken kontroller onun `aboveSlot`'unda (sürüklemeyle 1:1
-          hareket eder). Çekmece yokken burada: seçili kart açıkken kartın
-          üstünde (`altKaplama`), aksi halde yalnız sekme çubuğunu geçecek
-          kadar yukarıda. */}
-      {!cekmeceVar ? (
-        <SafeAreaView
-          style={styles.katman}
-          edges={['top', 'left', 'right']}
-          pointerEvents="box-none"
-        >
-          <MapControls
-            onRecenter={() => void konumaDon()}
-            onZoomIn={yakinlas}
-            onZoomOut={uzaklas}
-            style={[
-              styles.kontroller,
-              { marginBottom: spacing.lg + (secili ? altKaplama : TAB_BAR_KAPLAMA) },
-            ]}
-          />
-        </SafeAreaView>
-      ) : null}
+        {/* Alt çekmecenin durumundan bağımsız, Rota ekranıyla aynı sağ-üst
+            yerleşim. Çekmece sürüklenince kontroller artık hareket etmiyor. */}
+        <MapControls
+          onRecenter={() => void konumaDon()}
+          onZoomIn={yakinlas}
+          onZoomOut={uzaklas}
+          style={styles.kontroller}
+        />
+      </SafeAreaView>
 
       {/* Bu üç hap da ekranın altında duruyor -- tıpkı çekmece gibi. Çekmece
           zaten yakındaki istasyonları gösterirken bunlar aynı yere denk
@@ -912,14 +898,6 @@ export default function MapScreen() {
           // Kart kapanınca önceki basamağına kendiliğinden dönüyor.
           snapHeight={acikId !== null ? ISTASYON_KARTI_CEKMECE : null}
           peekLabel={`${nearestStations.length} istasyon yakında`}
-          aboveSlot={
-            <MapControls
-              onRecenter={() => void konumaDon()}
-              onZoomIn={yakinlas}
-              onZoomOut={uzaklas}
-              style={styles.kontrollerCam}
-            />
-          }
         >
           <ScrollView
             contentContainerStyle={styles.cekmeceListe}
@@ -986,9 +964,6 @@ const styles = StyleSheet.create({
   hata: { ...typeScale.small, color: colors.danger },
   izinButonlar: { gap: spacing.md, marginTop: spacing.xs },
 
-  // Harita tam ekran; kontroller onun üstünde ayrı bir katmanda duruyor.
-  katman: { flex: 1, alignItems: 'flex-end', justifyContent: 'flex-end' },
-  kontrollerCam: { alignSelf: 'flex-end', marginRight: spacing.lg, marginBottom: spacing.md },
   /**
    * Çip satırının sağ ucu. Eskiden yüzen kontrol katmanındaydı ve orada
    * ikinci bir üst güvenli-alan payı yiyordu — hap, çiplerin ~59pt altında
@@ -1016,7 +991,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
   },
   misafirHapYazi: { ...typeScale.small, color: colors.ink, fontWeight: '600' },
-  kontroller: { margin: spacing.lg },
   /** Cam yüzeyin içindeki dokunma alanı — yüzeyi tamamen doldurur. */
   hapIci: {
     position: 'absolute',
@@ -1069,9 +1043,9 @@ const styles = StyleSheet.create({
     ...elevation.floating,
   },
 
-  // Arama çubuğu ayrı bir katmanda: `katman`ın `alignItems: 'flex-end'`i
-  // yalnızca sağdaki butonlar için, arama tam genişlik olmalı.
-  aramaKatman: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
+  // Arama + filtrelerin altında sabit sağ-üst harita kontrolleri.
+  aramaKatman: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.sm },
+  kontroller: { alignSelf: 'flex-end' },
 
   // Tam ekran istasyon araması (RouteScreen yer seçimiyle aynı dil).
   aramaUst: {
