@@ -5,8 +5,17 @@ import type { Coords, LocationPermission } from '@/types';
 import * as location from '@/services/location';
 import { useLocation } from '@/hooks/useLocation';
 
+const appState = vi.hoisted(() => ({
+  listener: null as ((state: string) => void) | null,
+}));
+
 vi.mock('react-native', () => ({
-  AppState: { addEventListener: vi.fn(() => ({ remove: vi.fn() })) },
+  AppState: {
+    addEventListener: vi.fn((_event: string, listener: (state: string) => void) => {
+      appState.listener = listener;
+      return { remove: vi.fn() };
+    }),
+  },
 }));
 vi.mock('@/services/location', () => ({
   getCurrentCoords: vi.fn(),
@@ -21,10 +30,37 @@ vi.mock('@/services/location', () => ({
 const granted: LocationPermission = { state: 'granted', granted: true, canAskAgain: true };
 beforeEach(() => {
   vi.resetAllMocks();
+  appState.listener = null;
   vi.mocked(location.getPermission).mockResolvedValue(granted);
   vi.mocked(location.servicesEnabled).mockResolvedValue(true);
   vi.mocked(location.getLastKnownCoords).mockResolvedValue(null);
   vi.mocked(location.watchCoords).mockResolvedValue(vi.fn());
+});
+
+test('app becoming active during the native prompt does not discard the granted response', async () => {
+  const denied: LocationPermission = {
+    state: 'undetermined',
+    granted: false,
+    canAskAgain: true,
+  };
+  vi.mocked(location.getPermission).mockResolvedValue(denied);
+  const hook = await renderHook(() => useLocation(), undefined);
+  const pending = deferred<LocationPermission>();
+  vi.mocked(location.requestPermission).mockReturnValue(pending.promise);
+
+  let request!: Promise<void>;
+  await act(async () => {
+    request = hook.result.request();
+    appState.listener?.('active');
+  });
+  await act(async () => {
+    pending.resolve(granted);
+    await request;
+  });
+
+  expect(location.getPermission).toHaveBeenCalledTimes(1);
+  expect(hook.result.status).toBe('granted');
+  await hook.unmount();
 });
 
 test('permission lookup failure leaves the initial checking state', async () => {

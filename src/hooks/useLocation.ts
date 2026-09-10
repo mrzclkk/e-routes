@@ -108,6 +108,7 @@ export function useLocation(): UseLocationResult {
    */
   const kusakRef = useRef(0);
   const evaluationRef = useRef(0);
+  const izinIstegiRef = useRef(false);
 
   const dinlemeyiDurdur = useCallback(() => {
     kusakRef.current += 1;
@@ -241,7 +242,10 @@ export function useLocation(): UseLocationResult {
     // Kullanıcı Ayarlar'a gidip izni ya da konum servisini açabilir. Geri
     // döndüğünde yeniden okumazsak ekran "izin gerekli"de takılı kalır.
     const abone = AppState.addEventListener('change', (durum) => {
-      if (durum === 'active') void degerlendir(false);
+      // iOS izin penceresi kapanırken de `active` gönderiyor. O sırada pasif
+      // kontrol başlatılırsa devam eden kullanıcı isteğini eski izin cevabıyla
+      // geçersiz kılabiliyor; ilk dokunuş boşa gitmiş gibi görünüyor.
+      if (durum === 'active' && !izinIstegiRef.current) void degerlendir(false);
     });
 
     return () => {
@@ -254,7 +258,15 @@ export function useLocation(): UseLocationResult {
     };
   }, [degerlendir]);
 
-  const request = useCallback(() => degerlendir(true), [degerlendir]);
+  const request = useCallback(async () => {
+    if (izinIstegiRef.current) return;
+    izinIstegiRef.current = true;
+    try {
+      await degerlendir(true);
+    } finally {
+      izinIstegiRef.current = false;
+    }
+  }, [degerlendir]);
 
   /**
    * Tek seferlik taze okuma.
