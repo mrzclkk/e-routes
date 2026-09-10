@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import GlassSurface from '@/components/Glass';
 import { colors, HIT_SLOP_MIN, radius, spacing } from '@/theme';
@@ -7,7 +7,7 @@ type Props = {
   onRecenter: () => void;
   onZoomIn: () => void;
   onZoomOut: () => void;
-  style?: ViewStyle;
+  style?: StyleProp<ViewStyle>;
 };
 
 /**
