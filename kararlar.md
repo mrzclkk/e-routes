@@ -2468,6 +2468,14 @@ göre seçilir.
 Yeni bir metin haplı cam yüzey eklerken bunu kontrol et; hata sessiz,
 yalnız gözle görülüyor.
 
+**Ek düzeltme — hap konumu (kullanıcı: "konumu yanlış yerde").** Hap kendi
+`SafeAreaView`'ında (`katman`) duruyordu; bu, arama bloğunun üstündeki
+`SafeAreaView`'ın (`aramaKatman`) ZATEN harcadığı üst güvenli-alan payını
+İKİNCİ KEZ uyguluyordu. Sonuç: hap, HPC/DC/AC çiplerinin ~59pt altında,
+haritanın ortasında boşlukta asılı duruyordu. Çözüm: hapı ayrı katmandan
+çıkarıp çip satırının (`tipSatiri`) içine, sağa yaslı (`marginLeft: 'auto'`)
+olarak taşımak — artık tek bir üst şerit, tek pay hesabı.
+
 **Ayrı bulgu — harita zemini boş (araştırıldı, sebebi bulunamadı).** Tam
 yeniden derlemeden (`rm -rf ios`, `expo-blur` için) sonra simülatörde Google
 harita tile'ları hiç gelmiyor: puck, çekmece, istasyon verisi (58 kayıt) ve
