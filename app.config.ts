@@ -70,6 +70,13 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     // düzeltmek kalıcı olmaz. Android paketi (`com.eroute.app`) ayrı ve
     // bilinçli olarak farklı -- Play kaydı henüz yok.
     bundleIdentifier: 'com.eroutes.app',
+    // App Store Connect'e yüklenen HER build numarası tek kullanımlık --
+    // aynısı ikinci kez kabul edilmiyor. Burada tanımlı olmazsa Expo prebuild
+    // sırasında '1'e sıfırlıyor (Xcode'da elle artırmak da kalıcı olmuyor,
+    // bir sonraki `npm run ios`'ta kaybolur -- bkz. kararlar.md "App Store'a
+    // ilk yükleme"). Build 1 zaten yüklendi (2026-09-09); yeni bir arşiv
+    // almadan önce bunu artır.
+    buildNumber: '2',
     infoPlist: {
       ...config.ios?.infoPlist,
       // iOS 14+ bunu istemeden gerçek cihaz Metro'ya (Mac'teki yerel IP,
