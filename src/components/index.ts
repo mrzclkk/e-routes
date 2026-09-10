@@ -7,6 +7,7 @@ export { default as ChipSelect } from '@/components/ChipSelect';
 export { default as DestinationBar } from '@/components/DestinationBar';
 export { default as GlassSurface } from '@/components/Glass';
 export { default as Input } from '@/components/Input';
+export { default as LoadingOverlay } from '@/components/LoadingOverlay';
 export { default as ManeuverBanner } from '@/components/ManeuverBanner';
 export { default as MapAppButtons } from '@/components/MapAppButtons';
 export { default as MapControls } from '@/components/MapControls';
