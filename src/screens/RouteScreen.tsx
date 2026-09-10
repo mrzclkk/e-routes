@@ -104,11 +104,11 @@ export default function RouteScreen() {
 
   const [gorunum, setGorunum] = useState<Gorunum>('harita');
   /**
-   * Hangi ucun arama alanı açık. Rota yokken `'varis'` (hedef kutusu);
-   * rota varken `null` → DestinationBar; kullanıcı bir satıra dokununca
-   * `'baslangic'` / `'varis'`.
+   * Hangi rota ucunun tam ekran editörü açık. Başlangıçta `null`: önce
+   * harita görünür, kullanıcı arama kutusuna dokununca arama açılır. Rota
+   * varken bir satıra dokunulursa `'baslangic'` / `'varis'` olur.
    */
-  const [duzenle, setDuzenle] = useState<'baslangic' | 'varis' | null>('varis');
+  const [duzenle, setDuzenle] = useState<'baslangic' | 'varis' | null>(null);
 
   // Rota seçilmeden önce harita boş kalmasın: Harita sekmesindeki gibi
   // çerçevedeki istasyonlar gösteriliyor (`stationStore` önbelleğinden, ağ
@@ -356,12 +356,12 @@ export default function RouteScreen() {
     await rotayiHesapla(oncekiVaris.coords, oncekiBas);
   }, [baslangicArama, varisArama, coords, rotayiHesapla]);
 
-  /** ✕ — rotayı ve seçimleri temizle, "Rotanı oluştur" arama durumuna dön. */
+  /** ✕ — rotayı ve seçimleri temizle, hedef kutusu açık haritaya dön. */
   const rotayiKapat = useCallback(() => {
     clear();
     varisArama.reset();
     baslangicArama.reset();
-    setDuzenle('varis');
+    setDuzenle(null);
     setGorunum('harita');
     setDuraklar([]);
     setTakipEt(true);
