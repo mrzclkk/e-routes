@@ -116,6 +116,13 @@ const TIP_RENK: Record<SarjTipi, { renk: string; soft: string }> = {
 };
 /** Filtre çipinin yüksekliği — hem stilde hem üst kaplama hesabında kullanılıyor. */
 const TIP_HAP_YUKSEKLIGI = 36;
+/**
+ * Yakın istasyon kartı açıldığında çekmecenin geçici yüksekliği. Tam açık
+ * listenin %62/560pt yüksekliği tek kart için haritayı gereksiz kapatıyordu;
+ * referans ekrandaki panel yaklaşık ekranın alt %54'ünü kaplıyor.
+ */
+const ISTASYON_KARTI_CEKMECE_ORANI = 0.54;
+const ISTASYON_KARTI_CEKMECE_TAVAN = 480;
 const TIP_IKON: Record<SarjTipi, keyof typeof MaterialCommunityIcons.glyphMap> = {
   HPC: 'lightning-bolt',
   DC: 'lightning-bolt',
@@ -356,6 +363,13 @@ export default function MapScreen() {
   // yüksekliği geçmesin (çubuk payı eklenince eski `- 80` marjı yetmiyordu).
   const CEKMECE_PEEK = Math.min(294 + TAB_BAR_KAPLAMA, cekmeceYuksekligi - spacing.xl);
   const CEKMECE_KUCUK = MINIMIZED_HEIGHT_DEFAULT + TAB_BAR_KAPLAMA;
+  const ISTASYON_KARTI_CEKMECE = Math.min(
+    cekmeceYuksekligi,
+    Math.max(
+      CEKMECE_PEEK,
+      Math.min(pencere.height * ISTASYON_KARTI_CEKMECE_ORANI, ISTASYON_KARTI_CEKMECE_TAVAN),
+    ),
+  );
 
   // Arama: yalnızca zaten elde olan istasyonlar arasında (harita
   // çerçevesindeki + kullanıcıya en yakın). Türkiye çapında tüm istasyonlar
@@ -880,12 +894,10 @@ export default function MapScreen() {
           minimized={cekmeceKucuk}
           onMinimizedChange={setCekmeceKucuk}
           minimizedHeight={CEKMECE_KUCUK}
-          // Listede bir istasyon kartı açılınca çekmece o kartı görecek kadar
-          // (tam açık) yüksekliğe oturuyor; kart kapanınca eski basamağına
-          // kendiliğinden dönüyor (kullanıcı isteği: "tıklayınca detay
-          // boyutuna gelsin, kapatınca eski haline"). `cekmeceAcik`'i
-          // değiştirmiyor — kullanıcı elle açtıysa kart kapanınca kapanmasın.
-          snapHeight={acikId !== null ? cekmeceYuksekligi : null}
+          // Listede bir istasyon kartı açılınca çekmece yalnız kartı gösterecek
+          // ara yüksekliğe oturuyor; tam açık liste yüksekliğine sıçramıyor.
+          // Kart kapanınca önceki basamağına kendiliğinden dönüyor.
+          snapHeight={acikId !== null ? ISTASYON_KARTI_CEKMECE : null}
           peekLabel={`${nearestStations.length} istasyon yakında`}
           aboveSlot={
             <MapControls
