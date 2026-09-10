@@ -2304,6 +2304,12 @@ sınıf tuzak**: Xcode'da elle artırmak `npm run ios`'ta kaybolur. Bir sonraki
 yüklemeden önce `app.json`/`app.config.ts` içine `ios.buildNumber` eklenip
 oradan artırılmalı.
 
+**Düzeltildi (2026-09-10, Mirza).** `app.config.ts` → `ios.buildNumber:
+'2'` eklendi. Bir sonraki App Store yüklemesinden önce bu değer elle bir
+artırılmalı (`'3'`, `'4'`...) — otomatik artmıyor, unutulursa aynı 90035
+sınıfı bir yükleme reddiyle karşılaşılır (bu sefer "duplicate build"
+gerekçesiyle).
+
 ### dSYM uyarıları — zararsız, düzeltilmedi
 
 `React` / `ReactNativeDependencies` / `hermesvm` için "Upload Symbols Failed":
