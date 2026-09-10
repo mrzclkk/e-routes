@@ -48,6 +48,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.line,
     borderRadius: radius.md,
+    borderCurve: 'continuous',
   },
   secili: { borderColor: colors.brand, borderWidth: 2 },
   basili: { backgroundColor: colors.surfaceSunken },

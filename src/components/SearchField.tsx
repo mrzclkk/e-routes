@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, TextInput } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { colors, elevation, HIT_SLOP_MIN, radius, spacing, type as typeScale } from '@/theme';
+import GlassSurface from '@/components/Glass';
+import { colors, HIT_SLOP_MIN, radius, spacing, type as typeScale } from '@/theme';
 
 type Props = {
   value: string;
@@ -19,10 +20,12 @@ type Props = {
   autoFocus?: boolean;
   /** Odağa gelince mevcut metni seç — tek tuşla üzerine yazılsın. */
   selectTextOnFocus?: boolean;
+  /** Kutuya odaklanınca (dokununca) — ekran tam ekran arama moduna geçebilsin. */
+  onFocus?: () => void;
 };
 
 /**
- * Arama kutusu.
+ * Arama kutusu — harita üstünde yüzdüğü için Liquid Glass yüzeyi.
  *
  * `Input` bileşenini kullanmıyoruz çünkü o etiketi HER ZAMAN gösteriyor;
  * form alanında doğru olan bu davranış arama kutusunda bir satır boşa
@@ -41,6 +44,7 @@ export default function SearchField({
   onCancel,
   autoFocus,
   selectTextOnFocus,
+  onFocus,
 }: Props) {
   const inputRef = useRef<TextInput>(null);
   const [odakli, setOdakli] = useState(false);
@@ -52,14 +56,17 @@ export default function SearchField({
   };
 
   return (
-    <View style={styles.kutu}>
+    <GlassSurface radius={radius.pill} strong style={styles.kutu}>
       <MaterialCommunityIcons name="magnify" size={20} color={colors.inkMuted} />
       <TextInput
         ref={inputRef}
         accessibilityLabel={accessibilityLabel}
         value={value}
         onChangeText={onChangeText}
-        onFocus={() => setOdakli(true)}
+        onFocus={() => {
+          setOdakli(true);
+          onFocus?.();
+        }}
         onBlur={() => setOdakli(false)}
         placeholder={placeholder}
         placeholderTextColor={colors.inkMuted}
@@ -81,32 +88,25 @@ export default function SearchField({
           <MaterialCommunityIcons name="close-circle" size={20} color={colors.inkMuted} />
         </Pressable>
       ) : null}
-    </View>
+    </GlassSurface>
   );
 }
 
 const styles = StyleSheet.create({
+  // Yalnız yerleşim — zemin, kenarlık, yuvarlaklık ve gölge `GlassSurface`'te.
   kutu: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
     minHeight: HIT_SLOP_MIN,
     paddingHorizontal: spacing.lg,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.line,
-    // Tam yuvarlak: HPC/DC/AC çipleri, İstasyonlar bar'ı ve Rota'nın
-    // Harita/İstasyonlar sekmesiyle aynı görsel dil. Yüzen gölge bileşenin
-    // kendisinde — eskiden çağıran ekranın sarmalındaydı.
-    borderRadius: radius.pill,
-    ...elevation.floating,
   },
   /**
-   * `lineHeight` BİLEREK dışarıda: `typeScale.body` 24 veriyor ve iOS'ta tek
-   * satırlık `TextInput`'e satır yüksekliği verilince yazı, satır kutusunun
-   * içinde aşağı kayıp placeholder/ikonla aynı hizada durmuyor (kullanıcı
-   * geri bildirimi: "metin çubuklarındaki yazılar hizalı değil"). Dikey
-   * ortalamayı kabın `alignItems: 'center'`i zaten yapıyor.
+   * `lineHeight` BİLEREK dışarıda: `typeScale.body` satır yüksekliği veriyor ve
+   * iOS'ta tek satırlık `TextInput`'e satır yüksekliği verilince yazı, satır
+   * kutusunun içinde aşağı kayıp placeholder/ikonla aynı hizada durmuyor
+   * (kullanıcı geri bildirimi: "metin çubuklarındaki yazılar hizalı değil").
+   * Dikey ortalamayı kabın `alignItems: 'center'`i zaten yapıyor.
    */
   girdi: {
     fontFamily: typeScale.body.fontFamily,
