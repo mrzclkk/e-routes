@@ -2220,6 +2220,12 @@ elle girilen her ayar geçicidir.
 Android paketi `com.eroute.app` olarak **bilerek farklı bırakıldı** — Play
 kaydı henüz yok, iOS'la eşleştirmek gereksiz risk.
 
+**Yan etki (2026-09-10):** kimlik `com.eroute.app` → `com.eroutes.app` olunca
+iOS Google Maps API anahtarı uygulamayı yetkilendirmeyi bıraktı (anahtarın
+"iOS uygulaması" kısıtı eski kimliğe kilitli) → harita zemini boş, marker'lar
+çiziliyor. Çözüm: Google Cloud Console'da anahtarın kısıt listesine
+`com.eroutes.app` eklemek. Ayrıntı: Liquid Glass bölümü → "harita zemini boş".
+
 ### Sıradaki tuzak — build numarası da prebuild'den geliyor
 
 Build 1 App Store Connect'e yüklendi; **aynı build numarası ikinci kez kabul
@@ -2444,5 +2450,54 @@ yapılandırması senin tarafın. Şimdilik env var'la ilerliyoruz.
 
 ### Selim'de kalan
 
-Yalnız Görev 12'nin kapanışı: Mirza'nın 10-11'i indikten sonra `main` merge'ü
-ve on ekranlık tam tur. Görev 9 ve Barlow temizliği bitti.
+Yalnız Görev 12'nin kapanışı: Mirza'nın 10-11'i indi, `main` merge'ü ve on
+ekranlık tam tur kaldı. Görev 9 ve Barlow temizliği bitti.
+
+### Cam yüzeyde dokunma alanı: mutlak mı, akışta mı? (2026-09-10, Mirza)
+
+Misafir modundaki "Giriş yap" hapı bozuk çıktı — hap yalnız bir daireye
+çöküp yazı dışarı taştı (kullanıcı: "giriş yap yazısı ortada kalmış").
+
+**Kök neden:** `GlassSurface`'in tek çocuğu `hapIci` idi ve o
+`position: 'absolute'`. Mutlak konumlu çocuk kabına genişlik VERMİYOR;
+`misafirHap` da sabit bir genişlik taşımadığı için yüzey yalnızca kendi
+yatay iç boşluğu kadar kaldı.
+
+**Kural:** cam yüzeyin dokunma alanı, yüzeyin genişliğini nereden aldığına
+göre seçilir.
+
+- Ölçüsü SABİT yüzeyler (`beniBul` 44x44, `BackButton`, `MapControls`
+  tuşları): `hapIci` doğru — mutlak konumlu dokunma alanı yüzeyi doldurur.
+- Genişliğini İÇERİĞİNDEN alan yüzeyler (metin hapları): dokunma alanı
+  akışta kalmalı ve yatay iç boşluğu kendisi taşımalı (`misafirHapIci`).
+
+Yeni bir metin haplı cam yüzey eklerken bunu kontrol et; hata sessiz,
+yalnız gözle görülüyor.
+
+**Ek düzeltme — hap konumu (kullanıcı: "konumu yanlış yerde").** Hap kendi
+`SafeAreaView`'ında (`katman`) duruyordu; bu, arama bloğunun üstündeki
+`SafeAreaView`'ın (`aramaKatman`) ZATEN harcadığı üst güvenli-alan payını
+İKİNCİ KEZ uyguluyordu. Sonuç: hap, HPC/DC/AC çiplerinin ~59pt altında,
+haritanın ortasında boşlukta asılı duruyordu. Çözüm: hapı ayrı katmandan
+çıkarıp çip satırının (`tipSatiri`) içine, sağa yaslı (`marginLeft: 'auto'`)
+olarak taşımak — artık tek bir üst şerit, tek pay hesabı.
+
+**Ayrı bulgu — harita zemini boş (araştırıldı, sebebi bulunamadı).** Tam
+yeniden derlemeden (`rm -rf ios`, `expo-blur` için) sonra simülatörde Google
+harita tile'ları hiç gelmiyor: puck, çekmece, istasyon verisi (58 kayıt) ve
+Firestore çalışıyor, yalnız zemin boş. `customMapStyle` geçici olarak
+kapatılıp denendi — zemin yine boş, yani Görev 7'nin açık harita stili
+DEĞİL. `Info.plist` → `GMSApiKey` gömülü ve dolu; makineden
+`maps.googleapis.com` 200 dönüyor. Kalan şüpheli Google Cloud tarafı (Maps
+SDK for iOS etkin mi, faturalandırma, anahtarın bundle-id kısıtı). Liquid
+Glass turuyla ilgisi yok, ayrı bakılmalı.
+
+**Kök neden bulundu (2026-09-10, Selim).** Bugün 15:27'de `com.eroute.app`
+kimliğiyle alınan ekran görüntüsünde karolar TAM geliyor; Mirza'nın bundle
+kimliğini `com.eroutes.app` yapmasından (`793da6e`) sonraki tüm derlemelerde
+boş. Tek fark bundle kimliği. iOS Maps API anahtarının "iOS uygulaması"
+kısıtı `com.eroute.app`'e kilitli; yeni kimlik yetkilendirilmiyor →
+temel karolar reddediliyor, marker/polyline çiziliyor (Google Maps iOS
+yetki-reddi imzası). **Düzeltme kodda değil:** Google Cloud Console →
+anahtarın iOS-app kısıt listesine `com.eroutes.app` eklenmeli
+(`com.eroute.app` da kalsın). `793da6e` notunun yanına da işlendi.

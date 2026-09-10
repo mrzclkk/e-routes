@@ -4,7 +4,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-nat
 import { Badge, Button, Card } from '@/components';
 import { useAuth, useVehicles } from '@/hooks';
 import { CONNECTOR_INFO, type Vehicle } from '@/types';
-import { colors, spacing, type as typeScale } from '@/theme';
+import { colors, spacing, TAB_BAR_KAPLAMA, type as typeScale } from '@/theme';
 
 function AracKarti({ vehicle, onPress }: { vehicle: Vehicle; onPress: () => void }) {
   return (
@@ -96,12 +96,15 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: spacing.xl,
     paddingTop: spacing.xxl,
-    paddingBottom: spacing.xl,
+    // Sekme çubuğu artık `position: 'absolute'` — bu boşluk olmadan en alttaki
+    // "Çıkış yap" butonu (marginTop: 'auto' ile en dibe oturuyor) çubuğun
+    // arkasında kalıyor.
+    paddingBottom: TAB_BAR_KAPLAMA + spacing.lg,
     gap: spacing.xxl,
     flexGrow: 1,
   },
   baslik: { gap: spacing.xs },
-  bolum: { gap: spacing.md },
+  bolum: { gap: spacing.xl },
   aracUst: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
   aracAd: { flex: 1, gap: 2 },
   soketler: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.md },

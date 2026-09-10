@@ -650,27 +650,30 @@ export default function MapScreen() {
                 </Pressable>
               );
             })}
+
+            {/* Misafirde sekme çubuğu gizli olduğu için hesaba geçişin tek
+                yolu bu. `signOut` anonim oturumu bırakıyor, RootNavigator
+                giriş ekranına düşüyor. Çip satırının sağ ucunda duruyor:
+                boş alan zaten orada ve üst blok tek bir şerit gibi okunuyor.
+                Arama açıkken çiplerle birlikte gizleniyor — o sırada sonuç
+                listesi bu alanı zaten kaplıyor. */}
+            {isGuest ? (
+              <GlassSurface radius={radius.pill} strong style={styles.misafirHap}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Giriş yap veya hesap oluştur"
+                  onPress={signOut}
+                  style={({ pressed }) => [styles.misafirHapIci, pressed && styles.basiliSaydam]}
+                >
+                  <Text style={styles.misafirHapYazi}>Giriş yap</Text>
+                </Pressable>
+              </GlassSurface>
+            ) : null}
           </View>
         ) : null}
       </SafeAreaView>
 
       <SafeAreaView style={styles.katman} edges={['top', 'left', 'right']} pointerEvents="box-none">
-        {/* Misafirde sekme çubuğu gizli olduğu için hesaba geçişin tek yolu
-            bu. `signOut` anonim oturumu bırakıyor, RootNavigator giriş
-            ekranına düşüyor. */}
-        {isGuest ? (
-          <GlassSurface radius={radius.pill} strong style={styles.misafirHap}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Giriş yap veya hesap oluştur"
-              onPress={signOut}
-              style={({ pressed }) => [styles.hapIci, pressed && styles.basiliSaydam]}
-            >
-              <Text style={styles.misafirHapYazi}>Giriş yap</Text>
-            </Pressable>
-          </GlassSurface>
-        ) : null}
-
         <GlassSurface
           radius={radius.pill}
           style={[
@@ -798,15 +801,31 @@ const styles = StyleSheet.create({
 
   // Harita tam ekran; kontroller onun üstünde ayrı bir katmanda duruyor.
   katman: { flex: 1, alignItems: 'flex-end', justifyContent: 'flex-end' },
-  // `marginBottom: 'auto'` bu hapı yukarı itiyor, "beni bul" aşağıda kalıyor.
-  // Zemin/kenarlık/gölge `GlassSurface`'te; burada yalnız yerleşim.
+  /**
+   * Çip satırının sağ ucu. Eskiden yüzen kontrol katmanındaydı ve orada
+   * ikinci bir üst güvenli-alan payı yiyordu — hap, çiplerin ~59pt altında
+   * haritanın ortasında boşlukta duruyordu (kullanıcı: "konumu yanlış
+   * yerde"). Zemin/kenarlık/gölge `GlassSurface`'te; burada yalnız yerleşim.
+   */
   misafirHap: {
-    marginBottom: 'auto',
-    marginTop: spacing.lg,
-    marginRight: spacing.lg,
-    paddingHorizontal: spacing.lg,
-    height: 36,
+    marginLeft: 'auto',
+    height: TIP_HAP_YUKSEKLIGI,
     justifyContent: 'center',
+  },
+  /**
+   * Metin hapının dokunma alanı `hapIci` gibi MUTLAK olamaz: mutlak konumlu
+   * çocuk kabına genişlik VERMİYOR, dolayısıyla hap yalnız kendi yatay iç
+   * boşluğu kadar kalıp "Giriş yap" yazısı dışarı taşıyordu (kullanıcı geri
+   * bildirimi: "giriş yap yazısı ortada kalmış", 2026-09-10). Sabit ölçülü
+   * yüzeylerde (`beniBul` 44x44, `BackButton`) `hapIci` doğru; genişliğini
+   * İÇERİĞİNDEN alan yüzeylerde dokunma alanı akışta kalmalı ve yatay
+   * boşluğu kendisi taşımalı.
+   */
+  misafirHapIci: {
+    height: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.lg,
   },
   misafirHapYazi: { ...typeScale.small, color: colors.ink, fontWeight: '600' },
   beniBul: {
