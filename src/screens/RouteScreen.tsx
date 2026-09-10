@@ -90,7 +90,7 @@ type Gorunum = 'harita' | 'liste';
 export default function RouteScreen() {
   const navigation = useNavigation();
   const route = useRoute<RouteProp<TabParamList, 'Route'>>();
-  const { coords, live } = useLocation();
+  const { coords, live, refresh } = useLocation();
   const { routes, selected, loading, error, search, select, clear } = useRoutes();
   // Seçili aracın soketleri koridor listesinde "aracına uygun" rozetini ve
   // uyuşmayan istasyonların soluk gösterimini besliyor. Araç yoksa nötr.
@@ -445,16 +445,21 @@ export default function RouteScreen() {
     [navigation],
   );
 
-  const ortala = useCallback(() => {
+  const ortala = useCallback(async () => {
     // "Beni bul" canlı takibi de yeniden açıyor -- kullanıcı elle kaydırıp
     // takibi durdurduysa buraya dokunmak eski hâline dönmenin yolu.
     setTakipEt(true);
+    // `coords` henüz `null`ken (ilk GPS sabiti gelmeden önce) eskiden
+    // sessizce hiçbir şey yapmıyordu — "ilk tıkladığında çalışmıyor"
+    // (kullanıcı geri bildirimi, 2026-09-10). Taze bir okuma (`refresh`)
+    // isteyip SONUCUYLA ortalıyor.
+    const hedef = coords ?? (await refresh());
     // Yalnız ortalamak yetmiyordu (harita uzaktaysa uzak kalıyordu). Mahalle
     // ölçeğine (Apple Maps'in orta uzaklığı) da çekiyoruz.
-    if (coords) {
-      mapRef.current?.animateCamera({ center: coords, zoom: ODAK_ZOOM }, { duration: 350 });
+    if (hedef) {
+      mapRef.current?.animateCamera({ center: hedef, zoom: ODAK_ZOOM }, { duration: 350 });
     }
-  }, [coords]);
+  }, [coords, refresh]);
 
   /**
    * Canlı takip: rota seçiliyken her yeni ilerleme okumasında kamerayı
@@ -837,7 +842,7 @@ export default function RouteScreen() {
             hareket etsin diye). */}
         {!selected ? (
           <MapControls
-            onRecenter={ortala}
+            onRecenter={() => void ortala()}
             onZoomIn={yakinlas}
             onZoomOut={uzaklas}
             style={styles.kontroller}
@@ -877,7 +882,7 @@ export default function RouteScreen() {
           origin={baslangicArama.selected?.coords ?? null}
           aboveSlot={
             <MapControls
-              onRecenter={ortala}
+              onRecenter={() => void ortala()}
               onZoomIn={yakinlas}
               onZoomOut={uzaklas}
               style={styles.kontrollerCam}
