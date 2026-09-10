@@ -28,6 +28,7 @@ import {
   StationPin,
 } from '@/components';
 import { useAreaStations, useAuth, useLiveLocation, useLocation, useOperatorPrices } from '@/hooks';
+import { sonIstasyonEkle, sonIstasyonlariYukle } from '@/data/recents';
 import { stationToPlace } from '@/services';
 import type { TabParamList } from '@/navigation/types';
 import type { Coords, Station } from '@/types';
@@ -131,6 +132,49 @@ function istasyonTipeUyuyor(istasyon: Station, tip: SarjTipi): boolean {
     if (tip === 'DC') return dc;
     return dc && (soket.powerKw ?? 0) >= HPC_ESIK_KW;
   });
+}
+
+/** Tam ekran arama listesinin tek satırı — ikon çipi + ad + il/ilçe. */
+function IstasyonSatiri({
+  istasyon,
+  ilk,
+  onSelect,
+}: {
+  istasyon: Station;
+  ilk: boolean;
+  /** Stabil (useCallback) referans geç — render'da yeni kapanış üretme. */
+  onSelect: (istasyon: Station) => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={istasyon.name}
+      onPress={() => onSelect(istasyon)}
+      style={({ pressed }) => [
+        styles.tamAramaSatiri,
+        !ilk && styles.tamAramaAyrac,
+        pressed && styles.aramaSatiriBasili,
+      ]}
+    >
+      <View style={styles.tamAramaIkon}>
+        <MaterialCommunityIcons
+          name="ev-station"
+          size={20}
+          color={istasyon.currentType === 'dc' ? colors.dc : colors.ac}
+        />
+      </View>
+      <View style={styles.tamAramaMetin}>
+        <Text style={typeScale.body} numberOfLines={1}>
+          {istasyon.name}
+        </Text>
+        <Text style={typeScale.small} numberOfLines={1}>
+          {[istasyon.province, istasyon.town].filter(Boolean).join(' · ') ||
+            istasyon.operator ||
+            'Operatör bilinmiyor'}
+        </Text>
+      </View>
+    </Pressable>
+  );
 }
 
 /**
@@ -241,6 +285,9 @@ export default function MapScreen() {
   // nereye bakıyorsa orayı soruyoruz, tüm Türkiye'yi değil.
   const [cerceve, setCerceve] = useState<Region | null>(null);
   const [secili, setSecili] = useState<Station | null>(null);
+  // Arama kutusuna DOKUNULUNCA tam ekran (yazmayı beklemeden).
+  const [aramaModu, setAramaModu] = useState(false);
+  const [sonIstasyonlar, setSonIstasyonlar] = useState<Station[]>([]);
 
   // İstasyonlar artık canlı TomTom aramasından değil, `stationStore`'dan
   // (Firestore önbelleği). Çerçeveyle kesişen il(ler) bir kez yüklenip pin'ler
@@ -393,10 +440,22 @@ export default function MapScreen() {
   }, [route.params?.focusStation, haritaHazir, istasyonSec]);
 
   /** Arama sonucuna dokununca: klavyeyi kapat, aramayı temizle, istasyonu seç. */
+  useEffect(() => {
+    if (aramaModu) void sonIstasyonlariYukle().then(setSonIstasyonlar);
+  }, [aramaModu]);
+
+  const aramaKapat = useCallback(() => {
+    Keyboard.dismiss();
+    setAramaModu(false);
+    setArama('');
+  }, []);
+
   const aramaSonucSecildi = useCallback(
     (istasyon: Station) => {
       Keyboard.dismiss();
       setArama('');
+      setAramaModu(false);
+      void sonIstasyonEkle(istasyon).then(setSonIstasyonlar);
       istasyonSec(istasyon);
     },
     [istasyonSec],
@@ -525,12 +584,13 @@ export default function MapScreen() {
     );
   }
 
-  // İstasyon araması: harita ÜSTÜNE tam ekran overlay. Erken `return` değil —
-  // MapView unmount olmasın, seçince harita canlı kalıp ortalanabilsin.
-  const aramaOverlay =
-    arama.trim().length > 0 ? (
-      <SafeAreaView style={styles.aramaOverlay} edges={['top', 'left', 'right']}>
-        <View style={styles.aramaBasligi}>
+  // İstasyon araması: kutuya DOKUNULUNCA harita ÜSTÜNE tam ekran overlay
+  // (erken `return` değil — MapView canlı kalsın, seçince ortalanabilsin).
+  const aramaGirdisi = arama.trim();
+  const aramaOverlay = aramaModu ? (
+    <SafeAreaView style={styles.aramaOverlay} edges={['top', 'left', 'right']}>
+      <View style={styles.aramaUst}>
+        <View style={styles.aramaBasligiIc}>
           <SearchField
             value={arama}
             onChangeText={setArama}
@@ -539,51 +599,70 @@ export default function MapScreen() {
             autoFocus
           />
         </View>
-        {aramaSonuclari.length > 0 ? (
-          <ScrollView
-            style={styles.tamAramaListe}
-            keyboardShouldPersistTaps="handled"
-            keyboardDismissMode="on-drag"
-          >
-            {aramaSonuclari.map((istasyon, i) => (
-              <Pressable
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Aramayı kapat"
+          onPress={aramaKapat}
+          hitSlop={10}
+          style={({ pressed }) => [styles.aramaKapatTus, pressed && styles.basiliSaydam]}
+        >
+          <MaterialCommunityIcons name="close" size={20} color={colors.inkSoft} />
+        </Pressable>
+      </View>
+
+      <ScrollView
+        style={styles.tamAramaListe}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+      >
+        {aramaGirdisi.length > 0 ? (
+          aramaSonuclari.length > 0 ? (
+            aramaSonuclari.map((istasyon, i) => (
+              <IstasyonSatiri
                 key={istasyon.id}
-                accessibilityRole="button"
-                accessibilityLabel={istasyon.name}
-                onPress={() => aramaSonucSecildi(istasyon)}
-                style={({ pressed }) => [
-                  styles.tamAramaSatiri,
-                  i > 0 && styles.tamAramaAyrac,
-                  pressed && styles.aramaSatiriBasili,
-                ]}
-              >
-                <View style={styles.tamAramaIkon}>
-                  <MaterialCommunityIcons
-                    name="ev-station"
-                    size={20}
-                    color={istasyon.currentType === 'dc' ? colors.dc : colors.ac}
-                  />
-                </View>
-                <View style={styles.tamAramaMetin}>
-                  <Text style={typeScale.body} numberOfLines={1}>
-                    {istasyon.name}
-                  </Text>
-                  <Text style={typeScale.small} numberOfLines={1}>
-                    {[istasyon.province, istasyon.town].filter(Boolean).join(' · ') ||
-                      istasyon.operator ||
-                      'Operatör bilinmiyor'}
-                  </Text>
-                </View>
-              </Pressable>
-            ))}
-          </ScrollView>
+                istasyon={istasyon}
+                ilk={i === 0}
+                onSelect={aramaSonucSecildi}
+              />
+            ))
+          ) : (
+            <View style={styles.tamAramaBos}>
+              <Text style={typeScale.small}>Eşleşen istasyon yok</Text>
+            </View>
+          )
         ) : (
-          <View style={styles.tamAramaBos}>
-            <Text style={typeScale.small}>Eşleşen istasyon yok</Text>
-          </View>
+          <>
+            {sonIstasyonlar.length > 0 ? (
+              <>
+                <Text style={styles.aramaBolumBaslik}>Son Arananlar</Text>
+                {sonIstasyonlar.map((istasyon, i) => (
+                  <IstasyonSatiri
+                    key={`son-${istasyon.id}`}
+                    istasyon={istasyon}
+                    ilk={i === 0}
+                    onSelect={aramaSonucSecildi}
+                  />
+                ))}
+              </>
+            ) : null}
+            {nearestStations.length > 0 ? (
+              <>
+                <Text style={styles.aramaBolumBaslik}>Yakındakiler</Text>
+                {nearestStations.map(({ station }, i) => (
+                  <IstasyonSatiri
+                    key={`yakin-${station.id}`}
+                    istasyon={station}
+                    ilk={i === 0}
+                    onSelect={aramaSonucSecildi}
+                  />
+                ))}
+              </>
+            ) : null}
+          </>
         )}
-      </SafeAreaView>
-    ) : null;
+      </ScrollView>
+    </SafeAreaView>
+  ) : null;
 
   return (
     <View style={styles.dolu}>
@@ -661,6 +740,7 @@ export default function MapScreen() {
         <SearchField
           value={arama}
           onChangeText={setArama}
+          onFocus={() => setAramaModu(true)}
           placeholder="İstasyon ara"
           accessibilityLabel="İstasyon ara"
         />
@@ -929,7 +1009,30 @@ const styles = StyleSheet.create({
   aramaKatman: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
 
   // Tam ekran istasyon araması (RouteScreen yer seçimiyle aynı dil).
-  aramaBasligi: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
+  aramaUst: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.sm,
+  },
+  aramaBasligiIc: { flex: 1 },
+  aramaKapatTus: {
+    width: 32,
+    height: 32,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surfaceSunken,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  aramaBolumBaslik: {
+    ...typeScale.small,
+    color: colors.inkSoft,
+    fontWeight: '600',
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.xs,
+  },
   tamAramaListe: { flex: 1, marginTop: spacing.sm },
   tamAramaSatiri: {
     flexDirection: 'row',
