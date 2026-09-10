@@ -17,6 +17,7 @@ import {
   BottomDrawer,
   Button,
   Card,
+  LoadingOverlay,
   MapControls,
   ManeuverBanner,
   RouteStartDot,
@@ -391,6 +392,10 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
           <Text style={styles.atif}>Sapma süreleri: © OpenStreetMap katkıcıları · OSRM</Text>
         </ScrollView>
       </BottomDrawer>
+
+      {/* İlk GPS sabiti gelene kadar (8 sn sonra "Konum gerekli" kartına
+          düşüyor). Diğer ekranlarla aynı ortalı Liquid Glass gösterge. */}
+      <LoadingOverlay visible={!konumHazir && !konumYok} label="Konum alınıyor…" />
 
       {cikisSor ? (
         <View style={styles.overlay}>
