@@ -14,22 +14,35 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import MapView, { Marker, PROVIDER_GOOGLE, type Region } from 'react-native-maps';
+import GlassSurface from '@/components/Glass';
+import { acikHaritaStili } from '@/theme/mapStyle';
 import {
   Badge,
   BottomDrawer,
   Button,
   Card,
+  LoadingOverlay,
+  MapControls,
   MINIMIZED_HEIGHT_DEFAULT,
   SearchField,
   StationListItem,
   StationPin,
 } from '@/components';
 import { useAreaStations, useAuth, useLiveLocation, useLocation, useOperatorPrices } from '@/hooks';
+import { sonIstasyonEkle, sonIstasyonlariYukle } from '@/data/recents';
 import { stationToPlace } from '@/services';
 import type { TabParamList } from '@/navigation/types';
 import type { Coords, Station } from '@/types';
 import { env } from '@/config/env';
-import { colors, elevation, HIT_SLOP_MIN, radius, spacing, type as typeScale } from '@/theme';
+import {
+  colors,
+  elevation,
+  HIT_SLOP_MIN,
+  radius,
+  spacing,
+  type as typeScale,
+  TAB_BAR_KAPLAMA,
+} from '@/theme';
 
 /**
  * Konum yokken haritanın açılacağı yer: Türkiye'yi bütün olarak gösteren
@@ -58,7 +71,8 @@ const METRE_BASINA_DERECE = 111_320;
  * Değer eski davranıştan kalibre edildi: sabit 0.02° delta, çekmece kapalıyken
  * ~580pt'lik görünür alanda ~2.4 km'ye denk geliyordu.
  */
-const YAKIN_METRE_BASINA_NOKTA = 4.2;
+// 4.2 -> 2.6: "beni bul" sonrası harita çok uzak kalıyordu; mahalle ölçeğine indi.
+const YAKIN_METRE_BASINA_NOKTA = 2.6;
 
 /**
  * Verilen noktayı ortalayan, GÖRÜNÜR alanın hem ölçeğine hem en-boy oranına
@@ -121,6 +135,49 @@ function istasyonTipeUyuyor(istasyon: Station, tip: SarjTipi): boolean {
   });
 }
 
+/** Tam ekran arama listesinin tek satırı — ikon çipi + ad + il/ilçe. */
+function IstasyonSatiri({
+  istasyon,
+  ilk,
+  onSelect,
+}: {
+  istasyon: Station;
+  ilk: boolean;
+  /** Stabil (useCallback) referans geç — render'da yeni kapanış üretme. */
+  onSelect: (istasyon: Station) => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={istasyon.name}
+      onPress={() => onSelect(istasyon)}
+      style={({ pressed }) => [
+        styles.tamAramaSatiri,
+        !ilk && styles.tamAramaAyrac,
+        pressed && styles.aramaSatiriBasili,
+      ]}
+    >
+      <View style={styles.tamAramaIkon}>
+        <MaterialCommunityIcons
+          name="ev-station"
+          size={20}
+          color={istasyon.currentType === 'dc' ? colors.dc : colors.ac}
+        />
+      </View>
+      <View style={styles.tamAramaMetin}>
+        <Text style={typeScale.body} numberOfLines={1}>
+          {istasyon.name}
+        </Text>
+        <Text style={typeScale.small} numberOfLines={1}>
+          {[istasyon.province, istasyon.town].filter(Boolean).join(' · ') ||
+            istasyon.operator ||
+            'Operatör bilinmiyor'}
+        </Text>
+      </View>
+    </Pressable>
+  );
+}
+
 /**
  * Pin'e dokununca açılan kart.
  *
@@ -155,6 +212,15 @@ function IstasyonKarti({
           {station.maxPowerKw !== null ? (
             <Text style={typeScale.data}>{station.maxPowerKw} kW</Text>
           ) : null}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Kartı kapat"
+            onPress={onClose}
+            hitSlop={10}
+            style={({ pressed }) => [styles.kartKapat, pressed && styles.basiliSaydam]}
+          >
+            <MaterialCommunityIcons name="close" size={18} color={colors.inkSoft} />
+          </Pressable>
         </View>
 
         <View style={styles.soketler}>
@@ -188,14 +254,13 @@ function IstasyonKarti({
           onPress={() => onRoute(station)}
           style={styles.rotaButonu}
         />
-        <View style={styles.kartButonlar}>
-          <Button
-            label="Detay"
-            variant="secondary"
-            onPress={() => navigation.navigate('StationDetail', { station })}
-          />
-          <Button label="Kapat" variant="quiet" onPress={onClose} />
-        </View>
+        <Button
+          label="Detay ve puanlar"
+          variant="secondary"
+          block
+          onPress={() => navigation.navigate('StationDetail', { station })}
+          style={styles.kartButonlar}
+        />
       </Card>
     </View>
   );
@@ -221,6 +286,9 @@ export default function MapScreen() {
   // nereye bakıyorsa orayı soruyoruz, tüm Türkiye'yi değil.
   const [cerceve, setCerceve] = useState<Region | null>(null);
   const [secili, setSecili] = useState<Station | null>(null);
+  // Arama kutusuna DOKUNULUNCA tam ekran (yazmayı beklemeden).
+  const [aramaModu, setAramaModu] = useState(false);
+  const [sonIstasyonlar, setSonIstasyonlar] = useState<Station[]>([]);
 
   // İstasyonlar artık canlı TomTom aramasından değil, `stationStore`'dan
   // (Firestore önbelleği). Çerçeveyle kesişen il(ler) bir kez yüklenip pin'ler
@@ -278,7 +346,16 @@ export default function MapScreen() {
   // ekran boyuyla ölçeklenmiyor -- oran verilince büyük ekranda üçüncü kartın
   // yarısı görünüyordu. 56 (tutamaç + özet satırı) + 113 + 12 + 113 ≈ 294.
   // Küçük ekranda açık yüksekliği geçmesin diye alt sınır var.
-  const CEKMECE_PEEK = Math.min(294, cekmeceYuksekligi - 80);
+  //
+  // + TAB_BAR_KAPLAMA: çekmecenin `bottom: 0`'ı sekme çubuğunun (absolute cam,
+  // 83pt) ARKASINA denk geliyor -- görünmesi gereken içerik (kartlar / tutamaç)
+  // o kadar yukarı itilmezse çubuğun altında kalıyor. Küçültülmüşken tutamaç
+  // TÜMÜYLE çubuğun arkasında kaybolup çekmece bir daha yukarı çekilemiyordu
+  // (ve aboveSlot'taki MapControls aynı sebeple çubuğa giriyordu).
+  // Alt sınır `cekmeceYuksekligi - spacing.xl`: küçük ekranda peek, açık
+  // yüksekliği geçmesin (çubuk payı eklenince eski `- 80` marjı yetmiyordu).
+  const CEKMECE_PEEK = Math.min(294 + TAB_BAR_KAPLAMA, cekmeceYuksekligi - spacing.xl);
+  const CEKMECE_KUCUK = MINIMIZED_HEIGHT_DEFAULT + TAB_BAR_KAPLAMA;
 
   // Arama: yalnızca zaten elde olan istasyonlar arasında (harita
   // çerçevesindeki + kullanıcıya en yakın). Türkiye çapında tüm istasyonlar
@@ -307,10 +384,11 @@ export default function MapScreen() {
   // + katmanın kendi üst boşluğu + arama kutusu + çipler. Bu düşülmezse
   // "beni bul" mavi noktayı arama çubuğunun ARKASINA ortalıyordu.
   const ustKaplama = guvenliAlan.top + spacing.sm + HIT_SLOP_MIN + spacing.sm + TIP_HAP_YUKSEKLIGI;
-  // Küçültülmüşken çekmecenin gerçekten kapattığı alan yalnız tutamaç kadar --
-  // `MINIMIZED_HEIGHT_DEFAULT`, `BottomDrawer`'ın kendi varsayılanıyla AYNI
-  // sabit (oradan içe aktarılıyor) ki ikisi asla ayrışmasın.
-  const gorunenCekmeceYuksekligi = cekmeceKucuk ? MINIMIZED_HEIGHT_DEFAULT : CEKMECE_PEEK;
+  // Küçültülmüşken çekmecenin gerçekten kapattığı alan yalnız tutamaç + sekme
+  // çubuğu payı kadar. `CEKMECE_KUCUK`/`CEKMECE_PEEK` `BottomDrawer`'a birebir
+  // bu değerlerle veriliyor ki harita padding'iyle çekmece asla ayrışmasın.
+  const gorunenCekmeceYuksekligi = cekmeceKucuk ? CEKMECE_KUCUK : CEKMECE_PEEK;
+  const cekmeceVar = nearestStations.length > 0 && !secili;
   const altKaplama = cekmeceAcik ? cekmeceYuksekligi : gorunenCekmeceYuksekligi;
   const gorunurYukseklik = pencere.height - ustKaplama - altKaplama;
   /**
@@ -337,12 +415,23 @@ export default function MapScreen() {
     [pencere.width, gorunurYukseklik],
   );
 
+  const zoomla = useCallback(async (delta: number) => {
+    const cam = await mapRef.current?.getCamera();
+    if (!cam) return;
+    mapRef.current?.animateCamera({ ...cam, zoom: (cam.zoom ?? 12) + delta }, { duration: 200 });
+  }, []);
+  const yakinlas = useCallback(() => void zoomla(1), [zoomla]);
+  const uzaklas = useCallback(() => void zoomla(-1), [zoomla]);
+
   /** Bir istasyon seçildiğinde (pin, çekmece ya da arama): haritayı oraya
    *  götür, kartını aç. */
   const istasyonSec = useCallback(
     (istasyon: Station) => {
       konumaGit(istasyon.coords);
       setSecili(istasyon);
+      // Çekmece kapanıyor — açık kalan liste kartını da sıfırla ki çekmece
+      // yeniden göründüğünde `snapHeight` ile açık başlamasın.
+      setAcikId(null);
     },
     [konumaGit],
   );
@@ -365,10 +454,22 @@ export default function MapScreen() {
   }, [route.params?.focusStation, haritaHazir, istasyonSec]);
 
   /** Arama sonucuna dokununca: klavyeyi kapat, aramayı temizle, istasyonu seç. */
+  useEffect(() => {
+    if (aramaModu) void sonIstasyonlariYukle().then(setSonIstasyonlar);
+  }, [aramaModu]);
+
+  const aramaKapat = useCallback(() => {
+    Keyboard.dismiss();
+    setAramaModu(false);
+    setArama('');
+  }, []);
+
   const aramaSonucSecildi = useCallback(
     (istasyon: Station) => {
       Keyboard.dismiss();
       setArama('');
+      setAramaModu(false);
+      void sonIstasyonEkle(istasyon).then(setSonIstasyonlar);
       istasyonSec(istasyon);
     },
     [istasyonSec],
@@ -446,7 +547,7 @@ export default function MapScreen() {
   if (status === 'checking') {
     return (
       <View style={styles.yukleniyor}>
-        <ActivityIndicator color={colors.ink} />
+        <LoadingOverlay visible label="Konum kontrol ediliyor…" />
       </View>
     );
   }
@@ -497,6 +598,86 @@ export default function MapScreen() {
     );
   }
 
+  // İstasyon araması: kutuya DOKUNULUNCA harita ÜSTÜNE tam ekran overlay
+  // (erken `return` değil — MapView canlı kalsın, seçince ortalanabilsin).
+  const aramaGirdisi = arama.trim();
+  const aramaOverlay = aramaModu ? (
+    <SafeAreaView style={styles.aramaOverlay} edges={['top', 'left', 'right']}>
+      <View style={styles.aramaUst}>
+        <View style={styles.aramaBasligiIc}>
+          <SearchField
+            value={arama}
+            onChangeText={setArama}
+            placeholder="İstasyon ara"
+            accessibilityLabel="İstasyon ara"
+            autoFocus
+          />
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Aramayı kapat"
+          onPress={aramaKapat}
+          hitSlop={10}
+          style={({ pressed }) => [styles.aramaKapatTus, pressed && styles.basiliSaydam]}
+        >
+          <MaterialCommunityIcons name="close" size={20} color={colors.inkSoft} />
+        </Pressable>
+      </View>
+
+      <ScrollView
+        style={styles.tamAramaListe}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+      >
+        {aramaGirdisi.length > 0 ? (
+          aramaSonuclari.length > 0 ? (
+            aramaSonuclari.map((istasyon, i) => (
+              <IstasyonSatiri
+                key={istasyon.id}
+                istasyon={istasyon}
+                ilk={i === 0}
+                onSelect={aramaSonucSecildi}
+              />
+            ))
+          ) : (
+            <View style={styles.tamAramaBos}>
+              <Text style={typeScale.small}>Eşleşen istasyon yok</Text>
+            </View>
+          )
+        ) : (
+          <>
+            {sonIstasyonlar.length > 0 ? (
+              <>
+                <Text style={styles.aramaBolumBaslik}>Son Arananlar</Text>
+                {sonIstasyonlar.map((istasyon, i) => (
+                  <IstasyonSatiri
+                    key={`son-${istasyon.id}`}
+                    istasyon={istasyon}
+                    ilk={i === 0}
+                    onSelect={aramaSonucSecildi}
+                  />
+                ))}
+              </>
+            ) : null}
+            {nearestStations.length > 0 ? (
+              <>
+                <Text style={styles.aramaBolumBaslik}>Yakındakiler</Text>
+                {nearestStations.map(({ station }, i) => (
+                  <IstasyonSatiri
+                    key={`yakin-${station.id}`}
+                    istasyon={station}
+                    ilk={i === 0}
+                    onSelect={aramaSonucSecildi}
+                  />
+                ))}
+              </>
+            ) : null}
+          </>
+        )}
+      </ScrollView>
+    </SafeAreaView>
+  ) : null;
+
   return (
     <View style={styles.dolu}>
       <MapView
@@ -504,6 +685,9 @@ export default function MapScreen() {
         // Provider'ı burada sabitliyoruz: Android'de zaten Google, iOS'ta ise
         // app.config.ts'teki anahtar sayesinde Google SDK'sı derlemeye bağlı.
         provider={PROVIDER_GOOGLE}
+        // Apple'ın soluk zeminine yaklaşan açık stil: POI gürültüsü kısılıyor,
+        // istasyon pinleri kendi renkleriyle öne çıkıyor.
+        customMapStyle={acikHaritaStili}
         style={StyleSheet.absoluteFill}
         initialRegion={TURKIYE}
         onMapReady={() => setHaritaHazir(true)}
@@ -567,45 +751,13 @@ export default function MapScreen() {
         edges={['top', 'left', 'right']}
         pointerEvents="box-none"
       >
-        <View>
-          <SearchField
-            value={arama}
-            onChangeText={setArama}
-            placeholder="İstasyon ara"
-            accessibilityLabel="İstasyon ara"
-          />
-          {arama.trim().length > 0 ? (
-            <View style={styles.aramaSonuclari}>
-              {aramaSonuclari.length > 0 ? (
-                <ScrollView keyboardShouldPersistTaps="handled" style={styles.aramaListesi}>
-                  {aramaSonuclari.map((istasyon) => (
-                    <Pressable
-                      key={istasyon.id}
-                      accessibilityRole="button"
-                      accessibilityLabel={istasyon.name}
-                      onPress={() => aramaSonucSecildi(istasyon)}
-                      style={({ pressed }) => [
-                        styles.aramaSatiri,
-                        pressed && styles.aramaSatiriBasili,
-                      ]}
-                    >
-                      <Text style={typeScale.body} numberOfLines={1}>
-                        {istasyon.name}
-                      </Text>
-                      <Text style={typeScale.small} numberOfLines={1}>
-                        {[istasyon.province, istasyon.town].filter(Boolean).join(' · ') ||
-                          istasyon.operator ||
-                          'Operatör bilinmiyor'}
-                      </Text>
-                    </Pressable>
-                  ))}
-                </ScrollView>
-              ) : (
-                <Text style={styles.aramaBos}>Eşleşen istasyon yok</Text>
-              )}
-            </View>
-          ) : null}
-        </View>
+        <SearchField
+          value={arama}
+          onChangeText={setArama}
+          onFocus={() => setAramaModu(true)}
+          placeholder="İstasyon ara"
+          accessibilityLabel="İstasyon ara"
+        />
 
         {/* Soket tipi filtreleri: arama sonuçları açıkken yer kaplamasınlar. */}
         {arama.trim().length === 0 ? (
@@ -637,44 +789,50 @@ export default function MapScreen() {
                 </Pressable>
               );
             })}
+
+            {/* Misafirde sekme çubuğu gizli olduğu için hesaba geçişin tek
+                yolu bu. `signOut` anonim oturumu bırakıyor, RootNavigator
+                giriş ekranına düşüyor. Çip satırının sağ ucunda duruyor:
+                boş alan zaten orada ve üst blok tek bir şerit gibi okunuyor.
+                Arama açıkken çiplerle birlikte gizleniyor — o sırada sonuç
+                listesi bu alanı zaten kaplıyor. */}
+            {isGuest ? (
+              <GlassSurface radius={radius.pill} strong style={styles.misafirHap}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Giriş yap veya hesap oluştur"
+                  onPress={signOut}
+                  style={({ pressed }) => [styles.misafirHapIci, pressed && styles.basiliSaydam]}
+                >
+                  <Text style={styles.misafirHapYazi}>Giriş yap</Text>
+                </Pressable>
+              </GlassSurface>
+            ) : null}
           </View>
         ) : null}
       </SafeAreaView>
 
-      <SafeAreaView style={styles.katman} edges={['top', 'left', 'right']} pointerEvents="box-none">
-        {/* Misafirde sekme çubuğu gizli olduğu için hesaba geçişin tek yolu
-            bu. `signOut` anonim oturumu bırakıyor, RootNavigator giriş
-            ekranına düşüyor. */}
-        {isGuest ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Giriş yap veya hesap oluştur"
-            onPress={signOut}
-            style={({ pressed }) => [styles.misafirHap, pressed && styles.beniBulBasili]}
-          >
-            <Text style={styles.misafirHapYazi}>Giriş yap</Text>
-          </Pressable>
-        ) : null}
-
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Konumuma git"
-          disabled={!coords}
-          onPress={() => coords && konumaGit(coords)}
-          style={({ pressed }) => [
-            styles.beniBul,
-            // `beniBul`ün sabit alt boşluğu çekmeceyi bilmiyordu; çekmece
-            // açıkken (ekranın %62'sine kadar) butonun üstüne biniyordu.
-            // Çekmecenin görünür yüksekliği kadar yukarı itiyoruz — kapalıyken
-            // de (peek) az miktarda kayıyor, tutamaca yapışık durmasın diye.
-            { marginBottom: spacing.lg + altKaplama },
-            pressed && styles.beniBulBasili,
-            !coords && styles.beniBulPasif,
-          ]}
+      {/* Çekmece varken kontroller onun `aboveSlot`'unda (sürüklemeyle 1:1
+          hareket eder). Çekmece yokken burada: seçili kart açıkken kartın
+          üstünde (`altKaplama`), aksi halde yalnız sekme çubuğunu geçecek
+          kadar yukarıda. */}
+      {!cekmeceVar ? (
+        <SafeAreaView
+          style={styles.katman}
+          edges={['top', 'left', 'right']}
+          pointerEvents="box-none"
         >
-          <MaterialCommunityIcons name="crosshairs-gps" size={22} color={colors.ink} />
-        </Pressable>
-      </SafeAreaView>
+          <MapControls
+            onRecenter={() => coords && konumaGit(coords)}
+            onZoomIn={yakinlas}
+            onZoomOut={uzaklas}
+            style={[
+              styles.kontroller,
+              { marginBottom: spacing.lg + (secili ? altKaplama : TAB_BAR_KAPLAMA) },
+            ]}
+          />
+        </SafeAreaView>
+      ) : null}
 
       {/* Bu üç hap da ekranın altında duruyor -- tıpkı çekmece gibi. Çekmece
           zaten yakındaki istasyonları gösterirken bunlar aynı yere denk
@@ -713,7 +871,7 @@ export default function MapScreen() {
           hangi çerçeveyi gösterirse göstersin -- sürüklenerek açılıp kapanan
           bir çekmecede. Seçili kart açıkken gizleniyor, ikisi aynı anda
           bottomda kalabalık ederdi. */}
-      {nearestStations.length > 0 && !secili ? (
+      {cekmeceVar ? (
         <BottomDrawer
           peekHeight={CEKMECE_PEEK}
           expandedHeight={cekmeceYuksekligi}
@@ -721,7 +879,22 @@ export default function MapScreen() {
           onExpandedChange={setCekmeceAcik}
           minimized={cekmeceKucuk}
           onMinimizedChange={setCekmeceKucuk}
+          minimizedHeight={CEKMECE_KUCUK}
+          // Listede bir istasyon kartı açılınca çekmece o kartı görecek kadar
+          // (tam açık) yüksekliğe oturuyor; kart kapanınca eski basamağına
+          // kendiliğinden dönüyor (kullanıcı isteği: "tıklayınca detay
+          // boyutuna gelsin, kapatınca eski haline"). `cekmeceAcik`'i
+          // değiştirmiyor — kullanıcı elle açtıysa kart kapanınca kapanmasın.
+          snapHeight={acikId !== null ? cekmeceYuksekligi : null}
           peekLabel={`${nearestStations.length} istasyon yakında`}
+          aboveSlot={
+            <MapControls
+              onRecenter={() => coords && konumaGit(coords)}
+              onZoomIn={yakinlas}
+              onZoomOut={uzaklas}
+              style={styles.kontrollerCam}
+            />
+          }
         >
           <ScrollView
             contentContainerStyle={styles.cekmeceListe}
@@ -753,6 +926,8 @@ export default function MapScreen() {
       {secili ? (
         <IstasyonKarti station={secili} onClose={() => setSecili(null)} onRoute={rotaOlustur} />
       ) : null}
+
+      {aramaOverlay}
     </View>
   );
 }
@@ -766,6 +941,15 @@ const styles = StyleSheet.create({
     backgroundColor: colors.paper,
   },
   safe: { flex: 1, backgroundColor: colors.paper },
+  // Harita üstünde tam ekran arama katmanı.
+  aramaOverlay: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: colors.paper,
+  },
 
   izinGovde: {
     flex: 1,
@@ -779,40 +963,55 @@ const styles = StyleSheet.create({
 
   // Harita tam ekran; kontroller onun üstünde ayrı bir katmanda duruyor.
   katman: { flex: 1, alignItems: 'flex-end', justifyContent: 'flex-end' },
-  // `marginBottom: 'auto'` bu hapı yukarı itiyor, "beni bul" aşağıda kalıyor.
+  kontrollerCam: { alignSelf: 'flex-end', marginRight: spacing.lg, marginBottom: spacing.md },
+  /**
+   * Çip satırının sağ ucu. Eskiden yüzen kontrol katmanındaydı ve orada
+   * ikinci bir üst güvenli-alan payı yiyordu — hap, çiplerin ~59pt altında
+   * haritanın ortasında boşlukta duruyordu (kullanıcı: "konumu yanlış
+   * yerde"). Zemin/kenarlık/gölge `GlassSurface`'te; burada yalnız yerleşim.
+   */
   misafirHap: {
-    marginBottom: 'auto',
-    marginTop: spacing.lg,
-    marginRight: spacing.lg,
-    paddingHorizontal: spacing.lg,
-    height: 36,
+    marginLeft: 'auto',
+    height: TIP_HAP_YUKSEKLIGI,
     justifyContent: 'center',
-    borderRadius: radius.pill,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.line,
-    ...elevation.floating,
   },
-  misafirHapYazi: { ...typeScale.small, color: colors.ink, fontWeight: '600' },
-  beniBul: {
-    width: HIT_SLOP_MIN,
-    height: HIT_SLOP_MIN,
-    borderRadius: radius.pill,
+  /**
+   * Metin hapının dokunma alanı `hapIci` gibi MUTLAK olamaz: mutlak konumlu
+   * çocuk kabına genişlik VERMİYOR, dolayısıyla hap yalnız kendi yatay iç
+   * boşluğu kadar kalıp "Giriş yap" yazısı dışarı taşıyordu (kullanıcı geri
+   * bildirimi: "giriş yap yazısı ortada kalmış", 2026-09-10). Sabit ölçülü
+   * yüzeylerde (`beniBul` 44x44, `BackButton`) `hapIci` doğru; genişliğini
+   * İÇERİĞİNDEN alan yüzeylerde dokunma alanı akışta kalmalı ve yatay
+   * boşluğu kendisi taşımalı.
+   */
+  misafirHapIci: {
+    height: '100%',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.line,
-    margin: spacing.lg,
-    ...elevation.floating,
+    paddingHorizontal: spacing.lg,
   },
-  beniBulBasili: { backgroundColor: colors.surfaceSunken },
+  misafirHapYazi: { ...typeScale.small, color: colors.ink, fontWeight: '600' },
+  kontroller: { margin: spacing.lg },
+  /** Cam yüzeyin içindeki dokunma alanı — yüzeyi tamamen doldurur. */
+  hapIci: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  /** Cam üstünde basılı geri bildirimi: opak zemin yerine hafif sönme. */
+  basiliSaydam: { opacity: 0.55 },
 
   kartSarmal: {
     position: 'absolute',
     left: 0,
     right: 0,
-    bottom: 0,
+    // Cam sekme çubuğu (absolute) kartın alt kısmını — "Detay/Kapat" — örtüyordu
+    // (kullanıcı: "kartın bir kısmı gözükmüyor", 2026-09-10). Çubuğun üstünde bitir.
+    bottom: TAB_BAR_KAPLAMA,
     padding: spacing.lg,
   },
   kartUst: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
@@ -820,7 +1019,15 @@ const styles = StyleSheet.create({
   soketler: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.md },
   fiyat: { ...typeScale.small, marginTop: spacing.md },
   rotaButonu: { marginTop: spacing.lg },
-  kartButonlar: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm },
+  kartButonlar: { marginTop: spacing.sm },
+  kartKapat: {
+    width: 32,
+    height: 32,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surfaceSunken,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 
   bilgiSarmal: { position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center' },
   bilgiHap: {
@@ -836,31 +1043,56 @@ const styles = StyleSheet.create({
     borderColor: colors.line,
     ...elevation.floating,
   },
-  beniBulPasif: { opacity: 0.5 },
 
   // Arama çubuğu ayrı bir katmanda: `katman`ın `alignItems: 'flex-end'`i
   // yalnızca sağdaki butonlar için, arama tam genişlik olmalı.
   aramaKatman: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
-  aramaSonuclari: {
-    marginTop: spacing.sm,
-    maxHeight: 280,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.line,
-    overflow: 'hidden',
-    ...elevation.floating,
+
+  // Tam ekran istasyon araması (RouteScreen yer seçimiyle aynı dil).
+  aramaUst: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.sm,
   },
-  aramaListesi: { flexGrow: 0 },
-  aramaSatiri: {
-    paddingHorizontal: spacing.md,
+  aramaBasligiIc: { flex: 1 },
+  aramaKapatTus: {
+    width: 32,
+    height: 32,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surfaceSunken,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  aramaBolumBaslik: {
+    ...typeScale.small,
+    color: colors.inkSoft,
+    fontWeight: '600',
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.xs,
+  },
+  tamAramaListe: { flex: 1, marginTop: spacing.sm },
+  tamAramaSatiri: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
     paddingVertical: spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.line,
-    gap: 2,
+    paddingHorizontal: spacing.lg,
   },
+  tamAramaAyrac: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.separator },
+  tamAramaIkon: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surfaceSunken,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tamAramaMetin: { flex: 1, gap: 2 },
+  tamAramaBos: { alignItems: 'center', paddingVertical: spacing.xxl },
   aramaSatiriBasili: { backgroundColor: colors.surfaceSunken },
-  aramaBos: { ...typeScale.small, color: colors.inkSoft, padding: spacing.md },
 
   tipSatiri: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm },
   tipHap: {
@@ -878,7 +1110,13 @@ const styles = StyleSheet.create({
 
   // `BottomDrawer`ın gövdesi kendi kaydırmasını getirmiyor (çocuğu ne
   // verirse o) -- listeyi burada bir ScrollView'a sarıyoruz.
-  cekmeceListe: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl, gap: spacing.md },
+  // Alt boşluk cam sekme çubuğunu (absolute) hesaba katıyor: son kart
+  // çubuğun arkasında kalmasın.
+  cekmeceListe: {
+    paddingHorizontal: spacing.lg,
+    paddingBottom: TAB_BAR_KAPLAMA + spacing.lg,
+    gap: spacing.md,
+  },
 
   hataHap: {
     flexDirection: 'row',

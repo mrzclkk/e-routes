@@ -104,8 +104,8 @@ const styles = StyleSheet.create({
   zemin: { flex: 1, backgroundColor: 'rgba(13, 34, 51, 0.35)' },
   panel: {
     backgroundColor: colors.paper,
-    borderTopLeftRadius: radius.lg,
-    borderTopRightRadius: radius.lg,
+    borderTopLeftRadius: radius.xl,
+    borderTopRightRadius: radius.xl,
     paddingHorizontal: spacing.xl,
     maxHeight: '85%',
   },

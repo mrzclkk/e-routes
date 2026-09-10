@@ -2220,6 +2220,12 @@ elle girilen her ayar geçicidir.
 Android paketi `com.eroute.app` olarak **bilerek farklı bırakıldı** — Play
 kaydı henüz yok, iOS'la eşleştirmek gereksiz risk.
 
+**Yan etki (2026-09-10):** kimlik `com.eroute.app` → `com.eroutes.app` olunca
+iOS Google Maps API anahtarı uygulamayı yetkilendirmeyi bıraktı (anahtarın
+"iOS uygulaması" kısıtı eski kimliğe kilitli) → harita zemini boş, marker'lar
+çiziliyor. Çözüm: Google Cloud Console'da anahtarın kısıt listesine
+`com.eroutes.app` eklemek. Ayrıntı: Liquid Glass bölümü → "harita zemini boş".
+
 ### Sıradaki tuzak — build numarası da prebuild'den geliyor
 
 Build 1 App Store Connect'e yüklendi; **aynı build numarası ikinci kez kabul
@@ -2330,3 +2336,305 @@ kanıtlamayı simülatörde imkânsız kılıyor. Düzeltme kod okumasıyla doğ
 `haritaPinleri` artık `guide.stationsAhead.slice(0, MAX_NAV_PIN)`'i koşulsuz
 alıyor (önceki turda olduğu gibi çerçeve boşken YALNIZ ilk karede değil, takip
 açıkken HER ZAMAN). Gerçek cihazda sürerken asıl karşılığını bulacak.
+
+---
+
+## 2026-09-10 — Liquid Glass arayüz uyarlaması (Selim) + Mirza'ya iş bölümü
+
+Tüm arayüz Apple'ın Liquid Glass diline uyarlanıyor. Tasarım belgesi
+[`docs/superpowers/specs/2026-09-09-liquid-glass-arayuz-tasarim.md`](docs/superpowers/specs/2026-09-09-liquid-glass-arayuz-tasarim.md),
+12 görevlik uygulama planı
+[`docs/superpowers/plans/2026-09-09-liquid-glass-arayuz.md`](docs/superpowers/plans/2026-09-09-liquid-glass-arayuz.md).
+
+**Dal: `selim/liquid-glass`.** Mirza bu işe girerken **`main`'den değil, bu
+daldan** ayrılmalı — tema token'ları ve `GlassSurface` yalnız burada var.
+
+### Temel kural (her şey buna dayanıyor)
+
+> **Canlı içeriğin üstünde YÜZEN kısmi katmanlar cam; içeriği tamamen
+> DEVRALAN yüzeyler düz.**
+
+Apple Maps referans görüntülerinden çıkarıldı: arama sayfası kapalıyken sheet
+buzlu cam ve haritanın rengi içinden sızıyor; arama/sonuç/detay ekranı
+devralınca düz beyaz kartlara + açık gri zemine geçiyor. Kural estetik değil
+işlevsel: kaydırılan bir listede her satırın arkasında `BlurView` olması hem
+metin kontrastını düşürür hem kare hızını.
+
+**Bilinçli istisna:** sürüş ekranındaki manevra bandı yüzer ama **koyu ve
+düz** kalır — direksiyon başında okunabilirlik cam estetiğini yener.
+
+### Tasarım sistemi — nasıl kullanılır
+
+- **Cam yüzey:** `<GlassSurface radius={radius.lg} strong style={...}>`
+  (`src/components/Glass.tsx`). Zemin, kenarlık, yuvarlaklık, gölge ve üst
+  parlaklık şeridi onun işi; çağıran stilde **yalnız yerleşim** bırakır
+  (`flexDirection`, `padding`, `gap`, boyut). `strong`: yoğun harita üstünde
+  okunabilirlik gerektiğinde.
+- **Cam üstünde basılı durumu:** opak zemin değil, `opacity: 0.55` (bkz.
+  `MapScreen` → `basiliSaydam`). Cam yüzeyin içindeki dokunma alanı
+  `position:'absolute'; top/right/bottom/left: 0` ile yüzeyi doldurur.
+- **Yuvarlaklık:** ölçek bir kademe büyüdü (`sm 10 · md 14 · lg 20 · xl 28`).
+  `borderRadius` veren **her** yüzeye `borderCurve: 'continuous'` de yaz —
+  Apple'ın köşesi dairesel değil; dairesel köşe uygulamayı yabancı gösteriyor.
+- **Gölge:** artık üç kademe — `elevation.resting` (kağıt üstü kart),
+  `elevation.floating` (harita üstü), `elevation.lifted` (sheet/modal).
+- **Ayraç:** liste içi ince çizgiler `colors.separator`, taşıyıcı çizgiler ve
+  girdi kenarlıkları `colors.line` (ikisi de artık alfa, opak gri değil).
+- **Sekme çubuğu `position:'absolute'`** — içerik altından geçsin diye. Bunun
+  bedeli: sekmelerin İÇİNDEKİ ekranların en alt içeriği çubuğun arkasında
+  kalıyor. Kaydırılan listelere ve alttan açılan panellere
+  **`TAB_BAR_KAPLAMA`** (83) kadar `paddingBottom` ekle. Sekme dışı ekranlarda
+  (NavScreen, StationDetail, VehicleForm, auth) gerekmez.
+- **Tipografi Faz 1 kararı geri alındı:** Barlow Semi Condensed çıktı, her şey
+  sistem fontu (SF Pro), ağırlık `fontWeight`'te. SF, Barlow'dan geniş — uzun
+  Türkçe etiketlerde taşma kontrolü şart (sekme etiketi bu yüzden 11pt).
+- **Değişmeyen:** `brand` yeşili, `dc` turuncusu ve tüm semantik renkler.
+  HPC/DC/AC çipleri **cam yapılmadı** — renkleri anlam taşıyor, cam onu bozardı.
+
+### Biten (Selim, `selim/liquid-glass`)
+
+| Görev                                                              | Commit    |
+| ------------------------------------------------------------------ | --------- |
+| 1 — tema token sözlüğü + SF Pro                                    | `66ca106` |
+| — expo'yu SDK matrisine hizala                                     | `d12f1cc` |
+| 2 — `GlassSurface` + `expo-blur` + SearchField                     | `9866247` |
+| 3 — yüzen bileşenler cam (MapControls, BackButton, DestinationBar) | `0670c98` |
+| 4 — düz primitifler (Card, Button, Input, OptionRow)               | `8e9db21` |
+| 5 — liste/içerik yüzeyleri                                         | `b9d6a7f` |
+| 6 — cam sekme çubuğu                                               | `857aeb4` |
+| 7 — MapScreen + açık harita stili                                  | `f6d1a5e` |
+| 8 — RouteScreen + `TAB_BAR_KAPLAMA`                                | `7ac1b0f` |
+
+### Mirza'ya — Görev 10 ve 11
+
+Planın 10. ve 11. görevleri sende. Ayrıntılı adımlar plan dosyasında; özet:
+
+**Görev 10 — `NavScreen` + `ManeuverBanner`.** Sürüş alanını en iyi sen
+biliyorsun (pusula/heading, nav pinleri senin işin).
+
+- `ManeuverBanner`: zemin `colors.ink`, metin `colors.onInk`, `radius.lg`,
+  `borderCurve:'continuous'`, `...elevation.lifted`. **Cam değil, koyu düz.**
+  Manevra ikonu ve `yonMetni` mantığı (`src/utils/maneuver.ts`) değişmez.
+- Alt durum barı (varış / kalan süre / km): `<GlassSurface radius={radius.xl}
+strong>`, değerler `type.data`. "Rotadan çıktın" bandı ve `BackButton`
+  satırı korunur.
+- `MapView`'a `customMapStyle={acikHaritaStili}` (`@/theme/mapStyle`).
+- NavScreen sekmelerin dışında → `TAB_BAR_KAPLAMA` **gerekmez**.
+
+**Görev 11 — `ProfileScreen`, `VehicleFormScreen`, `auth/`.** Hepsi düz.
+
+- `ProfileScreen`: kartlar `Card` mirasını alır, başlık `type.display`, kart
+  arası `spacing.xl`. Sekme içinde → listeye `TAB_BAR_KAPLAMA` boşluğu ekle.
+- `VehicleFormScreen`: `BackButton` + `type.title` başlık satırı korunur.
+  **Asenkron veri deseni (`key={vehicle?.id ?? 'yeni'}`) kesinlikle korunur** —
+  bu hata projede iki kez yaşandı.
+- `auth/`: ortalanmış, bol boşluklu Apple düzeni; form `Card` içinde, birincil
+  eylem `Button` (pill). `onBack` prop'u ve `BackButton` yerleşimi korunur.
+
+**Kurallar:** yalnız görünüm — mantık, state, servis çağrısı, navigasyon akışı
+ve prop imzaları değişmez. Ekran dosyalarına hardcoded hex yazma. Her görev
+sonunda dört kapı + simülatörde göz kontrolü, sonra ayrı commit.
+
+**Simülatör derlemesi kırık gelirse:** RN 0.86'nın varsayılan "prebuilt
+RNCore"u `React.framework`'ü `.app`'e embed etmiyor, uygulama açılışta
+çöküyor. Tam derlemede şu şart:
+
+```bash
+export RCT_USE_PREBUILT_RNCORE=0 RCT_USE_RN_DEP=0 LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8
+rm -rf ios && npm run ios -- --no-bundler
+```
+
+Kalıcı çözüm (`app.config.ts`'e `expo-build-properties` +
+`ios.buildReactNativeFromSource: true`) **senin kararın** — native derleme
+yapılandırması senin tarafın. Şimdilik env var'la ilerliyoruz.
+
+### Selim'de kalan
+
+Yalnız Görev 12'nin kapanışı: Mirza'nın 10-11'i indi, `main` merge'ü ve on
+ekranlık tam tur kaldı. Görev 9 ve Barlow temizliği bitti.
+
+### Cam yüzeyde dokunma alanı: mutlak mı, akışta mı? (2026-09-10, Mirza)
+
+Misafir modundaki "Giriş yap" hapı bozuk çıktı — hap yalnız bir daireye
+çöküp yazı dışarı taştı (kullanıcı: "giriş yap yazısı ortada kalmış").
+
+**Kök neden:** `GlassSurface`'in tek çocuğu `hapIci` idi ve o
+`position: 'absolute'`. Mutlak konumlu çocuk kabına genişlik VERMİYOR;
+`misafirHap` da sabit bir genişlik taşımadığı için yüzey yalnızca kendi
+yatay iç boşluğu kadar kaldı.
+
+**Kural:** cam yüzeyin dokunma alanı, yüzeyin genişliğini nereden aldığına
+göre seçilir.
+
+- Ölçüsü SABİT yüzeyler (`beniBul` 44x44, `BackButton`, `MapControls`
+  tuşları): `hapIci` doğru — mutlak konumlu dokunma alanı yüzeyi doldurur.
+- Genişliğini İÇERİĞİNDEN alan yüzeyler (metin hapları): dokunma alanı
+  akışta kalmalı ve yatay iç boşluğu kendisi taşımalı (`misafirHapIci`).
+
+Yeni bir metin haplı cam yüzey eklerken bunu kontrol et; hata sessiz,
+yalnız gözle görülüyor.
+
+**Ek düzeltme — hap konumu (kullanıcı: "konumu yanlış yerde").** Hap kendi
+`SafeAreaView`'ında (`katman`) duruyordu; bu, arama bloğunun üstündeki
+`SafeAreaView`'ın (`aramaKatman`) ZATEN harcadığı üst güvenli-alan payını
+İKİNCİ KEZ uyguluyordu. Sonuç: hap, HPC/DC/AC çiplerinin ~59pt altında,
+haritanın ortasında boşlukta asılı duruyordu. Çözüm: hapı ayrı katmandan
+çıkarıp çip satırının (`tipSatiri`) içine, sağa yaslı (`marginLeft: 'auto'`)
+olarak taşımak — artık tek bir üst şerit, tek pay hesabı.
+
+**Ayrı bulgu — harita zemini boş (araştırıldı, sebebi bulunamadı).** Tam
+yeniden derlemeden (`rm -rf ios`, `expo-blur` için) sonra simülatörde Google
+harita tile'ları hiç gelmiyor: puck, çekmece, istasyon verisi (58 kayıt) ve
+Firestore çalışıyor, yalnız zemin boş. `customMapStyle` geçici olarak
+kapatılıp denendi — zemin yine boş, yani Görev 7'nin açık harita stili
+DEĞİL. `Info.plist` → `GMSApiKey` gömülü ve dolu; makineden
+`maps.googleapis.com` 200 dönüyor. Kalan şüpheli Google Cloud tarafı (Maps
+SDK for iOS etkin mi, faturalandırma, anahtarın bundle-id kısıtı). Liquid
+Glass turuyla ilgisi yok, ayrı bakılmalı.
+
+**Kök neden bulundu (2026-09-10, Selim).** Bugün 15:27'de `com.eroute.app`
+kimliğiyle alınan ekran görüntüsünde karolar TAM geliyor; Mirza'nın bundle
+kimliğini `com.eroutes.app` yapmasından (`793da6e`) sonraki tüm derlemelerde
+boş. Tek fark bundle kimliği. iOS Maps API anahtarının "iOS uygulaması"
+kısıtı `com.eroute.app`'e kilitli; yeni kimlik yetkilendirilmiyor →
+temel karolar reddediliyor, marker/polyline çiziliyor (Google Maps iOS
+yetki-reddi imzası). **Düzeltme kodda değil:** Google Cloud Console →
+anahtarın iOS-app kısıt listesine `com.eroutes.app` eklenmeli
+(`com.eroute.app` da kalsın). `793da6e` notunun yanına da işlendi.
+
+---
+
+## 2026-09-10 — Liquid Glass ilk tur bug listesi + Selim/Mirza paralel bölüşüm
+
+Kullanıcı `selim/liquid-glass` (Görev 1-11 birleşik) üzerinde uçtan uca gezdi,
+11 madde çıktı. Katmana göre, **dosya bazlı, çakışmasız** bölündü — ikisi de
+aynı anda `selim/liquid-glass`'tan dallanıp çalışacak, sonra sırayla merge.
+
+### Aralarındaki TEK bağımlılık — sözleşme (önce bunu oku)
+
+Bug 2, 3, 6, 10 hep "yüzen kontroller çekmeceyle birlikte, ışınlanmadan
+hareket etsin" diyor. Bunu tek yerde çözüyoruz: **`BottomDrawer` bir slot
+verecek.**
+
+**API (Mirza tanımlar, `src/components/BottomDrawer.tsx`):**
+
+```ts
+type Props = {
+  // ...mevcut...
+  /**
+   * Çekmecenin ÜST kenarının hemen üstünde, çekmeceyle 1:1 hareket eden
+   * (Animated, sürükleme sırasında da) yüzen alan. Harita kontrolleri
+   * (`MapControls`) buraya konur; artık ekranın kendi `marginBottom`
+   * hesabı yok, ışınlanma yok.
+   */
+  aboveSlot?: ReactNode;
+  /**
+   * Çekmeceyi geçici olarak verilen piksel yüksekliğe oturt (seçili istasyon
+   * detay kartı kadar). `null` → normal basamaklara dön. Bug 10.
+   */
+  snapHeight?: number | null;
+};
+```
+
+- `aboveSlot` bir `Animated.View` içinde render edilir; `transform:
+translateY` çekmecenin canlı yüksekliğini takip eder (sürükleme anında da,
+  spring bitişini beklemeden).
+- En küçük basamak (`peekHeight`) artık **kaybolmaz**: aşağı çekince yalnız
+  peek satırı (`peekLabel` = "N istasyon yakında") görünür kalır, yukarı geri
+  çekilebilir. Bug 2.
+- `snapHeight` verilince o yüksekliğe animasyonla gider; kalkınca son
+  basamağa döner. Bug 10.
+
+Selim bu API'yi `MapScreen` + `RouteScreen`'de tüketir; Mirza `NavScreen`'de.
+İkisi de API'yi stub'layıp paralel başlayabilir (Selim `aboveSlot`'u geçici
+olarak eski `marginBottom` deseniyle bekletir).
+
+### Mirza
+
+| Dosya                                                    | İş                                                                                                                                                      |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/components/BottomDrawer.tsx`                        | Yukarıdaki API: `aboveSlot` (Animated takip), peek'te kaybolmama (bug 2), `snapHeight` (bug 10).                                                        |
+| `src/screens/NavScreen.tsx`                              | Harita kontrollerini (`MapControls`: konum + `+` + `-`) `aboveSlot`'a koy — diğer harita ekranlarıyla **birebir aynı** davranış (bug 3, "her ekranda"). |
+| `src/screens/auth/LoginScreen.tsx`, `RegisterScreen.tsx` | `quiet` buton metinleri artık Selim'in `Button` düzeltmesiyle otomatik hap gibi görünecek — yalnız gözle doğrula, gerekirse yerleşim rötuşu.            |
+
+### Selim
+
+| Dosya                               | İş                                                                                                                                                                                                                                                                                                                                                                   |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/theme/mapStyle.ts`             | **Bug 1:** harita fazla soluk/beyaz. Yol/etiket kontrastını artır, Apple'ın okunur soluk zeminine yaklaştır (şu an yollar görünmüyor).                                                                                                                                                                                                                               |
+| `src/components/MapControls.tsx`    | Üç buton (konum + `+` + `-`) tek yüzen yığın; her harita ekranında aynı bileşen. `aboveSlot`'a konulmaya hazır. **Bug 3/6.**                                                                                                                                                                                                                                         |
+| `src/components/Button.tsx`         | **Bug 5 kökü:** `quiet` varyantı tıklanabilir görünmüyor. Liquid Glass hap yap (`colors.surfaceSunken` dolgu ya da ince cam çerçeve + `borderCurve`), bare renkli metin değil. Tüm tüketiciler (`StationDetail`, `StationListItem` "Detay ve puanlar", `RoutePlanSheet`/`MapAppButtons` "Apple/Google Haritalar", `VehicleForm`, auth) bedavaya alır.                |
+| `src/components/VehiclePicker.tsx`  | **Bug 5:** "Modelim listede yok, elle gir" düz `Text` — onu da hap görünümüne al.                                                                                                                                                                                                                                                                                    |
+| `src/components/MapAppButtons.tsx`  | **Bug 5:** "Apple/Google Haritalar" — `Button quiet` düzeltmesiyle uyumlu, gerekirse yerleşim.                                                                                                                                                                                                                                                                       |
+| `src/components/RoutePlanSheet.tsx` | `aboveSlot` API'sini `MapControls` için geçir (rota kartı da bir `BottomDrawer`). **Bug 6.**                                                                                                                                                                                                                                                                         |
+| `src/screens/StationsScreen.tsx`    | **Bug 4:** "Mesafeye göre / İl-İlçe / Filtre" satırı tek bir şeridin içindeymiş gibi duruyor — üç hap ayrı ayrı okunsun (gölge/aralık/hiza).                                                                                                                                                                                                                         |
+| `src/screens/MapScreen.tsx`         | **Bug 8:** seçili istasyon kartı kısmen gizli + kapatma tuşu yok → kart tam görünür + ✕. **Bug 9:** "İstasyon ara" → `RouteScreen`'deki tam ekran seçim deseni (`PlaceResultList` tarzı liste), yüzen dropdown değil. **Bug 10:** çekmeceden istasyona dokununca `snapHeight` ile çekmeceyi kart boyutuna oturt, kapatınca geri. `MapControls`'u `aboveSlot`'a taşı. |
+| `src/screens/RouteScreen.tsx`       | **Bug 7:** "Durağı Değiştir"de "Şu anki konumum" önerisi yalnız BAŞLANGIÇ alanı düzenlenirken görünsün; varış için saçma, kaldır. `MapControls`'u `aboveSlot`'a taşı (bug 6).                                                                                                                                                                                        |
+
+### Ortak kural (ikisi de)
+
+- Uygulamada tıklanabilir HER metin bir Liquid Glass hap gibi görünmeli —
+  bare renkli metin bırakma. Yeni bir tanesini görürsen düzelt.
+- Dosya sahipliğine sadık kal; yukarıdaki tabloda olmayan bir dosyaya
+  dokunman gerekiyorsa önce haber ver.
+- Görev sonunda dört kapı + simülatör göz kontrolü, ayrı commit.
+
+### `BottomDrawer` — `aboveSlot` + `snapHeight` sözleşmesi teslim edildi (2026-09-10, Mirza)
+
+Yukarıdaki sözleşmenin Mirza tarafı bitti: `aboveSlot` ve `snapHeight`
+`BottomDrawer.tsx`'e eklendi, `NavScreen` tüketti.
+
+- `aboveSlot`: çekmecenin AYNI `Animated.Value` (`translateY`) değerini
+  paylaşan bir kardeş `Animated.View` — `bottom: expandedHeight` ile
+  çekmecenin dönüşümsüz üst kenarına sabitlenip aynı transform'u alıyor, bu
+  yüzden sürükleme sırasında da (spring bitişini beklemeden) birebir takip
+  ediyor. Sağa yaslı, `spacing.lg` sağ + `spacing.md` alt boşluk üç ekranda
+  da aynıydı, tek yere toplandı. `pointerEvents="box-none"` şart — yoksa tam
+  genişlikteki görünmez kutu haritanın dokunuşlarını yutuyor.
+- `snapHeight`: `disaridanDurum` senkron effect'ine binen bir öncelik. Aktif
+  olduğu sürece normal `acik`/`peek`/`min` basamak hesabı atlanıp doğrudan
+  `expandedHeight - snapHeight`'e gidiliyor. `null` olunca son basamağa
+  dönüyor — bunun için `snapliydiRef` gerekti: snap boyunca durum ETİKETİ
+  hiç değişmemiş olabilir (`disaridanDurum` hep 'peek' kalmış olabilir),
+  salt etiket karşılaştırması görsel geri-dönüşü YAKALAMAZDI.
+- Peek'in "kaybolmama" isteği (bug 2) zaten `MINIMIZED_HEIGHT_DEFAULT`
+  ile karşılanıyordu (2026-09-09 girdisi) — yeni kod bunu bozmadı, ayrıca
+  bir şey eklemedi.
+- `NavScreen`: `MapControls` artık `!cekmeceAcik` koşuluyla ışınlanarak
+  gizlenip görünmüyor, `aboveSlot`'a taşındı — Map/Route ekranlarıyla
+  aynı davranış. Eski `styles.kontroller` kaldırıldı.
+- `react-compiler-purity-reviewer` PASS: `snapliydiRef` yalnız effect
+  içinde okunuyor/yazılıyor, `useState`'in tembel başlatıcısı saf kalıyor.
+
+Selim `MapScreen`/`RouteScreen`/`RoutePlanSheet`'te tüketecek — API hazır,
+stub'lamaya gerek yok artık.
+
+### `BottomDrawer` sekme çubuğunun altında: peek/minimized'e `TAB_BAR_KAPLAMA` şart (2026-09-10, Selim)
+
+Tüketim sırasında çıkan tuzak (`MapScreen`, `f9889db`). `BottomDrawer`'ın
+`kap`'ı `bottom: 0` — yani en alt kısmı, Liquid Glass sekme çubuğunun
+(absolute cam, `TAB_BAR_KAPLAMA = 83`) ARKASINA denk geliyor. Sonuç:
+
+- **peek**: en alttaki kart(lar)ın ~83pt'si çubuğun altında kalıyor.
+- **minimized**: `MINIMIZED_HEIGHT_DEFAULT` (~52pt) < 83pt olduğu için
+  tutamaç şeridi TÜMÜYLE çubuğun arkasında — çekmece görünmüyor, yukarı
+  çekilemiyor. `aboveSlot`'taki `MapControls` da aynı `translateY`'i
+  paylaştığı için "+/–" ekranın altında kayboluyor (kullanıcı raporu).
+
+Çözüm çağıran tarafta: sekme İÇİNDEKİ ekranlarda `peekHeight` ve
+`minimizedHeight`'e `TAB_BAR_KAPLAMA` ekle (`MapScreen` → `CEKMECE_PEEK` /
+`CEKMECE_KUCUK`). Küçük ekranda peek, açık yüksekliği geçmesin diye alt
+sınır `cekmeceYuksekligi - spacing.xl`. Sekme DIŞI ekranlarda (NavScreen)
+gerekmez. `RoutePlanSheet` zaten `ROUTE_SHEET_PEEK = 244 + TAB_BAR_KAPLAMA`
+ile bunu yapıyordu — `MapScreen` yapmıyordu, tutarsızlık giderildi.
+
+**Bug 10 (`b3887e2`):** `MapScreen` çekmecesinde `snapHeight={acikId !== null
+? cekmeceYuksekligi : null}` — listede kart açılınca çekmece tam açık
+yüksekliğe oturuyor, kapanınca eski basamağına dönüyor. `cekmeceAcik`'e
+DOKUNMUYOR: kullanıcı elle açtıysa kart kapanınca çekmece kapanmasın.
+`istasyonSec`'te `setAcikId(null)` — çekmece kapanıp yeniden açılınca
+snap'li başlamasın.
+
+**LoadingOverlay her ekranda:** `MapScreen` (`status === 'checking'`) ve
+`NavScreen` (ilk GPS sabiti beklenirken) artık ortalı Liquid Glass
+`LoadingOverlay` gösteriyor — RouteScreen deseniyle aynı.

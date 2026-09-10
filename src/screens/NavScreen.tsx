@@ -16,23 +16,32 @@ import {
   BackButton,
   BottomDrawer,
   Button,
+  Card,
+  LoadingOverlay,
   MapControls,
   ManeuverBanner,
   RouteStartDot,
   StationListItem,
   StationPin,
 } from '@/components';
+import GlassSurface from '@/components/Glass';
+import { acikHaritaStili } from '@/theme/mapStyle';
 import { filterToViewport, useNavGuide, useVehicles } from '@/hooks';
 import { formatDuration, formatDetourLabel } from '@/types';
 import type { RootStackParamList } from '@/navigation/types';
 import type { Route, Station } from '@/types';
 import { formatDistance } from '@/utils/geo';
-import { colors, radius, spacing, type as typeScale } from '@/theme';
+import { colors, elevation, radius, spacing, type as typeScale } from '@/theme';
 
-const NAV_ZOOM = 16;
+const NAV_ZOOM = 17;
 const NAV_PITCH = 45;
-/** Alt bar kapalı yüksekliği; `MapControls` bunun hemen üstüne oturur. */
-const PEEK_HEIGHT = 132;
+/**
+ * Alt bar kapalı yüksekliği; `MapControls` bunun hemen üstüne oturur.
+ * Tutamaç alanı (52) + cam durum barı (80) + barın alt boşluğu (12) = 144;
+ * 4 punto pay. Bar cam yüzeye taşınınca kendi iç boşluğunu kazandığı için
+ * 132'den yükseldi — küçültülürse bar peek'te kırpılır.
+ */
+const PEEK_HEIGHT = 148;
 /** İzin var ama bu süre boyunca hiç sabit gelmediyse "Konum gerekli" kartı. */
 const KONUM_BEKLEME_MS = 8000;
 /**
@@ -85,11 +94,11 @@ function NavDurumKarti({
 }) {
   return (
     <SafeAreaView style={styles.durum} edges={['top', 'bottom', 'left', 'right']}>
-      <View style={styles.durumKart}>
+      <Card style={styles.durumKart}>
         <Text style={typeScale.subtitle}>{baslik}</Text>
         {mesaj ? <Text style={styles.durumMesaj}>{mesaj}</Text> : null}
         <Button label="Bitir" block onPress={onBitir} />
-      </View>
+      </Card>
     </SafeAreaView>
   );
 }
@@ -134,13 +143,21 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
   useEffect(() => {
     if (!takip) return;
     mapRef.current?.animateCamera(
-      { center: kameraHedefi, heading: guide.heading, pitch: NAV_PITCH, zoom: NAV_ZOOM },
+      { center: kameraHedefi, pitch: NAV_PITCH, zoom: NAV_ZOOM },
       { duration: 700 },
     );
     // `kameraHedefi` her render'da yeni bir nesne — koordinatlarına bağlan,
     // yoksa her render kamerayı yeniden oynatır (gereksiz titreme).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [takip, kameraHedefi.latitude, kameraHedefi.longitude, guide.heading]);
+  }, [takip, kameraHedefi.latitude, kameraHedefi.longitude]);
+
+  // Harita YÖNÜ ayrı: pusula tikinde `setCamera` ile ANINDA döner (animasyon
+  // yok). `animateCamera`'ya duration'lı heading vermek, her tikte 700ms'lik
+  // animasyonu kesip yeniden başlatıyordu — dönüş donuk/takılmalı görünüyordu.
+  // Ayrı ve anlık olunca harita telefona "yapışık" dönüyor (gerçek nav hissi).
+  useEffect(() => {
+    if (takip) mapRef.current?.setCamera({ heading: guide.heading });
+  }, [takip, guide.heading]);
 
   // 8 sn içinde hiç sabit gelmediyse "Konum gerekli" (izin var ama servis
   // takılı olabilir). Sabit gelince ya da izin reddedilince timer anlamsız —
@@ -184,7 +201,7 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
    * Haritaya çizilecek istasyonlar (en fazla `MAX_NAV_PIN`).
    *
    * TAKİP AÇIKKEN (varsayılan, sürerken): rota sırasına göre EN YAKIN N —
-   * yani "önümdeki ilk N istasyon". `NAV_ZOOM=16` sokak ölçeğinde kamerayı
+   * yani "önümdeki ilk N istasyon". `NAV_ZOOM=17` sokak ölçeğinde kamerayı
    * ekrandaki ÇERÇEVEYE göre süzseydik (aşağıdaki gibi) neredeyse HER ZAMAN
    * sıfır istasyon dönerdi: 58 km'lik bir rotada istasyonlar km'lerce
    * arayla, sokak ölçeğindeki görünen alan onlardan hiçbirini kapsamıyor.
@@ -253,6 +270,8 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
       <MapView
         ref={mapRef}
         provider={PROVIDER_GOOGLE}
+        // MapScreen/RouteScreen ile aynı açık, sessiz zemin.
+        customMapStyle={acikHaritaStili}
         style={StyleSheet.absoluteFill}
         initialCamera={{ center: route.points[0], heading: 0, pitch: NAV_PITCH, zoom: NAV_ZOOM }}
         // Çekmecenin AÇIK değil KAPALI yüksekliği: `mapPadding` haritaya
@@ -304,10 +323,10 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
           <BackButton onPress={() => setCikisSor(true)} style={styles.geri} />
           <View style={styles.bannerSlot}>
             {guide.phase === 'arrived' ? (
-              <View style={styles.varis}>
+              <GlassSurface radius={radius.lg} strong style={styles.varis}>
                 <Text style={typeScale.subtitle}>Vardınız</Text>
                 <Button label="Bitir" onPress={onBitir} style={styles.varisBtn} />
-              </View>
+              </GlassSurface>
             ) : (
               <ManeuverBanner maneuver={guide.nextManeuver} offRoute={guide.phase === 'offRoute'} />
             )}
@@ -315,34 +334,35 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
         </View>
       </SafeAreaView>
 
-      {!cekmeceAcik ? (
-        <MapControls
-          onRecenter={ortala}
-          onZoomIn={() => void zoomla(1)}
-          onZoomOut={() => void zoomla(-1)}
-          style={styles.kontroller}
-        />
-      ) : null}
-
       <BottomDrawer
         peekHeight={PEEK_HEIGHT}
         expandedHeight={Math.round(bar)}
         expanded={cekmeceAcik}
         onExpandedChange={setCekmeceAcik}
         peekLabel={istasyonEtiketi}
+        // Diğer harita ekranlarıyla (Map/Route) birebir aynı davranış: artık
+        // `!cekmeceAcik` koşuluyla ışınlanarak görünüp kaybolmuyor, çekmeceyle
+        // birlikte sürekli kayıyor (kararlar.md → "aboveSlot sözleşmesi").
+        aboveSlot={
+          <MapControls
+            onRecenter={ortala}
+            onZoomIn={() => void zoomla(1)}
+            onZoomOut={() => void zoomla(-1)}
+          />
+        }
       >
         {/* Sürüş barı sabit; istasyon listesi altında KAYDIRILABİLİR. Önce
             hepsi tek bir `View` içindeydi: çekmece yüksekliği sabit olduğu
             için üç-dört istasyondan sonrasına ulaşılamıyordu. */}
-        <View style={styles.barUst}>
+        <GlassSurface radius={radius.xl} strong style={styles.durumBar}>
           <View style={styles.barOzet}>
-            <Text style={typeScale.display}>{formatDuration(guide.remainingSeconds)}</Text>
+            <Text style={styles.barSure}>{formatDuration(guide.remainingSeconds)}</Text>
             <Text style={styles.barAlt}>
               {`${formatDistance(guide.remainingMeters)} · varış ${saat(guide.eta)}`}
             </Text>
           </View>
           <Button label="Çıkış" onPress={() => setCikisSor(true)} style={styles.cikis} />
-        </View>
+        </GlassSurface>
 
         <ScrollView
           contentContainerStyle={styles.liste}
@@ -372,6 +392,10 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
           <Text style={styles.atif}>Sapma süreleri: © OpenStreetMap katkıcıları · OSRM</Text>
         </ScrollView>
       </BottomDrawer>
+
+      {/* İlk GPS sabiti gelene kadar (8 sn sonra "Konum gerekli" kartına
+          düşüyor). Diğer ekranlarla aynı ortalı Liquid Glass gösterge. */}
+      <LoadingOverlay visible={!konumHazir && !konumYok} label="Konum alınıyor…" />
 
       {cikisSor ? (
         <View style={styles.overlay}>
@@ -403,24 +427,35 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.line,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
   },
   varisBtn: { minWidth: 96 },
-  kontroller: { position: 'absolute', right: spacing.lg, bottom: PEEK_HEIGHT + spacing.md },
-  barUst: {
+  /**
+   * Sürüş özeti. Çekmecenin içinde ama kendi cam yüzeyinde — çekmecenin düz
+   * beyazından bir tile gibi ayrışıyor, altındaki liste ise düz kalıyor
+   * (kaydırılan her satırın arkasında blur olmasın).
+   *
+   * Yükseklik PEEK_HEIGHT ile senkron: 12 + 56 + 12 = 80, altına 12 boşluk.
+   * Biri değişirse öteki de değişmeli, yoksa bar peek'te kırpılır.
+   */
+  durumBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.xl,
-    paddingBottom: spacing.md,
+    gap: spacing.md,
+    marginHorizontal: spacing.lg,
+    marginBottom: spacing.md,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
   },
   barOzet: { flex: 1 },
-  barAlt: { ...typeScale.small, marginTop: 2 },
+  /**
+   * Kalan süre ve mesafe `type.data`nın tabular rakamlarını ödünç alıyor:
+   * değerler saniyede bir güncelleniyor, orantılı rakamlarda satır her
+   * güncellemede genişleyip daralıyordu (sürerken göz alıcı bir titreme).
+   */
+  barSure: { ...typeScale.title, fontVariant: typeScale.data.fontVariant },
+  barAlt: { ...typeScale.small, fontVariant: typeScale.data.fontVariant, marginTop: 2 },
   liste: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xl, gap: spacing.md },
   cikis: { backgroundColor: colors.danger, borderColor: colors.danger, minWidth: 96 },
   araniyor: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.md },
@@ -441,9 +476,11 @@ const styles = StyleSheet.create({
   onayKart: {
     width: '100%',
     backgroundColor: colors.surface,
-    borderRadius: radius.lg,
+    borderRadius: radius.xl,
+    borderCurve: 'continuous',
     padding: spacing.xl,
     gap: spacing.lg,
+    ...elevation.lifted,
   },
   onayBtnlar: { flexDirection: 'row', gap: spacing.md },
   onayBtn: { flex: 1 },
@@ -454,14 +491,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: spacing.xl,
   },
-  durumKart: {
-    width: '100%',
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.line,
-    padding: spacing.xl,
-    gap: spacing.md,
-  },
+  durumKart: { width: '100%', gap: spacing.md },
   durumMesaj: { ...typeScale.small },
 });

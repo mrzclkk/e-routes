@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
-import { colors, radius, spacing } from '@/theme';
+import { colors, elevation, radius, spacing } from '@/theme';
 import type { ReactNode } from 'react';
 
 type Props = {
@@ -37,9 +37,14 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.line,
-    padding: spacing.lg,
+    borderCurve: 'continuous',
+    // Liquid Glass: saç teli kenarlık yerine çok hafif gölge. Kenarlık kalıyor
+    // ama neredeyse görünmez (`glassBorder`) — kart kağıt zeminden bu ikisiyle
+    // birlikte ayrışıyor.
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.glassBorder,
+    ...elevation.resting,
+    padding: spacing.xl,
   },
   pressed: { backgroundColor: colors.surfaceSunken },
 });

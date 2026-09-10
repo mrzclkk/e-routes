@@ -3,43 +3,33 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { View } from 'react-native';
 import * as SplashScreen from 'expo-splash-screen';
-import {
-  BarlowSemiCondensed_600SemiBold,
-  BarlowSemiCondensed_700Bold,
-  useFonts,
-} from '@expo-google-fonts/barlow-semi-condensed';
 import RootNavigator from '@/navigation/RootNavigator';
 import { colors } from '@/theme';
 
-// Yazı tipleri yüklenmeden ekranı göstermeyelim: aksi hâlde uygulama önce
-// sistem fontuyla çizilir, sonra Barlow gelince her başlık yerinden oynar.
-// Bu satır açılış ekranını açık tutuyor; aşağıda fontlar hazır olunca
-// kendimiz kapatıyoruz.
+// Açılış ekranını kendimiz kapatıyoruz (aşağıda, yerleşim ilk ölçüldüğünde).
+//
+// Eskiden burada bir font yükleme kapısı da vardı: Barlow gelene kadar ekran
+// gösterilmiyordu, yoksa başlıklar sistem fontuyla çizilip sonra yerinden
+// oynuyordu. Liquid Glass uyarlamasıyla tipografi tamamen sistem fontuna
+// geçtiği için (bkz. `src/theme/index.ts` → `fonts`) yüklenecek bir şey
+// kalmadı; kapı kaldırıldı, açılış hızlandı.
 SplashScreen.preventAutoHideAsync();
 
-// Fontlar önbellekten (özellikle dev client'ta) neredeyse anında yüklendiği
-// için açılış logosu göz açıp kapayana kadar kayboluyordu. Marka logosunun
-// görünür olması için asgari bir süre koyuyoruz; gerçek yükleme bundan uzun
-// sürerse zaten bu süre beklenmeden hazır olduğu an kapanır.
+// Marka logosunun görünür kalması için asgari açılış süresi. Hazırlanacak
+// bir şey kalmadığından (font yükleme kapısı kaldırıldı) uygulama aksi hâlde
+// göz açıp kapayana kadar açılıyor ve logo hiç görünmüyor.
 const MIN_SPLASH_DURATION_MS = 1500;
 
 export default function App() {
-  const [fontsLoaded, fontError] = useFonts({
-    BarlowSemiCondensed_600SemiBold,
-    BarlowSemiCondensed_700Bold,
-  });
-  const [minDurationPassed, setMinDurationPassed] = useState(false);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    const timer = setTimeout(() => setMinDurationPassed(true), MIN_SPLASH_DURATION_MS);
+    const timer = setTimeout(() => setReady(true), MIN_SPLASH_DURATION_MS);
     return () => clearTimeout(timer);
   }, []);
 
-  const ready = (fontsLoaded || fontError) && minDurationPassed;
-
   // Yerleşim ilk kez ölçüldüğünde açılış ekranını kaldır -- böylece boş bir
-  // kare görünmüyor. Font yüklenemezse de devam ediyoruz: sistem yazı tipiyle
-  // çalışan bir uygulama, hiç açılmayan bir uygulamadan iyidir.
+  // kare görünmüyor.
   const onLayoutRootView = useCallback(() => {
     if (ready) {
       SplashScreen.hideAsync();
