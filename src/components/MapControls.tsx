@@ -63,6 +63,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radius.pill,
+    borderCurve: 'continuous',
   },
   basili: { backgroundColor: colors.surfaceSunken },
 });

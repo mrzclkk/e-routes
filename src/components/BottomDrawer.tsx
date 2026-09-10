@@ -322,6 +322,7 @@ const styles = StyleSheet.create({
     // bir üst çizgi var, panel haritaya yapışık bir sayfa gibi duruyor.
     borderTopLeftRadius: radius.xl,
     borderTopRightRadius: radius.xl,
+    borderCurve: 'continuous',
     borderTopWidth: 1,
     borderColor: colors.line,
     // Liste içeriği panelin dışına taşmasın.
