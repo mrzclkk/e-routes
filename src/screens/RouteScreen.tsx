@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Keyboard, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import MapView, {
@@ -35,6 +35,7 @@ import {
   useVehicles,
 } from '@/hooks';
 import { reverseGeocode, stationToPlace, type PlaceResult } from '@/services';
+import { sonYerEkle, sonYerleriYukle } from '@/data/recents';
 import { progressOnRoute, routeMetrics, splitRouteAtProgress } from '@/utils/navGuide';
 import type { TabParamList } from '@/navigation/types';
 import type { Coords, Route, Station } from '@/types';
@@ -86,7 +87,6 @@ const ODAK_ZOOM = 15;
 
 type Gorunum = 'harita' | 'liste';
 /** Hangi arama kutusunun sonuç listesi açık. */
-type AktifKutu = 'baslangic' | 'varis' | null;
 
 export default function RouteScreen() {
   const navigation = useNavigation();
@@ -124,7 +124,9 @@ export default function RouteScreen() {
   // İki bağımsız arama kutusu, aynı davranış -- ikisi de `usePlaceSearch`'ten.
   const baslangicArama = usePlaceSearch(coords);
   const varisArama = usePlaceSearch(coords);
-  const [aktifKutu, setAktifKutu] = useState<AktifKutu>(null);
+  // 'Rotanı oluştur'a DOKUNULUNCA tam ekran (yazmayı beklemeden).
+  const [aramaAcik, setAramaAcik] = useState(false);
+  const [sonYerler, setSonYerler] = useState<PlaceResult[]>([]);
 
   const baslangicKoordinati: Coords | null = baslangicArama.selected?.coords ?? coords ?? null;
   const varis = varisArama.selected;
@@ -284,8 +286,11 @@ export default function RouteScreen() {
   const varisSec = useCallback(
     async (yer: PlaceResult) => {
       Keyboard.dismiss();
-      setAktifKutu(null);
       setDuzenle(null);
+      setAramaAcik(false);
+      if (!yer.id.startsWith('harita:') && yer.id !== 'konum') {
+        void sonYerEkle(yer).then(setSonYerler);
+      }
       varisArama.select(yer);
       await rotayiHesapla(baslangicKoordinati, yer);
     },
@@ -295,8 +300,11 @@ export default function RouteScreen() {
   const baslangicSec = useCallback(
     async (yer: PlaceResult) => {
       Keyboard.dismiss();
-      setAktifKutu(null);
       setDuzenle(null);
+      setAramaAcik(false);
+      if (!yer.id.startsWith('harita:') && yer.id !== 'konum') {
+        void sonYerEkle(yer).then(setSonYerler);
+      }
       baslangicArama.select(yer);
       // Varış zaten seçiliyse rotayı yeni başlangıca göre yeniden hesapla.
       await rotayiHesapla(yer.coords, varis);
@@ -314,7 +322,6 @@ export default function RouteScreen() {
     (olay: LongPressEvent) => {
       const nokta = olay.nativeEvent.coordinate;
       Keyboard.dismiss();
-      setAktifKutu(null);
       setDuzenle(null);
       const yer: PlaceResult = {
         id: `harita:${nokta.latitude.toFixed(5)},${nokta.longitude.toFixed(5)}`,
@@ -356,7 +363,6 @@ export default function RouteScreen() {
     varisArama.reset();
     baslangicArama.reset();
     setDuzenle('varis');
-    setAktifKutu(null);
     setGorunum('harita');
     setDuraklar([]);
     setTakipEt(true);
@@ -393,7 +399,6 @@ export default function RouteScreen() {
       const arama = hangi === 'baslangic' ? baslangicArama : varisArama;
       oncekiSecimRef.current = arama.selected;
       setDuzenle(hangi);
-      setAktifKutu(hangi);
       // Apple deseni: mevcut ad kutuda dursun ve o ad için sonuçlar hemen
       // gelsin. `setQuery` seçimi null'lar → `usePlaceSearch` aramayı tetikler.
       arama.setQuery(arama.selected?.name ?? '');
@@ -407,8 +412,13 @@ export default function RouteScreen() {
     if (!arama.selected && oncekiSecimRef.current) arama.select(oncekiSecimRef.current);
     oncekiSecimRef.current = null;
     setDuzenle(null);
-    setAktifKutu(null);
   }, [duzenle, baslangicArama, varisArama]);
+
+  // Tam ekran arama açıkken (durak düzenle ya da 'Rotanı oluştur') son
+  // aranan yerleri getir.
+  useEffect(() => {
+    if (aramaAcik || duzenle !== null) void sonYerleriYukle().then(setSonYerler);
+  }, [aramaAcik, duzenle]);
 
   /** Editördeki "Şu anki konumum" satırı: durağı cihaz konumuna ayarla. */
   const konumSec = useCallback(() => {
@@ -486,9 +496,6 @@ export default function RouteScreen() {
   /** Ne konum ne de elle seçilmiş bir başlangıç var -- rota hesaplanamaz. */
   const baslangicYok = !baslangicKoordinati;
 
-  const aktifArama =
-    aktifKutu === 'baslangic' ? baslangicArama : aktifKutu === 'varis' ? varisArama : null;
-
   if (!env.googleMapsConfigured) {
     return (
       <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
@@ -512,22 +519,22 @@ export default function RouteScreen() {
       {aramaModu ? (
         <SearchField
           value={baslangicDuzenle ? baslangicArama.query : varisArama.query}
+          onFocus={() => {
+            if (!selected) setAramaAcik(true);
+          }}
           onChangeText={(metin) => {
             // Boş metin (İptal ya da ✕) seçili rotayı SİLMEZ — yalnız kutuyu
             // temizler; `clear()` yalnız kullanıcı yeni bir şey yazınca.
             if (baslangicDuzenle) {
-              setAktifKutu('baslangic');
               baslangicArama.setQuery(metin);
               if (metin.length > 0 && baslangicArama.selected) clear();
             } else {
-              setAktifKutu('varis');
               varisArama.setQuery(metin);
               if (metin.length > 0 && varisArama.selected) clear();
             }
           }}
           onCancel={() => {
             setDuzenle(null);
-            setAktifKutu(null);
           }}
           placeholder={
             baslangicDuzenle ? 'Başlangıç noktası' : selected ? 'Varış noktası' : 'Rotanı oluştur'
@@ -593,18 +600,35 @@ export default function RouteScreen() {
    * kalmıyor. Başlık ✕'i editörü kapatır (seçim yapılmadıysa önceki durak
    * geri gelir); kutu içi ✕ yalnız metni siler.
    */
-  if (selected && duzenle !== null) {
-    const duzArama = duzenle === 'baslangic' ? baslangicArama : varisArama;
-    const duzBaslik = duzenle === 'baslangic' ? 'Başlangıç noktası' : 'Varış noktası';
+  // Tam ekran yer seçimi: (a) rota varken bir durağa dokununca ("Durağı
+  // Değiştir" editörü), (b) rota yokken "Rotanı oluştur"a dokununca. İkisi de
+  // aynı yüzey — üstte başlık + kutu, altında dolu liste / "Son Arananlar".
+  const tamAramaModu = duzenle !== null || (!selected && aramaAcik);
+  if (tamAramaModu) {
+    const hangi: 'baslangic' | 'varis' = duzenle ?? 'varis';
+    const duzArama = hangi === 'baslangic' ? baslangicArama : varisArama;
+    const duzBaslik = !selected
+      ? 'Rotanı oluştur'
+      : hangi === 'baslangic'
+        ? 'Başlangıç noktası'
+        : 'Varış noktası';
     const listeDolu = duzArama.results.length > 0 || duzArama.loading || !!duzArama.error;
+    const sec = (yer: PlaceResult) => (hangi === 'baslangic' ? baslangicSec(yer) : varisSec(yer));
+    const kapat = () => {
+      if (duzenle !== null) stopDuzenleKapat();
+      else {
+        setAramaAcik(false);
+        varisArama.setQuery('');
+      }
+    };
     return (
       <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
         <View style={styles.duzenleUst}>
           <Text style={typeScale.title}>{duzBaslik}</Text>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Durak düzenlemeyi kapat"
-            onPress={stopDuzenleKapat}
+            accessibilityLabel="Aramayı kapat"
+            onPress={kapat}
             hitSlop={HIT_SLOP_MIN}
           >
             <MaterialCommunityIcons name="close" size={24} color={colors.inkSoft} />
@@ -615,7 +639,7 @@ export default function RouteScreen() {
             value={duzArama.query}
             onChangeText={(metin) => duzArama.setQuery(metin)}
             autoFocus
-            selectTextOnFocus
+            selectTextOnFocus={!!selected}
             placeholder={duzBaslik}
             accessibilityLabel={`${duzBaslik} ara`}
           />
@@ -625,42 +649,60 @@ export default function RouteScreen() {
             results={duzArama.results}
             loading={duzArama.loading}
             error={duzArama.error}
-            onSelect={(yer) => (duzenle === 'baslangic' ? baslangicSec(yer) : varisSec(yer))}
+            onSelect={sec}
           />
-        ) : coords && duzenle === 'baslangic' ? (
-          // "Şu anki konumum" yalnız BAŞLANGIÇ için mantıklı — varış noktası
-          // "şu anki konumum" olmaz (kullanıcı, 2026-09-10).
-          <Pressable
-            accessibilityRole="button"
-            onPress={konumSec}
-            style={({ pressed }) => [styles.oneriSatir, pressed && styles.oneriBasili]}
-          >
-            <View style={styles.oneriIkon}>
-              <MaterialCommunityIcons name="crosshairs-gps" size={20} color={colors.inkSoft} />
-            </View>
-            <Text style={typeScale.body}>Şu anki konumum</Text>
-          </Pressable>
-        ) : null}
-      </SafeAreaView>
-    );
-  }
-
-  /** Arama kutusuna yazılmış ve gösterilecek bir şey var mı (sonuç/yükleniyor/hata). */
-  const aramaAktif =
-    !!aktifArama && (aktifArama.results.length > 0 || aktifArama.loading || !!aktifArama.error);
-
-  // Arama sonucu varken harita GİZLENİR: üstte kutu, altında tam ekran temiz
-  // liste (Apple Maps deseni). Sonuç seçilince / ✕'le eski harita akışına dönülür.
-  if (aramaModu && aramaAktif && aktifArama) {
-    return (
-      <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
-        <View style={styles.baslikAlani}>{aramaBlogu}</View>
-        <PlaceResultList
-          results={aktifArama.results}
-          loading={aktifArama.loading}
-          error={aktifArama.error}
-          onSelect={(yer) => (aktifKutu === 'baslangic' ? baslangicSec(yer) : varisSec(yer))}
-        />
+        ) : (
+          <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+            {coords && hangi === 'baslangic' ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={konumSec}
+                style={({ pressed }) => [styles.oneriSatir, pressed && styles.oneriBasili]}
+              >
+                <View style={styles.oneriIkon}>
+                  <MaterialCommunityIcons name="crosshairs-gps" size={20} color={colors.inkSoft} />
+                </View>
+                <Text style={typeScale.body}>Şu anki konumum</Text>
+              </Pressable>
+            ) : null}
+            {sonYerler.length > 0 ? (
+              <>
+                <Text style={styles.aramaBolumBaslik}>Son Arananlar</Text>
+                {sonYerler.map((yer, i) => (
+                  <Pressable
+                    key={yer.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={yer.name}
+                    onPress={() => sec(yer)}
+                    style={({ pressed }) => [
+                      styles.oneriSatir,
+                      i > 0 && styles.oneriAyrac,
+                      pressed && styles.oneriBasili,
+                    ]}
+                  >
+                    <View style={styles.oneriIkon}>
+                      <MaterialCommunityIcons
+                        name="clock-outline"
+                        size={20}
+                        color={colors.inkSoft}
+                      />
+                    </View>
+                    <View style={styles.oneriMetin}>
+                      <Text style={typeScale.body} numberOfLines={1}>
+                        {yer.name}
+                      </Text>
+                      {yer.address ? (
+                        <Text style={typeScale.small} numberOfLines={1}>
+                          {yer.address}
+                        </Text>
+                      ) : null}
+                    </View>
+                  </Pressable>
+                ))}
+              </>
+            ) : null}
+          </ScrollView>
+        )}
       </SafeAreaView>
     );
   }
@@ -890,6 +932,16 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.sm,
   },
   // Sonuç yokken tek öneri satırı ("Şu anki konumum") — PlaceResultList satır dili.
+  aramaBolumBaslik: {
+    ...typeScale.small,
+    color: colors.inkSoft,
+    fontWeight: '600',
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.xs,
+  },
+  oneriAyrac: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.separator },
+  oneriMetin: { flex: 1, gap: 2 },
   oneriSatir: {
     flexDirection: 'row',
     alignItems: 'center',
