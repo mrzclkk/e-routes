@@ -9,6 +9,7 @@ import {
   progressOnRoute,
   remaining,
   routeMetrics,
+  travelHeading,
 } from '@/utils/navGuide';
 import { distanceMeters } from '@/utils/geo';
 import type { ConnectorType, NavGuide, NavPhase, Route, RouteStation } from '@/types';
@@ -18,13 +19,6 @@ const ARRIVE_M = 40;
 const STATIONS_REFRESH_MS = 30_000;
 /** Sabit boş dizi — her render'da yenisi dönerse tüketen memo'lar boşa döner. */
 const NO_STATIONS: RouteStation[] = [];
-/**
- * Bu hızın (m/s) üstünde GPS'in gidiş yönüne, altında pusulaya güveniyoruz.
- * 1,5 m/s ≈ 5,4 km/h — yürüme hızı. Altında GPS yönü gürültüden ibaret
- * (art arda gelen iki sabit arasındaki fark ölçüm hatası kadar), üstünde ise
- * pusuladan daha kararlı: manyetik alan araç içinde sapıyor.
- */
-const GPS_YONU_MIN_HIZ_M_SN = 1.5;
 
 /**
  * Seçili rotayı sürerken canlı rehber verisi (Spec 2B).
@@ -157,18 +151,9 @@ export function useNavGuide(
   const nm = phase === 'guiding' ? nextManeuver(route, p.progressMeters, metrics) : null;
   const rem = remaining(route, p.progressMeters, metrics);
 
-  /**
-   * Haritanın döneceği yön — "baktığın taraf yukarıda" (Google/Apple deseni).
-   *
-   * Sürerken GPS'in GİDİŞ yönü (course over ground): araç içinde manyetik alan
-   * saptığı için pusuladan kararlı. Dururken ya da yürürken GPS yönü yok
-   * (`-1`/`null`) veya salt gürültü; orada pusula doğru cevabı veriyor —
-   * kullanıcı telefonu çevirince harita da dönüyor. İkisi de yoksa kuzey.
-   */
-  const yon =
-    typeof speed === 'number' && speed >= GPS_YONU_MIN_HIZ_M_SN && typeof gpsYonu === 'number'
-      ? gpsYonu
-      : (pusula ?? gpsYonu ?? 0);
+  // Haritanın döneceği yön — saf hesap `travelHeading`'de (RouteScreen'in
+  // canlı takibiyle paylaşılıyor, bkz. o fonksiyonun doc-comment'i).
+  const yon = travelHeading(gpsYonu, speed, pusula);
 
   return {
     phase,

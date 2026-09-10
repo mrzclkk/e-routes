@@ -21,9 +21,10 @@ function aciFarki(a: number, b: number): number {
  * Cihazın PUSULA yönü (derece, 0 = kuzey). Yoksa `null`.
  *
  * Neden `useLocation`'ın içinde değil: magnetometre ayrı bir abonelik ve pil
- * harcıyor; yalnız sürüş rehberi buna ihtiyaç duyuyor, harita/rota
- * ekranlarının kuzeye sabit haritası için gereksiz. Bu yüzden `useNavGuide`
- * dışında bir yerden çağırma.
+ * harcıyor, her ekran buna ihtiyaç duymuyor. `useNavGuide` (sürüş rehberi)
+ * ve `RouteScreen` (rota önizlemesinde canlı takip açıkken, kullanıcı
+ * geri bildirimi: "harita rota yönüne dönsün", 2026-09-10) kullanıyor;
+ * haritası hep kuzeye sabit kalan ekranlarda (Map/Stations) çağırma.
  *
  * Cihazda magnetometre yoksa (ve iOS Simulator'da) hiç güncelleme gelmez —
  * dönüş `null` kalır ve çağıran taraf GPS'in gidiş yönüne düşer.
