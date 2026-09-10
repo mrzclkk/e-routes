@@ -30,15 +30,7 @@ import { provinceForPoint } from '@/data/turkeyProvinces';
 import { SORT_PREFERENCE_LABELS, type SortPreference, type Station } from '@/types';
 import { distanceMeters } from '@/utils/geo';
 import { normalizeSearch as normalize } from '@/utils/text';
-import {
-  colors,
-  elevation,
-  HIT_SLOP_MIN,
-  radius,
-  spacing,
-  type as typeScale,
-  TAB_BAR_KAPLAMA,
-} from '@/theme';
+import { colors, HIT_SLOP_MIN, radius, spacing, type as typeScale, TAB_BAR_KAPLAMA } from '@/theme';
 
 /** "Hepsi" seçeneğinin çip değeri. Gerçek bir güç eşiği olamayacağı için güvenli. */
 const TUMU = 'Tümü';
@@ -467,7 +459,11 @@ const styles = StyleSheet.create({
   },
   baslikAlani: { gap: spacing.lg, marginBottom: spacing.xs },
 
-  bar: { flexDirection: 'row', gap: spacing.sm },
+  // Üç bağımsız hap. Eskiden `elevation.resting` gölgesi vardı; üç yumuşak
+  // gölge 8pt aralıkla birbirine karışıp "hepsi tek bir şeridin içinde" gibi
+  // görünüyordu (kullanıcı, 2026-09-10). Gölge kalktı, aralık açıldı — Apple
+  // Maps'in düz "Ev / İş / Restoranlar" hapları gibi.
+  bar: { flexDirection: 'row', gap: spacing.md, paddingVertical: spacing.xs },
   barButon: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -478,7 +474,7 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.line,
     borderRadius: radius.pill,
-    ...elevation.resting,
+    borderCurve: 'continuous',
   },
   barButonBasili: { backgroundColor: colors.surfaceSunken },
   barButonMetni: { ...typeScale.small, color: colors.ink, fontWeight: '600', flexShrink: 1 },

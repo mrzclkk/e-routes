@@ -4,7 +4,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import Sheet from '@/components/Sheet';
 import type { VehicleModel } from '@/data/vehicleCatalog';
 import { useVehicleCatalog } from '@/hooks';
-import { colors, HIT_SLOP_MIN, spacing, type as typeScale } from '@/theme';
+import { colors, HIT_SLOP_MIN, radius, spacing, type as typeScale } from '@/theme';
 
 type Props = {
   visible: boolean;
@@ -147,13 +147,19 @@ const styles = StyleSheet.create({
   },
   durumMetni: { ...typeScale.small, color: colors.inkSoft, paddingVertical: spacing.md },
   markaMetni: { ...typeScale.body },
+  // Düz metin değil: yumuşak hap — "tıklanabilir mi" belirsizliği olmasın.
   elleGirSatiri: {
     minHeight: HIT_SLOP_MIN,
     justifyContent: 'center',
     alignItems: 'center',
-    marginTop: spacing.sm,
+    alignSelf: 'center',
+    marginTop: spacing.md,
+    paddingHorizontal: spacing.lg,
+    backgroundColor: colors.surfaceSunken,
+    borderRadius: radius.pill,
+    borderCurve: 'continuous',
   },
-  elleGirMetni: { ...typeScale.small, color: colors.inkSoft, fontWeight: '600' },
+  elleGirMetni: { ...typeScale.small, color: colors.ink, fontWeight: '600' },
 
   geriSatiri: {
     flexDirection: 'row',
