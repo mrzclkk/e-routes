@@ -515,11 +515,11 @@ export default function MapScreen() {
     );
   }
 
-  // İstasyon araması: yazınca harita GİZLENİR, tam ekran temiz liste açılır
-  // (RouteScreen'deki yer seçimiyle aynı desen). Yüzen dropdown kalktı.
-  if (arama.trim().length > 0) {
-    return (
-      <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+  // İstasyon araması: harita ÜSTÜNE tam ekran overlay. Erken `return` değil —
+  // MapView unmount olmasın, seçince harita canlı kalıp ortalanabilsin.
+  const aramaOverlay =
+    arama.trim().length > 0 ? (
+      <SafeAreaView style={styles.aramaOverlay} edges={['top', 'left', 'right']}>
         <View style={styles.aramaBasligi}>
           <SearchField
             value={arama}
@@ -559,9 +559,9 @@ export default function MapScreen() {
                     {istasyon.name}
                   </Text>
                   <Text style={typeScale.small} numberOfLines={1}>
-                    {[istasyon.province, istasyon.town].filter(Boolean).join(' \u00b7 ') ||
+                    {[istasyon.province, istasyon.town].filter(Boolean).join(' · ') ||
                       istasyon.operator ||
-                      'Operat\u00f6r bilinmiyor'}
+                      'Operatör bilinmiyor'}
                   </Text>
                 </View>
               </Pressable>
@@ -573,8 +573,7 @@ export default function MapScreen() {
           </View>
         )}
       </SafeAreaView>
-    );
-  }
+    ) : null;
 
   return (
     <View style={styles.dolu}>
@@ -811,6 +810,8 @@ export default function MapScreen() {
       {secili ? (
         <IstasyonKarti station={secili} onClose={() => setSecili(null)} onRoute={rotaOlustur} />
       ) : null}
+
+      {aramaOverlay}
     </View>
   );
 }
@@ -824,6 +825,15 @@ const styles = StyleSheet.create({
     backgroundColor: colors.paper,
   },
   safe: { flex: 1, backgroundColor: colors.paper },
+  // Harita üstünde tam ekran arama katmanı.
+  aramaOverlay: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: colors.paper,
+  },
 
   izinGovde: {
     flex: 1,
