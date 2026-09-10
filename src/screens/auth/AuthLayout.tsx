@@ -1,4 +1,12 @@
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  Image,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BackButton, Card } from '@/components';
 import { colors, spacing, type as typeScale } from '@/theme';
@@ -49,7 +57,11 @@ export default function AuthLayout({ title, intro, children, footer, onBack }: P
           keyboardDismissMode="on-drag"
         >
           <View style={styles.brand}>
-            <Text style={styles.bolt}>⚡</Text>
+            {/* Emoji yer tutucu yerine gerçek logo (assets/icon.png) — pin +
+                şimşek + harita, sözcük işareti yok. Zemini `colors.paper`
+                ile piksel piksel aynı (#F1F4F6), o yüzden kare bir kutu gibi
+                değil ekranın parçası gibi duruyor. */}
+            <Image source={require('../../../assets/icon.png')} style={styles.logo} />
             <Text style={styles.wordmark}>E-Route</Text>
           </View>
           <View style={styles.heading}>
@@ -76,7 +88,7 @@ const styles = StyleSheet.create({
     gap: spacing.xl,
   },
   brand: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
-  bolt: { fontSize: 22 },
+  logo: { width: 28, height: 28 },
   wordmark: { ...typeScale.subtitle, letterSpacing: 0.2 },
   heading: { alignItems: 'center', gap: spacing.sm },
   title: { ...typeScale.display, textAlign: 'center' },
