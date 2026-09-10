@@ -20,6 +20,8 @@ type Props = {
   autoFocus?: boolean;
   /** Odağa gelince mevcut metni seç — tek tuşla üzerine yazılsın. */
   selectTextOnFocus?: boolean;
+  /** Kutuya odaklanınca (dokununca) — ekran tam ekran arama moduna geçebilsin. */
+  onFocus?: () => void;
 };
 
 /**
@@ -42,6 +44,7 @@ export default function SearchField({
   onCancel,
   autoFocus,
   selectTextOnFocus,
+  onFocus,
 }: Props) {
   const inputRef = useRef<TextInput>(null);
   const [odakli, setOdakli] = useState(false);
@@ -60,7 +63,10 @@ export default function SearchField({
         accessibilityLabel={accessibilityLabel}
         value={value}
         onChangeText={onChangeText}
-        onFocus={() => setOdakli(true)}
+        onFocus={() => {
+          setOdakli(true);
+          onFocus?.();
+        }}
         onBlur={() => setOdakli(false)}
         placeholder={placeholder}
         placeholderTextColor={colors.inkMuted}
