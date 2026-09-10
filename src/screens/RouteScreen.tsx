@@ -619,7 +619,9 @@ export default function RouteScreen() {
             error={duzArama.error}
             onSelect={(yer) => (duzenle === 'baslangic' ? baslangicSec(yer) : varisSec(yer))}
           />
-        ) : coords ? (
+        ) : coords && duzenle === 'baslangic' ? (
+          // "Şu anki konumum" yalnız BAŞLANGIÇ için mantıklı — varış noktası
+          // "şu anki konumum" olmaz (kullanıcı, 2026-09-10).
           <Pressable
             accessibilityRole="button"
             onPress={konumSec}

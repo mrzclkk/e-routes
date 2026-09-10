@@ -84,11 +84,15 @@ const styles = StyleSheet.create({
 
   variant_primary: { backgroundColor: colors.brand },
   variant_secondary: { backgroundColor: colors.surface, borderColor: colors.line },
-  variant_quiet: { backgroundColor: 'transparent', paddingHorizontal: spacing.sm },
+  // `quiet` artık "görünmez metin" değil: yumuşak Liquid Glass hap. Bare
+  // renkli metin kullanıcıya buton gibi gelmiyordu ("tıklanabilir mi belli
+  // değil", 2026-09-10). secondary beyaz + çerçeve, quiet ise çukur gri
+  // dolgu — üçüncül eylem ama yine de belirgin bir hedef.
+  variant_quiet: { backgroundColor: colors.surfaceSunken },
 
   pressed_primary: { backgroundColor: colors.brandPressed },
   pressed_secondary: { backgroundColor: colors.surfaceSunken },
-  pressed_quiet: { backgroundColor: colors.surfaceSunken },
+  pressed_quiet: { backgroundColor: colors.line },
 
   inactive: { opacity: 0.45 },
 
