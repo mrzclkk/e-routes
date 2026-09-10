@@ -70,6 +70,16 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     // düzeltmek kalıcı olmaz. Android paketi (`com.eroute.app`) ayrı ve
     // bilinçli olarak farklı -- Play kaydı henüz yok.
     bundleIdentifier: 'com.eroutes.app',
+    infoPlist: {
+      ...config.ios?.infoPlist,
+      // iOS 14+ bunu istemeden gerçek cihaz Metro'ya (Mac'teki yerel IP,
+      // 192.168.x.x) bağlanamıyor -- izin isteği bile çıkmadan istek
+      // sessizce başarısız oluyor, uygulama "No script URL provided"
+      // hatasıyla açılıyor (2026-09-10, gerçek cihazda görüldü). Simülatör
+      // bu izne tabi değil, o yüzden şimdiye kadar fark edilmemişti.
+      NSLocalNetworkUsageDescription:
+        'E-Route, geliştirme sırasında bilgisayarındaki Metro sunucusuna bağlanmak için yerel ağı kullanır.',
+    },
   },
   extra: {
     ...config.extra,
