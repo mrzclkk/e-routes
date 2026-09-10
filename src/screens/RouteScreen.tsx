@@ -28,6 +28,7 @@ import { acikHaritaStili } from '@/theme/mapStyle';
 import {
   filterToViewport,
   useAreaStations,
+  useCompassHeading,
   useLocation,
   usePlaceSearch,
   useRouteStations,
@@ -36,7 +37,12 @@ import {
 } from '@/hooks';
 import { reverseGeocode, stationToPlace, type PlaceResult } from '@/services';
 import { sonYerEkle, sonYerleriYukle } from '@/data/recents';
-import { progressOnRoute, routeMetrics, splitRouteAtProgress } from '@/utils/navGuide';
+import {
+  progressOnRoute,
+  routeMetrics,
+  splitRouteAtProgress,
+  travelHeading,
+} from '@/utils/navGuide';
 import type { TabParamList } from '@/navigation/types';
 import type { Coords, Route, Station } from '@/types';
 import { env } from '@/config/env';
@@ -90,7 +96,16 @@ type Gorunum = 'harita' | 'liste';
 export default function RouteScreen() {
   const navigation = useNavigation();
   const route = useRoute<RouteProp<TabParamList, 'Route'>>();
-  const { coords, live, refresh } = useLocation();
+  const { coords, live, refresh, heading: gpsYonu, speed } = useLocation();
+  /**
+   * Pusula — canlı takip açıkken haritayı gidiş yönüne çeviren kamera
+   * efektinin (aşağıda) girdisi. Kullanıcı geri bildirimi: "rota
+   * oluşturduğun zaman harita yönü rota yönüne doğru olsun" (2026-09-10).
+   * Hook'lar koşullu çağrılamadığı için abonelik `takipEt` kapalıyken de
+   * canlı — pil maliyeti `useCompassHeading`'in kendi belgesinde not edilmiş
+   * bilinçli bir ödün, `NavScreen`'in zaten yaptığı şeyin aynısı.
+   */
+  const pusula = useCompassHeading();
   const { routes, selected, loading, error, search, select, clear } = useRoutes();
   // Seçili aracın soketleri koridor listesinde "aracına uygun" rozetini ve
   // uyuşmayan istasyonların soluk gösterimini besliyor. Araç yoksa nötr.
@@ -490,6 +505,18 @@ export default function RouteScreen() {
     // bağlan, yoksa her render kamerayı yeniden oynatır.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [takipEt, selected, ilerleme?.snapped.latitude, ilerleme?.snapped.longitude]);
+
+  /**
+   * Harita YÖNÜ — "rota oluşturduğunda harita rota yönüne dönsün" (kullanıcı
+   * geri bildirimi, 2026-09-10). `NavScreen`'in kamera-yönü efektiyle aynı
+   * desen: `setCamera` ile ANINDA (animasyonsuz), yukarıdaki merkez
+   * animasyonuyla (500ms) çakışmasın. `takipEt` kapalıyken (kullanıcı
+   * haritayı elle kaydırdı) dönmüyor -- harita ne yöne bakıyorsa öyle kalır.
+   */
+  const yon = travelHeading(gpsYonu, speed, pusula);
+  useEffect(() => {
+    if (takipEt) mapRef.current?.setCamera({ heading: yon });
+  }, [takipEt, yon]);
 
   const zoomla = useCallback(async (delta: number) => {
     const cam = await mapRef.current?.getCamera();

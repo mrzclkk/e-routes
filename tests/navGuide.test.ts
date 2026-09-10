@@ -8,6 +8,7 @@ import {
   remaining,
   routeMetrics,
   splitRouteAtProgress,
+  travelHeading,
 } from '@/utils/navGuide';
 import { cumulativeAlong } from '@/utils/geo';
 import type { Route, RouteStation, RouteStep } from '@/types';
@@ -127,4 +128,28 @@ test('splitRouteAtProgress: ilerleme 0 → geçilen neredeyse boş, kalan tüm r
   const { gecilen, kalan } = splitRouteAtProgress(rota.points, cumulative, 0, rota.points[0]);
   expect(gecilen).toHaveLength(2); // [başlangıç, başlangıç] -- görünmez sıfır uzunluk
   expect(kalan).toHaveLength(rota.points.length);
+});
+
+test('travelHeading: yeterince hızlıyken (≥1,5 m/s) GPS gidiş yönü kullanılıyor', () => {
+  expect(travelHeading(90, 5, 200)).toBe(90);
+});
+
+test('travelHeading: yavaşken (yürüme hızının altı) pusulaya düşülüyor', () => {
+  expect(travelHeading(90, 0.5, 200)).toBe(200);
+});
+
+test('travelHeading: hız null iken pusulaya düşülüyor', () => {
+  expect(travelHeading(90, null, 200)).toBe(200);
+});
+
+test('travelHeading: hızlı ama GPS yönü yokken pusulaya düşülüyor', () => {
+  expect(travelHeading(null, 5, 200)).toBe(200);
+});
+
+test('travelHeading: pusula da yokken GPS gidiş yönüne düşülüyor', () => {
+  expect(travelHeading(90, 0.5, null)).toBe(90);
+});
+
+test('travelHeading: ikisi de yokken kuzey (0)', () => {
+  expect(travelHeading(null, null, null)).toBe(0);
 });

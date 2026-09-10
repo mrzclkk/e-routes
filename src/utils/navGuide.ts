@@ -143,3 +143,35 @@ export function splitRouteAtProgress(
     kalan: [snapped, ...points.slice(i + 1)],
   };
 }
+
+/**
+ * Bu hızın (m/s) üstünde GPS'in gidiş yönüne, altında pusulaya güveniyoruz.
+ * 1,5 m/s ≈ 5,4 km/h — yürüme hızı. Altında GPS yönü gürültüden ibaret (art
+ * arda gelen iki sabit arasındaki fark ölçüm hatası kadar), üstünde ise
+ * pusuladan daha kararlı: manyetik alan araç içinde sapıyor.
+ */
+const GPS_YONU_MIN_HIZ_M_SN = 1.5;
+
+/**
+ * Haritanın döneceği yön — "baktığın taraf yukarıda" (Google/Apple deseni).
+ *
+ * Sürerken GPS'in GİDİŞ yönü (course over ground): araç içinde manyetik alan
+ * saptığı için pusuladan kararlı. Dururken ya da yürürken GPS yönü yok
+ * (`-1`/`null`) veya salt gürültü; orada pusula doğru cevabı veriyor —
+ * kullanıcı telefonu çevirince harita da dönüyor. İkisi de yoksa kuzey.
+ *
+ * `useNavGuide` (sürüş rehberi) ve `RouteScreen` (rota önizlemesinde canlı
+ * takip) aynı hesabı paylaşıyor — ikisi de "harita, gidiş yönüne dönsün"
+ * istiyor, ikinci bir kopya yerine tek saf fonksiyon.
+ */
+export function travelHeading(
+  gpsYonu: number | null,
+  speedMs: number | null,
+  pusulaYonu: number | null,
+): number {
+  return typeof speedMs === 'number' &&
+    speedMs >= GPS_YONU_MIN_HIZ_M_SN &&
+    typeof gpsYonu === 'number'
+    ? gpsYonu
+    : (pusulaYonu ?? gpsYonu ?? 0);
+}
