@@ -2290,6 +2290,22 @@ durak kaldırma/yeniden sıralama yok — `RouteScreen`'de eklenen duraklar tek
 bir hapta toplu gösteriliyor ("N durak eklendi"), dokununca HEPSİ kaldırılıp
 rota yeniden hesaplanıyor. Tek tek kaldırma/sıralama sonraki bir tur.
 
+**Ek — "Durağa ekle" `NavScreen`'de de var (2026-09-10, Mirza).** Sürüş
+ekranındaki çekmece istasyon listesi aynı `StationListItem`/`onAddStop`
+desenini kullanıyor; sürüş için tek fark rotanın BAŞLANGIÇ noktası — durak
+eklendiğinde `RouteScreen` gibi rotanın orijinal başlangıcından değil,
+**dokunma anındaki güncel konumdan** (`guide.snapped`/`guide.coords`, sapmışsa)
+yeniden hesaplanıyor; varış (`route`'un son noktası) sabit kalıyor. `NavScreen`
+artık `useRoutes()`'u da tüketiyor; `canliRota = hesaplananRota ?? route` ile
+`useNavGuide`'a giden rota, durak eklenene kadar orijinal `route`, sonra en
+son başarılı yeniden hesaplamanın sonucu. Güncel konum bir `ref`'te tutulup
+yalnız dokunma ANINDA okunuyor (`konumRef`) — `durakEkle`'nin kendi referansı
+her GPS tikinde değişip `StationListItem`'ların (memo'lu) boşuna yeniden
+kurulmasına yol açmasın diye. Başarısız hesaplamada eklenen durak listeden
+geri alınıyor (kart yanlışlıkla "eklendi" görünüp rota değişmeden kalmasın).
+Kaldırma/yeniden sıralama burada da kapsam dışı (yukarıdaki kararla aynı
+sınır).
+
 **Karar — `BottomDrawer`'a opsiyonel üçüncü basamak: "küçültülmüş".**
 Kullanıcı geri bildirimi: "harita ekranındaki çekmece kartını aşağıya da
 kaydırabilelim" (yalnız peek↔açık arasında sürüklenebiliyordu, peek'in
