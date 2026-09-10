@@ -86,7 +86,6 @@ const TURKIYE_MERKEZI = { latitude: 39.0, longitude: 35.0 };
 const ODAK_ZOOM = 15;
 
 type Gorunum = 'harita' | 'liste';
-/** Hangi arama kutusunun sonuç listesi açık. */
 
 export default function RouteScreen() {
   const navigation = useNavigation();
