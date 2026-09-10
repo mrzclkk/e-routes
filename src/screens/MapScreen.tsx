@@ -378,6 +378,7 @@ export default function MapScreen() {
   // `MINIMIZED_HEIGHT_DEFAULT`, `BottomDrawer`'ın kendi varsayılanıyla AYNI
   // sabit (oradan içe aktarılıyor) ki ikisi asla ayrışmasın.
   const gorunenCekmeceYuksekligi = cekmeceKucuk ? MINIMIZED_HEIGHT_DEFAULT : CEKMECE_PEEK;
+  const cekmeceVar = nearestStations.length > 0 && !secili;
   const altKaplama = cekmeceAcik ? cekmeceYuksekligi : gorunenCekmeceYuksekligi;
   const gorunurYukseklik = pencere.height - ustKaplama - altKaplama;
   /**
@@ -798,17 +799,22 @@ export default function MapScreen() {
         ) : null}
       </SafeAreaView>
 
-      <SafeAreaView style={styles.katman} edges={['top', 'left', 'right']} pointerEvents="box-none">
-        {/* Konum + yakınlaştır + uzaklaştır — Rota/Nav ile birebir aynı bileşen.
-            Çekmecenin görünür yüksekliği kadar yukarıda; TODO: sürükleme anında
-            1:1 takip için Mirza'nın `BottomDrawer.aboveSlot` API'si (kararlar). */}
-        <MapControls
-          onRecenter={() => coords && konumaGit(coords)}
-          onZoomIn={yakinlas}
-          onZoomOut={uzaklas}
-          style={[styles.kontroller, { marginBottom: spacing.lg + altKaplama }]}
-        />
-      </SafeAreaView>
+      {/* Çekmece varken kontroller onun `aboveSlot`'unda (sürüklemeyle 1:1
+          hareket eder). Çekmece yokken burada, statik alt payla. */}
+      {!cekmeceVar ? (
+        <SafeAreaView
+          style={styles.katman}
+          edges={['top', 'left', 'right']}
+          pointerEvents="box-none"
+        >
+          <MapControls
+            onRecenter={() => coords && konumaGit(coords)}
+            onZoomIn={yakinlas}
+            onZoomOut={uzaklas}
+            style={[styles.kontroller, { marginBottom: spacing.lg + altKaplama }]}
+          />
+        </SafeAreaView>
+      ) : null}
 
       {/* Bu üç hap da ekranın altında duruyor -- tıpkı çekmece gibi. Çekmece
           zaten yakındaki istasyonları gösterirken bunlar aynı yere denk
@@ -847,7 +853,7 @@ export default function MapScreen() {
           hangi çerçeveyi gösterirse göstersin -- sürüklenerek açılıp kapanan
           bir çekmecede. Seçili kart açıkken gizleniyor, ikisi aynı anda
           bottomda kalabalık ederdi. */}
-      {nearestStations.length > 0 && !secili ? (
+      {cekmeceVar ? (
         <BottomDrawer
           peekHeight={CEKMECE_PEEK}
           expandedHeight={cekmeceYuksekligi}
@@ -856,6 +862,14 @@ export default function MapScreen() {
           minimized={cekmeceKucuk}
           onMinimizedChange={setCekmeceKucuk}
           peekLabel={`${nearestStations.length} istasyon yakında`}
+          aboveSlot={
+            <MapControls
+              onRecenter={() => coords && konumaGit(coords)}
+              onZoomIn={yakinlas}
+              onZoomOut={uzaklas}
+              style={styles.kontrollerCam}
+            />
+          }
         >
           <ScrollView
             contentContainerStyle={styles.cekmeceListe}
@@ -924,6 +938,7 @@ const styles = StyleSheet.create({
 
   // Harita tam ekran; kontroller onun üstünde ayrı bir katmanda duruyor.
   katman: { flex: 1, alignItems: 'flex-end', justifyContent: 'flex-end' },
+  kontrollerCam: { alignSelf: 'flex-end', marginRight: spacing.lg, marginBottom: spacing.md },
   /**
    * Çip satırının sağ ucu. Eskiden yüzen kontrol katmanındaydı ve orada
    * ikinci bir üst güvenli-alan payı yiyordu — hap, çiplerin ~59pt altında

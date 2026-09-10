@@ -832,12 +832,17 @@ export default function RouteScreen() {
         pointerEvents="box-none"
       >
         {aramaBlogu}
-        <MapControls
-          onRecenter={ortala}
-          onZoomIn={yakinlas}
-          onZoomOut={uzaklas}
-          style={styles.kontroller}
-        />
+        {/* Rota yokken çekmece de yok — kontroller üst blokta. Rota varken
+            RoutePlanSheet'in `aboveSlot`'una taşınıyor (çekmeceyle birlikte
+            hareket etsin diye). */}
+        {!selected ? (
+          <MapControls
+            onRecenter={ortala}
+            onZoomIn={yakinlas}
+            onZoomOut={uzaklas}
+            style={styles.kontroller}
+          />
+        ) : null}
       </SafeAreaView>
 
       <LoadingOverlay visible={loading} label="Rota hesaplanıyor…" />
@@ -870,6 +875,14 @@ export default function RouteScreen() {
           destination={varis.coords}
           destinationLabel={varis.name}
           origin={baslangicArama.selected?.coords ?? null}
+          aboveSlot={
+            <MapControls
+              onRecenter={ortala}
+              onZoomIn={yakinlas}
+              onZoomOut={uzaklas}
+              style={styles.kontrollerCam}
+            />
+          }
         />
       ) : null}
     </View>
@@ -918,6 +931,7 @@ const styles = StyleSheet.create({
 
   // Arama bloğunun hemen altında, sağa yaslı — ortada yüzmesin.
   kontroller: { alignSelf: 'flex-end' },
+  kontrollerCam: { alignSelf: 'flex-end', marginRight: spacing.lg, marginBottom: spacing.md },
 
   baslikAlani: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.sm },
 

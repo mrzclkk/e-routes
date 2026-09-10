@@ -32,7 +32,7 @@ import type { Route, Station } from '@/types';
 import { formatDistance } from '@/utils/geo';
 import { colors, elevation, radius, spacing, type as typeScale } from '@/theme';
 
-const NAV_ZOOM = 16;
+const NAV_ZOOM = 17;
 const NAV_PITCH = 45;
 /**
  * Alt bar kapalı yüksekliği; `MapControls` bunun hemen üstüne oturur.
@@ -142,13 +142,21 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
   useEffect(() => {
     if (!takip) return;
     mapRef.current?.animateCamera(
-      { center: kameraHedefi, heading: guide.heading, pitch: NAV_PITCH, zoom: NAV_ZOOM },
+      { center: kameraHedefi, pitch: NAV_PITCH, zoom: NAV_ZOOM },
       { duration: 700 },
     );
     // `kameraHedefi` her render'da yeni bir nesne — koordinatlarına bağlan,
     // yoksa her render kamerayı yeniden oynatır (gereksiz titreme).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [takip, kameraHedefi.latitude, kameraHedefi.longitude, guide.heading]);
+  }, [takip, kameraHedefi.latitude, kameraHedefi.longitude]);
+
+  // Harita YÖNÜ ayrı: pusula tikinde `setCamera` ile ANINDA döner (animasyon
+  // yok). `animateCamera`'ya duration'lı heading vermek, her tikte 700ms'lik
+  // animasyonu kesip yeniden başlatıyordu — dönüş donuk/takılmalı görünüyordu.
+  // Ayrı ve anlık olunca harita telefona "yapışık" dönüyor (gerçek nav hissi).
+  useEffect(() => {
+    if (takip) mapRef.current?.setCamera({ heading: guide.heading });
+  }, [takip, guide.heading]);
 
   // 8 sn içinde hiç sabit gelmediyse "Konum gerekli" (izin var ama servis
   // takılı olabilir). Sabit gelince ya da izin reddedilince timer anlamsız —
@@ -192,7 +200,7 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
    * Haritaya çizilecek istasyonlar (en fazla `MAX_NAV_PIN`).
    *
    * TAKİP AÇIKKEN (varsayılan, sürerken): rota sırasına göre EN YAKIN N —
-   * yani "önümdeki ilk N istasyon". `NAV_ZOOM=16` sokak ölçeğinde kamerayı
+   * yani "önümdeki ilk N istasyon". `NAV_ZOOM=17` sokak ölçeğinde kamerayı
    * ekrandaki ÇERÇEVEYE göre süzseydik (aşağıdaki gibi) neredeyse HER ZAMAN
    * sıfır istasyon dönerdi: 58 km'lik bir rotada istasyonlar km'lerce
    * arayla, sokak ölçeğindeki görünen alan onlardan hiçbirini kapsamıyor.
