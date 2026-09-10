@@ -101,7 +101,7 @@ export default function Sheet({
 }
 
 const styles = StyleSheet.create({
-  zemin: { flex: 1, backgroundColor: 'rgba(13, 34, 51, 0.35)' },
+  zemin: { flex: 1, backgroundColor: colors.scrim },
   panel: {
     backgroundColor: colors.paper,
     borderTopLeftRadius: radius.xl,
