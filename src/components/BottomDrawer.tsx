@@ -28,6 +28,26 @@ type Props = {
   minimized?: boolean;
   /** Küçültülmüş hâldeki yükseklik — yalnız tutamaç görünsün diye dar. */
   minimizedHeight?: number;
+  /**
+   * Çekmecenin ÜST kenarının hemen üstünde, çekmeceyle 1:1 hareket eden
+   * (sürükleme sırasında da, spring bitişini beklemeden) yüzen alan. Harita
+   * kontrolleri (`MapControls`) buraya konur — çağıran ekranın kendi
+   * `marginBottom`/`bottom` hesabı ve `!expanded` koşuluyla gizleme/gösterme
+   * mantığı kalkıyor, ışınlanma yerine sürekli takip geliyor.
+   * Sağa yaslı, `spacing.lg` sağ + `spacing.md` alt boşlukla (üç ekranda da
+   * aynı yerleşimdi, buraya taşındı). Boş bırakılırsa hiçbir şey render
+   * edilmez.
+   */
+  aboveSlot?: ReactNode;
+  /**
+   * Çekmeceyi geçici olarak verilen piksel yüksekliğe oturtur (ör. seçili
+   * istasyon detay kartı kadar) — normal `acik`/`peek`/`min` basamaklarından
+   * BAĞIMSIZ bir geçici durum. `null`/`undefined` olunca son basamağa
+   * (`expanded`/`minimized` neyi söylüyorsa) geri döner. Sürükleme bu sırada
+   * kapatılmıyor: kullanıcı sürüklerse en yakın normal basamağa oturur —
+   * snap kendiliğinden iptal olur, bu bilinçli bir basitleştirme.
+   */
+  snapHeight?: number | null;
 };
 
 /** Bunun altındaki bir sürükleme "dokunma" sayılır, "sürükleme" değil. */
@@ -85,6 +105,8 @@ export default function BottomDrawer({
   onMinimizedChange,
   minimized = false,
   minimizedHeight = MINIMIZED_HEIGHT_DEFAULT,
+  aboveSlot,
+  snapHeight,
 }: Props) {
   // `onMinimizedChange` verilmemişse üçüncü basamak hiç yok -- eski çağıranlar
   // (NavScreen, RoutePlanSheet) davranışı değişmeden aynı iki basamakta kalıyor.
@@ -111,12 +133,20 @@ export default function BottomDrawer({
   // hesaplanmalı ve JSX'te render sırasında okunmalı -- bu da tam olarak
   // `useState`'in tembel başlatıcısının yaptığı şey, `setTranslateY` hiç
   // çağrılmıyor.
-  const [translateY] = useState(() => new Animated.Value(yOf(baslangicDurumu)));
+  const [translateY] = useState(
+    () =>
+      new Animated.Value(snapHeight != null ? expandedHeight - snapHeight : yOf(baslangicDurumu)),
+  );
   const baslangicRef = useRef(0);
   /** Son olarak BİZİM tetiklediğimiz durum — dışarıdan gelen değişikliği
    *  kendi tetiklediğimizden ayırt etmek için (yoksa iki yönlü senkron
    *  birbirini kovalar). */
   const sonBildirilenRef = useRef<Durum>(baslangicDurumu);
+  /** `snapHeight` bir önceki render'da aktif miydi — null'a dönünce (snap
+   *  bitince) durum ETİKETİ değişmemiş olsa bile (ör. hep 'peek'te kaldı)
+   *  görsel konum snap'ten geri çekilmeli; salt durum karşılaştırması bunu
+   *  YAKALAMAZ, bu yüzden ayrı bir bayrak gerekiyor. */
+  const snapliydiRef = useRef(snapHeight != null);
 
   const sonaSar = (durum: Durum, digerTarafaBildir: boolean) => {
     Animated.spring(translateY, {
@@ -134,11 +164,30 @@ export default function BottomDrawer({
   // Dışarıdan (ör. "arama sonucuna dokunulunca çekmeceyi kapat") `expanded`/
   // `minimized` değişirse animasyonu da oraya taşı. Kendi bildirdiğimiz
   // değişiklik için tekrar tetiklenmesin diye karşılaştırma var.
+  //
+  // `snapHeight` bunun ÜSTÜNE biniyor: aktifken normal basamak hesabını
+  // atlayıp doğrudan o yüksekliğe gidiyoruz. `null` olunca (snap bittiğinde)
+  // son basamağa dönüyoruz -- `snapliydiRef` sayesinde durum ETİKETİ hiç
+  // değişmemiş olsa bile (çekmece snap boyunca mantıken hep 'peek' kaldıysa)
+  // görsel konum snap'ten geri çekiliyor; salt `disaridanDurum !== ...`
+  // karşılaştırması bu durumu YAKALAMAZDI.
   const disaridanDurum: Durum = minimizeEtkin && minimized ? 'min' : expanded ? 'acik' : 'peek';
   useEffect(() => {
-    if (disaridanDurum !== sonBildirilenRef.current) sonaSar(disaridanDurum, false);
+    if (snapHeight != null) {
+      snapliydiRef.current = true;
+      Animated.spring(translateY, {
+        toValue: expandedHeight - snapHeight,
+        useNativeDriver: true,
+        bounciness: 4,
+      }).start();
+      return;
+    }
+    if (disaridanDurum !== sonBildirilenRef.current || snapliydiRef.current) {
+      sonaSar(disaridanDurum, false);
+    }
+    snapliydiRef.current = false;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [disaridanDurum]);
+  }, [disaridanDurum, snapHeight, expandedHeight]);
 
   // React Compiler'ın `react-hooks/refs` kuralı, `PanResponder.create`e
   // verilen kapanışların içinde ref'e dokunulmasını "render sırasında ref
@@ -225,22 +274,39 @@ export default function BottomDrawer({
   );
 
   return (
-    <Animated.View
-      style={[styles.kap, { height: expandedHeight, transform: [{ translateY }] }, style]}
-    >
-      <View {...panResponder.panHandlers} style={styles.tutamacAlani}>
-        <View style={styles.tutamac} />
-        <View style={styles.peekSatiri}>
-          <Text style={styles.peekMetni}>{peekLabel}</Text>
-          <MaterialCommunityIcons
-            name={expanded ? 'chevron-down' : 'chevron-up'}
-            size={16}
-            color={colors.inkSoft}
-          />
+    <>
+      {/* Çekmecenin üstünde yüzen alan — AYNI `translateY`'i paylaşıyor, bu
+          yüzden sürükleme sırasında bile ışınlanmadan birebir takip ediyor.
+          `bottom: expandedHeight` çekmecenin dönüşümsüz üst kenarına
+          sabitliyor; transform ikisini birlikte kaydırıyor.
+          `pointerEvents="box-none"` olmadan bu tam genişlikteki (görünmez)
+          kutu, sağındaki/solundaki boş alanda haritanın dokunuşlarını
+          yutardı. */}
+      {aboveSlot ? (
+        <Animated.View
+          pointerEvents="box-none"
+          style={[styles.aboveSlot, { bottom: expandedHeight, transform: [{ translateY }] }]}
+        >
+          {aboveSlot}
+        </Animated.View>
+      ) : null}
+      <Animated.View
+        style={[styles.kap, { height: expandedHeight, transform: [{ translateY }] }, style]}
+      >
+        <View {...panResponder.panHandlers} style={styles.tutamacAlani}>
+          <View style={styles.tutamac} />
+          <View style={styles.peekSatiri}>
+            <Text style={styles.peekMetni}>{peekLabel}</Text>
+            <MaterialCommunityIcons
+              name={expanded ? 'chevron-down' : 'chevron-up'}
+              size={16}
+              color={colors.inkSoft}
+            />
+          </View>
         </View>
-      </View>
-      <View style={styles.govde}>{children}</View>
-    </Animated.View>
+        <View style={styles.govde}>{children}</View>
+      </Animated.View>
+    </>
   );
 }
 
@@ -271,4 +337,17 @@ const styles = StyleSheet.create({
   peekSatiri: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   peekMetni: { ...typeScale.small, color: colors.inkSoft, fontWeight: '600' },
   govde: { flex: 1 },
+  /**
+   * Üç harita ekranında da (Map/Route/Nav) aynı yerleşimdi (`right:
+   * spacing.lg, bottom: <peek> + spacing.md`) — tek yere toplandı. `bottom`
+   * render sırasında (`expandedHeight`'e göre) satır içi stille eziliyor.
+   */
+  aboveSlot: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    alignItems: 'flex-end',
+    paddingRight: spacing.lg,
+    paddingBottom: spacing.md,
+  },
 });
