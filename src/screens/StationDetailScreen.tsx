@@ -11,6 +11,7 @@ import {
   useOperatorPrices,
   useStationAvailability,
   useStationRatings,
+  useTomTomAttribution,
 } from '@/hooks';
 import { stationToPlace } from '@/services';
 import type { RootStackParamList } from '@/navigation/types';
@@ -171,6 +172,7 @@ export default function StationDetailScreen() {
   // Operatör tarifesi: fiyat sağlayıcıdan gelmediği için tek kaynağımız bu.
   const { priceFor } = useOperatorPrices();
   const tarife = priceFor(station);
+  const tomtomAtfi = useTomTomAttribution();
 
   /** Rota sekmesine geç, varış noktası bu istasyon olsun. */
   const rotaOlustur = useCallback(
@@ -385,6 +387,9 @@ export default function StationDetailScreen() {
             &apos;ten geliyor.
           </Text>
         </View>
+        {/* Kullanım şartları Madde 17.3: TomTom'un otomatik ürettiği bir
+            logo/telif yoksa geliştirici Copyright API'yi çağırıp göstermeli. */}
+        {station.source === 'tomtom' ? <Text style={styles.atif}>{tomtomAtfi}</Text> : null}
       </ScrollView>
     </View>
   );
@@ -470,4 +475,10 @@ const styles = StyleSheet.create({
 
   dipnot: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   dipnotMetni: { ...typeScale.caption },
+  atif: {
+    ...typeScale.caption,
+    color: colors.inkMuted,
+    textAlign: 'center',
+    marginTop: spacing.xs,
+  },
 });
