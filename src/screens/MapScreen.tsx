@@ -345,7 +345,16 @@ export default function MapScreen() {
   // ekran boyuyla ölçeklenmiyor -- oran verilince büyük ekranda üçüncü kartın
   // yarısı görünüyordu. 56 (tutamaç + özet satırı) + 113 + 12 + 113 ≈ 294.
   // Küçük ekranda açık yüksekliği geçmesin diye alt sınır var.
-  const CEKMECE_PEEK = Math.min(294, cekmeceYuksekligi - 80);
+  //
+  // + TAB_BAR_KAPLAMA: çekmecenin `bottom: 0`'ı sekme çubuğunun (absolute cam,
+  // 83pt) ARKASINA denk geliyor -- görünmesi gereken içerik (kartlar / tutamaç)
+  // o kadar yukarı itilmezse çubuğun altında kalıyor. Küçültülmüşken tutamaç
+  // TÜMÜYLE çubuğun arkasında kaybolup çekmece bir daha yukarı çekilemiyordu
+  // (ve aboveSlot'taki MapControls aynı sebeple çubuğa giriyordu).
+  // Alt sınır `cekmeceYuksekligi - spacing.xl`: küçük ekranda peek, açık
+  // yüksekliği geçmesin (çubuk payı eklenince eski `- 80` marjı yetmiyordu).
+  const CEKMECE_PEEK = Math.min(294 + TAB_BAR_KAPLAMA, cekmeceYuksekligi - spacing.xl);
+  const CEKMECE_KUCUK = MINIMIZED_HEIGHT_DEFAULT + TAB_BAR_KAPLAMA;
 
   // Arama: yalnızca zaten elde olan istasyonlar arasında (harita
   // çerçevesindeki + kullanıcıya en yakın). Türkiye çapında tüm istasyonlar
@@ -374,10 +383,10 @@ export default function MapScreen() {
   // + katmanın kendi üst boşluğu + arama kutusu + çipler. Bu düşülmezse
   // "beni bul" mavi noktayı arama çubuğunun ARKASINA ortalıyordu.
   const ustKaplama = guvenliAlan.top + spacing.sm + HIT_SLOP_MIN + spacing.sm + TIP_HAP_YUKSEKLIGI;
-  // Küçültülmüşken çekmecenin gerçekten kapattığı alan yalnız tutamaç kadar --
-  // `MINIMIZED_HEIGHT_DEFAULT`, `BottomDrawer`'ın kendi varsayılanıyla AYNI
-  // sabit (oradan içe aktarılıyor) ki ikisi asla ayrışmasın.
-  const gorunenCekmeceYuksekligi = cekmeceKucuk ? MINIMIZED_HEIGHT_DEFAULT : CEKMECE_PEEK;
+  // Küçültülmüşken çekmecenin gerçekten kapattığı alan yalnız tutamaç + sekme
+  // çubuğu payı kadar. `CEKMECE_KUCUK`/`CEKMECE_PEEK` `BottomDrawer`'a birebir
+  // bu değerlerle veriliyor ki harita padding'iyle çekmece asla ayrışmasın.
+  const gorunenCekmeceYuksekligi = cekmeceKucuk ? CEKMECE_KUCUK : CEKMECE_PEEK;
   const cekmeceVar = nearestStations.length > 0 && !secili;
   const altKaplama = cekmeceAcik ? cekmeceYuksekligi : gorunenCekmeceYuksekligi;
   const gorunurYukseklik = pencere.height - ustKaplama - altKaplama;
@@ -800,7 +809,9 @@ export default function MapScreen() {
       </SafeAreaView>
 
       {/* Çekmece varken kontroller onun `aboveSlot`'unda (sürüklemeyle 1:1
-          hareket eder). Çekmece yokken burada, statik alt payla. */}
+          hareket eder). Çekmece yokken burada: seçili kart açıkken kartın
+          üstünde (`altKaplama`), aksi halde yalnız sekme çubuğunu geçecek
+          kadar yukarıda. */}
       {!cekmeceVar ? (
         <SafeAreaView
           style={styles.katman}
@@ -811,7 +822,10 @@ export default function MapScreen() {
             onRecenter={() => coords && konumaGit(coords)}
             onZoomIn={yakinlas}
             onZoomOut={uzaklas}
-            style={[styles.kontroller, { marginBottom: spacing.lg + altKaplama }]}
+            style={[
+              styles.kontroller,
+              { marginBottom: spacing.lg + (secili ? altKaplama : TAB_BAR_KAPLAMA) },
+            ]}
           />
         </SafeAreaView>
       ) : null}
@@ -861,6 +875,7 @@ export default function MapScreen() {
           onExpandedChange={setCekmeceAcik}
           minimized={cekmeceKucuk}
           onMinimizedChange={setCekmeceKucuk}
+          minimizedHeight={CEKMECE_KUCUK}
           peekLabel={`${nearestStations.length} istasyon yakında`}
           aboveSlot={
             <MapControls
