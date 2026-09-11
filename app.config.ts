@@ -70,13 +70,21 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     // düzeltmek kalıcı olmaz. Android paketi (`com.eroute.app`) ayrı ve
     // bilinçli olarak farklı -- Play kaydı henüz yok.
     bundleIdentifier: 'com.eroutes.app',
+    // Aynı kalıcılık tuzağı `bundleIdentifier` ile: Xcode'da Signing &
+    // Capabilities'ten elle Team seçmek `npm run ios`'un tetiklediği bir
+    // sonraki `expo prebuild`'de kayboluyor ("Signing for 'ERoute' requires
+    // a development team" hatasıyla geri geliyor). Buraya sabitlenince Expo
+    // her prebuild'de kendisi yazıyor. Değer, App Store dağıtım
+    // sertifikasının Team ID'si (`security find-identity -v -p codesigning`
+    // ile doğrulandı, 2026-09-10): Apple Distribution: Melik Mirza ÇELİK.
+    appleTeamId: '2U56CW5JDG',
     // App Store Connect'e yüklenen HER build numarası tek kullanımlık --
     // aynısı ikinci kez kabul edilmiyor. Burada tanımlı olmazsa Expo prebuild
     // sırasında '1'e sıfırlıyor (Xcode'da elle artırmak da kalıcı olmuyor,
     // bir sonraki `npm run ios`'ta kaybolur -- bkz. kararlar.md "App Store'a
-    // ilk yükleme"). Build 1 zaten yüklendi (2026-09-09); yeni bir arşiv
-    // almadan önce bunu artır.
-    buildNumber: '2',
+    // ilk yükleme"). Build 1 ve 2 zaten yüklendi (2026-09-09, 2026-09-10);
+    // yeni bir arşiv almadan önce bunu artır.
+    buildNumber: '3',
     infoPlist: {
       ...config.ios?.infoPlist,
       // iOS 14+ bunu istemeden gerçek cihaz Metro'ya (Mac'teki yerel IP,
