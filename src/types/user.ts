@@ -7,6 +7,22 @@
  * kendi belgemizde yaşıyor — Auth'ta böyle bir yer yok.
  */
 
+import { containsObjectionableContent } from '@/utils/contentModeration';
+
+export const DISPLAY_NAME_MAX_LENGTH = 80;
+
+/** Görünen ad yorumların yanında herkese açık olduğu için UGC gibi doğrulanır. */
+export function validateDisplayName(value: string): string | null {
+  const displayName = value.trim();
+  if (!displayName || displayName.length > DISPLAY_NAME_MAX_LENGTH) {
+    return `Ad 1–${DISPLAY_NAME_MAX_LENGTH} karakter arasında olmalı.`;
+  }
+  if (containsObjectionableContent(displayName)) {
+    return 'Ad, topluluk kurallarına aykırı olabilecek ifadeler içeriyor. Lütfen düzenle.';
+  }
+  return null;
+}
+
 /**
  * İstasyon listesinin varsayılan sıralaması (roadmap Faz 5).
  * Kullanıcı bir kez seçiyor, uygulama her açılışta hatırlıyor.

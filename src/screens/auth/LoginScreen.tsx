@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
-import { StyleSheet, Text, View } from 'react-native';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 import AuthLayout from '@/screens/auth/AuthLayout';
-import { Button, Input } from '@/components';
+import { Button, Input, SupportEmailButton } from '@/components';
 import { useAuth } from '@/hooks';
 import { colors, spacing, type as typeScale } from '@/theme';
 
 export default function LoginScreen() {
   const navigation = useNavigation();
-  const { signIn, signInAsGuest, error, busy, clearError } = useAuth();
+  const { signIn, signInAsGuest, sendPasswordReset, error, busy, clearError } = useAuth();
 
   const [email, setEmail] = useState('');
   const [sifre, setSifre] = useState('');
@@ -16,6 +16,7 @@ export default function LoginScreen() {
   // gelen Firebase hatası. Ekranda tek yer gösteriyoruz; yerel olan önce
   // geliyor, çünkü kullanıcı daha isteği göndermeden görmeli.
   const [yerelHata, setYerelHata] = useState<string | null>(null);
+  const [islem, setIslem] = useState<'giris' | 'sifre' | 'misafir' | null>(null);
   const hata = yerelHata ?? error;
 
   const gonder = async () => {
@@ -28,7 +29,34 @@ export default function LoginScreen() {
     // Hook hata fırlatmıyor: başarısızsa `false` dönüyor ve mesajı `error`
     // alanına koyuyor. Başarılıysa yönlendirme de yapmıyoruz — oturum
     // açılınca RootNavigator kendisi uygulama ekranlarına geçiyor.
+    setIslem('giris');
     await signIn(email, sifre);
+    setIslem(null);
+  };
+
+  const sifremiUnuttum = async () => {
+    setYerelHata(null);
+    clearError();
+    const adres = email.trim();
+    if (!/^\S+@\S+\.\S+$/.test(adres)) {
+      setYerelHata('Şifreni sıfırlamak için geçerli e-posta adresini yaz.');
+      return;
+    }
+    setIslem('sifre');
+    const ok = await sendPasswordReset(adres);
+    setIslem(null);
+    if (ok) {
+      Alert.alert(
+        'E-postanı kontrol et',
+        'Bu adres kayıtlıysa şifre sıfırlama bağlantısı gönderildi.',
+      );
+    }
+  };
+
+  const misafirGirisi = async () => {
+    setIslem('misafir');
+    await signInAsGuest();
+    setIslem(null);
   };
 
   return (
@@ -69,24 +97,40 @@ export default function LoginScreen() {
         onSubmitEditing={gonder}
         returnKeyType="go"
       />
+      <Button
+        label="Şifremi unuttum"
+        variant="quiet"
+        disabled={busy}
+        loading={busy && islem === 'sifre'}
+        onPress={() => void sifremiUnuttum()}
+      />
       {hata ? <Text style={styles.hata}>{hata}</Text> : null}
-      <Button label="Giriş yap" size="lg" block loading={busy} onPress={gonder} />
+      <Button
+        label="Giriş yap"
+        size="lg"
+        block
+        loading={busy && islem === 'giris'}
+        disabled={busy}
+        onPress={gonder}
+      />
 
       {/* Misafir girişi hesapsız kullanım DEĞİL: Firebase'in anonim
           oturumuyla gerçek bir uid alınıyor, çünkü veri katmanının tamamı
           "her isteğin bir uid'si var" varsayımına dayanıyor. Misafire
-          yalnızca harita açılıyor. */}
+          çekirdek harita, istasyon ve rota özellikleri açılıyor. */}
       <Button
         label="Misafir olarak devam et"
         variant="quiet"
         block
         disabled={busy}
-        onPress={signInAsGuest}
+        loading={busy && islem === 'misafir'}
+        onPress={() => void misafirGirisi()}
       />
       <Text style={styles.misafirNot}>
-        Misafirken yalnızca haritayı görebilirsin. Araç profili ve kayıtlı tercihler hesap
-        gerektiriyor.
+        Harita, istasyonlar ve rota hesabı misafir olarak kullanılabilir. Araç profili, puanlar ve
+        kayıtlı tercihler hesap gerektirir.
       </Text>
+      <SupportEmailButton block disabled={busy} />
     </AuthLayout>
   );
 }

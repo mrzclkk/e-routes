@@ -73,13 +73,16 @@ Bir işi bitmiş saymadan önce **dördü de** temiz geçmeli: `typecheck`, `lin
 
 ```bash
 npm run scan-provinces        # TomTom -> provinceStations/{il}. --force yeniden tara, --il=Konya tek il
-npm run scan-google-stations  # Google Places -> TomTom'da olmayanları ekle ($32/1000, maliyet freni var)
+npm run remove-google-stations # Eski Google Places ön-tarama kayıtlarını raporla; -- --apply ile temizle
 npm run dedupe-provinces      # tarama sonrası yinelenenleri ayıkla
 ```
 
 Ön koşul: `scripts/.credentials/firebase-adminsdk.json` (git'te yok — Firebase
-Console → Servis Hesapları) ve `.env` → `GOOGLE_PLACES_API_KEY`. ~30 günde bir
-`--force` ile tekrarlanır. Ayrıntı: `kararlar.md` → "İl-atama ve dedup".
+Console → Servis Hesapları). Ayrıntı: `kararlar.md` → "İl-atama ve dedup".
+
+`scanGoogleStations.ts` çalıştırılmamalıdır: Google Places toplu ön-tarama
+(pre-fetch) politikası nedeniyle devre dışıdır. Uygulama eski Google kayıtlarını
+da yayın veri yolundan çıkarır.
 
 ## Bu projeye özgü tuzaklar
 

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import {
   ActivityIndicator,
+  Alert,
   Keyboard,
   Linking,
   Pressable,
@@ -296,6 +297,29 @@ export default function MapScreen() {
   const ilkOdaklandiOnizleme = useRef(false);
   const ilkOdaklandiCanli = useRef(false);
   const [haritaHazir, setHaritaHazir] = useState(false);
+
+  const misafirdenCik = useCallback(() => {
+    Alert.alert(
+      'Giriş yap veya hesap oluştur',
+      'Devam edersen geçici misafir hesabın ve bu oturumdaki engel/şikâyet kayıtların kalıcı olarak silinecek.',
+      [
+        { text: 'Vazgeç', style: 'cancel' },
+        {
+          text: 'Devam et',
+          onPress: () => {
+            void signOut().then((ok) => {
+              if (!ok) {
+                Alert.alert(
+                  'Geçici hesap silinemedi',
+                  'İnternet bağlantını kontrol edip tekrar dene.',
+                );
+              }
+            });
+          },
+        },
+      ],
+    );
+  }, [signOut]);
 
   // Haritanın görünen çerçevesi. İstasyonlar buna göre çekiliyor: kullanıcı
   // nereye bakıyorsa orayı soruyoruz, tüm Türkiye'yi değil.
@@ -594,7 +618,8 @@ export default function MapScreen() {
           <Text style={typeScale.display}>Konum izni gerekli</Text>
           <Text style={styles.izinAciklama}>
             Sana en yakın şarj istasyonlarını gösterebilmek için konumunu bilmemiz gerekiyor.
-            Konumun cihazından çıkmıyor.
+            Konumun yakındaki istasyonları bulmak ve rota hesaplamak için kullanılır; hesabına
+            kaydedilmez.
           </Text>
           {error ? <Text style={styles.hata}>{error}</Text> : null}
           {/* Hook artık "izin bir daha istenebilir mi"yi söylüyor, o yüzden iki
@@ -619,12 +644,14 @@ export default function MapScreen() {
             </>
           )}
 
-          {/* Misafirin sekmesi yok; bu ekranda takılı kalırsa hesaba geçecek
-              başka bir yolu kalmıyor. `signOut` anonim oturumu bırakıp giriş
-              ekranına döndürüyor. */}
+          {/* Misafir hesap girişine bu izin ekranından da ulaşabilsin. */}
           {isGuest ? (
             <View style={styles.izinButonlar}>
-              <Button label="Giriş yap veya hesap oluştur" variant="quiet" onPress={signOut} />
+              <Button
+                label="Giriş yap veya hesap oluştur"
+                variant="quiet"
+                onPress={misafirdenCik}
+              />
             </View>
           ) : null}
         </View>
@@ -824,9 +851,8 @@ export default function MapScreen() {
               );
             })}
 
-            {/* Misafirde sekme çubuğu gizli olduğu için hesaba geçişin tek
-                yolu bu. `signOut` anonim oturumu bırakıyor, RootNavigator
-                giriş ekranına düşüyor. Çip satırının sağ ucunda duruyor:
+            {/* Misafirin geçici hesabını silip giriş ekranına geçiş. Çip
+                satırının sağ ucunda duruyor:
                 boş alan zaten orada ve üst blok tek bir şerit gibi okunuyor.
                 Arama açıkken çiplerle birlikte gizleniyor — o sırada sonuç
                 listesi bu alanı zaten kaplıyor. */}
@@ -835,7 +861,7 @@ export default function MapScreen() {
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="Giriş yap veya hesap oluştur"
-                  onPress={signOut}
+                  onPress={misafirdenCik}
                   style={({ pressed }) => [styles.misafirHapIci, pressed && styles.basiliSaydam]}
                 >
                   <Text style={styles.misafirHapYazi}>Giriş yap</Text>

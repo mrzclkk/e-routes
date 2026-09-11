@@ -1136,10 +1136,12 @@ sırasıyla çalışıyor (`src/services/auth.ts`, `src/services/users.ts`,
   çağrıldığında güvenli (ikisi de kendi no-op'unu tanıyor), bu yüzden
   `deleteCurrentUser` özel olarak başarısız olursa kullanıcıya jenerik değil,
   "verilerin silindi, tekrar dene" diyen ayrı bir hata mesajı gösteriliyor.
-- **Puanlar dahil değil.** `stations/{stationId}/ratings/{uid}` silinmiyor —
-  kullanıcının hangi istasyonlara puan verdiği hiçbir yerde global olarak
-  indekslenmiş değil (`ratings.ts`), client'tan bulmak bir collection-group
-  sorgusu + yeni bir güvenlik kuralı gerektirir. Bilinçli kapsam dışı.
+- **Puanlar artık dahil (2026-09-11).** App Store hesap silme şartı nedeniyle
+  `deleteUserData`, `ratings` collection-group sorgusuyla kullanıcının bütün
+  puan/yorumlarını bulup siliyor. Gerekli güvenlik izni `firestore.rules`,
+  `userId` collection-group indeksi `firestore.indexes.json` içinde. Aynı
+  akış kullanıcının engel listesini ve gönderdiği moderasyon raporlarını da
+  temizliyor.
 - **`firestore.rules`:** `users/{uid}` → `allow delete: if false;` idi,
   `allow delete: if isOwner(uid) && !isGuest();` oldu (`create`/`update` ile
   aynı desen). **Firebase Console → Firestore Database → Rules'a elle
@@ -2820,3 +2822,80 @@ snap'li başlamasın.
 **LoadingOverlay her ekranda:** `MapScreen` (`status === 'checking'`) ve
 `NavScreen` (ilk GPS sabiti beklenirken) artık ortalı Liquid Glass
 `LoadingOverlay` gösteriyor — RouteScreen deseniyle aynı.
+
+---
+
+## 2026-09-11 — App Store 2.1 yayın hazırlığı ve güvenlik kararları
+
+Apple'ın ilk uygulama gönderimi için istediği ek bilgi ve fiziksel cihaz
+kanıtları incelendi. Uygulama tarafındaki eksikler tamamlandı; hesap/servis
+sahibi erişimi gerektiren işlemler koddan ayrı tutuldu. Ayrıntılı teslim ve
+kanıt listesi `docs/app-store-readiness-2026-09-11.md` dosyasındadır.
+
+### Hesap ve erişim
+
+- Misafir kullanıcı Harita, İstasyonlar ve Rota ana özelliklerini giriş
+  yapmadan kullanabilir; yalnız Profil sekmesi hesap gerektirir.
+- Misafirden giriş ekranına geçerken oluşturulmuş Firebase anonim hesabı,
+  engelleri ve raporları kullanıcı onayıyla silinir. Böylece görünmez anonim
+  hesap birikmesi azaltılır.
+- Normal hesap silme uygulama içinden başlatılır ve yeniden kimlik doğrulama
+  sonrasında Auth hesabıyla birlikte profil, araçlar, puanlar/yorumlar,
+  engeller ve kullanıcının oluşturduğu raporları siler.
+- Şifre sıfırlama e-postası giriş ekranından gönderilir. Destek iletişimi
+  `expo-mail-composer` ile iOS'un native e-posta penceresinde
+  `eroute.dev@gmail.com` adresine hazırlanır.
+
+### Kullanıcı içeriği ve moderasyon
+
+- Görünen ad ve yorumlarda sakıncalı içerik filtresi uygulanır.
+- Kullanıcı yorum şikâyet edebilir, yorum sahibini engelleyebilir ve
+  engellediği kişinin içerikleri kendisine gösterilmez.
+- Moderasyon raporları 24 saat içinde incelenecek şekilde operasyon
+  prosedürü `docs/content-moderation.md` içinde tanımlandı.
+- İlgili Firestore kuralları ve bileşik indeksler repoya eklendi. Üretime
+  dağıtım ve gerçek üretim testi Firebase sahibi Mirza tarafından yapılacak;
+  bu adım tamamlanmadan hesap silme/moderasyon sunucu tarafında yayınlanmış
+  sayılmaz.
+
+### İzinler, derleme ve App Store paketi
+
+- Konum yalnız uygulama kullanımdayken istenir. Arka plan konumu ve hareket
+  izni release paketinden çıkarıldı.
+- Yerel ağ açıklaması yalnız `EROUTE_LOCAL_NETWORK_DEBUG=1` ile oluşturulan
+  geliştirme derlemesine eklenir; App Store release paketinde bulunmaz.
+- Bundle kimliği `com.eroutes.app`, sürüm `1.0.0`, build `3` olarak
+  doğrulandı. Yalnız standart/muaf şifreleme kullanıldığı
+  `ITSAppUsesNonExemptEncryption=false` ile bildirildi.
+- Release arşivi Xcode ile başarıyla üretildi ve JS bundle içerdiği
+  doğrulandı. Yerel anahtarlıkta yalnız Apple Development sertifikası olduğu
+  için App Store'a gönderilecek Apple Distribution imzalı son arşiv Mirza'nın
+  takım hesabıyla alınacak. Build 3 daha önce yüklendiyse build numarası
+  artırılacak.
+
+### İstasyon kaynakları ve üçüncü taraf koşulları
+
+- İstasyon verisinin uygulama kaynakları TomTom (birincil) ve Open Charge Map
+  (yedek) olarak sınırlandı; Google Maps yalnız harita zemini olarak
+  kullanılır.
+- Google Places toplu ön-tarama script'i kalıcı veri saklama/önceden çekme
+  koşulları nedeniyle devre dışı bırakıldı. Daha önce kaydedilmiş
+  `source: 'google'` kayıtları çalışma zamanında kesin olarak dışlanır.
+- Eski Google kayıtlarını önce raporlayan, yalnız `--apply` verilirse silen
+  `npm run remove-google-stations` bakım komutu eklendi. Üretim silme işlemi
+  Firebase yetkisi olan Mirza tarafından yapılacak. Kaldırılan eski tarama
+  uygulaması Git geçmişinden geri alınabilir.
+- Google Maps, TomTom ve Open Charge Map atıfları uygulamada görünür tutuldu;
+  OCM lisans bağlantısı eklendi.
+
+### Yayından önce dışarıda kalan zorunlu adımlar
+
+- Kullanıcının isteğiyle KVKK aydınlatma metni, gizlilik politikası ve kullanım
+  koşulları şimdilik ertelendi. Bunların herkese açık URL'leri ve uygulama içi
+  bağlantıları tamamlanmadan yayın gönderimi hazır kabul edilmeyecek.
+- App Store Connect'teki App Privacy, yaş derecelendirmesi, destek URL'si,
+  inceleme notları, fiziksel cihaz ekran kaydı ve varsa demo hesap bilgileri
+  hesap sahibi tarafından doldurulacak.
+- Firebase rules/indexes dağıtımı, Google kayıtlarının üretim temizliği ve
+  Apple Distribution imzalı son arşiv dış yetki gerektirdiğinden bu repodaki
+  otomatik kanıtların kapsamı dışındadır.

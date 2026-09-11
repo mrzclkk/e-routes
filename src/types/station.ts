@@ -12,12 +12,10 @@ import type { Coords } from '@/types/location';
 /**
  * Veriyi hangi sağlayıcı verdi. Kimlikte ve hata ayıklamada kullanılıyor.
  *
- * `google` canlı aramada HİÇ kullanılmıyor (`src/services/providers/` içinde
- * karşılığı yok) — yalnızca `scripts/scanGoogleStations.ts`'in TomTom'da
- * eksik bulup `provinceStations` önbelleğine eklediği istasyonları
- * işaretliyor. Bu yüzden bu kaynaktaki istasyonlar konum/isim dışında
- * ayrıntı (soket, güç, adres) taşımaz — kararlar.md → "Google — il önbelleği
- * zenginleştirme".
+ * `google`, daha önce bakım script'iyle yazılmış eski Firestore belgelerini
+ * okuyabilmek için tipte tutuluyor. Google Places toplu ön-tarama politikalara
+ * uygun olmadığı için bu kayıtlar `provinceStationsCache` tarafından yayın
+ * veri yolundan çıkarılır; yeni kayıt üretilmez.
  */
 export type StationSource = 'tomtom' | 'ocm' | 'google';
 
@@ -64,6 +62,16 @@ export interface Station {
    */
   id: string;
   source: StationSource;
+  /**
+   * Open Charge Map kayıtlarında asıl veri sağlayıcısı ve lisansı. OCM
+   * şartları bu bilginin son kullanıcıya görünür olmasını istiyor. Eski
+   * önbellek kayıtlarında bulunmayabileceği için opsiyonel.
+   */
+  attribution?: {
+    provider: string;
+    providerUrl: string | null;
+    license: string | null;
+  };
   /** Sağlayıcının kendi kimliği — canlı müsaitlik sorgusu bunu istiyor. */
   sourceId: string;
 

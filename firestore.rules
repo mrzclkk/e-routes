@@ -82,6 +82,33 @@ service cloud.firestore {
         && isTimestamp(data.updatedAt);
     }
 
+    function isValidBlockedUser(data, blockedUserId) {
+      return data.keys().hasOnly(['blockedUserId', 'createdAt'])
+        && data.blockedUserId == blockedUserId
+        && isTimestamp(data.createdAt);
+    }
+
+    function isValidContentReport(data) {
+      return data.keys().hasOnly([
+          'reporterId',
+          'reportedUserId',
+          'stationId',
+          'ratingId',
+          'reason',
+          'status',
+          'createdAt'
+        ])
+        && data.reporterId == request.auth.uid
+        && data.reportedUserId != request.auth.uid
+        && isNonEmptyString(data.reportedUserId, 128)
+        && isNonEmptyString(data.stationId, 300)
+        && isNonEmptyString(data.ratingId, 128)
+        && data.ratingId == data.reportedUserId
+        && data.reason in ['inappropriate']
+        && data.status == 'open'
+        && isTimestamp(data.createdAt);
+    }
+
     // stations/{stationId}/ratings/{userId} — istasyon puanları.
     //
     // Belge kimliği puanı verenin uid'si: "kişi başı istasyon başına tek puan"
@@ -99,6 +126,28 @@ service cloud.firestore {
         && !isGuest()
         && isValidRating(request.resource.data, stationId, userId);
       allow delete: if isOwner(userId) && !isGuest();
+    }
+
+    // Hesap silme sırasında kullanıcının farklı istasyonlara dağılmış bütün
+    // puanlarını tek sorguyla bulabilmesi için collection-group izni. Sorgu
+    // `where('userId', '==', request.auth.uid)` kısıtını taşımak zorunda;
+    // Firestore kuralları filtre olmadığı için başka kullanıcıların puanları
+    // bu izinle listelenemez.
+    match /{path=**}/ratings/{ratingId} {
+      allow list: if request.auth != null
+        && !isGuest()
+        && resource.data.userId == request.auth.uid;
+    }
+
+    // Uygunsuz yorum şikâyetleri. Kullanıcı yalnız kendi raporunu oluşturup
+    // hesap silerken okuyabilir/silebilir; raporları inceleme ve kapatma Admin
+    // SDK/Firebase Console üzerinden yapılır (Admin kuralları bypass eder).
+    match /contentReports/{reportId} {
+      allow create: if request.auth != null
+        && isValidContentReport(request.resource.data);
+      allow get, list, delete: if request.auth != null
+        && resource.data.reporterId == request.auth.uid;
+      allow update: if false;
     }
 
     // provinceStations/{il} — il başına önbelleklenmiş TomTom istasyon
@@ -164,9 +213,8 @@ service cloud.firestore {
       // Hesap silme: yalnız sahibi, misafir değilse. `deleteUserData`
       // (src/services/users.ts) aynı batch'te araçları da siliyor —
       // `vehicles/{vehicleId}`'nin kendi `allow delete` kuralı zaten var,
-      // burada ayrıca bir şey gerekmiyor. NOT: kullanıcının istasyon puanları
-      // (`stations/{stationId}/ratings/{uid}`) bu silmeye dahil değil,
-      // bilinçli kapsam dışı — bkz. kararlar.md → "İstisna — Ayarlar ekranı".
+      // burada ayrıca bir şey gerekmiyor. Kullanıcının farklı istasyonlara
+      // dağılmış puanları yukarıdaki collection-group izniyle önce silinir.
       allow delete: if isOwner(uid) && !isGuest();
 
       // users/{uid}/vehicles/{vehicleId} — araç profilleri.
@@ -179,6 +227,15 @@ service cloud.firestore {
           && request.resource.data.createdAt == resource.data.createdAt
           // Sahip devredilemez.
           && request.resource.data.ownerId == resource.data.ownerId;
+        allow delete: if isOwner(uid);
+      }
+
+      // Kullanıcının kişisel engel listesi. Başka hesaplar bu listeyi
+      // okuyamaz; belge kimliği doğrudan engellenen kullanıcının uid'sidir.
+      match /blockedUsers/{blockedUserId} {
+        allow read: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && isValidBlockedUser(request.resource.data, blockedUserId);
         allow delete: if isOwner(uid);
       }
     }

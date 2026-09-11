@@ -12,7 +12,12 @@ import {
   verifyPassword,
   type AuthUser,
 } from '@/services/auth';
-import { deleteUserData, ensureUserProfile, updateUserProfile } from '@/services/users';
+import {
+  deleteGuestUserData,
+  deleteUserData,
+  ensureUserProfile,
+  updateUserProfile,
+} from '@/services/users';
 import { startAuthListener, useAuthStore, type AuthStatus } from '@/store/authStore';
 import type { UserProfile, UserProfilePatch } from '@/types';
 
@@ -48,8 +53,8 @@ export interface UseAuthResult {
   initializing: boolean;
   isSignedIn: boolean;
   /**
-   * Misafir oturumu mu? Misafirin profili ve aracı yok; arayüz yalnızca
-   * haritayı gösteriyor.
+   * Misafir oturumu mu? Misafirin profili ve aracı yok; harita, istasyon
+   * listesi ve rota gibi hesap gerektirmeyen çekirdek özellikleri kullanır.
    */
   isGuest: boolean;
   /** Bir işlem sürüyor: butonu kilitle, göstergeyi çevir. */
@@ -57,9 +62,10 @@ export interface UseAuthResult {
 
   signUp: (email: string, password: string, displayName: string) => Promise<boolean>;
   signIn: (email: string, password: string) => Promise<boolean>;
-  /** Hesap açmadan, yalnızca harita için giriş. */
+  /** Hesap açmadan çekirdek harita/istasyon/rota özelliklerine giriş. */
   signInAsGuest: () => Promise<boolean>;
-  signOut: () => Promise<void>;
+  /** Normal hesabı oturumdan çıkarır; misafir hesabını verileriyle kalıcı siler. */
+  signOut: () => Promise<boolean>;
   sendPasswordReset: (email: string) => Promise<boolean>;
   /** Oturum açıkken şifre değiştirir — önce mevcut şifreyle yeniden kimlik
    *  doğrulaması yapar (bkz. `@/services/auth`), sonra günceller. */
@@ -151,8 +157,17 @@ export function useAuth(): UseAuthResult {
     [run],
   );
 
-  const signOut = useCallback(async () => {
-    await run(async () => {
+  const signOut = useCallback(() => {
+    return run(async () => {
+      const currentUser = useAuthStore.getState().user;
+      if (currentUser?.isAnonymous) {
+        // Anonim giriş de Firebase'de gerçek bir hesap oluşturur. Apple'ın
+        // hesap silme kuralı otomatik açılan misafir hesaplarını da kapsar;
+        // bu yüzden "çıkış" misafirde oturumu bırakmakla yetinmez.
+        await deleteGuestUserData(currentUser.uid);
+        await deleteCurrentUser();
+        return;
+      }
       await authSignOut();
     });
   }, [run]);

@@ -1,3 +1,5 @@
+import { containsObjectionableContent } from '@/utils/contentModeration';
+
 /**
  * İstasyon puanlaması.
  *
@@ -50,6 +52,8 @@ export const RATING_LIMITS = {
   maxCommentLength: 500,
 } as const;
 
+export { containsObjectionableContent } from '@/utils/contentModeration';
+
 /**
  * Puanı doğrular; hata yoksa `null` döner.
  *
@@ -66,6 +70,9 @@ export function validateRating(score: number, comment: string | null): string | 
   }
   if (comment !== null && comment.length > RATING_LIMITS.maxCommentLength) {
     return `Yorum en fazla ${RATING_LIMITS.maxCommentLength} karakter olabilir.`;
+  }
+  if (comment !== null && containsObjectionableContent(comment)) {
+    return 'Yorum, topluluk kurallarına aykırı olabilecek ifadeler içeriyor. Lütfen düzenle.';
   }
   return null;
 }

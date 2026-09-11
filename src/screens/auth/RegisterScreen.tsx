@@ -5,6 +5,7 @@ import AuthLayout from '@/screens/auth/AuthLayout';
 import { Button, Input } from '@/components';
 import { useAuth } from '@/hooks';
 import { colors, spacing, type as typeScale } from '@/theme';
+import { validateDisplayName } from '@/types';
 
 /** Firebase'in alt sınırı 6; kullanıcıya da bu söyleniyor. */
 const MIN_SIFRE = 6;
@@ -23,7 +24,8 @@ export default function RegisterScreen() {
 
   const dogrula = () => {
     const h: Record<string, string> = {};
-    if (!ad.trim()) h.ad = 'Adını yaz.';
+    const adHatasi = validateDisplayName(ad);
+    if (adHatasi) h.ad = adHatasi;
     if (!email.trim()) h.email = 'E-posta gerekli.';
     else if (!/^\S+@\S+\.\S+$/.test(email.trim())) h.email = 'Geçerli bir e-posta yaz.';
     if (sifre.length < MIN_SIFRE) h.sifre = `Şifre en az ${MIN_SIFRE} karakter olmalı.`;

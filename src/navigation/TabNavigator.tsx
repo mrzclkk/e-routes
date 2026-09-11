@@ -33,17 +33,12 @@ export default function TabNavigator() {
         // olması altındaki içeriğin camdan sızmasını sağlıyor; ekranların
         // kendi alt boşluğu bu yüzden çubuk yüksekliğini hesaba katıyor.
         tabBarBackground: () => <GlassSurface radius={0} strong style={StyleSheet.absoluteFill} />,
-        // Misafirde tek sekme kalıyor; tek elemanlı bir sekme çubuğu yer
-        // kaplamaktan başka bir iş görmediği için tamamen gizleniyor —
-        // misafir tam ekran harita görüyor.
-        tabBarStyle: isGuest
-          ? { display: 'none' }
-          : {
-              position: 'absolute',
-              backgroundColor: 'transparent',
-              borderTopWidth: 0,
-              elevation: 0,
-            },
+        tabBarStyle: {
+          position: 'absolute',
+          backgroundColor: 'transparent',
+          borderTopWidth: 0,
+          elevation: 0,
+        },
         // SF Pro, Barlow Semi Condensed'dan geniş: "İstasyonlar" dört sekmeli
         // çubukta kırpılmasın diye etiket bir tık küçültüldü (eski Barlow'da
         // 12.5 sığıyordu).
@@ -54,18 +49,14 @@ export default function TabNavigator() {
       })}
     >
       <Tab.Screen name="Map" component={MapScreen} options={{ title: 'Harita' }} />
-
-      {/* Misafire yalnızca harita açık. Ekranları gizlemek yerine ağaçtan
-          tamamen çıkarıyoruz: gizli ama var olan bir sekmeye `navigate` ile
-          yine gidilebilirdi. */}
+      {/* Harita, istasyon listesi ve rota hesabın anlamlı olmadığı çekirdek
+          işlevler; misafir de kullanır. Yalnız profil/araç tercihleri hesap
+          gerektirir. Bu ayrım aynı zamanda kartlardaki "Rota oluştur"
+          hedefinin misafir navigasyon ağacında da bulunmasını garanti eder. */}
+      <Tab.Screen name="Stations" component={StationsScreen} options={{ title: 'İstasyonlar' }} />
+      <Tab.Screen name="Route" component={RouteScreen} options={{ title: 'Rota' }} />
       {!isGuest ? (
         <Tab.Group>
-          <Tab.Screen
-            name="Stations"
-            component={StationsScreen}
-            options={{ title: 'İstasyonlar' }}
-          />
-          <Tab.Screen name="Route" component={RouteScreen} options={{ title: 'Rota' }} />
           <Tab.Screen name="Profile" component={ProfileScreen} options={{ title: 'Profil' }} />
         </Tab.Group>
       ) : null}

@@ -1,7 +1,7 @@
 /**
  * `provinceStations/{il}` yazma/okuma — Firestore'un **belge başına 1 MiB**
  * sınırı için parçalama mantığı. `scanProvinceStations.ts`,
- * `scanGoogleStations.ts` ve `dedupeProvinceStations.ts` ortak kullanıyor
+ * `dedupeProvinceStations.ts` ve veri temizlik script'leri ortak kullanıyor
  * (hepsi Firebase Admin SDK).
  *
  * KÜÇÜK İL: eski düzen — istasyonlar ana belgenin `stations` alanında.

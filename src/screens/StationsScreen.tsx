@@ -353,10 +353,20 @@ export default function StationsScreen() {
           </View>
         }
         ListFooterComponent={
-          // Liste TomTom+OCM+Google karışık olabilir (bkz. StationSource);
-          // atıf yalnız listede gerçekten TomTom kaynaklı istasyon varsa.
-          gosterilen.some(({ station }) => station.source === 'tomtom') ? (
-            <Text style={styles.atif}>İstasyonlar: {tomtomAtfi}</Text>
+          gosterilen.length > 0 ? (
+            <View style={styles.atiflar}>
+              {gosterilen.some(({ station }) => station.source === 'tomtom') ? (
+                <Text style={styles.atif}>İstasyonlar: {tomtomAtfi}</Text>
+              ) : null}
+              {gosterilen.some(({ station }) => station.source === 'google') ? (
+                <Text style={styles.atif}>Bazı istasyon konumları: Google Maps</Text>
+              ) : null}
+              {gosterilen.some(({ station }) => station.source === 'ocm') ? (
+                <Text style={styles.atif}>
+                  Bazı istasyonlar: Open Charge Map ve kayıt sağlayıcıları
+                </Text>
+              ) : null}
+            </View>
           ) : null
         }
         ListEmptyComponent={
@@ -462,8 +472,8 @@ const styles = StyleSheet.create({
     ...typeScale.caption,
     color: colors.inkMuted,
     textAlign: 'center',
-    paddingTop: spacing.md,
   },
+  atiflar: { gap: spacing.xs, paddingTop: spacing.md },
   liste: {
     paddingHorizontal: spacing.xl,
     paddingTop: spacing.xxl,

@@ -56,6 +56,11 @@ interface OcmPoi {
     Longitude?: number;
   };
   OperatorInfo?: { Title?: string } | null;
+  DataProvider?: {
+    Title?: string;
+    WebsiteURL?: string | null;
+    License?: string | null;
+  } | null;
   UsageCost?: string | null;
   Connections?: OcmConnection[];
 }
@@ -90,6 +95,11 @@ function toStation(poi: OcmPoi): Station | null {
     id: `ocm:${sourceId}`,
     source: 'ocm',
     sourceId,
+    attribution: {
+      provider: poi.DataProvider?.Title?.trim() || 'Open Charge Map katkıcıları',
+      providerUrl: poi.DataProvider?.WebsiteURL?.trim() || 'https://openchargemap.org',
+      license: poi.DataProvider?.License?.trim() || 'CC BY 4.0',
+    },
     name: poi.AddressInfo?.Title?.trim() || 'Şarj istasyonu',
     coords: { latitude: lat, longitude: lon },
     connectors,
