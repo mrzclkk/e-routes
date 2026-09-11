@@ -1,0 +1,243 @@
+rules_version = '2';
+
+// E-Route — Firestore güvenlik kuralları (Faz 2)
+//
+// NEDEN ÖNEMLİ: Firestore'a istemciden doğrudan yazılıyor, arada bizim
+// sunucumuz yok. Yani "kim neyi okuyabilir/yazabilir" sorusunun tek cevabı bu
+// dosya. Varsayılan olarak HER ŞEY YASAK; aşağıda yalnızca izin verilenler var.
+//
+// NASIL YÜKLENİR (Firebase CLI kurmadan):
+//   Firebase Console → Firestore Database → Rules sekmesi → bu dosyanın
+//   içeriğini yapıştır → Publish.
+//
+// Test veritabanı "30 gün herkese açık" kuralıyla geliyor; onu bununla
+// değiştirmeden gerçek veriyle çalışma.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Giriş yapmış ve tam da bu kullanıcı mı?
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    // Misafir (anonim) oturum mu? Anonim kullanıcının da gerçek bir uid'si
+    // var, yani `isOwner` ondan geçiyor. Ama misafir profil ve araç
+    // kaydedemesin istiyoruz: isimsiz, e-postasız belgeler birikmesin.
+    // E-posta zorunluluğu bunu zaten dolaylı engelliyordu; niyeti açık
+    // yazmak, ileride e-posta kuralı gevşetilirse kapının açılmasını önler.
+    function isGuest() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider == 'anonymous';
+    }
+
+    function isNonEmptyString(value, maxLength) {
+      return value is string && value.size() > 0 && value.size() <= maxLength;
+    }
+
+    // Sunucu zaman damgası veya (istemci önbelleğinde henüz beklerken) boş.
+    function isTimestamp(value) {
+      return value is timestamp;
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasOnly(['email', 'displayName', 'preferredSort', 'defaultVehicleId', 'createdAt', 'updatedAt'])
+        && isNonEmptyString(data.email, 320)
+        && data.displayName is string && data.displayName.size() <= 80
+        && data.preferredSort in ['distance', 'price', 'power']
+        && (data.defaultVehicleId == null || data.defaultVehicleId is string)
+        && isTimestamp(data.createdAt)
+        && isTimestamp(data.updatedAt);
+    }
+
+    function isValidVehicle(data, uid) {
+      return data.keys().hasOnly(['ownerId', 'make', 'model', 'batteryCapacityKwh', 'maxChargePowerKw', 'connectorTypes', 'createdAt', 'updatedAt'])
+        && data.ownerId == uid
+        && isNonEmptyString(data.make, 60)
+        && isNonEmptyString(data.model, 60)
+        // Sınırlar src/types/vehicle.ts içindeki VEHICLE_LIMITS ile aynı olmalı.
+        && data.batteryCapacityKwh is number
+        && data.batteryCapacityKwh >= 5 && data.batteryCapacityKwh <= 250
+        && data.maxChargePowerKw is number
+        && data.maxChargePowerKw >= 1 && data.maxChargePowerKw <= 400
+        && data.connectorTypes is list
+        && data.connectorTypes.size() > 0
+        && data.connectorTypes.size() <= 5
+        && data.connectorTypes.hasOnly(['Type 1', 'Type 2', 'CCS2', 'CHAdeMO', 'Tesla'])
+        && isTimestamp(data.createdAt)
+        && isTimestamp(data.updatedAt);
+    }
+
+    function isValidRating(data, stationId, userId) {
+      return data.keys().hasOnly(['stationId', 'userId', 'score', 'comment', 'authorName', 'updatedAt'])
+        && data.stationId == stationId
+        && data.userId == userId
+        // `is int` şart: 4.5 gibi kesirli bir puan ortalamayı bozardı.
+        && data.score is int
+        && data.score >= 1 && data.score <= 5
+        && (data.comment == null
+            || (data.comment is string && data.comment.size() <= 500))
+        && (data.authorName == null
+            || (data.authorName is string && data.authorName.size() <= 80))
+        && isTimestamp(data.updatedAt);
+    }
+
+    function isValidBlockedUser(data, blockedUserId) {
+      return data.keys().hasOnly(['blockedUserId', 'createdAt'])
+        && data.blockedUserId == blockedUserId
+        && isTimestamp(data.createdAt);
+    }
+
+    function isValidContentReport(data) {
+      return data.keys().hasOnly([
+          'reporterId',
+          'reportedUserId',
+          'stationId',
+          'ratingId',
+          'reason',
+          'status',
+          'createdAt'
+        ])
+        && data.reporterId == request.auth.uid
+        && data.reportedUserId != request.auth.uid
+        && isNonEmptyString(data.reportedUserId, 128)
+        && isNonEmptyString(data.stationId, 300)
+        && isNonEmptyString(data.ratingId, 128)
+        && data.ratingId == data.reportedUserId
+        && data.reason in ['inappropriate']
+        && data.status == 'open'
+        && isTimestamp(data.createdAt);
+    }
+
+    // stations/{stationId}/ratings/{userId} — istasyon puanları.
+    //
+    // Belge kimliği puanı verenin uid'si: "kişi başı istasyon başına tek puan"
+    // kuralı yolun kendisinden çıkıyor, ayrıca denetlemeye gerek yok.
+    //
+    // `stations/{stationId}` üst belgesi yok ve olmayacak — istasyon verisi
+    // bizde değil, TomTom/OCM'de. Burada yalnızca kullanıcının ürettiği
+    // puanlar duruyor.
+    match /stations/{stationId}/ratings/{userId} {
+      // Ortalama puan herkese açık bilgi; misafir de görebiliyor.
+      allow read: if request.auth != null;
+
+      // Yazma yalnızca kendi puanına ve misafir değilse.
+      allow create, update: if isOwner(userId)
+        && !isGuest()
+        && isValidRating(request.resource.data, stationId, userId);
+      allow delete: if isOwner(userId) && !isGuest();
+    }
+
+    // Hesap silme sırasında kullanıcının farklı istasyonlara dağılmış bütün
+    // puanlarını tek sorguyla bulabilmesi için collection-group izni. Sorgu
+    // `where('userId', '==', request.auth.uid)` kısıtını taşımak zorunda;
+    // Firestore kuralları filtre olmadığı için başka kullanıcıların puanları
+    // bu izinle listelenemez.
+    match /{path=**}/ratings/{ratingId} {
+      allow list: if request.auth != null
+        && !isGuest()
+        && resource.data.userId == request.auth.uid;
+    }
+
+    // Uygunsuz yorum şikâyetleri. Kullanıcı yalnız kendi raporunu oluşturup
+    // hesap silerken okuyabilir/silebilir; raporları inceleme ve kapatma Admin
+    // SDK/Firebase Console üzerinden yapılır (Admin kuralları bypass eder).
+    match /contentReports/{reportId} {
+      allow create: if request.auth != null
+        && isValidContentReport(request.resource.data);
+      allow get, list, delete: if request.auth != null
+        && resource.data.reporterId == request.auth.uid;
+      allow update: if false;
+    }
+
+    // provinceStations/{il} — il başına önbelleklenmiş TomTom istasyon
+    // taraması (bkz. scripts/scanProvinceStations.ts).
+    //
+    // İstemciden hiç yazılmıyor: Admin SDK ile çalışan bakım script'i
+    // dolduruyor, kurallar Admin SDK isteklerine zaten uygulanmıyor —
+    // `allow write: if false` burada gerçek bir engelleme, olası bir
+    // istemci kodu hatasına karşı savunma.
+    match /provinceStations/{il} {
+      allow read: if request.auth != null;
+      allow write: if false;
+
+      // parts/{n} — büyük iller (İstanbul ~2.700 istasyon) Firestore'un
+      // 1 MiB belge sınırını aşıyor; istasyonlar bu alt koleksiyona
+      // dilimleniyor (bkz. scripts/provinceStore.ts). Ana belgeyle aynı
+      // erişim: herkes okur, yalnızca Admin SDK yazar.
+      match /parts/{n} {
+        allow read: if request.auth != null;
+        allow write: if false;
+      }
+    }
+
+    // vehicleCatalog/{modelId} — araç formundaki marka/model seçicisinin
+    // kaynağı (bkz. scripts/seedVehicleCatalog.ts).
+    //
+    // Firestore'da durmasının tek nedeni: yeni bir model çıktığında listeye
+    // girmesi için uygulama sürümü gerekmesin, Console'dan belge eklensin.
+    // Yani bu bir REFERANS koleksiyonu, kullanıcı verisi değil.
+    //
+    // Misafir de okuyabiliyor: araç kaydedemese bile formu açıp
+    // görebiliyor. Yazma yalnızca Admin SDK ile (kurallar ona uygulanmıyor);
+    // `if false` istemci tarafından gelebilecek bir yazmayı engelliyor.
+    match /vehicleCatalog/{modelId} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+
+    // operatorPrices/{operatorId} — operatörlerin ilan ettiği şarj tarifeleri
+    // (bkz. scripts/seedOperatorPrices.ts). vehicleCatalog gibi bir REFERANS
+    // koleksiyonu: insan tarafından okunup girilen, herkese aynı görünen veri.
+    match /operatorPrices/{operatorId} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+
+    // users/{uid} — profil. Belge kimliği Auth uid'si, o yüzden sahiplik
+    // kontrolü yolun kendisinden çıkıyor, ayrı bir alan okumaya gerek yok.
+    match /users/{uid} {
+      allow get: if isOwner(uid);
+      // Liste okuması kapalı: kimse "tüm kullanıcılar"ı çekemesin.
+      allow list: if false;
+
+      allow create: if isOwner(uid) && !isGuest() && isValidUser(request.resource.data);
+      // updateDoc kısmi gönderse de request.resource.data BİRLEŞMİŞ belgeyi
+      // taşıyor, bu yüzden aynı doğrulama güncellemede de çalışıyor.
+      allow update: if isOwner(uid)
+        && !isGuest()
+        && isValidUser(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.email == resource.data.email;
+
+      // Hesap silme: yalnız sahibi, misafir değilse. `deleteUserData`
+      // (src/services/users.ts) aynı batch'te araçları da siliyor —
+      // `vehicles/{vehicleId}`'nin kendi `allow delete` kuralı zaten var,
+      // burada ayrıca bir şey gerekmiyor. Kullanıcının farklı istasyonlara
+      // dağılmış puanları yukarıdaki collection-group izniyle önce silinir.
+      allow delete: if isOwner(uid) && !isGuest();
+
+      // users/{uid}/vehicles/{vehicleId} — araç profilleri.
+      match /vehicles/{vehicleId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && !isGuest() && isValidVehicle(request.resource.data, uid);
+        allow update: if isOwner(uid)
+          && !isGuest()
+          && isValidVehicle(request.resource.data, uid)
+          && request.resource.data.createdAt == resource.data.createdAt
+          // Sahip devredilemez.
+          && request.resource.data.ownerId == resource.data.ownerId;
+        allow delete: if isOwner(uid);
+      }
+
+      // Kullanıcının kişisel engel listesi. Başka hesaplar bu listeyi
+      // okuyamaz; belge kimliği doğrudan engellenen kullanıcının uid'sidir.
+      match /blockedUsers/{blockedUserId} {
+        allow read: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && isValidBlockedUser(request.resource.data, blockedUserId);
+        allow delete: if isOwner(uid);
+      }
+    }
+  }
+}

@@ -8,13 +8,22 @@ hesap akışları, üçüncü taraf veri lisansları ve App Store Connect teslim
 **Kapsam dışı (ürün sahibinin isteğiyle ertelendi):** KVKK aydınlatma metni,
 gizlilik politikası ve kullanım koşullarının nihai metni/yayını.
 
+**Bu rapora bağlı teslimler:**
+
+- [iOS simülatör uçtan uca QA raporu ve 24 kanıt ekranı](./simulator-qa-2026-09-11.md)
+- [Mirza için eksiksiz yayın runbook'u](./mirza-release-runbook-2026-09-11.md)
+- [Firebase Rules'a tamamen yapıştırılacak tarihli metin](./firebase-console-rules-2026-09-11.txt)
+- [Dağıtılacak Firestore indeks tanımı](./firebase-console-indexes-2026-09-11.json)
+
 ## Sonuç
 
-Uygulamanın kod tarafındaki başlıca App Review eksikleri giderildi ve aynı
-kaynakla gerçek bir iOS **Release archive** başarıyla üretildi. Uygulama henüz
-yeniden incelemeye gönderilmemeli. Bunun nedeni yeni bir kod hatası değil;
-aşağıdaki dış işlemler tamamlanmadan Apple'ın bilgi talebi ve Google Maps
-Platform koşulları karşılanmış sayılmaz:
+Uygulamanın kod tarafındaki başlıca App Review eksikleri giderildi, aynı
+kaynakla gerçek bir iOS **Release archive** başarıyla üretildi ve misafir ana
+akışları native iOS simülatöründe uçtan uca çalıştırıldı. Uygulama henüz yeniden
+incelemeye gönderilmemeli. Simülatör testi, üretim Firebase kurallarının repodaki
+sürümden geri kaldığını ve iki gerçek `permission-denied` hatası oluşturduğunu
+kanıtladı. Aşağıdaki dış işlemler tamamlanmadan Apple'ın bilgi talebi ve Google
+Maps Platform koşulları karşılanmış sayılmaz:
 
 1. Ertelenen gizlilik/KVKK/kullanım koşulları sayfalarının herkese açık URL'leri
    hazırlanmalı ve uygulamaya bağlanmalı.
@@ -34,7 +43,7 @@ Kaynak: [App Review Guidelines — Before You Submit ve 2.1](https://developer.a
 | Alan | Yapılan | Durum / kanıt |
 |---|---|---|
 | Misafir erişimi | Harita, İstasyonlar ve Rota hesap oluşturmadan kullanılabiliyor; yalnız profil hesap gerektiriyor. | Tamamlandı |
-| Misafir hesabı silme | “Giriş yap” seçildiğinde otomatik Firebase anonim hesabının ve misafir şikâyet/engel verilerinin silineceği açıkça onaylatılıyor. | Tamamlandı |
+| Misafir hesabı silme | “Giriş yap” seçildiğinde otomatik Firebase anonim hesabının ve misafir şikâyet/engel verilerinin silineceği açıkça onaylatılıyor. | Kod tamam; üretim kuralları eski olduğu için gerçek akış şu an bloke |
 | Normal hesap silme | Ayarlar içinden tekrar kimlik doğrulamayla Auth hesabı, profil, araçlar, yorum/puanlar, engeller ve kullanıcının raporları siliniyor. | Kod tamam; üretim Firebase testi gerekli |
 | Şifre kurtarma | Giriş ekranına e-posta ile şifre sıfırlama eklendi; hesap varlığını açığa çıkarmayan genel cevap kullanılıyor. | Tamamlandı |
 | Destek | Giriş ve Ayarlar ekranlarından iOS'un native e-posta penceresi `eroute.dev@gmail.com` için açılıyor. | Tamamlandı |
@@ -82,6 +91,26 @@ de bunu açıkça ister. Kaynak:
 - Kullanılmayan sürekli konum, hareket ve üretim yerel-ağ izin anahtarları
   arşivde yok.
 
+### Native simülatör kabul testi
+
+Temiz kurulmuş iPhone 17 Pro / iOS 26.5 simülatöründe native Debug build ile
+Login'den başlayarak misafir Harita, konum izni, istasyon/filtre/detay, rota,
+navigasyon, destek e-postası geri dönüşü, kayıt ve şifre sıfırlama alan
+doğrulamaları denendi. Uygulama çökmedi; 19 senaryo geçti.
+
+Üretim backend'inde iki hata tekrarlandı:
+
+- `users/{uid}/blockedUsers` okuması `permission-denied`; istasyon detayında
+  kırmızı genel hata gösteriyor.
+- kullanıcının kendi `contentReports` kayıtlarını okuma/silme isteği
+  `permission-denied`; misafir hesap temizliği tamamlanamıyor.
+
+Doğrudan tanı sonucu `blockedUsers=permission-denied`,
+`ownReports=permission-denied`, `temporaryAnonymousAccount=deleted` oldu.
+Repodaki kurallar bu izinleri zaten doğru kapsamda içeriyor; üretim deploy'u ve
+sonrasındaki tekrar test zorunludur. Tam senaryolar ve ham ekranlar:
+[simülatör QA raporu](./simulator-qa-2026-09-11.md).
+
 Apple, 28 Nisan 2026'dan beri yüklemelerin Xcode 26+ ve iOS 26 SDK ile
 derlenmesini istiyor; mevcut ortam bunu karşılıyor. Aynı sayfa 31 Ocak 2026'dan
 beri güncel yaş derecelendirme sorularının cevaplanmasını da zorunlu tutuyor.
@@ -100,13 +129,22 @@ güncellemeleri izlenmeli; SDK uyumluluğunu bozan zorunlu düşürme yapılmama
 
 ### 1. Firebase — Mirza yapacak
 
-Mirza, üretim Firebase projesinin bulunduğu repoda/proje klasöründe:
+Adımların açıklamalı ve konsol üzerinden alternatifli sürümü
+[`mirza-release-runbook-2026-09-11.md`](./mirza-release-runbook-2026-09-11.md)
+dosyasındadır. Mirza, üretim Firebase projesinin bulunduğu repo/proje
+klasöründe:
 
 ```sh
 firebase login
 firebase use <gercek-proje-id>
 firebase deploy --only firestore:rules,firestore:indexes
 ```
+
+Console'dan elle yayınlanacaksa Rules editörünün tamamı
+[`firebase-console-rules-2026-09-11.txt`](./firebase-console-rules-2026-09-11.txt)
+ile değiştirilmelidir; eski metnin altına eklenmemelidir. İndeks tanımı ayrıca
+[`firebase-console-indexes-2026-09-11.json`](./firebase-console-indexes-2026-09-11.json)
+dosyasındadır ve Rules alanına yapıştırılmaz.
 
 Eski Google Places ön-tarama kayıtlarını temizlemek için önce rapor, sonra yazma
 çalıştırılmalı:

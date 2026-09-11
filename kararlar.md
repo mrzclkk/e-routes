@@ -2899,3 +2899,52 @@ kanıt listesi `docs/app-store-readiness-2026-09-11.md` dosyasındadır.
 - Firebase rules/indexes dağıtımı, Google kayıtlarının üretim temizliği ve
   Apple Distribution imzalı son arşiv dış yetki gerektirdiğinden bu repodaki
   otomatik kanıtların kapsamı dışındadır.
+
+### Native iOS simülatör kabul testi ve yayın kararı (2026-09-11)
+
+`main` commit'i `fd464fa` temiz kurulumla iPhone 17 Pro / iOS 26.5
+simülatöründe Expo Go olmadan native Debug build olarak uçtan uca denendi.
+Login'den misafir girişine; konum izni, Harita, İstasyonlar, filtreler, istasyon
+detayı, Rota, rota üzerindeki istasyonlar, güvenlik uyarısı, navigasyon, native
+destek e-postası geri dönüşü, kayıt ve parola sıfırlama alan doğrulamalarına
+kadar 19 senaryo geçti. Crash, RedBox veya `RCTFatal` görülmedi.
+
+Üretim Firebase erişim kontrolü iki mevcut backend uyumsuzluğunu kanıtladı:
+
+```text
+blockedUsers=permission-denied
+ownReports=permission-denied
+temporaryAnonymousAccount=deleted
+```
+
+Bunun kullanıcıya görünen sonuçları, istasyon detayında kırmızı genel hata ve
+misafir hesabını silip Login'e dönememektir. Kök neden mobil kod değil; üretim
+Firestore Rules sürümünün repodaki `firestore.rules` ile aynı olmamasıdır.
+
+Alınan kararlar:
+
+- Yetki hatasını istemcide görmezden gelerek veya kuralları gereğinden fazla
+  açarak gizlemeyeceğiz. Repodaki sahiplik kontrollü kurallar ve indeks üretime
+  dağıtılacak.
+- Firebase deploy ve ardından misafir/normal hesap silme, şikâyet ve engelleme
+  uçtan uca geçmeden yeni App Review gönderimi **NO-GO**.
+- Simülatör görüntüleri mühendislik kanıtıdır; Apple'ın talep ettiği en güncel
+  iOS'lu fiziksel cihaz kaydının yerine kullanılmayacak.
+- Başarısız ekranlar da kanıt paketinde tutulacak; yalnız geçen ekranlardan
+  oluşan yanıltıcı rapor hazırlanmayacak.
+- Kurallar için Firebase Console'a yapıştırılacak eksiksiz tarihli kopya ayrıca
+  tutulacak; indeks Rules editörüne yapıştırılmayacak ve CLI ile dağıtılması
+  tercih edilecek.
+- Gizlilik Politikası, KVKK ve Kullanım Koşulları ürün sahibinin isteğiyle
+  ertelenmiş olsa da yayın blokeri olmaya devam ediyor.
+
+Teslimler:
+
+- `docs/simulator-qa-2026-09-11.md` — senaryolar ve 24 ham kanıt ekranı;
+- `docs/mirza-release-runbook-2026-09-11.md` — Firebase'den App Store
+  Connect'e kadar Mirza'nın tüm adımları ve GO/NO-GO listesi;
+- `docs/firebase-console-rules-2026-09-11.txt` — Console Rules alanının
+  tamamını değiştirecek eksiksiz metin;
+- `docs/firebase-console-indexes-2026-09-11.json` — deploy edilecek indeks;
+- `docs/app-store-readiness-2026-09-11.md` — bu sonuçlarla güncellenmiş ana
+  App Store hazırlık raporu.
