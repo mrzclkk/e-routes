@@ -1,20 +1,30 @@
 import {
   collection,
+  collectionGroup,
   doc,
   getDoc,
   getDocs,
   onSnapshot,
+  query,
   serverTimestamp,
   runTransaction,
   updateDoc,
+  where,
   writeBatch,
   type DocumentData,
   type DocumentSnapshot,
   type Unsubscribe,
 } from 'firebase/firestore';
 import { getDb } from '@/services/firebase';
+import { UserError } from '@/services/errors';
 import { toMillis } from '@/services/timestamps';
-import type { SortPreference, UserProfile, UserProfileInput, UserProfilePatch } from '@/types';
+import {
+  validateDisplayName,
+  type SortPreference,
+  type UserProfile,
+  type UserProfileInput,
+  type UserProfilePatch,
+} from '@/types';
 
 /**
  * `users` koleksiyonu — kullanıcının kim olduğu ve neyi tercih ettiği.
@@ -108,31 +118,76 @@ export async function getUserProfile(uid: string): Promise<UserProfile | null> {
 }
 
 export async function updateUserProfile(uid: string, patch: UserProfilePatch): Promise<void> {
+  if (patch.displayName !== undefined) {
+    const displayNameError = validateDisplayName(patch.displayName);
+    if (displayNameError) throw new UserError(displayNameError);
+    patch = { ...patch, displayName: patch.displayName.trim() };
+  }
   // `updatedAt`i çağıranın göndermesine bırakmıyoruz; unutulmayacak tek yol bu.
   await updateDoc(userRef(uid), { ...patch, updatedAt: serverTimestamp() });
 }
 
+async function deleteRefsInBatches(refs: DocumentSnapshot<DocumentData>['ref'][]): Promise<void> {
+  const batchLimit = 450;
+  for (let start = 0; start < refs.length; start += batchLimit) {
+    const batch = writeBatch(getDb());
+    refs.slice(start, start + batchLimit).forEach((ref) => batch.delete(ref));
+    await batch.commit();
+  }
+}
+
 /**
- * Hesap silme: kullanıcının profilini ve araç listesini tek `WriteBatch` ile
- * kaldırır. Atomik olması önemli — yarıda kesilirse (bağlantı koptu) "araçlar
- * silindi ama profil kaldı" gibi yarım bir durum oluşmamalı.
+ * Hesap silme: profil, araçlar, engel listesi, kullanıcının gönderdiği
+ * moderasyon raporları ve TÜM istasyonlardaki puan/yorumlarını kaldırır.
  *
- * Alt koleksiyon adı (`'vehicles'`) burada sabit yazılı; `vehicles.ts`'teki
- * `VEHICLES_COLLECTION`'ı import etmiyoruz çünkü o dosya zaten
- * `USERS_COLLECTION`'ı buradan alıyor — çapraz import döngüsel olurdu.
+ * Puanlar istasyonların altında dağınık olduğu için `collectionGroup` sorgusu
+ * kullanılıyor. Bu sorgunun `userId` collection-group indeksi
+ * `firestore.indexes.json` ile yönetiliyor. Koleksiyon adları burada sabit:
+ * ilgili servisleri import etmek döngüsel bağımlılık yaratırdı.
  *
- * Puanlar (`stations/{stationId}/ratings/{uid}`) buraya DAHİL DEĞİL: hangi
- * istasyonlara puan verildiği hiçbir yerde global olarak indekslenmiyor,
- * client'tan bulmak bir collection-group sorgusu + ayrı bir güvenlik kuralı
- * gerektirir. Bilinçli kapsam dışı bırakıldı — bkz. kararlar.md →
- * "İstisna — Ayarlar ekranı".
+ * Firestore bir batch'te en fazla 500 yazmaya izin veriyor. Normal kullanıcı
+ * bunun çok altında kalır; yine de 450'lik dilimler çok içerik üretmiş bir
+ * hesabın silinmesini de güvenli tutar. Sistemler arası son Auth silmesi yine
+ * `useAuth` tarafından bu fonksiyondan sonra yapılır.
  */
 export async function deleteUserData(uid: string): Promise<void> {
-  const vehicles = await getDocs(collection(getDb(), USERS_COLLECTION, uid, 'vehicles'));
-  const batch = writeBatch(getDb());
-  vehicles.docs.forEach((item) => batch.delete(item.ref));
-  batch.delete(userRef(uid));
-  await batch.commit();
+  const db = getDb();
+  const [vehicles, blockedUsers, ratings, submittedReports] = await Promise.all([
+    getDocs(collection(db, USERS_COLLECTION, uid, 'vehicles')),
+    getDocs(collection(db, USERS_COLLECTION, uid, 'blockedUsers')),
+    getDocs(query(collectionGroup(db, 'ratings'), where('userId', '==', uid))),
+    getDocs(query(collection(db, 'contentReports'), where('reporterId', '==', uid))),
+  ]);
+
+  const refs = [
+    ...vehicles.docs.map((item) => item.ref),
+    ...blockedUsers.docs.map((item) => item.ref),
+    ...ratings.docs.map((item) => item.ref),
+    ...submittedReports.docs.map((item) => item.ref),
+    // Profili en son sil: önceki bütün istekler kullanıcının sahiplik
+    // bağlamında tamamlanmış olsun.
+    userRef(uid),
+  ];
+
+  await deleteRefsInBatches(refs);
+}
+
+/**
+ * Anonim Firebase hesabı silinmeden önce ürettiği kişisel veriyi kaldırır.
+ * Misafir profil/araç/puan yazamaz; yalnız engel listesi ve şikâyet kaydı
+ * oluşturabilir. Apple, otomatik oluşturulan misafir hesaplarında da uygulama
+ * içinden hesap silme olanağı istediği için bu temizlik normal çıkıştan farklıdır.
+ */
+export async function deleteGuestUserData(uid: string): Promise<void> {
+  const db = getDb();
+  const [blockedUsers, submittedReports] = await Promise.all([
+    getDocs(collection(db, USERS_COLLECTION, uid, 'blockedUsers')),
+    getDocs(query(collection(db, 'contentReports'), where('reporterId', '==', uid))),
+  ]);
+  await deleteRefsInBatches([
+    ...blockedUsers.docs.map((item) => item.ref),
+    ...submittedReports.docs.map((item) => item.ref),
+  ]);
 }
 
 /**

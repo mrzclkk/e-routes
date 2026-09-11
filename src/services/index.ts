@@ -65,6 +65,15 @@ export {
 } from '@/services/ratings';
 
 export {
+  BLOCKED_USERS_COLLECTION,
+  CONTENT_REPORTS_COLLECTION,
+  blockUser,
+  reportRatingAndBlock,
+  subscribeToBlockedUsers,
+  type ContentReportReason,
+} from '@/services/contentSafety';
+
+export {
   directionsUrl,
   mapAppOptions,
   openDirections,

@@ -1,5 +1,7 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
+const localNetworkDebugBuild = process.env.EROUTE_LOCAL_NETWORK_DEBUG === '1';
+
 /**
  * Dinamik Expo yapılandırması.
  *
@@ -21,6 +23,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ...(config.plugins ?? []),
     // Özel yazı tiplerini native derlemeye gömer.
     'expo-font',
+    // Destek e-postasını uygulamadan çıkmadan iOS'un native e-posta
+    // penceresinde hazırlamak için gereken native modül.
+    'expo-mail-composer',
     // Yazı tipleri yüklenene kadar açılış ekranını açık tutar. Görsel ve
     // zemin rengi olmadan bu eklenti Expo'nun varsayılan beyaz ekranını
     // kullanırdı -- burada tema tokenlarındaki `colors.paper` (bkz.
@@ -47,8 +52,12 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         // İngilizce varsayılanı çıkıyor.
         locationWhenInUsePermission:
           'E-Route, sana en yakın şarj istasyonlarını gösterebilmek için konumunu kullanır.',
-        locationAlwaysAndWhenInUsePermission:
-          'E-Route, sana en yakın şarj istasyonlarını gösterebilmek için konumunu kullanır.',
+        // Arka plan konumu ve hareket aktivitesi kullanılmıyor. Expo Location
+        // aksi belirtilmezse bu üç anahtara İngilizce varsayılan metin ekler;
+        // false, App Store paketinde gereksiz izin beyanlarını kaldırır.
+        locationAlwaysAndWhenInUsePermission: false,
+        locationAlwaysPermission: false,
+        motionUsagePermission: false,
       },
     ],
     // Haritalar. iOS'ta Google Maps SDK'sı derlemeye YALNIZCA burada bir
@@ -87,13 +96,21 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     buildNumber: '3',
     infoPlist: {
       ...config.ios?.infoPlist,
+      // Uygulama yalnız iOS/Firebase/HTTPS'in standart ve muaf şifrelemesini
+      // kullanıyor; özel/non-standard kriptografi içermiyor. Apple'ın her
+      // yüklemede aynı ihracat sorularını sormaması için açıkça bildiriyoruz.
+      ITSAppUsesNonExemptEncryption: false,
       // iOS 14+ bunu istemeden gerçek cihaz Metro'ya (Mac'teki yerel IP,
       // 192.168.x.x) bağlanamıyor -- izin isteği bile çıkmadan istek
       // sessizce başarısız oluyor, uygulama "No script URL provided"
       // hatasıyla açılıyor (2026-09-10, gerçek cihazda görüldü). Simülatör
       // bu izne tabi değil, o yüzden şimdiye kadar fark edilmemişti.
-      NSLocalNetworkUsageDescription:
-        'E-Route, geliştirme sırasında bilgisayarındaki Metro sunucusuna bağlanmak için yerel ağı kullanır.',
+      ...(localNetworkDebugBuild
+        ? {
+            NSLocalNetworkUsageDescription:
+              'E-Route, geliştirme sırasında bilgisayarındaki Metro sunucusuna bağlanmak için yerel ağı kullanır.',
+          }
+        : {}),
     },
   },
   extra: {

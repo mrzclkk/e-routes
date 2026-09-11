@@ -152,25 +152,6 @@ function toStation(result: TomTomResult): StoredStation | null {
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-const DUNYA_YARICAPI_M = 6_371_000;
-function distanceMeters(
-  a: { latitude: number; longitude: number },
-  b: { latitude: number; longitude: number },
-): number {
-  const dLat = ((b.latitude - a.latitude) * Math.PI) / 180;
-  const dLon = ((b.longitude - a.longitude) * Math.PI) / 180;
-  const h =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos((a.latitude * Math.PI) / 180) *
-      Math.cos((b.latitude * Math.PI) / 180) *
-      Math.sin(dLon / 2) ** 2;
-  return 2 * DUNYA_YARICAPI_M * Math.asin(Math.sqrt(Math.max(0, Math.min(1, h))));
-}
-
-/** `scanGoogleStations.ts` ile aynı eşik — aynı fiziksel istasyonun iki
- *  sağlayıcıdaki koordinat farkının kaba üst sınırı. */
-const GOOGLE_DEDUP_M = 120;
-
 let tomtomRequestCount = 0;
 
 async function tomtomSearch(
@@ -330,8 +311,7 @@ async function main() {
     }
 
     // Var olan belgeyi (ve büyük illerde parçalarını) her durumda okuyoruz:
-    // --force değilse atlamak için, --force ise içindeki (istek başına
-    // ödenmiş) Google istasyonlarını korumak için.
+    // --force değilse atlamak, --force ise erişim etiketlerini korumak için.
     const mevcut = await readProvince(db, province.name);
     // `filteredAt` = bu ilin en son ne zaman "il-atamalı" (provinceForPoint
     // filtreli) taramadan geçtiği. --force bugün zaten filtreli taranmış bir
@@ -362,27 +342,12 @@ async function main() {
       // tek kayda indiriyoruz (bkz. scripts/stationDedup.ts).
       const { kept: tomtom, removed: kopyaElenen } = mergeNearDuplicates(ileAit);
 
-      // --force belgeyi baştan yazıyor; içindeki Google istasyonları
-      // (scanGoogleStations.ts) kaybolmasın diye bu ile ait ve bir TomTom
-      // istasyonuyla çakışmayanları geri koyuyoruz.
-      const eskiGoogle = (mevcut.stations as StoredStation[]).filter(
-        (s) =>
-          (s.source as string) === 'google' &&
-          // Bozuk bir kayıt (coords yok) tüm ilin taramasını çökertmesin.
-          s.coords &&
-          provinceForPoint(s.coords) === province.name &&
-          !tomtom.some((t) => distanceMeters(s.coords, t.coords) < GOOGLE_DEDUP_M),
-      );
-
       const meta: Record<string, unknown> = {
         fetchedAt: Timestamp.now(),
         // İl-atamalı taramadan geçtiğinin işareti — üstteki resume mantığı
         // ve "bu belge temiz mi" kontrolü buna bakıyor.
         filteredAt: Timestamp.now(),
       };
-      const eskiGoogleZamani = mevcut.data?.googleEnrichedAt;
-      if (eskiGoogle.length > 0 && eskiGoogleZamani) meta.googleEnrichedAt = eskiGoogleZamani;
-
       // `access` (EPDK halka açık/özel) ayrı bir script'le işleniyor
       // (applyEpdkAccess.ts). --force yeniden tarama, hâlâ var olan
       // istasyonların bu etiketini KORUYOR; yeni gelenler etiketsiz kalıp
@@ -393,7 +358,7 @@ async function main() {
       }
       const eskiAccessZamani = mevcut.data?.accessTaggedAt;
       if (eskiAccessZamani) meta.accessTaggedAt = eskiAccessZamani;
-      const hepsi = [...tomtom, ...eskiGoogle].map((s) => {
+      const hepsi = tomtom.map((s) => {
         const a = eskiAccess.get(s.id);
         return a ? { ...s, access: a } : s;
       });
@@ -401,7 +366,6 @@ async function main() {
       const { partCount } = await writeProvince(db, province.name, hepsi, meta);
       console.log(
         `${tomtom.length} TomTom` +
-          (eskiGoogle.length ? ` + ${eskiGoogle.length} Google (korundu)` : '') +
           ` — ${hamTomtom.length - ileAit.length} komşu-il, ${kopyaElenen} yakın-kopya elendi` +
           (partCount ? ` — ${partCount} parçaya bölündü` : '') +
           ` (toplam istek: ${tomtomRequestCount})`,

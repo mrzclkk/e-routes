@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Keyboard, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Keyboard, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import MapView, {
@@ -107,6 +107,21 @@ export default function RouteScreen() {
    */
   const pusula = useCompassHeading();
   const { routes, selected, loading, error, search, select, clear } = useRoutes();
+
+  const navigasyonuBaslat = useCallback(() => {
+    if (!selected) return;
+    Alert.alert(
+      'Sürüş güvenliği',
+      'Trafik kurallarına uy ve sürüş sırasında telefonu kullanma. Rota ve istasyon bilgileri değişebilir.',
+      [
+        { text: 'Vazgeç', style: 'cancel' },
+        {
+          text: 'Navigasyonu başlat',
+          onPress: () => navigation.navigate('Navigation', { route: selected }),
+        },
+      ],
+    );
+  }, [navigation, selected]);
   // Seçili aracın soketleri koridor listesinde "aracına uygun" rozetini ve
   // uyuşmayan istasyonların soluk gösterimini besliyor. Araç yoksa nötr.
   const { defaultVehicle } = useVehicles();
@@ -898,9 +913,7 @@ export default function RouteScreen() {
           routes={routes}
           selected={selected}
           onSelect={select}
-          onStart={() => {
-            if (selected) navigation.navigate('Navigation', { route: selected });
-          }}
+          onStart={navigasyonuBaslat}
           onClose={rotayiKapat}
           destination={varis.coords}
           destinationLabel={varis.name}

@@ -14,7 +14,7 @@ import {
 import { getDb } from '@/services/firebase';
 import { UserError } from '@/services/errors';
 import { toMillis } from '@/services/timestamps';
-import { validateRating, type StationRating } from '@/types';
+import { validateDisplayName, validateRating, type StationRating } from '@/types';
 
 /**
  * İstasyon puanları — `stations/{stationId}/ratings/{userId}`.
@@ -125,6 +125,10 @@ export async function submitRating(params: {
   // yanlış, aynı servisi başka bir ekran ya da betik de çağırabilir.
   const hata = validateRating(score, comment);
   if (hata) throw new UserError(hata);
+  if (authorName !== null) {
+    const authorNameError = validateDisplayName(authorName);
+    if (authorNameError) throw new UserError(authorNameError);
+  }
 
   await setDoc(ratingRef(stationId, userId), {
     stationId,

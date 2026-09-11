@@ -10,7 +10,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import { BackButton, Button, Card, Input } from '@/components';
+import { BackButton, Button, Card, Input, SUPPORT_EMAIL, SupportEmailButton } from '@/components';
 import { useAuth } from '@/hooks';
 import type { AuthUser } from '@/services';
 import type { UserProfile } from '@/types';
@@ -147,7 +147,7 @@ function AyarlarFormu({ user, profile }: { user: AuthUser | null; profile: UserP
     setSilHatasi(undefined);
     Alert.alert(
       'Hesabını sil',
-      'Bu işlem geri alınamaz. Hesabın, araçların ve profil bilgilerin kalıcı olarak silinecek.',
+      'Bu işlem geri alınamaz. Hesabın, profilin, araçların, puanların ve yorumların kalıcı olarak silinecek.',
       [
         { text: 'Vazgeç', style: 'cancel' },
         { text: 'Hesabı sil', style: 'destructive', onPress: () => void hesabiSil() },
@@ -237,6 +237,18 @@ function AyarlarFormu({ user, profile }: { user: AuthUser | null; profile: UserP
         </View>
 
         <View style={styles.bolum}>
+          <Text style={styles.bolumBaslik}>Destek ve topluluk güvenliği</Text>
+          <Card style={styles.kart}>
+            <Text style={typeScale.small}>
+              Uygunsuz yorumları istasyon detayından şikâyet edebilirsin. Bildirimleri hedef olarak
+              24 saat içinde inceliyoruz.
+            </Text>
+            <Text style={styles.epostaMetni}>{SUPPORT_EMAIL}</Text>
+            <SupportEmailButton disabled={busy} />
+          </Card>
+        </View>
+
+        <View style={styles.bolum}>
           <Card style={styles.kart}>
             <Button
               label="Çıkış yap"
@@ -251,7 +263,8 @@ function AyarlarFormu({ user, profile }: { user: AuthUser | null; profile: UserP
           <Text style={styles.tehlikeBaslik}>Hesabı sil</Text>
           <Card style={styles.tehlikeKart}>
             <Text style={typeScale.small}>
-              Bu işlem geri alınamaz. Hesabın, araçların ve profil bilgilerin kalıcı olarak silinir.
+              Bu işlem geri alınamaz. Hesabın, profilin, araçların, puanların ve yorumların kalıcı
+              olarak silinir.
             </Text>
             <Input
               label="Şifreni gir"

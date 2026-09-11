@@ -38,6 +38,7 @@ yarn-error.*
 # Firebase Admin servis hesabi anahtari -- tam yonetici erisimi, ASLA commit'lenmez.
 scripts/.credentials/
 *firebase-adminsdk*.json
+.firebase/
 
 # EPDK analiz girdileri/ciktilari -- ham liste + geocode onbellegi + rapor.
 # Buyuk, tek seferlik, koordinat iceriyor; repoya girmez.

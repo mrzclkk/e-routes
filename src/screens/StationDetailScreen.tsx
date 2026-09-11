@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -166,8 +166,20 @@ export default function StationDetailScreen() {
   const { station } = useRoute<RouteProp<RootStackParamList, 'StationDetail'>>().params;
   const { coords } = useLocation();
   const { isGuest } = useAuth();
-  const { summary, ratings, myRating, loading, error, busy, submitRating, removeRating } =
-    useStationRatings(station.id);
+  const {
+    summary,
+    ratings,
+    myRating,
+    loading,
+    error,
+    busy,
+    safetyBusyUserId,
+    safetyError,
+    submitRating,
+    removeRating,
+    reportRating,
+    blockRatingAuthor,
+  } = useStationRatings(station.id);
   const { summary: doluluk, supported: dolulukVar } = useStationAvailability(station);
   // Operatör tarifesi: fiyat sağlayıcıdan gelmediği için tek kaynağımız bu.
   const { priceFor } = useOperatorPrices();
@@ -185,6 +197,46 @@ export default function StationDetailScreen() {
   );
 
   const uzaklik = coords ? distanceMeters(coords, station.coords) : null;
+
+  const yorumuSikayetEt = useCallback(
+    (rating: StationRating) => {
+      Alert.alert(
+        'Yorumu şikâyet et',
+        'Bu yorum moderasyon ekibine gönderilecek. Yorumu yazan kullanıcı da senin için engellenecek.',
+        [
+          { text: 'Vazgeç', style: 'cancel' },
+          {
+            text: 'Şikâyet et',
+            style: 'destructive',
+            onPress: () => {
+              void reportRating(rating).then((ok) => {
+                if (ok) Alert.alert('Şikâyet alındı', 'Yorum gizlendi ve kullanıcı engellendi.');
+              });
+            },
+          },
+        ],
+      );
+    },
+    [reportRating],
+  );
+
+  const yorumSahibiniEngelle = useCallback(
+    (rating: StationRating) => {
+      Alert.alert(
+        'Kullanıcıyı engelle',
+        'Bu kullanıcının puanları ve yorumları artık sana gösterilmeyecek.',
+        [
+          { text: 'Vazgeç', style: 'cancel' },
+          {
+            text: 'Engelle',
+            style: 'destructive',
+            onPress: () => void blockRatingAuthor(rating),
+          },
+        ],
+      );
+    },
+    [blockRatingAuthor],
+  );
 
   /**
    * Cihazın kendi harita uygulamasında aç. Yol tarifi Faz 7'de uygulamanın
@@ -318,6 +370,10 @@ export default function StationDetailScreen() {
 
         <View style={styles.bolum}>
           <Text style={typeScale.title}>Puanlar</Text>
+          <Text style={typeScale.small}>
+            Hakaret, tehdit, ayrımcılık, cinsel içerik ve spam yasaktır. Kurallara uymayan yorumları
+            şikâyet edebilir veya yorumun sahibini engelleyebilirsin.
+          </Text>
 
           <Card>
             {summary.average === null ? (
@@ -363,6 +419,8 @@ export default function StationDetailScreen() {
             />
           )}
 
+          {safetyError ? <Text style={styles.hata}>{safetyError}</Text> : null}
+
           {ratings.filter((r) => r.userId !== myRating?.userId).length > 0 ? (
             <View style={styles.yorumlar}>
               {ratings
@@ -374,6 +432,22 @@ export default function StationDetailScreen() {
                       <StarRating value={r.score} size={14} />
                     </View>
                     <Text style={styles.yorumMetni}>{r.comment}</Text>
+                    <View style={styles.yorumEylemleri}>
+                      <Button
+                        label="Şikâyet et"
+                        variant="quiet"
+                        disabled={safetyBusyUserId === r.userId}
+                        onPress={() => yorumuSikayetEt(r)}
+                        style={styles.yorumEylemi}
+                      />
+                      <Button
+                        label="Kullanıcıyı engelle"
+                        variant="secondary"
+                        loading={safetyBusyUserId === r.userId}
+                        onPress={() => yorumSahibiniEngelle(r)}
+                        style={styles.yorumEylemi}
+                      />
+                    </View>
                   </Card>
                 ))}
             </View>
@@ -383,13 +457,24 @@ export default function StationDetailScreen() {
         <View style={styles.dipnot}>
           <MaterialCommunityIcons name="information-outline" size={16} color={colors.inkMuted} />
           <Text style={styles.dipnotMetni}>
-            İstasyon bilgileri {station.source === 'tomtom' ? 'TomTom' : 'Open Charge Map'}
+            İstasyon bilgileri{' '}
+            {station.source === 'tomtom'
+              ? 'TomTom'
+              : station.source === 'google'
+                ? 'Google Maps'
+                : 'Open Charge Map'}
             &apos;ten geliyor.
           </Text>
         </View>
         {/* Kullanım şartları Madde 17.3: TomTom'un otomatik ürettiği bir
             logo/telif yoksa geliştirici Copyright API'yi çağırıp göstermeli. */}
         {station.source === 'tomtom' ? <Text style={styles.atif}>{tomtomAtfi}</Text> : null}
+        {station.source === 'ocm' ? (
+          <Text style={styles.atif}>
+            Veri sağlayıcısı: {station.attribution?.provider ?? 'Open Charge Map katkıcıları'} ·{' '}
+            {station.attribution?.license ?? 'CC BY 4.0'}
+          </Text>
+        ) : null}
       </ScrollView>
     </View>
   );
@@ -465,6 +550,8 @@ const styles = StyleSheet.create({
   misafirAciklama: { ...typeScale.small, marginTop: spacing.xs },
 
   yorumlar: { gap: spacing.md },
+  yorumEylemleri: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.md },
+  yorumEylemi: { flex: 1, paddingHorizontal: spacing.sm },
   yorumBasligi: {
     flexDirection: 'row',
     alignItems: 'center',
