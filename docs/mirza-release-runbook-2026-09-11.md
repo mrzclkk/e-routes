@@ -366,6 +366,9 @@ Yalnız aşağıdaki kutuların tamamı işaretliyse App Review'a gönder:
       silindi, 0 kaldığı doğrulandı — bkz. kararlar.md 2026-09-15)
 - [ ] Google/TomTom/OCM/OSRM üretim hesapları ve kotaları doğrulandı.
 - [ ] Gizlilik Politikası, KVKK, Kullanım Koşulları ve Support URL tamamlandı.
+      (15 Eylül: metinler ve uygulama içi bağlantılar hazır; `eroute.tr` deploy
+      edilip `/kullanim-kosullari` ve `/destek` 200 dönmeli. ASC metinleri:
+      `app-store-connect-2026-09-15.md`.)
 - [ ] App Privacy, yaş derecelendirmesi, DSA ve Content Rights tamamlandı.
 - [ ] Yeni build numarasıyla Apple Distribution imzalı upload tamamlandı.
 - [ ] Aynı TestFlight build'i fiziksel cihazda tam QA'dan geçti.

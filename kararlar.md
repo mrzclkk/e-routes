@@ -3082,18 +3082,26 @@ aynı metni kullanıyor.
 - **`Linking.openURL`, `expo-web-browser` değil.** Yeni native modül yeniden
   derleme ister; mevcut debug build'ler (Selim'in telefonu) çökerdi.
 
-### Web sayfalarında kalan eksikler (uygulama dışı — site sahibi düzeltmeli)
+### Web sayfaları — düzeltildi (15 Eylül 2026, `e-route-landing` `53ec99c`, `main`'e push)
 
-1. **Apple 5.1.1(i):** Gizlilik sayfasında "verinin paylaşıldığı üçüncü
-   tarafların aynı/eşdeğer koruma sağladığı" cümlesi yok.
-2. **Google ToS §3.2.2(a):** Sitede Kullanım Koşulları sayfası yok
-   (`/kullanim-kosullari` 404); Google Maps Ek Hizmet Şartları + Google
-   Gizlilik Politikası atfı hiçbir metinde yok.
-3. **UGC:** Topluluk kuralları / sıfır tolerans maddesi web metinlerinde yok
-   (uygulamadaki kayıt kutusu bunu kısmen karşılıyor).
-4. **KVKK m.10:** Veri sorumlusu yalnız "E-Route geliştirici ekibi" — gerçek
-   kişi adı/unvanı ve adresi yazmalı. Yurt dışına aktarım (Firebase/Google
-   sunucuları, KVKK m.9) açıkça belirtilmeli.
-5. **Doğruluk:** Metinler uygulamada olmayan Cloudflare Turnstile ve çökme
-   kaydı işlemesinden söz ediyor (bunlar web formu için); misafir (anonim)
-   hesap ve silinmesi hiç anlatılmıyor. App Privacy cevaplarıyla çelişmemeli.
+Selim'in kararları: veri sorumlusu **Melik Mirza Çelik ve Selim Şen** (adres
+yok, e-posta yeterli); yayın **yalnız Türkiye**; DSA **trader**; demo hesabı
+Selim/Mirza açacak.
+
+- `/kullanim-kosullari` (yeni): topluluk kuralları + **sıfır tolerans**, 24 saat
+  şikâyet, Google Maps Ek Hizmet Şartları + Google Gizlilik Politikası atfı
+  (Google ToS §3.2.2(a)), OSM/ODbL, Apple Standart EULA maddesi.
+- `/destek` (yeni): App Store Support URL; hesap silme, şikâyet, şifre SSS.
+- KVKK + Gizlilik: gerçek veri sorumlusu, yurt dışı aktarım (KVKK m.9),
+  "üçüncü taraflar eşdeğer koruma sağlar" (Apple 5.1.1(i)), misafir hesabı ve
+  silinmesi, konum rızasının geri alınması; uygulamada olmayan Cloudflare/çökme
+  kaydı ifadeleri yalnız web formuna indirildi.
+- Varsayılan site URL'si `e-route.app` → `eroute.tr` (canonical/sitemap yanlış
+  alan adını gösteriyordu). Footer + sitemap yeni sayfaları içeriyor.
+- **Deploy bekliyor:** site otomatik deploy olmuyor (kurulumu yapan kişi
+  yapacak). Deploy olana dek `/kullanim-kosullari` ve `/destek` 404 — App
+  Review'a bu sayfalar canlı olmadan gönderilmemeli.
+
+Uygulama tarafı: `LegalLinks`'e Kullanım Koşulları eklendi; kayıt kutusu ve
+giriş bildirimi koşulları da anıyor. App Store Connect'e girilecek tüm metinler:
+`docs/app-store-connect-2026-09-15.md`.
