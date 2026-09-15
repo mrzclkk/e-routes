@@ -445,7 +445,7 @@ export default function StationDetailScreen() {
                         variant="secondary"
                         loading={safetyBusyUserId === r.userId}
                         onPress={() => yorumSahibiniEngelle(r)}
-                        style={styles.yorumEylemi}
+                        style={styles.yorumEylemiTehlike}
                       />
                     </View>
                   </Card>
@@ -552,6 +552,9 @@ const styles = StyleSheet.create({
   yorumlar: { gap: spacing.md },
   yorumEylemleri: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.md },
   yorumEylemi: { flex: 1, paddingHorizontal: spacing.sm },
+  // "Hesabı sil" (SettingsScreen) ile aynı desen: yıkıcı eylem kırmızı
+  // çerçeveyle işaretlenir, dolgu rengi secondary'den (beyaz) değişmez.
+  yorumEylemiTehlike: { flex: 1, paddingHorizontal: spacing.sm, borderColor: colors.danger },
   yorumBasligi: {
     flexDirection: 'row',
     alignItems: 'center',
