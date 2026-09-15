@@ -3052,12 +3052,12 @@ Connect → Privacy Policy URL = `https://eroute.tr/gizlilik-sozlesmesi`.
 
 ### Nereye eklendi
 
-| Yer | Kime | Ne |
-|---|---|---|
-| Login | giriş + misafir girişi | "Devam ederek Gizlilik Sözleşmesi'ni kabul etmiş olursun…" + iki bağlantı |
-| Register | yeni hesap | **işaretlenmesi zorunlu kutu** (sözleşme + uygunsuz içeriğe sıfır tolerans) + KVKK bilgilendirme + bağlantılar |
-| Profil sekmesi (misafir) | misafir | Artık misafire de görünüyor: giriş/misafir hesabını silme, destek, Yasal |
-| Ayarlar | hesaplı kullanıcı | "Yasal" kartı |
+| Yer                      | Kime                   | Ne                                                                                                             |
+| ------------------------ | ---------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Login                    | giriş + misafir girişi | "Devam ederek Gizlilik Sözleşmesi'ni kabul etmiş olursun…" + iki bağlantı                                      |
+| Register                 | yeni hesap             | **işaretlenmesi zorunlu kutu** (sözleşme + uygunsuz içeriğe sıfır tolerans) + KVKK bilgilendirme + bağlantılar |
+| Profil sekmesi (misafir) | misafir                | Artık misafire de görünüyor: giriş/misafir hesabını silme, destek, Yasal                                       |
+| Ayarlar                  | hesaplı kullanıcı      | "Yasal" kartı                                                                                                  |
 
 Ortak bileşen `src/components/LegalLinks.tsx` (URL sabitleri de orada).
 Misafirden çıkış onayı `src/utils/guestExit.ts`'e alındı; Harita ve Profil
@@ -3066,7 +3066,7 @@ aynı metni kullanıyor.
 ### Kararlar ve gerekçeleri
 
 - **Misafire Profil sekmesi açıldı.** Apple 5.1.1(i) gizlilik politikasının
-  uygulama *içinden* kolay erişilebilir olmasını istiyor; misafir girişten
+  uygulama _içinden_ kolay erişilebilir olmasını istiyor; misafir girişten
   sonra metinlere ulaşamıyordu. Misafir dalı ayrı bileşen (`MisafirProfili`),
   `useVehicles` misafirde hiç çalışmıyor. Sekme adı misafirde "Misafir".
 - **Kayıtta zorunlu kutu, girişte/misafirde pasif bildirim.** Hesaplı kullanıcı
