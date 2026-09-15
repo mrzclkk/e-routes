@@ -94,12 +94,14 @@ Kullanılacak eksiksiz JSON ayrıca
 dosyasındadır ve kökteki dosyayla aynı SHA-256 değerine sahiptir:
 
 ```text
-37c08c977a7276d5d84e15eecbaa365460947547d199dcbdb4d0711501716167
+e380702f81e251bab2188a8de33993bf97d221dad5d82e854828be993f06e083
 ```
 
-Manuel kontrol için gereken indeksin sorgu kapsamı **Collection group**,
-koleksiyon grubu `ratings`, alanı `userId`, sıralaması **Ascending**'dir. Console
-indeksi oluşturuyorsa durum **Enabled** olana kadar bekle.
+Manuel kontrol için gereken indeks, `ratings.userId` alanında **Collection
+group / Ascending** kapsamlı tek-alan indeksidir. Bu ayar JSON'da composite
+`indexes` girdisi olarak değil `fieldOverrides` altında tutulur; tek alanlı bir
+composite indeks Firebase tarafından `this index is not necessary` hatasıyla
+reddedilir. Console indeksi oluşturuyorsa durum **Enabled** olana kadar bekle.
 
 ### 1C. Authentication ayarları
 
