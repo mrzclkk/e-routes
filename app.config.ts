@@ -91,9 +91,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     // aynısı ikinci kez kabul edilmiyor. Burada tanımlı olmazsa Expo prebuild
     // sırasında '1'e sıfırlıyor (Xcode'da elle artırmak da kalıcı olmuyor,
     // bir sonraki `npm run ios`'ta kaybolur -- bkz. kararlar.md "App Store'a
-    // ilk yükleme"). Build 1 ve 2 zaten yüklendi (2026-09-09, 2026-09-10);
-    // yeni bir arşiv almadan önce bunu artır.
-    buildNumber: '3',
+    // ilk yükleme"). Build 1, 2 ve 3 zaten yüklendi (2026-09-09, 2026-09-10,
+    // 2026-09-11); yeni bir arşiv almadan önce bunu artır.
+    buildNumber: '4',
     infoPlist: {
       ...config.ios?.infoPlist,
       // Uygulama yalnız iOS/Firebase/HTTPS'in standart ve muaf şifrelemesini
