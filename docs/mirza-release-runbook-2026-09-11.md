@@ -354,10 +354,14 @@ Yalnız aşağıdaki kutuların tamamı işaretliyse App Review'a gönder:
 - [x] `main` güncel; typecheck, lint, test ve Expo Doctor geçti. (2026-09-15)
 - [x] Firestore rules ve indexes üretime başarıyla dağıtıldı. (2026-09-15,
       `firebase-tools deploy --project e-routes`, bkz. kararlar.md 2026-09-15)
-- [ ] İstasyon detayındaki izin hatası düzeldi. (kurallar dağıtıldı ama
-      gerçek cihaz/simülatörde uçtan uca DOĞRULANMADI — sonraki adım)
-- [ ] Misafir ve normal hesap silme gerçek üretimde geçti. (aynı, doğrulama bekliyor)
-- [ ] Şikâyet/engel/moderasyon uçtan uca geçti. (aynı, doğrulama bekliyor)
+- [x] İstasyon detayındaki izin hatası düzeldi. (2026-09-15, kök neden —
+      `blockedUsers` okuma izni — Firestore REST API ile gerçek kimlik
+      doğrulanmış istekle doğrulandı, bkz. kararlar.md 2026-09-15. Ekran
+      düzeyinde UI QA hâlâ ayrı madde.)
+- [ ] Misafir ve normal hesap silme gerçek üretimde geçti. (izin katmanı
+      REST ile doğrulandı — 2026-09-15; uygulama içi tam UI akışı hâlâ
+      gerçek cihazda test edilmeli)
+- [ ] Şikâyet/engel/moderasyon uçtan uca geçti. (aynı, UI akışı doğrulama bekliyor)
 - [x] Eski Google Places kayıtları üretimden temizlendi. (2026-09-15, 721 kayıt
       silindi, 0 kaldığı doğrulandı — bkz. kararlar.md 2026-09-15)
 - [ ] Google/TomTom/OCM/OSRM üretim hesapları ve kotaları doğrulandı.

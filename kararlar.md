@@ -3018,3 +3018,26 @@ Google'dan geliyor" izlenimi güncel mimariyi yansıtmıyordu.
 Aynı oturumda fd464fa'nın diğer büyük kararı (Apple Guideline 1.2 — UGC
 moderasyon: filtre + şikâyet + engelleme + 24 saat yanıt) da
 `developer.apple.com`'daki güncel metinle karşılaştırıldı, doğru bulundu.
+
+### Kural dağıtımının gerçek doğrulaması (REST API, gerçek kimlikle)
+
+Yalnızca "deploy başarılı" çıktısına güvenmek yerine, simülatör QA'sının
+bulduğu iki hatayı (`blockedUsers=permission-denied`, `ownReports=permission-denied`)
+gerçek bir istemci isteğiyle yeniden test ettim: Firebase Auth REST API ile
+iki geçici test hesabı açtım (biri anonim/misafir, biri e-posta/şifre),
+Firestore REST API'ye bu hesapların ID token'larıyla istek attım, sonra
+ikisini de sildim.
+
+Sonuç — kural dağıtımından SONRA:
+
+- `users/{uid}/blockedUsers` listesi: **200** (hem misafir hem normal hesap).
+- `contentReports` (`reporterId == uid` filtresiyle): **200** (normal hesap).
+- `ratings` collection-group (`userId == uid` filtresiyle): normal hesapta
+  **200**; anonim/misafir hesapta **403** — bu bir hata DEĞİL, kural bilinçli
+  olarak `!isGuest()` şartı taşıyor çünkü misafir zaten puan veremiyor
+  (`firestore.rules`, `/{path=**}/ratings/{ratingId}`).
+
+Simülatör QA'sının bulduğu iki `permission-denied` kök nedeni üretimde
+doğrulanmış şekilde kapandı. Uygulama içi tam UI akışı (gerçek cihazda
+misafirden silmeye, şikâyet/engel butonlarına kadar) hâlâ ayrı, açık bir
+runbook maddesi — bu doğrulama yalnızca izin katmanını kapsıyor.
