@@ -3100,9 +3100,7 @@ Selim/Mirza açacak.
   kaydı ifadeleri yalnız web formuna indirildi.
 - Varsayılan site URL'si `e-route.app` → `eroute.tr` (canonical/sitemap yanlış
   alan adını gösteriyordu). Footer + sitemap yeni sayfaları içeriyor.
-- **Deploy bekliyor:** site otomatik deploy olmuyor (kurulumu yapan kişi
-  yapacak). Deploy olana dek `/kullanim-kosullari` ve `/destek` 404 — App
-  Review'a bu sayfalar canlı olmadan gönderilmemeli.
+- **Deploy edildi (15 Eylül 2026):** Cihat Şengün sunucuda deploy key ile çekip yeniden kurdu. Canlıda doğrulandı: `/kvkk`, `/gizlilik-sozlesmesi`, `/kullanim-kosullari`, `/destek` ve `sitemap.xml` 200 dönüyor, yeni metinler yayında, canonical `https://eroute.tr`. Site Rudder'da otomatik deploy'a bağlı değil; sonraki değişikliklerde yine elle `git pull` + `docker compose up -d --build` gerekiyor.
 
 Uygulama tarafı: `LegalLinks`'e Kullanım Koşulları eklendi; kayıt kutusu ve
 giriş bildirimi koşulları da anıyor. App Store Connect'e girilecek tüm metinler:
