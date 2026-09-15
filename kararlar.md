@@ -3041,3 +3041,59 @@ Simülatör QA'sının bulduğu iki `permission-denied` kök nedeni üretimde
 doğrulanmış şekilde kapandı. Uygulama içi tam UI akışı (gerçek cihazda
 misafirden silmeye, şikâyet/engel butonlarına kadar) hâlâ ayrı, açık bir
 runbook maddesi — bu doğrulama yalnızca izin katmanını kapsıyor.
+
+---
+
+## 2026-09-15 — KVKK / Gizlilik Sözleşmesi uygulama içi bağlantıları (Selim, `selim/kvkk-gizlilik`)
+
+Ertelenen yasal metinler yayında: `https://eroute.tr/kvkk` ve
+`https://eroute.tr/gizlilik-sozlesmesi` (ikisi de 200 döndü). App Store
+Connect → Privacy Policy URL = `https://eroute.tr/gizlilik-sozlesmesi`.
+
+### Nereye eklendi
+
+| Yer | Kime | Ne |
+|---|---|---|
+| Login | giriş + misafir girişi | "Devam ederek Gizlilik Sözleşmesi'ni kabul etmiş olursun…" + iki bağlantı |
+| Register | yeni hesap | **işaretlenmesi zorunlu kutu** (sözleşme + uygunsuz içeriğe sıfır tolerans) + KVKK bilgilendirme + bağlantılar |
+| Profil sekmesi (misafir) | misafir | Artık misafire de görünüyor: giriş/misafir hesabını silme, destek, Yasal |
+| Ayarlar | hesaplı kullanıcı | "Yasal" kartı |
+
+Ortak bileşen `src/components/LegalLinks.tsx` (URL sabitleri de orada).
+Misafirden çıkış onayı `src/utils/guestExit.ts`'e alındı; Harita ve Profil
+aynı metni kullanıyor.
+
+### Kararlar ve gerekçeleri
+
+- **Misafire Profil sekmesi açıldı.** Apple 5.1.1(i) gizlilik politikasının
+  uygulama *içinden* kolay erişilebilir olmasını istiyor; misafir girişten
+  sonra metinlere ulaşamıyordu. Misafir dalı ayrı bileşen (`MisafirProfili`),
+  `useVehicles` misafirde hiç çalışmıyor. Sekme adı misafirde "Misafir".
+- **Kayıtta zorunlu kutu, girişte/misafirde pasif bildirim.** Hesaplı kullanıcı
+  yorum yazabiliyor (UGC); App Review UGC uygulamalarında kullanıcının sıfır
+  tolerans içeren koşulları kabul etmesini bekliyor. Misafir içerik
+  yazamadığı için zorunlu adım eklenmedi (5.1.1(v): gereksiz sürtünme yok).
+- **KVKK aydınlatması rızaya bağlanmadı.** Aydınlatma bilgilendirmedir, açık
+  rıza değildir; hizmet açık rızaya şart koşulamaz. Metin "işlenir" diyor.
+- **Google Maps şartları bağlantısı** (Ayarlar + misafir Profil):
+  Google Maps Platform ToS §3.2.2(a) uygulamanın kullanıcıya Google Maps Ek
+  Hizmet Şartları ve Google Gizlilik Politikası'na tabi olduğunu bildirmesini
+  istiyor.
+- **`Linking.openURL`, `expo-web-browser` değil.** Yeni native modül yeniden
+  derleme ister; mevcut debug build'ler (Selim'in telefonu) çökerdi.
+
+### Web sayfalarında kalan eksikler (uygulama dışı — site sahibi düzeltmeli)
+
+1. **Apple 5.1.1(i):** Gizlilik sayfasında "verinin paylaşıldığı üçüncü
+   tarafların aynı/eşdeğer koruma sağladığı" cümlesi yok.
+2. **Google ToS §3.2.2(a):** Sitede Kullanım Koşulları sayfası yok
+   (`/kullanim-kosullari` 404); Google Maps Ek Hizmet Şartları + Google
+   Gizlilik Politikası atfı hiçbir metinde yok.
+3. **UGC:** Topluluk kuralları / sıfır tolerans maddesi web metinlerinde yok
+   (uygulamadaki kayıt kutusu bunu kısmen karşılıyor).
+4. **KVKK m.10:** Veri sorumlusu yalnız "E-Route geliştirici ekibi" — gerçek
+   kişi adı/unvanı ve adresi yazmalı. Yurt dışına aktarım (Firebase/Google
+   sunucuları, KVKK m.9) açıkça belirtilmeli.
+5. **Doğruluk:** Metinler uygulamada olmayan Cloudflare Turnstile ve çökme
+   kaydı işlemesinden söz ediyor (bunlar web formu için); misafir (anonim)
+   hesap ve silinmesi hiç anlatılmıyor. App Privacy cevaplarıyla çelişmemeli.

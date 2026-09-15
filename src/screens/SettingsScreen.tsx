@@ -10,7 +10,15 @@ import {
   Text,
   View,
 } from 'react-native';
-import { BackButton, Button, Card, Input, SUPPORT_EMAIL, SupportEmailButton } from '@/components';
+import {
+  BackButton,
+  Button,
+  Card,
+  Input,
+  LegalLinks,
+  SUPPORT_EMAIL,
+  SupportEmailButton,
+} from '@/components';
 import { useAuth } from '@/hooks';
 import type { AuthUser } from '@/services';
 import type { UserProfile } from '@/types';
@@ -245,6 +253,13 @@ function AyarlarFormu({ user, profile }: { user: AuthUser | null; profile: UserP
             </Text>
             <Text style={styles.epostaMetni}>{SUPPORT_EMAIL}</Text>
             <SupportEmailButton disabled={busy} />
+          </Card>
+        </View>
+
+        <View style={styles.bolum}>
+          <Text style={styles.bolumBaslik}>Yasal</Text>
+          <Card>
+            <LegalLinks google />
           </Card>
         </View>
 

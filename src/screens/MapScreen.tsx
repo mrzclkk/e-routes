@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import {
   ActivityIndicator,
-  Alert,
   Keyboard,
   Linking,
   Pressable,
@@ -38,6 +37,7 @@ import {
   useTomTomAttribution,
 } from '@/hooks';
 import { sonIstasyonEkle, sonIstasyonlariYukle } from '@/data/recents';
+import { misafirdenCikOnayi } from '@/utils/guestExit';
 import { stationToPlace } from '@/services';
 import type { TabParamList } from '@/navigation/types';
 import type { Coords, Station } from '@/types';
@@ -298,28 +298,7 @@ export default function MapScreen() {
   const ilkOdaklandiCanli = useRef(false);
   const [haritaHazir, setHaritaHazir] = useState(false);
 
-  const misafirdenCik = useCallback(() => {
-    Alert.alert(
-      'Giriş yap veya hesap oluştur',
-      'Devam edersen geçici misafir hesabın ve bu oturumdaki engel/şikâyet kayıtların kalıcı olarak silinecek.',
-      [
-        { text: 'Vazgeç', style: 'cancel' },
-        {
-          text: 'Devam et',
-          onPress: () => {
-            void signOut().then((ok) => {
-              if (!ok) {
-                Alert.alert(
-                  'Geçici hesap silinemedi',
-                  'İnternet bağlantını kontrol edip tekrar dene.',
-                );
-              }
-            });
-          },
-        },
-      ],
-    );
-  }, [signOut]);
+  const misafirdenCik = useCallback(() => misafirdenCikOnayi(signOut), [signOut]);
 
   // Haritanın görünen çerçevesi. İstasyonlar buna göre çekiliyor: kullanıcı
   // nereye bakıyorsa orayı soruyoruz, tüm Türkiye'yi değil.

@@ -1,0 +1,119 @@
+import { Alert, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { colors, HIT_SLOP_MIN, spacing, type as typeScale } from '@/theme';
+
+/**
+ * Yasal metinlerin herkese açık adresleri. App Store Connect'teki "Privacy
+ * Policy URL" alanına da `GIZLILIK_URL` girilir — ikisi aynı kalmalı.
+ */
+export const KVKK_URL = 'https://eroute.tr/kvkk';
+export const GIZLILIK_URL = 'https://eroute.tr/gizlilik-sozlesmesi';
+/**
+ * Google Maps Platform Hizmet Şartları §3.2.2(a): Google Maps kullanan
+ * uygulama, kullanıcıya bu iki metne tabi olduğunu bildirmek zorunda.
+ */
+export const GOOGLE_MAPS_SARTLARI_URL = 'https://maps.google.com/help/terms_maps/';
+export const GOOGLE_GIZLILIK_URL = 'https://policies.google.com/privacy';
+
+type Baglanti = { label: string; url: string };
+
+const TEMEL: Baglanti[] = [
+  { label: 'KVKK Aydınlatma Metni', url: KVKK_URL },
+  { label: 'Gizlilik Sözleşmesi', url: GIZLILIK_URL },
+];
+
+const GOOGLE: Baglanti[] = [
+  { label: 'Google Haritalar Ek Hizmet Şartları', url: GOOGLE_MAPS_SARTLARI_URL },
+  { label: 'Google Gizlilik Politikası', url: GOOGLE_GIZLILIK_URL },
+];
+
+/**
+ * Tarayıcıda açar. `expo-web-browser` (uygulama içi Safari) yerine
+ * `Linking`: yeni native modül derleme gerektirirdi; mevcut debug build'ler
+ * onsuz çökerdi.
+ */
+export async function yasalMetniAc(url: string) {
+  try {
+    await Linking.openURL(url);
+  } catch {
+    Alert.alert('Bağlantı açılamadı', `Metne tarayıcından ulaşabilirsin: ${url}`);
+  }
+}
+
+type Props = {
+  /**
+   * `compact`: giriş/kayıt formunun altındaki yan yana küçük bağlantılar.
+   * Varsayılan: Ayarlar/Profil kartındaki tam satırlar.
+   */
+  compact?: boolean;
+  /** Google Maps şartları ve Google gizlilik politikası da listelensin mi. */
+  google?: boolean;
+};
+
+/** KVKK aydınlatma metni + gizlilik sözleşmesi (ve istenirse Google) bağlantıları. */
+export default function LegalLinks({ compact = false, google = false }: Props) {
+  const baglantilar = google ? [...TEMEL, ...GOOGLE] : TEMEL;
+
+  if (compact) {
+    return (
+      <View style={styles.kompakt}>
+        {baglantilar.map((b) => (
+          <Text
+            key={b.url}
+            accessibilityRole="link"
+            onPress={() => void yasalMetniAc(b.url)}
+            suppressHighlighting={false}
+            style={styles.kompaktMetin}
+          >
+            {b.label}
+          </Text>
+        ))}
+      </View>
+    );
+  }
+
+  return (
+    <View>
+      {baglantilar.map((b, i) => (
+        <Pressable
+          key={b.url}
+          accessibilityRole="link"
+          accessibilityHint="Tarayıcıda açılır"
+          onPress={() => void yasalMetniAc(b.url)}
+          style={({ pressed }) => [styles.satir, i > 0 && styles.ayracli, pressed && styles.basili]}
+        >
+          <Text style={[typeScale.body, styles.satirMetin]}>{b.label}</Text>
+          <MaterialCommunityIcons name="open-in-new" size={18} color={colors.inkSoft} />
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  kompakt: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    columnGap: spacing.lg,
+    rowGap: spacing.xs,
+  },
+  // Marka yeşili açık zeminde küçük metin için yeterli kontrast vermiyor;
+  // bağlantıyı alt çizgi belli ediyor.
+  kompaktMetin: {
+    ...typeScale.caption,
+    color: colors.ink,
+    textDecorationLine: 'underline',
+    paddingVertical: spacing.xs,
+  },
+  satir: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+    minHeight: HIT_SLOP_MIN,
+  },
+  ayracli: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.separator },
+  satirMetin: { flexShrink: 1 },
+  basili: { opacity: 0.6 },
+});

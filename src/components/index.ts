@@ -24,4 +24,10 @@ export { default as StarRating } from '@/components/StarRating';
 export { default as StationListItem } from '@/components/StationListItem';
 export { default as StationPin } from '@/components/StationPin';
 export { default as SupportEmailButton, SUPPORT_EMAIL } from '@/components/SupportEmailButton';
+export {
+  default as LegalLinks,
+  GIZLILIK_URL,
+  KVKK_URL,
+  yasalMetniAc,
+} from '@/components/LegalLinks';
 export { default as VehiclePicker } from '@/components/VehiclePicker';

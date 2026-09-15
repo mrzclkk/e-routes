@@ -8,6 +8,16 @@ hesap akışları, üçüncü taraf veri lisansları ve App Store Connect teslim
 **Kapsam dışı (ürün sahibinin isteğiyle ertelendi):** KVKK aydınlatma metni,
 gizlilik politikası ve kullanım koşullarının nihai metni/yayını.
 
+> **15 Eylül 2026 güncellemesi:** Firestore rules/indeks dağıtımı ve Google
+> kayıt temizliği Mirza tarafından yapıldı ve REST ile doğrulandı; build
+> numarası 4. KVKK (`https://eroute.tr/kvkk`) ve Gizlilik Sözleşmesi
+> (`https://eroute.tr/gizlilik-sozlesmesi`) yayında ve uygulamaya bağlandı:
+> Login (giriş + misafir), Register (zorunlu kabul kutusu), misafir Profil
+> sekmesi, Ayarlar → Yasal. Web metinlerinde kalan eksikler için
+> `kararlar.md` → "2026-09-15 — KVKK / Gizlilik Sözleşmesi" bölümüne bak.
+> Bu kod değişikliği build 4 `.ipa`'sından **sonra** geldiği için yeni
+> arşiv gerekir (build 4 yüklenmediyse 4, yüklendiyse 5).
+
 **Bu rapora bağlı teslimler:**
 
 - [iOS simülatör uçtan uca QA raporu ve 24 kanıt ekranı](./simulator-qa-2026-09-11.md)

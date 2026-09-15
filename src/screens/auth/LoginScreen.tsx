@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { Alert, StyleSheet, Text, View } from 'react-native';
 import AuthLayout from '@/screens/auth/AuthLayout';
-import { Button, Input, SupportEmailButton } from '@/components';
+import { Button, Input, LegalLinks, SupportEmailButton } from '@/components';
 import { useAuth } from '@/hooks';
 import { colors, spacing, type as typeScale } from '@/theme';
 
@@ -131,6 +131,18 @@ export default function LoginScreen() {
         kayıtlı tercihler hesap gerektirir.
       </Text>
       <SupportEmailButton block disabled={busy} />
+
+      {/* Apple 5.1.1(i): gizlilik politikası uygulama içinden kolay
+          erişilebilir olmalı. Bu ekran hem giriş hem misafir girişinin
+          kapısı; bildirim ikisini de kapsıyor. KVKK aydınlatması bir onay
+          değil bilgilendirme — bu yüzden "işlenir" deniyor, rıza istenmiyor. */}
+      <View style={styles.yasal}>
+        <Text style={styles.yasalNot}>
+          Devam ederek Gizlilik Sözleşmesi&apos;ni kabul etmiş olursun. Kişisel verilerin KVKK
+          Aydınlatma Metni&apos;nde anlatıldığı şekilde işlenir.
+        </Text>
+        <LegalLinks compact />
+      </View>
     </AuthLayout>
   );
 }
@@ -139,4 +151,6 @@ const styles = StyleSheet.create({
   hata: { ...typeScale.small, color: colors.danger },
   misafirNot: { ...typeScale.caption, textAlign: 'center', marginTop: -spacing.sm },
   footerRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  yasal: { gap: spacing.xs },
+  yasalNot: { ...typeScale.caption, textAlign: 'center' },
 });

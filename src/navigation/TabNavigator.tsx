@@ -55,11 +55,13 @@ export default function TabNavigator() {
           hedefinin misafir navigasyon ağacında da bulunmasını garanti eder. */}
       <Tab.Screen name="Stations" component={StationsScreen} options={{ title: 'İstasyonlar' }} />
       <Tab.Screen name="Route" component={RouteScreen} options={{ title: 'Rota' }} />
-      {!isGuest ? (
-        <Tab.Group>
-          <Tab.Screen name="Profile" component={ProfileScreen} options={{ title: 'Profil' }} />
-        </Tab.Group>
-      ) : null}
+      {/* Profil misafire de açık: misafir orada yalnız giriş, destek ve yasal
+          metinleri (KVKK/gizlilik) görüyor — bkz. ProfileScreen. */}
+      <Tab.Screen
+        name="Profile"
+        component={ProfileScreen}
+        options={{ title: isGuest ? 'Misafir' : 'Profil' }}
+      />
     </Tab.Navigator>
   );
 }
