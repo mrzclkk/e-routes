@@ -96,7 +96,10 @@ const styles = StyleSheet.create({
 
   inactive: { opacity: 0.45 },
 
-  label: { ...typeScale.subtitle },
+  // `textAlign` şart: iki satıra sarılan etiketlerde (ör. "Kullanıcıyı
+  // engelle") bu olmadan ikinci satır sola yaslı kalıp hap butonun ortasında
+  // kaymış görünüyor (2026-09-15, gerçek cihazda görüldü).
+  label: { ...typeScale.subtitle, textAlign: 'center' },
   label_md: { fontSize: 16 },
   label_lg: { fontSize: 18 },
   label_primary: { color: colors.onInk },
