@@ -3105,3 +3105,30 @@ Selim/Mirza açacak.
 Uygulama tarafı: `LegalLinks`'e Kullanım Koşulları eklendi; kayıt kutusu ve
 giriş bildirimi koşulları da anıyor. App Store Connect'e girilecek tüm metinler:
 `docs/app-store-connect-2026-09-15.md`.
+
+---
+
+## 2026-09-15 — Rota ekranı "konumuma dön" ilk dokunuşta ortalamıyordu (Selim, `selim/rota-konum-bul`)
+
+**Belirti:** Haritayı elle kaydırdıktan sonra "konumuma dön" ilk dokunuşta
+ortalamıyor, ikincide ortalıyor. Simülatörde yeniden üretildi.
+
+**Kök neden:** `ortala` önce `setTakipEt(true)` sonra `animateCamera` çağırıyor.
+`takipEt` false→true geçince harita yönü effect'i (`9f26077`, 2026-09-10)
+`setCamera({ heading })` çağırıyordu. Yeni mimaride (`RCTNewArchEnabled`)
+`react-native-maps` bunu `RNMapsGoogleMapView.mm` içinde doğrudan
+`[GMSMapView setCamera:]` ile uyguluyor; bu, süren `animateToCameraPosition`
+animasyonunu yarıda kesip kamerayı o anki ara konumda bırakıyor. İkinci
+dokunuşta `takipEt` zaten `true` olduğu için effect çalışmıyor, animasyon
+tamamlanıyordu. (Eski mimaride `setCameraProp` animasyon sürerken çağrıyı yok
+sayıyordu — hata yeni mimaride ortaya çıktı.) Harita ekranında `takipEt` yok,
+orada sorun yoktu.
+
+**Düzeltme:** `ortala` yönü (`travelHeading`) kendi `animateCamera` çağrısına
+katıyor; takibi `ortala` açtıysa yön effect'i o tek geçişte `setCamera`'yı
+atlıyor (`ortalaniyorRef`). `rotayiKapat` gibi animasyonsuz takip açılışlarında
+yön hâlâ hemen uygulanıyor.
+
+**Kural:** Rota/Nav ekranlarında bir `animateCamera` sürerken aynı render
+zincirinde `setCamera` çağıran bir effect tetikleme — ya yönü animasyona kat ya
+da o geçişi atla.

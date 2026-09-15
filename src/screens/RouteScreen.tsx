@@ -477,21 +477,38 @@ export default function RouteScreen() {
     [navigation],
   );
 
+  /**
+   * "Takibi az önce `ortala` açtı" işareti. `takipEt` false→true geçince
+   * aşağıdaki yön effect'i `setCamera({ heading })` çağırıyor; yeni mimaride
+   * (Fabric) bu çağrı kamerayı ANINDA ayarlayıp süren `animateCamera`'yı
+   * yarıda kesiyordu. Haritayı elle kaydırdıktan sonra ilk dokunuş bu yüzden
+   * ortalamıyor, ikincisi (takip zaten açık, effect çalışmıyor) ortalıyordu
+   * (kullanıcı geri bildirimi, 2026-09-15). `ortala` yönü kendi animasyonuna
+   * katıyor, effect bu tek geçişi atlıyor.
+   */
+  const ortalaniyorRef = useRef(false);
   const ortala = useCallback(async () => {
     // "Beni bul" canlı takibi de yeniden açıyor -- kullanıcı elle kaydırıp
     // takibi durdurduysa buraya dokunmak eski hâline dönmenin yolu.
+    if (!takipEt) ortalaniyorRef.current = true;
     setTakipEt(true);
     // `coords` henüz `null`ken (ilk GPS sabiti gelmeden önce) eskiden
     // sessizce hiçbir şey yapmıyordu — "ilk tıkladığında çalışmıyor"
     // (kullanıcı geri bildirimi, 2026-09-10). Taze bir okuma (`refresh`)
     // isteyip SONUCUYLA ortalıyor.
     const hedef = coords ?? (await refresh());
-    // Yalnız ortalamak yetmiyordu (harita uzaktaysa uzak kalıyordu). Mahalle
-    // ölçeğine (Apple Maps'in orta uzaklığı) da çekiyoruz.
-    if (hedef) {
-      mapRef.current?.animateCamera({ center: hedef, zoom: ODAK_ZOOM }, { duration: 350 });
+    if (!hedef) {
+      ortalaniyorRef.current = false;
+      return;
     }
-  }, [coords, refresh]);
+    // Yalnız ortalamak yetmiyordu (harita uzaktaysa uzak kalıyordu). Mahalle
+    // ölçeğine (Apple Maps'in orta uzaklığı) da çekiyoruz. Yön de burada:
+    // yön effect'i bu geçişte kamerayı kesmesin diye kendini atlıyor.
+    mapRef.current?.animateCamera(
+      { center: hedef, zoom: ODAK_ZOOM, heading: travelHeading(gpsYonu, speed, pusula) },
+      { duration: 350 },
+    );
+  }, [takipEt, coords, refresh, gpsYonu, speed, pusula]);
 
   /**
    * Canlı takip: rota seçiliyken her yeni ilerleme okumasında kamerayı
@@ -530,7 +547,14 @@ export default function RouteScreen() {
    */
   const yon = travelHeading(gpsYonu, speed, pusula);
   useEffect(() => {
-    if (takipEt) mapRef.current?.setCamera({ heading: yon });
+    if (!takipEt) return;
+    // Takibi `ortala` açtıysa yön onun animasyonunda; burada `setCamera`
+    // çağırmak o animasyonu yarıda keserdi (bkz. `ortalaniyorRef`).
+    if (ortalaniyorRef.current) {
+      ortalaniyorRef.current = false;
+      return;
+    }
+    mapRef.current?.setCamera({ heading: yon });
   }, [takipEt, yon]);
 
   const zoomla = useCallback(async (delta: number) => {
