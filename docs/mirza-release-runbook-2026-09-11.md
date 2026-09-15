@@ -1,5 +1,9 @@
 # Mirza için E-Route yayın runbook'u
 
+> **15 Eylül 2026:** Bu belgenin güncel, adım adım ve kısaltılmış hâli
+> [`mirza-yayin-adimlari-2026-09-15.md`](./mirza-yayin-adimlari-2026-09-15.md).
+> Firebase adımları (1–2) tamamlandı. Önce o belgeyi izle.
+
 **Tarih:** 11 Eylül 2026
 
 **Sorumlu:** Melik Mirza ÇELİK / Apple Team `2U56CW5JDG` / üretim Firebase hesabı
