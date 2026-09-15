@@ -2948,3 +2948,73 @@ Teslimler:
 - `docs/firebase-console-indexes-2026-09-11.json` — deploy edilecek indeks;
 - `docs/app-store-readiness-2026-09-11.md` — bu sonuçlarla güncellenmiş ana
   App Store hazırlık raporu.
+
+---
+
+## 2026-09-15 — Firebase üretim dağıtımı, Google Places temizliği ve bağımsız doğrulama
+
+Runbook'un NO-GO maddeleri kapatıldı; ayrıca fd464fa'daki Google Places
+kararı (o commit sırasında Claude limiti bitip Codex'e geçilmişti) kaynağından
+bağımsız olarak yeniden doğrulandı — körü körüne kabul edilmedi.
+
+### Yapılanlar
+
+- `firestore.indexes.json`'daki `fieldOverrides` düzeltmesi (composite indeks
+  olarak tanımlıyken Firebase'in reddettiği `ratings.userId` tek-alan
+  collection-group indeksi) commit'lendi.
+- `npx firebase-tools deploy --project e-routes --only firestore:rules,firestore:indexes`
+  ile kurallar ve indeks üretime dağıtıldı; `firestore:indexes --project e-routes`
+  ile `fieldOverrides`'ın canlıda göründüğü doğrulandı. Gerçek proje ID'si
+  `.env`'deki `EXPO_PUBLIC_FIREBASE_PROJECT_ID` üzerinden teyit edildi:
+  `e-routes` (üç Firebase projesi arasından — `e-route-f4769` ve
+  `ev-charge-map-f8084` ile karıştırılmamalı).
+- `npm run remove-google-stations -- --apply` çalıştırıldı: 80 ilde 721 eski
+  Google kaydı üretimden silindi, tekrar rapor modu çalıştırılıp **0 kayıt
+  kaldığı** doğrulandı. Silmeden önce üretim DB bizzat sayıldı (bkz. aşağı).
+- `app.config.ts`'deki `buildNumber` `3` → `4` (build 3 zaten yüklenmişti);
+  temiz CLI archive+export ile yeni `.ipa` üretildi.
+
+### Google Places kararının bağımsız doğrulaması
+
+fd464fa'nın kararı ("Google Places toplu ön-tarama... koşulları nedeniyle
+devre dışı") clause referansı vermeden yazılmıştı. Google'ın **canlı, güncel**
+(bu tarihte çekildi, "Son güncelleme: 10 Haziran 2026") şartları kaynağından
+okundu:
+
+**Google Maps Platform Terms of Service, §3.2.3:**
+
+- **(a) No Scraping:** "Customer will not export, extract, or otherwise scrape
+  Google Maps Content for use outside the Services. For example: (i)
+  pre-fetch, index, store, reshare, or rehost Google Maps Content outside the
+  services; (ii) bulk download ... places information ...; (iii) copy and
+  save business names, addresses, or user reviews."
+- **(b) No Caching:** "Customer will not cache Google Maps Content except as
+  expressly permitted under the Maps Service Specific Terms."
+- **(d) No Re-Creating Google Products:** "...Customer will not: ... use the
+  Google Maps Core Services in a listings or directory service..."
+
+**Maps Service Specific Terms §14.3 (Places API — Legacy and New):**
+"Customer may temporarily cache latitude and longitude values from the Places
+API for up to 30 consecutive calendar days, after which Customer must delete
+the cached latitude and longitude values." — izin verilen tek istisna
+**yalnızca enlem/boylam**, 30 gün; `place_id` süresiz saklanabilir (ayrı bir
+istisna). İsim, adres, soket gibi başka hiçbir alan hiçbir süre
+önbelleklenemez.
+
+**Sonuç: karar doğru, hatta ilk baştaki "30 günde bir yeniden tara" tasarımı
+(eski `scanGoogleStations.ts` dosya başı yorumu) zaten en başından beri bu
+şartları ihlal ediyormuş — bu Codex'in icat ettiği bir kısıtlama değil.**
+"30 gün" algısı muhtemelen bu genel Google API kuralının (koordinat için
+geçerli) yanlış genellenmesinden geliyor.
+
+**Etki ölçüldü, abartılı değil.** Silmeden önce üretim `provinceStations`
+bizzat sayıldı: toplam 15.098 istasyondan 14.377'si (%95,2) TomTom, 721'i
+(%4,8) Google. **TomTom'un olmadığı, yalnızca Google'a bağlı tek bir il
+yoktu** — script zaten "TomTom'da yoksa ekle" (120 m dedup eşiği) mantığıyla
+yazıldığı için Google hiçbir zaman birincil kaynak olmamış, yalnızca TomTom'un
+boşluklarını dolduran küçük bir zenginleştirme katmanıymış. "Verilerin çoğu
+Google'dan geliyor" izlenimi güncel mimariyi yansıtmıyordu.
+
+Aynı oturumda fd464fa'nın diğer büyük kararı (Apple Guideline 1.2 — UGC
+moderasyon: filtre + şikâyet + engelleme + 24 saat yanıt) da
+`developer.apple.com`'daki güncel metinle karşılaştırıldı, doğru bulundu.
