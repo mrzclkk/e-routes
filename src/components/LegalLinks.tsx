@@ -8,6 +8,8 @@ import { colors, HIT_SLOP_MIN, spacing, type as typeScale } from '@/theme';
  */
 export const KVKK_URL = 'https://eroute.tr/kvkk';
 export const GIZLILIK_URL = 'https://eroute.tr/gizlilik-sozlesmesi';
+/** Topluluk kuralları (UGC sıfır tolerans) + Google Maps şartları atfı burada. */
+export const KOSULLAR_URL = 'https://eroute.tr/kullanim-kosullari';
 /**
  * Google Maps Platform Hizmet Şartları §3.2.2(a): Google Maps kullanan
  * uygulama, kullanıcıya bu iki metne tabi olduğunu bildirmek zorunda.
@@ -20,6 +22,7 @@ type Baglanti = { label: string; url: string };
 const TEMEL: Baglanti[] = [
   { label: 'KVKK Aydınlatma Metni', url: KVKK_URL },
   { label: 'Gizlilik Sözleşmesi', url: GIZLILIK_URL },
+  { label: 'Kullanım Koşulları', url: KOSULLAR_URL },
 ];
 
 const GOOGLE: Baglanti[] = [

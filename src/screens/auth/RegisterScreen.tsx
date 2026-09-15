@@ -115,9 +115,9 @@ export default function RegisterScreen() {
             color={kabul ? colors.brand : colors.inkSoft}
           />
           <Text style={styles.kabulMetin}>
-            Gizlilik Sözleşmesi&apos;ni okudum ve kabul ediyorum. Uygunsuz, saldırgan veya yanıltıcı
-            içerik paylaşmayacağımı; bu tür içeriklerin kaldırılacağını ve hesabımın
-            kapatılabileceğini biliyorum.
+            Kullanım Koşulları&apos;nı ve Gizlilik Sözleşmesi&apos;ni okudum, kabul ediyorum.
+            Uygunsuz, saldırgan veya yanıltıcı içerik paylaşmayacağımı; bu tür içeriklerin
+            kaldırılacağını ve hesabımın kapatılabileceğini biliyorum.
           </Text>
         </Pressable>
         {alanHatalari.kabul ? <Text style={styles.hata}>{alanHatalari.kabul}</Text> : null}

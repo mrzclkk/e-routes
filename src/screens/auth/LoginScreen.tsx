@@ -138,8 +138,8 @@ export default function LoginScreen() {
           değil bilgilendirme — bu yüzden "işlenir" deniyor, rıza istenmiyor. */}
       <View style={styles.yasal}>
         <Text style={styles.yasalNot}>
-          Devam ederek Gizlilik Sözleşmesi&apos;ni kabul etmiş olursun. Kişisel verilerin KVKK
-          Aydınlatma Metni&apos;nde anlatıldığı şekilde işlenir.
+          Devam ederek Kullanım Koşulları&apos;nı ve Gizlilik Sözleşmesi&apos;ni kabul etmiş
+          olursun. Kişisel verilerin KVKK Aydınlatma Metni&apos;nde anlatıldığı şekilde işlenir.
         </Text>
         <LegalLinks compact />
       </View>
