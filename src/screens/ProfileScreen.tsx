@@ -2,8 +2,9 @@ import { useNavigation } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { Badge, Button, Card } from '@/components';
+import { Badge, Button, Card, LegalLinks, SUPPORT_EMAIL, SupportEmailButton } from '@/components';
 import { useAuth, useVehicles } from '@/hooks';
+import { misafirdenCikOnayi } from '@/utils/guestExit';
 import { CONNECTOR_INFO, type Vehicle } from '@/types';
 import { colors, HIT_SLOP_MIN, radius, spacing, TAB_BAR_KAPLAMA, type as typeScale } from '@/theme';
 
@@ -30,7 +31,68 @@ function AracKarti({ vehicle, onPress }: { vehicle: Vehicle; onPress: () => void
   );
 }
 
+/**
+ * Profil sekmesi artık misafire de görünüyor. Sebep: Apple 5.1.1(i) gizlilik
+ * politikasının uygulama İÇİNDEN kolay erişilebilir olmasını istiyor; misafir
+ * uygulamaya girdikten sonra KVKK/gizlilik metnine, desteğe ve geçici hesabını
+ * silmeye buradan ulaşıyor. Hesaplı kullanıcı eskisi gibi araçlarını görüyor.
+ *
+ * İki ayrı bileşen: hook'lar koşullu çağrılamadığı için `useVehicles` misafir
+ * dalında hiç çalışmasın diye dallanma bileşen sınırında yapılıyor.
+ */
 export default function ProfileScreen() {
+  const { isGuest } = useAuth();
+  return isGuest ? <MisafirProfili /> : <HesapProfili />;
+}
+
+function MisafirProfili() {
+  const { signOut } = useAuth();
+
+  return (
+    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+      <ScrollView contentContainerStyle={styles.content}>
+        <View style={styles.baslik}>
+          <Text style={typeScale.display}>Misafir</Text>
+          <Text style={typeScale.bodySoft}>
+            Harita, istasyonlar ve rota hesapsız kullanılabilir. Araç profili ve puan/yorum için
+            hesap gerekir.
+          </Text>
+        </View>
+
+        <View style={styles.misafirBolum}>
+          <Card style={styles.kart}>
+            <Button
+              label="Giriş yap veya hesap oluştur"
+              block
+              onPress={() => misafirdenCikOnayi(signOut)}
+            />
+            <Text style={typeScale.caption}>
+              Devam edersen geçici misafir hesabın ve bu oturumdaki engel/şikâyet kayıtların kalıcı
+              olarak silinir.
+            </Text>
+          </Card>
+        </View>
+
+        <View style={styles.misafirBolum}>
+          <Text style={styles.bolumBaslik}>Destek</Text>
+          <Card style={styles.kart}>
+            <Text style={typeScale.small}>{SUPPORT_EMAIL}</Text>
+            <SupportEmailButton />
+          </Card>
+        </View>
+
+        <View style={styles.misafirBolum}>
+          <Text style={styles.bolumBaslik}>Yasal</Text>
+          <Card>
+            <LegalLinks google />
+          </Card>
+        </View>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+function HesapProfili() {
   const navigation = useNavigation();
   const { user, profile } = useAuth();
   const { vehicles, loading, error } = useVehicles();
@@ -119,6 +181,10 @@ const styles = StyleSheet.create({
   },
   ayarlarTusBasili: { backgroundColor: colors.surfaceSunken },
   bolum: { gap: spacing.xl },
+  /** Misafir kartları: başlık ile kart arası Ayarlar ekranıyla aynı. */
+  misafirBolum: { gap: spacing.md },
+  bolumBaslik: { ...typeScale.small, color: colors.inkSoft, fontWeight: '700' },
+  kart: { gap: spacing.md },
   aracUst: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
   aracAd: { flex: 1, gap: 2 },
   soketler: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.md },

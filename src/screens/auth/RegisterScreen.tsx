@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import AuthLayout from '@/screens/auth/AuthLayout';
-import { Button, Input } from '@/components';
+import { Button, Input, LegalLinks } from '@/components';
 import { useAuth } from '@/hooks';
-import { colors, spacing, type as typeScale } from '@/theme';
+import { colors, HIT_SLOP_MIN, spacing, type as typeScale } from '@/theme';
 import { validateDisplayName } from '@/types';
 
 /** Firebase'in alt sınırı 6; kullanıcıya da bu söyleniyor. */
@@ -17,6 +18,7 @@ export default function RegisterScreen() {
   const [ad, setAd] = useState('');
   const [email, setEmail] = useState('');
   const [sifre, setSifre] = useState('');
+  const [kabul, setKabul] = useState(false);
   const [alanHatalari, setAlanHatalari] = useState<Record<string, string>>({});
   // Alan bazlı hatalar yukarıda; bu ise formun tamamına ait tek mesaj.
   // Firebase'den geleni hook `error` alanına koyuyor.
@@ -29,6 +31,7 @@ export default function RegisterScreen() {
     if (!email.trim()) h.email = 'E-posta gerekli.';
     else if (!/^\S+@\S+\.\S+$/.test(email.trim())) h.email = 'Geçerli bir e-posta yaz.';
     if (sifre.length < MIN_SIFRE) h.sifre = `Şifre en az ${MIN_SIFRE} karakter olmalı.`;
+    if (!kabul) h.kabul = 'Hesap oluşturmak için sözleşmeyi kabul etmelisin.';
     setAlanHatalari(h);
     return Object.keys(h).length === 0;
   };
@@ -89,6 +92,41 @@ export default function RegisterScreen() {
         onSubmitEditing={gonder}
         returnKeyType="go"
       />
+
+      {/* Hesaplı kullanıcı yorum yazabiliyor (kullanıcı içeriği). App Review
+          UGC uygulamalarında kullanıcının, uygunsuz içeriğe sıfır tolerans
+          içeren koşulları KABUL etmesini istiyor — bu yüzden burada pasif
+          bildirim değil, işaretlenmesi zorunlu kutu var. KVKK aydınlatması ise
+          rızaya bağlanmıyor (KVKK: aydınlatma ≠ açık rıza); yalnız bilgi. */}
+      <View style={styles.kabulBlok}>
+        <Pressable
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: kabul }}
+          disabled={busy}
+          onPress={() => {
+            setKabul((k) => !k);
+            setAlanHatalari(({ kabul: _eski, ...kalan }) => kalan);
+          }}
+          style={styles.kabulSatir}
+        >
+          <MaterialCommunityIcons
+            name={kabul ? 'checkbox-marked' : 'checkbox-blank-outline'}
+            size={24}
+            color={kabul ? colors.brand : colors.inkSoft}
+          />
+          <Text style={styles.kabulMetin}>
+            Gizlilik Sözleşmesi&apos;ni okudum ve kabul ediyorum. Uygunsuz, saldırgan veya yanıltıcı
+            içerik paylaşmayacağımı; bu tür içeriklerin kaldırılacağını ve hesabımın
+            kapatılabileceğini biliyorum.
+          </Text>
+        </Pressable>
+        {alanHatalari.kabul ? <Text style={styles.hata}>{alanHatalari.kabul}</Text> : null}
+        <Text style={styles.kvkkNot}>
+          Kişisel verilerin KVKK Aydınlatma Metni&apos;nde anlatıldığı şekilde işlenir.
+        </Text>
+        <LegalLinks compact />
+      </View>
+
       {hata ? <Text style={styles.hata}>{hata}</Text> : null}
       <Button label="Hesap oluştur" size="lg" block loading={busy} onPress={gonder} />
     </AuthLayout>
@@ -98,4 +136,13 @@ export default function RegisterScreen() {
 const styles = StyleSheet.create({
   hata: { ...typeScale.small, color: colors.danger },
   footerRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  kabulBlok: { gap: spacing.sm },
+  kabulSatir: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.md,
+    minHeight: HIT_SLOP_MIN,
+  },
+  kabulMetin: { ...typeScale.small, color: colors.ink, flex: 1 },
+  kvkkNot: { ...typeScale.caption },
 });
