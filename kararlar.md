@@ -3233,6 +3233,20 @@ yol tarifi, hesap sayfası, tercihler, harita modları, kategori araması ve gru
 - **Kök `GestureHandlerRootView` şart** — olmadan gorhom sayfası sessizce sürüklenmez.
 - **Phase 0 native paket ekledi:** `main`'i çeken herkes `npm install` + `npm run ios`
   (tam derleme) yapmalı; eski derleme açılışta çöker.
+- **`react-native-worklets` 0.10.1 debug derlemede açılışta çöküyor** (2026-09-17, Mirza
+  A5 başında bulundu): kırmızı ekran `[runtime not ready]: TypeError: Cannot read property
+'code' of undefined` / `installUnpackers` / `NativeWorklets`. Upstream
+  software-mansion/react-native-reanimated#9977 — "debug native + Metro dev bundle"
+  yolunda `installUnpacker` çöküyor, **0.10.2'de düzeltildi**. `package.json` artık
+  `"react-native-worklets": "0.10.2"` (tam sabit, `react-native-reanimated` gibi).
+  `npx expo install --fix` bunu YAPAMAZ: Expo'nun SDK 57 matrisi hâlâ 0.10.1 diyor —
+  CLAUDE.md'deki "elle sürüm yükseltme" kuralının bilinçli, yama-düzeyi istisnası.
+  Sürüm değişince `pod install` + tam derleme + **Metro'yu `--clear` ile yeniden başlat**;
+  yoksa "Mismatch between JavaScript code version and Worklets Babel plugin version
+  (0.10.2 vs. 0.10.1)" hatası (eski dönüştürme önbelleği).
+- **Metro'yu uzun süre açık bırakma:** Phase 0 paketleri gelmeden önce başlamış bir
+  Metro süreci yeni native modül haritasını görmüyor; `npm run ios` mevcut sunucuya
+  bağlanıp geçiyor. Şüphede `lsof -i :8081`, öldür, `npx expo start --clear`.
 
 ### Sahiplik istisnaları
 
@@ -3256,6 +3270,38 @@ yol tarifi, hesap sayfası, tercihler, harita modları, kategori araması ve gru
 | P0.3 tema v2 token'ları (`groupedBackground`, `fill`, `tintSoft`, `placeIcon`, `largeTitle`/`title2`/`headline`/`subheadline`/`footnote`, `motion`, `sheet`) | bu bölümle aynı commit | —                                                                                               |
 
 **Mirza:** `main`'i çektikten sonra `npm install` + `npm run ios` (tam derleme) şart.
+
+### Track A teslim (Mirza)
+
+- **A1–A4** (`mirza/v2-kumeleme-arama` → `main`, 2026-09-17): supercluster kümeleme +
+  `useMapStations` gövdesi; `meta/provinceStationCounts` (script + kural + il
+  balonları, üretimde 81 il / 14.377 istasyon doğrulandı); `mergeSearchResults` +
+  `useUnifiedSearch` gövdesi; `mapPreferences` AsyncStorage kalıcılığı. 209 test.
+- **A5 NavScreen** (`mirza/v2-surus-formlar`, 2026-09-17): koyu manevra kartı
+  (`largeTitle` mesafe + `headline` %80 sokak, 44 pt ok), gorhom iki basamaklı cam sayfa
+  (`[64 + alt güvenli alan, '55%']`, `SheetBackground`), küçükte "Varış HH:MM · süre ·
+  km" + kırmızı Bitir kapsülü, büyükte `ListSection`/`ListRow` istasyon listesi
+  (`IconCircle` DC/AC, sapma etiketi, `plus.circle` durağa ekle → onay işareti), koridor
+  pinleri `useMapStations(viewport, { source })` ile. Simülatörde doğrulandı:
+  `docs/evidence/v2/nav-sayfa-kapali.png`, `nav-sayfa-acik.png`, `nav-durak-eklendi.png`.
+  Kararlar:
+  - **B7'nin `StationMarker`/`ClusterMarker`'ı henüz yok** (`selim/v2-arayuz`'da da
+    yok). Tek istasyon mevcut `StationPin` ile, küme öğesi NavScreen içinde basit bir
+    marka-yeşili sayı balonuyla çiziliyor (`HaritaOgesi`). `NAV_ZOOM=17` sokak ölçeğinde
+    (`CLUSTER_MAX_ZOOM=15`'in üstü) küme pratikte hiç çıkmıyor; B7 gelince o iki dalı
+    B7 bileşenleriyle değiştir. `MAX_NAV_PIN` kalktı.
+  - **Sağdaki kapsülde tek tuş: konum** (`ortala` — merkez + yön birlikte). v1'in
+    +/− zoom tuşları kaldırıldı; Apple sürüş görünümünde yok, `MapControlStack` de
+    "harita modları + konum" için tasarlandı. Pusula/GPS yön seçimi zaten
+    `useNavGuide` içinde otomatik, ayrı tuş gerekmedi.
+  - Kapsül konumu `animatedPosition`'a bağlı: `translateY = sayfa üst kenarı −
+MAP_CONTROL_ITEM_HEIGHT − 12` (B3 `MapChrome` formülü, yerel `Animated.View`).
+  - `SheetBackground` üç basamak için yazılmış (opak katman `animatedIndex` 1→2'de
+    dolar); iki basamaklı sürüş sayfasında hep cam kalıyor — bilinçli, sayfa %55 tavanlı.
+  - Listedeki "Durağa ekle" 24 pt ikon; `hitSlop` ile 44 pt'ye tamamlandı, yoksa dokunuş
+    satıra (istasyon detayı) gidiyordu (simülatörde görüldü).
+  - Çıkış onayı ve "Konum gerekli"/"Rota geçersiz" kartları v1 `Card`/`Button` ile
+    kaldı — A5 kapsamında değil.
 
 ### Dal sırası
 
