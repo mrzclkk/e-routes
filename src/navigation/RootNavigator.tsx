@@ -11,6 +11,11 @@ import StationDetailScreen from '@/screens/StationDetailScreen';
 import VehicleFormScreen from '@/screens/VehicleFormScreen';
 import NavScreen from '@/screens/NavScreen';
 import RateStationScreen from '@/screens/RateStationScreen';
+import AccountScreen from '@/screens/AccountScreen';
+import PreferencesScreen from '@/screens/PreferencesScreen';
+import MapModesScreen from '@/screens/MapModesScreen';
+import StationFiltersScreen from '@/screens/StationFiltersScreen';
+import VehiclesScreen from '@/screens/VehiclesScreen';
 import HomeScreen from '@/screens/home/HomeScreen';
 import type { RootStackParamList } from '@/navigation/types';
 import { useAuth } from '@/hooks';
@@ -35,6 +40,11 @@ const FORM_SHEET: NativeStackNavigationOptions = {
 const FORM_SHEET_LARGE: NativeStackNavigationOptions = {
   ...FORM_SHEET,
   sheetAllowedDetents: [1.0],
+};
+/** Harita Modları — Apple'da kompakt, içeriğe sığan bir sayfa. */
+const FORM_SHEET_FIT: NativeStackNavigationOptions = {
+  ...FORM_SHEET,
+  sheetAllowedDetents: 'fitToContents',
 };
 
 /**
@@ -113,8 +123,21 @@ export default function RootNavigator() {
               component={RateStationScreen}
               options={FORM_SHEET_LARGE}
             />
-            <Stack.Screen name="VehicleForm" component={VehicleFormScreen} />
-            <Stack.Screen name="Settings" component={SettingsScreen} />
+            <Stack.Screen
+              name="VehicleForm"
+              component={VehicleFormScreen}
+              options={FORM_SHEET_LARGE}
+            />
+            <Stack.Screen name="Settings" component={SettingsScreen} options={FORM_SHEET_LARGE} />
+            <Stack.Screen name="Account" component={AccountScreen} options={FORM_SHEET} />
+            <Stack.Screen name="Vehicles" component={VehiclesScreen} options={FORM_SHEET} />
+            <Stack.Screen name="Preferences" component={PreferencesScreen} options={FORM_SHEET} />
+            <Stack.Screen name="MapModes" component={MapModesScreen} options={FORM_SHEET_FIT} />
+            <Stack.Screen
+              name="StationFilters"
+              component={StationFiltersScreen}
+              options={FORM_SHEET}
+            />
             <Stack.Screen name="Navigation" component={NavScreen} options={{ animation: 'fade' }} />
           </Stack.Group>
         ) : (
