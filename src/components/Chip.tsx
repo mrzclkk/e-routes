@@ -1,0 +1,87 @@
+import { useEffect } from 'react';
+import { StyleSheet, Text } from 'react-native';
+import Animated, {
+  interpolateColor,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
+import Icon, { type IconName } from '@/components/Icon';
+import PressableScale from '@/components/PressableScale';
+import { colors, motion, radius, spacing, type as typeScale } from '@/theme';
+
+type Tone = 'brand' | 'dc' | 'ac';
+
+const TON: Record<Tone, string> = { brand: colors.brand, dc: colors.dc, ac: colors.ac };
+
+type Props = {
+  label: string;
+  onPress: () => void;
+  selected?: boolean;
+  icon?: IconName;
+  /** Sağda ⌄ — dokununca menü/sayfa açıldığını söyler. */
+  menu?: boolean;
+  /** Seçili zemin rengi. `dc`/`ac` yalnız şarj tipi çiplerinde (renk anlam taşır). */
+  tone?: Tone;
+  accessibilityLabel?: string;
+};
+
+/**
+ * Filtre hapı (V2) — Apple Haritalar kategori aramasındaki "Şu An Açık",
+ * "Bütün zincirler ⌄". Seçim değişince zemin 150 ms'de renk değiştirir.
+ */
+export default function Chip({
+  label,
+  onPress,
+  selected = false,
+  icon,
+  menu = false,
+  tone = 'brand',
+  accessibilityLabel,
+}: Props) {
+  const secili = useSharedValue(selected ? 1 : 0);
+  const tonRengi = TON[tone];
+
+  // Seçim prop'u değişince animasyonu başlat. Paylaşılan değere yazmak React
+  // state'i değil — effect içi senkron setState kuralına girmiyor.
+  useEffect(() => {
+    secili.set(withTiming(selected ? 1 : 0, { duration: motion.duration.fast }));
+  }, [selected, secili]);
+
+  const zemin = useAnimatedStyle(() => ({
+    backgroundColor: interpolateColor(secili.get(), [0, 1], [colors.fill, tonRengi]),
+  }));
+
+  const metinRengi = selected ? colors.onInk : colors.ink;
+
+  return (
+    <PressableScale
+      feedback="toggle"
+      accessibilityRole={menu ? 'button' : 'checkbox'}
+      accessibilityState={menu ? undefined : { checked: selected }}
+      accessibilityLabel={accessibilityLabel ?? label}
+      onPress={onPress}
+    >
+      <Animated.View style={[styles.hap, zemin]}>
+        {icon ? <Icon name={icon} size={14} color={metinRengi} /> : null}
+        <Text style={[styles.etiket, { color: metinRengi }]} numberOfLines={1}>
+          {label}
+        </Text>
+        {menu ? <Icon name="chevronDown" size={11} color={metinRengi} weight="bold" /> : null}
+      </Animated.View>
+    </PressableScale>
+  );
+}
+
+const styles = StyleSheet.create({
+  hap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs + 2,
+    height: 36,
+    paddingHorizontal: 14,
+    borderRadius: radius.pill,
+    borderCurve: 'continuous',
+  },
+  etiket: { ...typeScale.subheadline, fontWeight: '500' },
+});

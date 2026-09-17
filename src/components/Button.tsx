@@ -1,4 +1,5 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import PressableScale from '@/components/PressableScale';
 import { colors, HIT_SLOP_MIN, radius, spacing, type as typeScale } from '@/theme';
 
 type Variant = 'primary' | 'secondary' | 'quiet';
@@ -30,18 +31,20 @@ export default function Button({
   const isInactive = disabled || loading;
 
   return (
-    <Pressable
+    <PressableScale
+      // V2: basılı geri bildirimi ölçek + solma + haptic (spec K8). Birincil
+      // eylem hafif titreşir; ikincil/sessiz butonlar yalnız animasyon.
+      feedback="tile"
+      haptic={variant === 'primary'}
       accessibilityRole="button"
       accessibilityState={{ disabled: isInactive, busy: loading }}
       disabled={isInactive}
       onPress={onPress}
-      style={({ pressed }) => [
+      style={[
         styles.base,
         styles[`size_${size}`],
         styles[`variant_${variant}`],
         block && styles.block,
-        // Basılı geri bildirimi: dolgu butonu koyulaşır, diğerleri zemin kazanır.
-        pressed && styles[`pressed_${variant}`],
         isInactive && styles.inactive,
         style,
       ]}
@@ -58,7 +61,7 @@ export default function Button({
           {label}
         </Text>
       </View>
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -83,16 +86,11 @@ const styles = StyleSheet.create({
   size_lg: { minHeight: 52, paddingHorizontal: spacing.xl },
 
   variant_primary: { backgroundColor: colors.brand },
-  variant_secondary: { backgroundColor: colors.surface, borderColor: colors.line },
-  // `quiet` artık "görünmez metin" değil: yumuşak Liquid Glass hap. Bare
-  // renkli metin kullanıcıya buton gibi gelmiyordu ("tıklanabilir mi belli
-  // değil", 2026-09-10). secondary beyaz + çerçeve, quiet ise çukur gri
-  // dolgu — üçüncül eylem ama yine de belirgin bir hedef.
-  variant_quiet: { backgroundColor: colors.surfaceSunken },
-
-  pressed_primary: { backgroundColor: colors.brandPressed },
-  pressed_secondary: { backgroundColor: colors.surfaceSunken },
-  pressed_quiet: { backgroundColor: colors.line },
+  // V2 Apple dili: ikincil = gri tonlu dolgu (çerçevesiz), sessiz = marka tonlu
+  // dolgu + marka rengi metin (Apple Haritalar "Adımlar" düğmesi). İkisi de
+  // dolgulu kalıyor — bare renkli metin tıklanabilir görünmüyordu (2026-09-10).
+  variant_secondary: { backgroundColor: colors.fill },
+  variant_quiet: { backgroundColor: colors.tintSoft },
 
   inactive: { opacity: 0.45 },
 
@@ -104,5 +102,5 @@ const styles = StyleSheet.create({
   label_lg: { fontSize: 18 },
   label_primary: { color: colors.onInk },
   label_secondary: { color: colors.ink },
-  label_quiet: { color: colors.ink },
+  label_quiet: { color: colors.brand },
 });
