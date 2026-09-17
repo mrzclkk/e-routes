@@ -353,7 +353,13 @@ export const sheet = {
   /** Büyük basamağın üst güvenli alandan aşağı boşluğu. */
   largeTopGap: 10,
   radius: 32,
-  inset: { collapsed: 16, medium: 8, large: 0 },
+  /**
+   * Zeminin ekran kenarından yan boşluğu. Apple Haritalar ölçümü (iPhone 17 Pro):
+   * küçük kapsül ~28 pt, orta ~8 pt, büyük kenardan kenara.
+   */
+  inset: { collapsed: 28, medium: 8, large: 0 },
+  /** İçeriğin ekran kenarından yan boşluğu — zeminle birlikte daralıp genişler. */
+  contentInset: { collapsed: 40, medium: 24, large: 16 },
 } as const;
 
 export const theme = {

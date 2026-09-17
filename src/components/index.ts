@@ -52,5 +52,5 @@ export {
 export { default as QuickFindButton } from '@/components/QuickFindButton';
 export { default as SearchBar } from '@/components/SearchBar';
 export { default as SectionHeader } from '@/components/SectionHeader';
-export { default as SheetBackground } from '@/components/SheetBackground';
+export { default as SheetBackground, collapsedBottomGap } from '@/components/SheetBackground';
 export { default as SheetHeader } from '@/components/SheetHeader';

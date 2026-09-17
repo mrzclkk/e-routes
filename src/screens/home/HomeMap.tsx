@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { StyleSheet } from 'react-native';
 import MapView, { PROVIDER_GOOGLE, type EdgePadding, type Region } from 'react-native-maps';
-import { useMapPreferences } from '@/hooks';
+import { useCompassHeading, useMapPreferences } from '@/hooks';
 import { acikHaritaStili } from '@/theme/mapStyle';
 import { ODAK_ZOOM, useHome } from '@/screens/home/HomeContext';
 import type { ReactNode } from 'react';
@@ -21,13 +21,29 @@ type Props = {
 };
 
 /**
+ * Pusula yönüyle takip — YALNIZ bu mod açıkken monte edilir: magnetometre
+ * aboneliği pil harcıyor, hook'lar koşullu çağrılamadığı için ayrı bileşen.
+ * `useCompassHeading` 2°'lik eşiği kendi içinde uyguluyor (titreme yok).
+ */
+function PusulaTakibi() {
+  const { mapRef } = useHome();
+  const yon = useCompassHeading();
+  useEffect(() => {
+    if (yon === null) return;
+    mapRef.current?.animateCamera({ heading: yon }, { duration: 200 });
+  }, [yon, mapRef]);
+  return null;
+}
+
+/**
  * V2 ana ekranın haritası — Google zemini (kullanıcı kararı), tam ekran.
  *
  * Harita tipi ve trafik `useMapPreferences`'tan; uydu/hibritte özel stil
  * verilmez (Google uydu karolarında stil yok sayılıyor ama POI ayarı karışıyor).
  */
 export default function HomeMap({ padding, onPanStart, onPress, children }: Props) {
-  const { mapRef, location, mapReady, onRegionChange, onMapLayout, onMapReady } = useHome();
+  const { mapRef, location, mapReady, trackingMode, onRegionChange, onMapLayout, onMapReady } =
+    useHome();
   const mapType = useMapPreferences((s) => s.mapType);
   const showsTraffic = useMapPreferences((s) => s.showsTraffic);
   const { coords, live, status } = location;
@@ -46,29 +62,49 @@ export default function HomeMap({ padding, onPanStart, onPress, children }: Prop
     mapRef.current?.animateCamera({ center: coords, zoom: ODAK_ZOOM }, { duration: 0 });
   }, [mapReady, coords, live, mapRef]);
 
+  // Takip açıkken her yeni konum okumasında kamera kayar (zoom/yön değişmez).
+  // Nesne kimliği her render'da değiştiği için koordinatlara bağlanıyoruz.
+  const lat = coords?.latitude;
+  const lon = coords?.longitude;
+  const oncekiModRef = useRef(trackingMode);
+  useEffect(() => {
+    const onceki = oncekiModRef.current;
+    oncekiModRef.current = trackingMode;
+    if (trackingMode === 'none' || lat === undefined || lon === undefined) return;
+    // Takip AZ ÖNCE açıldıysa konum tuşu yakınlaştırmalı odaklanmayı zaten
+    // başlattı; burada ikinci bir `animateCamera` onu yarıda kesip zoom'u
+    // uygulatmıyordu (v1 kuralı: kamera animasyonu sürerken ikinci çağrı yok,
+    // kararlar.md 2026-09-15). Takip bir SONRAKİ konum okumasında devam eder.
+    if (onceki === 'none') return;
+    mapRef.current?.animateCamera({ center: { latitude: lat, longitude: lon } }, { duration: 500 });
+  }, [trackingMode, lat, lon, mapRef]);
+
   return (
-    <MapView
-      ref={mapRef}
-      provider={PROVIDER_GOOGLE}
-      style={StyleSheet.absoluteFill}
-      initialRegion={TURKIYE}
-      mapType={mapType}
-      customMapStyle={mapType === 'standard' ? acikHaritaStili : undefined}
-      showsTraffic={showsTraffic}
-      onLayout={(e) => onMapLayout(e.nativeEvent.layout.width)}
-      onMapReady={onMapReady}
-      onRegionChangeComplete={onRegionChange}
-      onPanDrag={onPanStart}
-      onPress={onPress}
-      mapPadding={padding}
-      // İzin verilmemişken `showsUserLocation` iOS izin penceresini kendiliğinden
-      // açardı — kullanıcı nedenini okumadan. İzin akışı sayfadaki kartın işi.
-      showsUserLocation={status === 'granted'}
-      showsMyLocationButton={false}
-      showsCompass={false}
-      toolbarEnabled={false}
-    >
-      {children}
-    </MapView>
+    <>
+      {trackingMode === 'heading' ? <PusulaTakibi /> : null}
+      <MapView
+        ref={mapRef}
+        provider={PROVIDER_GOOGLE}
+        style={StyleSheet.absoluteFill}
+        initialRegion={TURKIYE}
+        mapType={mapType}
+        customMapStyle={mapType === 'standard' ? acikHaritaStili : undefined}
+        showsTraffic={showsTraffic}
+        onLayout={(e) => onMapLayout(e.nativeEvent.layout.width)}
+        onMapReady={onMapReady}
+        onRegionChangeComplete={onRegionChange}
+        onPanDrag={onPanStart}
+        onPress={onPress}
+        mapPadding={padding}
+        // İzin verilmemişken `showsUserLocation` iOS izin penceresini kendiliğinden
+        // açardı — kullanıcı nedenini okumadan. İzin akışı sayfadaki kartın işi.
+        showsUserLocation={status === 'granted'}
+        showsMyLocationButton={false}
+        showsCompass={false}
+        toolbarEnabled={false}
+      >
+        {children}
+      </MapView>
+    </>
   );
 }

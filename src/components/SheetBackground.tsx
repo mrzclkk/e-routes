@@ -1,8 +1,18 @@
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { BottomSheetBackgroundProps } from '@gorhom/bottom-sheet';
 import Animated, { Extrapolation, interpolate, useAnimatedStyle } from 'react-native-reanimated';
 import GlassSurface from '@/components/Glass';
-import { colors, sheet } from '@/theme';
+import { colors, sheet, spacing } from '@/theme';
+
+/**
+ * Küçük basamakta kapsülün ekranın altından yüksekliği — Apple'da ev çubuğunun
+ * hemen üstünde yüzüyor. `SheetContext` kapsül yüksekliğini buna göre kuruyor;
+ * iki yer aynı formülü buradan okur.
+ */
+export function collapsedBottomGap(bottomInset: number): number {
+  return Math.max(bottomInset - 6, spacing.md);
+}
 
 /**
  * `MapSheet` ve sürüş sayfasının zemini (V2, spec K5): küçük/orta basamakta
@@ -16,7 +26,13 @@ import { colors, sheet } from '@/theme';
  * Opak katman camın ÜSTÜNDE soluyor, cam hiçbir zaman gizlenmiyor: `GlassView`
  * opaklığı 0 olursa cam bir daha çizilmiyor (expo-glass-effect bilinen sorunu).
  */
-export default function SheetBackground({ style, animatedIndex }: BottomSheetBackgroundProps) {
+export default function SheetBackground({
+  style,
+  animatedIndex,
+  animatedPosition,
+}: BottomSheetBackgroundProps) {
+  const altKucuk = collapsedBottomGap(useSafeAreaInsets().bottom);
+  const { height: ekranYuksekligi } = useWindowDimensions();
   const kutu = useAnimatedStyle(() => {
     const i = animatedIndex.get();
     const yan = interpolate(
@@ -25,7 +41,20 @@ export default function SheetBackground({ style, animatedIndex }: BottomSheetBac
       [sheet.inset.collapsed, sheet.inset.medium, sheet.inset.large],
       Extrapolation.CLAMP,
     );
-    return { left: yan, right: yan, bottom: yan };
+    const alt = interpolate(
+      i,
+      [0, 1, 2],
+      [altKucuk, sheet.inset.medium, sheet.inset.large],
+      Extrapolation.CLAMP,
+    );
+    // `bottom` değil `height`: gorhom'un kabı BÜYÜK basamak yüksekliğinde ve
+    // aşağı kaydırılmış duruyor — kabın altı ekranın dışında. Görünen yükseklik
+    // = ekran − sayfanın üst kenarı; alttaki yüzme payı ondan düşülüyor.
+    return {
+      left: yan,
+      right: yan,
+      height: Math.max(0, ekranYuksekligi - animatedPosition.get() - alt),
+    };
   });
   const opak = useAnimatedStyle(() => ({
     opacity: interpolate(animatedIndex.get(), [1, 2], [0, 1], Extrapolation.CLAMP),

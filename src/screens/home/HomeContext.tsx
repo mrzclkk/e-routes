@@ -21,6 +21,12 @@ export const HARITA_KENARI = {
 /** "Bir yere odaklan" varsayılan yakınlığı — mahalle ölçeği (v1 ODAK_ZOOM). */
 export const ODAK_ZOOM = 15;
 
+/**
+ * Konum tuşunun döngüsü (Apple Haritalar): kapalı → konumu takip et → pusula
+ * yönüyle takip et → takip. Kullanıcı haritayı elle kaydırınca kapanır.
+ */
+export type TrackingMode = 'none' | 'follow' | 'heading';
+
 export interface HomeContextValue {
   mapRef: RefObject<MapView | null>;
   /**
@@ -32,6 +38,8 @@ export interface HomeContextValue {
   viewport: MapViewport | null;
   /** `onMapReady` geldi mi — öncesinde imperatif kamera çağrıları sessizce düşüyor. */
   mapReady: boolean;
+  trackingMode: TrackingMode;
+  setTrackingMode: (mode: TrackingMode) => void;
   focusCoords: (coords: Coords, zoom?: number) => void;
   fitBounds: (bounds: GeoBounds) => void;
   fitCoordinates: (points: Coords[]) => void;
@@ -49,6 +57,7 @@ export function HomeProvider({ children }: { children: ReactNode }) {
   const [region, setRegion] = useState<MapRegion | null>(null);
   const [widthPt, setWidthPt] = useState(0);
   const [mapReady, setMapReady] = useState(false);
+  const [trackingMode, setTrackingMode] = useState<TrackingMode>('none');
 
   const viewport = useMemo<MapViewport | null>(
     () => (region && widthPt > 0 ? { region, widthPt } : null),
@@ -82,6 +91,8 @@ export function HomeProvider({ children }: { children: ReactNode }) {
       location,
       viewport,
       mapReady,
+      trackingMode,
+      setTrackingMode,
       focusCoords,
       fitBounds,
       fitCoordinates,
@@ -89,7 +100,17 @@ export function HomeProvider({ children }: { children: ReactNode }) {
       onMapLayout,
       onMapReady,
     }),
-    [location, viewport, mapReady, focusCoords, fitBounds, fitCoordinates, onMapLayout, onMapReady],
+    [
+      location,
+      viewport,
+      mapReady,
+      trackingMode,
+      focusCoords,
+      fitBounds,
+      fitCoordinates,
+      onMapLayout,
+      onMapReady,
+    ],
   );
 
   return <HomeContext.Provider value={value}>{children}</HomeContext.Provider>;

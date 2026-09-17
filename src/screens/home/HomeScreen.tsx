@@ -1,9 +1,16 @@
+import { useCallback } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BottomSheetView } from '@gorhom/bottom-sheet';
 import { IconCircle, ListRow, ListSection, LoadingOverlay, SheetHeader } from '@/components';
 import { env } from '@/config/env';
 import HomeMap from '@/screens/home/HomeMap';
 import { HomeProvider, useHome } from '@/screens/home/HomeContext';
+import MapChrome from '@/screens/home/MapChrome';
+import MapSheet from '@/screens/home/MapSheet';
+import { SheetProvider, useSheet } from '@/screens/home/SheetContext';
+import HomePanel from '@/screens/home/panels/HomePanel';
+import type { PanelEntry } from '@/utils/sheetPanels';
 import { colors, spacing, type as typeScale } from '@/theme';
 
 /**
@@ -17,14 +24,44 @@ export default function HomeScreen() {
   if (!env.googleMapsConfigured) return <HaritaYapilandirilmamis />;
   return (
     <HomeProvider>
-      <HomeIcerik />
+      <SheetProvider>
+        <HomeIcerik />
+      </SheetProvider>
     </HomeProvider>
+  );
+}
+
+/** Henüz yazılmamış paneller için geçici gövde (B4–B8 dolduruyor). */
+function GeciciPanel({ baslik }: { baslik: string }) {
+  const { dispatch } = useSheet();
+  return (
+    <BottomSheetView>
+      <SheetHeader layout="large" title={baslik} onClose={() => dispatch({ type: 'pop' })} />
+    </BottomSheetView>
   );
 }
 
 function HomeIcerik() {
   const insets = useSafeAreaInsets();
-  const { location } = useHome();
+  const { location, setTrackingMode } = useHome();
+  const { top, dispatch, metrics } = useSheet();
+
+  // Kullanıcı haritayı elle kaydırdı: takip kapanır, sayfa Apple gibi iner
+  // (ana sayfa/aramada kapsüle, kartta büyükse ortaya). `onPanDrag` her karede
+  // geliyor; reducer aynı durumu aynı nesneyle döndürdüğü için yeniden çizim yok.
+  const haritaKaydirildi = useCallback(() => {
+    setTrackingMode('none');
+    dispatch({ type: 'mapGesture' });
+  }, [dispatch, setTrackingMode]);
+
+  const renderPanel = useCallback((entry: PanelEntry) => {
+    switch (entry.panel.kind) {
+      case 'home':
+        return <HomePanel />;
+      default:
+        return <GeciciPanel baslik={entry.panel.kind} />;
+    }
+  }, []);
 
   // İzin durumu okunana kadar bekliyoruz: kart "izin gerekli" deyip sonra
   // kaybolmasın.
@@ -36,9 +73,19 @@ function HomeIcerik() {
     );
   }
 
+  // Haritanın açıkta kalan dikdörtgeni: Google logosu ve her ortalama buna göre.
+  // Büyük basamakta ORTA yükseklik veriliyor — logo sayfanın arkasında kalabilir,
+  // ortada asılı kalmasın (v1 `mapPadding` kuralı, kararlar.md).
+  const altPay = top.detent === 'collapsed' ? metrics.snapPoints[0] : metrics.snapPoints[1];
+
   return (
     <View style={styles.dolu}>
-      <HomeMap padding={{ top: insets.top, right: 0, bottom: insets.bottom, left: 0 }} />
+      <HomeMap
+        padding={{ top: insets.top, right: 0, bottom: altPay, left: 0 }}
+        onPanStart={haritaKaydirildi}
+      />
+      <MapChrome status={null} />
+      <MapSheet renderPanel={renderPanel} />
     </View>
   );
 }
