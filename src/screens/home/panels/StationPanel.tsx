@@ -1,0 +1,62 @@
+import { StyleSheet, View } from 'react-native';
+import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
+import { SheetHeader, StationDetailContent } from '@/components';
+import { useHome } from '@/screens/home/HomeContext';
+import { useSheet } from '@/screens/home/SheetContext';
+import type { Station } from '@/types';
+import { distanceMeters } from '@/utils/geo';
+import { spacing } from '@/theme';
+
+/** "DC · 180 kW · ZES" — kart başlığının alt satırı. */
+function altBaslik(station: Station): string {
+  return [
+    station.currentType === 'unknown' ? null : station.currentType.toUpperCase(),
+    station.maxPowerKw !== null ? `${Math.round(station.maxPowerKw)} kW` : null,
+    station.operator,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+type Props = {
+  station: Station;
+  /** Yol tarifi — `HomeScreen` planlayıcıya bağlar (B6). */
+  onDirections: (station: Station) => void;
+};
+
+/**
+ * İstasyon kartı paneli (V2) — Apple yer kartı: ortada ad + alt satır, sağda
+ * ✕; altında eylem karoları ve bölümler. Orta basamakta açılır, yukarı
+ * çekilince tamamı okunur.
+ */
+export default function StationPanel({ station, onDirections }: Props) {
+  const { location } = useHome();
+  const { dispatch } = useSheet();
+  const mesafe = location.coords ? distanceMeters(location.coords, station.coords) : null;
+
+  return (
+    <View style={styles.kap}>
+      <SheetHeader
+        layout="centered"
+        title={station.name}
+        subtitle={altBaslik(station) || undefined}
+        onClose={() => dispatch({ type: 'pop' })}
+      />
+      <BottomSheetScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.govde}
+      >
+        <StationDetailContent
+          station={station}
+          distanceM={mesafe}
+          onDirections={() => onDirections(station)}
+        />
+      </BottomSheetScrollView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  kap: { flex: 1 },
+  govde: { paddingBottom: spacing.xxxl * 2 },
+});

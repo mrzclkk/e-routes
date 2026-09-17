@@ -147,17 +147,6 @@ export const radius = {
 export const HIT_SLOP_MIN = 44;
 
 /**
- * Cam sekme çubuğunun kapattığı yükseklik (çubuk + ana ekran çizgisi).
- *
- * Liquid Glass'ta çubuk `position: 'absolute'` — içerik altından geçsin diye.
- * Bunun bedeli: ekranların en alttaki içeriği kendiliğinden çubuğun arkasında
- * kalıyor. Kaydırılan listelere ve alttan açılan panellere bu kadar boşluk
- * eklenmeli. Sekmelerin İÇİNDE olmayan ekranlarda (NavScreen, StationDetail,
- * VehicleForm, auth) gerekmez.
- */
-export const TAB_BAR_KAPLAMA = 83;
-
-/**
  * Tek aile: **sistem yazı tipi** (iOS'ta SF Pro, Android'de Roboto).
  *
  * Faz 1'de başlıklar Barlow Semi Condensed'dı — Kaliforniya trafik
@@ -353,7 +342,13 @@ export const sheet = {
   /** Büyük basamağın üst güvenli alandan aşağı boşluğu. */
   largeTopGap: 10,
   radius: 32,
-  inset: { collapsed: 16, medium: 8, large: 0 },
+  /**
+   * Zeminin ekran kenarından yan boşluğu. Apple Haritalar ölçümü (iPhone 17 Pro):
+   * küçük kapsül ~28 pt, orta ~8 pt, büyük kenardan kenara.
+   */
+  inset: { collapsed: 28, medium: 8, large: 0 },
+  /** İçeriğin ekran kenarından yan boşluğu — zeminle birlikte daralıp genişler. */
+  contentInset: { collapsed: 40, medium: 24, large: 16 },
 } as const;
 
 export const theme = {

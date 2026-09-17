@@ -13,4 +13,31 @@ module.exports = defineConfig([
     // `.claude/` — Claude Code'un çalışma alanı (worktree'ler dahil); repo kodu değil.
     ignores: ['node_modules/', '.expo/', 'dist/', 'web-build/', 'ios/', 'android/', '.claude/'],
   },
+  {
+    // V2: dokunulabilen HER öğe `@/components/PressableScale` kullanır — yaylı
+    // ölçek/solma + haptic (spec K8). B10 temizliğinden sonra v1 ekranları
+    // kalktı, tek istisna bileşenin kendisi.
+    files: ['src/screens/**/*.{ts,tsx}', 'src/components/**/*.{ts,tsx}'],
+    ignores: ['src/components/PressableScale.tsx'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: 'react-native',
+              importNames: [
+                'Pressable',
+                'TouchableOpacity',
+                'TouchableHighlight',
+                'TouchableWithoutFeedback',
+              ],
+              message:
+                'V2: dokunulabilen her öğe @/components/PressableScale kullanır (animasyon + haptic, spec K8).',
+            },
+          ],
+        },
+      ],
+    },
+  },
 ]);

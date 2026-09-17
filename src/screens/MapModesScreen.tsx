@@ -1,0 +1,104 @@
+import { StyleSheet, Switch, Text, View } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import {
+  Icon,
+  ListRow,
+  ListSection,
+  PressableScale,
+  SheetHeader,
+  type IconName,
+} from '@/components';
+import { useMapPreferences } from '@/hooks';
+import type { MapType } from '@/types';
+import { colors, radius, spacing, type as typeScale } from '@/theme';
+
+const KAROLAR: { mode: MapType; label: string; icon: IconName; zemin: string }[] = [
+  { mode: 'standard', label: 'Standart', icon: 'map', zemin: colors.paper },
+  { mode: 'satellite', label: 'Uydu', icon: 'globe', zemin: '#DCE7D2' },
+  { mode: 'hybrid', label: 'Hibrit', icon: 'layers', zemin: '#C9D9BE' },
+];
+
+/**
+ * Harita Modları (V2, spec "Modal sayfalar → MapModes") — Apple'ın kompakt
+ * karo sayfası. Plan elle hazırlanmış önizleme PNG'leri öngörüyordu; bu turda
+ * (asset üretimi kapsam dışı) ikon + renkli zemin karosu kullanıldı — görsel
+ * eşdeğer bir sonraki cilalama turunda gerçek önizlemeyle değiştirilebilir.
+ */
+export default function MapModesScreen() {
+  const navigation = useNavigation();
+  const mapType = useMapPreferences((s) => s.mapType);
+  const setMapType = useMapPreferences((s) => s.setMapType);
+  const showsTraffic = useMapPreferences((s) => s.showsTraffic);
+  const setShowsTraffic = useMapPreferences((s) => s.setShowsTraffic);
+
+  return (
+    <SafeAreaView style={styles.dolu} edges={['top', 'left', 'right']}>
+      <View style={styles.icerik}>
+        <SheetHeader layout="centered" title="Harita Modları" onClose={() => navigation.goBack()} />
+        <View style={styles.karoSatiri}>
+          {KAROLAR.map((karo) => {
+            const secili = karo.mode === mapType;
+            return (
+              <PressableScale
+                key={karo.mode}
+                feedback="toggle"
+                accessibilityRole="radio"
+                accessibilityState={{ checked: secili }}
+                accessibilityLabel={karo.label}
+                onPress={() => setMapType(karo.mode)}
+                style={styles.karoKap}
+              >
+                <View
+                  style={[
+                    styles.karo,
+                    { backgroundColor: karo.zemin },
+                    secili && styles.karoSecili,
+                  ]}
+                >
+                  <Icon name={karo.icon} size={28} color={colors.ink} />
+                </View>
+                <Text style={typeScale.footnote}>{karo.label}</Text>
+              </PressableScale>
+            );
+          })}
+        </View>
+        <ListSection>
+          <ListRow
+            first
+            title="Trafik"
+            trailing={
+              <Switch
+                value={showsTraffic}
+                onValueChange={setShowsTraffic}
+                trackColor={{ true: colors.brand }}
+              />
+            }
+          />
+        </ListSection>
+        <Text style={styles.dipnot}>Harita verileri © Google</Text>
+      </View>
+    </SafeAreaView>
+  );
+}
+
+const KARO_BOYUT = 88;
+
+const styles = StyleSheet.create({
+  dolu: { flex: 1, backgroundColor: colors.groupedBackground },
+  icerik: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, gap: spacing.lg },
+  karoSatiri: { flexDirection: 'row', gap: spacing.lg, justifyContent: 'center' },
+  karoKap: { alignItems: 'center', gap: spacing.xs },
+  karo: {
+    width: KARO_BOYUT,
+    height: KARO_BOYUT,
+    borderRadius: radius.md,
+    borderCurve: 'continuous',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 3,
+    borderColor: 'transparent',
+  },
+  karoSecili: { borderColor: colors.brand },
+  dipnot: { ...typeScale.footnote, textAlign: 'center' },
+});
