@@ -113,8 +113,10 @@ export default ({ config }: ConfigContext): ExpoConfig =>
         // ilk yükleme"). Build 1, 2 ve 3 zaten yüklendi (2026-09-09, 2026-09-10,
         // 2026-09-11). Build 4'ün iki yükleme denemesi de Apple'ın sunucu
         // işlemesinde "Failed" oldu (2026-09-15, hata 90683 — eksik
-        // NSMotionUsageDescription); yeni bir arşiv almadan önce bunu artır.
-        buildNumber: '5',
+        // NSMotionUsageDescription). Build 5 iOS 27'de açılışta çöktü (UIScene,
+        // 2026-09-17, bkz. plugins/withSceneLifecycle.js); yeni bir arşiv almadan
+        // önce bunu artır.
+        buildNumber: '6',
         infoPlist: {
           ...config.ios?.infoPlist,
           // Uygulama yalnız iOS/Firebase/HTTPS'in standart ve muaf şifrelemesini
