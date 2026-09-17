@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { View } from 'react-native';
 import * as SplashScreen from 'expo-splash-screen';
@@ -41,13 +42,17 @@ export default function App() {
   }
 
   return (
-    <SafeAreaProvider>
-      <View style={{ flex: 1, backgroundColor: colors.paper }} onLayout={onLayoutRootView}>
-        {/* Oturum için sarmalayıcı yok: durum Zustand mağazasında, `useAuth()`
-            ilk çağrıldığında Firebase dinleyicisini kendisi başlatıyor. */}
-        <RootNavigator />
-        <StatusBar style="dark" />
-      </View>
-    </SafeAreaProvider>
+    // V2: `@gorhom/bottom-sheet` ve tüm jestler bu kökü ister. Olmadan hata
+    // vermiyor, sayfa sessizce sürüklenmiyor — en dışta olmalı.
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider>
+        <View style={{ flex: 1, backgroundColor: colors.paper }} onLayout={onLayoutRootView}>
+          {/* Oturum için sarmalayıcı yok: durum Zustand mağazasında, `useAuth()`
+              ilk çağrıldığında Firebase dinleyicisini kendisi başlatıyor. */}
+          <RootNavigator />
+          <StatusBar style="dark" />
+        </View>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }
