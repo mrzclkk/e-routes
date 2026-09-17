@@ -3132,3 +3132,34 @@ yön hâlâ hemen uygulanıyor.
 **Kural:** Rota/Nav ekranlarında bir `animateCamera` sürerken aynı render
 zincirinde `setCamera` çağıran bir effect tetikleme — ya yönü animasyona kat ya
 da o geçişi atla.
+
+---
+
+## 2026-09-17 — iOS 27'de açılışta çökme: UIScene yaşam döngüsü zorunlu (Selim, `selim/ios27-scene-yasam-dongusu`)
+
+**Belirti:** TestFlight build 5 (ve telefonda duran build 3) iOS 27.0 iPhone'da
+simgeye basınca ~1 sn açılıp çöküyordu. Simülatörde (iOS 26.5) Debug ve Release
+sorunsuzdu.
+
+**Kök neden (cihazdan çekilen `.ips` log'u):** `EXC_BREAKPOINT` →
+`_UIApplicationEvaluateRuntimeIssueForNoSceneLifecycleAdoption`. iOS 27, UIScene
+yaşam döngüsüne geçmemiş uygulamayı açılışta durduruyor. Expo SDK 57
+`ExpoAppSceneDelegate`'i taşıyor, ama prebuild şablonu (57.0.23, en güncel)
+pencereyi hâlâ AppDelegate'te kuruyor. Mirza'nın build 5 değişiklikleri
+(motion metni, sandboxing plugin'i) ilgisiz: build 3 de aynı şekilde çöküyor.
+
+**Düzeltme:** `plugins/withSceneLifecycle.js` (config plugin, `ios/` gitignore'da
+olduğu için tek kalıcı yol): Info.plist'e `UIApplicationSceneManifest`
+(`EXExpoAppSceneDelegate`) ekler; AppDelegate'i `ExpoReactNativeFactoryProvider`
+yapar ve şablonun `UIWindow(frame:)` + `startReactNative` bloğunu siler (pencereyi
+ve React Native'i artık sahne delegesi başlatıyor). Şablon değişip blok
+bulunamazsa prebuild bilerek hata verir.
+
+**Doğrulama:** Release derlemesi fiziksel iPhone'a (iOS 27.0) kuruldu, açıldı,
+ayakta kaldı, yeni crash kaydı yok. Dört kapı temiz.
+
+**Kural:** Yayından önce en az bir kez **en güncel iOS'lu fiziksel cihazda**
+Release derlemesi aç. Simülatör runtime'ı cihazın iOS'undan eskiyse bu tür
+çöküşleri göstermez. Crash log'u: `xcrun devicectl device info files --device
+<UDID> --domain-type systemCrashLogs`. Expo şablonu sahneyi kendisi
+benimsediğinde bu plugin kaldırılmalı.
