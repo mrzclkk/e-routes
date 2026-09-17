@@ -1,0 +1,109 @@
+import { StyleSheet, Text, View } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { colors, type as typeScale } from '@/theme';
+import type { CurrentType } from '@/types';
+
+const SEÇİSİZ_ÇAP = 30;
+const SEÇİLİ_ÇAP = 44;
+
+function tonRengi(currentType: CurrentType): string {
+  if (currentType === 'dc') return colors.dc;
+  if (currentType === 'ac') return colors.ac;
+  return colors.inkMuted;
+}
+
+/**
+ * Tek istasyon pini (V2, spec K7): daire + beyaz şimşek + beyaz kenar.
+ * Seçiliyken büyür ve alt uç kazanır (Apple balonu, `anchor={x:0.5,y:1}`);
+ * seçisizken merkezden çapa (`anchor={x:0.5,y:0.5}`) — çağıran ekler.
+ *
+ * Google marker'ı bitmap'e çeviriyor: `secili` değişince pinin görünümü
+ * değişmesi için `Marker`'ın `key`'ine seçili durum katılmalı (v1 kuralı,
+ * `kararlar.md` → "marker bitmap tuzağı"); bu bileşen kendisi anımsamaz.
+ */
+export default function StationMarker({
+  currentType,
+  selected = false,
+  label,
+}: {
+  currentType: CurrentType;
+  selected?: boolean;
+  label?: string;
+}) {
+  const renk = tonRengi(currentType);
+  const cap = selected ? SEÇİLİ_ÇAP : SEÇİSİZ_ÇAP;
+
+  if (!selected) {
+    return (
+      <View style={styles.kap}>
+        <View
+          style={[
+            styles.daire,
+            { width: cap, height: cap, borderRadius: cap / 2, backgroundColor: renk },
+          ]}
+        >
+          <MaterialCommunityIcons name="lightning-bolt" size={16} color={colors.onInk} />
+        </View>
+        {label ? (
+          <Text style={styles.etiket} numberOfLines={1}>
+            {label}
+          </Text>
+        ) : null}
+      </View>
+    );
+  }
+
+  return (
+    <View style={styles.kap}>
+      <View style={styles.balonKap}>
+        <View
+          style={[
+            styles.daire,
+            { width: cap, height: cap, borderRadius: cap / 2, backgroundColor: renk },
+          ]}
+        >
+          <MaterialCommunityIcons name="lightning-bolt" size={22} color={colors.onInk} />
+        </View>
+        <View style={[styles.uc, { borderTopColor: renk }]} />
+      </View>
+      {label ? (
+        <Text style={[styles.etiket, styles.etiketSecili]} numberOfLines={1}>
+          {label}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  kap: { alignItems: 'center' },
+  balonKap: { alignItems: 'center' },
+  daire: {
+    borderWidth: 2,
+    borderColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: colors.ink,
+    shadowOpacity: 0.25,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 2 },
+  },
+  uc: {
+    width: 0,
+    height: 0,
+    borderLeftWidth: 7,
+    borderRightWidth: 7,
+    borderTopWidth: 9,
+    borderLeftColor: 'transparent',
+    borderRightColor: 'transparent',
+    marginTop: -2,
+  },
+  etiket: {
+    ...typeScale.footnote,
+    fontWeight: '600',
+    color: colors.ink,
+    marginTop: 2,
+    maxWidth: 140,
+  },
+  etiketSecili: { fontWeight: '700' },
+});

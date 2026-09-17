@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomSheetView } from '@gorhom/bottom-sheet';
 import { IconCircle, ListRow, ListSection, LoadingOverlay, SheetHeader } from '@/components';
+import { useVehicles } from '@/hooks';
 import { env } from '@/config/env';
 import HomeMap from '@/screens/home/HomeMap';
 import { HomeProvider, useHome } from '@/screens/home/HomeContext';
@@ -13,7 +14,9 @@ import HomePanel from '@/screens/home/panels/HomePanel';
 import PlacePanel from '@/screens/home/panels/PlacePanel';
 import SearchPanel from '@/screens/home/panels/SearchPanel';
 import StationPanel from '@/screens/home/panels/StationPanel';
+import StationLayer from '@/screens/home/map/StationLayer';
 import type { PanelEntry } from '@/utils/sheetPanels';
+import type { Station } from '@/types';
 import { colors, spacing, type as typeScale } from '@/theme';
 
 /**
@@ -46,8 +49,9 @@ function GeciciPanel({ baslik }: { baslik: string }) {
 
 function HomeIcerik() {
   const insets = useSafeAreaInsets();
-  const { location, setTrackingMode } = useHome();
+  const { location, setTrackingMode, focusCoords } = useHome();
   const { top, dispatch, metrics } = useSheet();
+  const { defaultVehicle } = useVehicles();
 
   // Kullanıcı haritayı elle kaydırdı: takip kapanır, sayfa Apple gibi iner
   // (ana sayfa/aramada kapsüle, kartta büyükse ortaya). `onPanDrag` her karede
@@ -61,6 +65,19 @@ function HomeIcerik() {
   const yolTarifi = useCallback(() => {
     dispatch({ type: 'push', panel: { kind: 'directions' } });
   }, [dispatch]);
+
+  const istasyonAc = useCallback(
+    (station: Station) => {
+      dispatch({ type: 'push', panel: { kind: 'station', station } });
+      focusCoords(station.coords);
+    },
+    [dispatch, focusCoords],
+  );
+
+  // Harita üstündeki istasyon katmanı: kategori paneli açıksa o kategoriye
+  // süzülmüş, değilse 'all' (yalnızca kullanıcının filtreleri — B7).
+  const haritaKategorisi = top.panel.kind === 'category' ? top.panel.category : 'all';
+  const seciliIstasyonId = top.panel.kind === 'station' ? top.panel.station.id : null;
 
   const renderPanel = useCallback(
     (entry: PanelEntry) => {
@@ -100,7 +117,14 @@ function HomeIcerik() {
       <HomeMap
         padding={{ top: insets.top, right: 0, bottom: altPay, left: 0 }}
         onPanStart={haritaKaydirildi}
-      />
+      >
+        <StationLayer
+          category={haritaKategorisi}
+          vehicleConnectors={defaultVehicle?.connectorTypes}
+          selectedStationId={seciliIstasyonId}
+          onSelectStation={istasyonAc}
+        />
+      </HomeMap>
       <MapChrome status={null} />
       <MapSheet renderPanel={renderPanel} />
     </View>
