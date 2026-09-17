@@ -1,0 +1,309 @@
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Alert, StyleSheet, Text, View } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
+import {
+  Button,
+  Chip,
+  CircleButton,
+  IconCircle,
+  ListRow,
+  ListSection,
+  PressableScale,
+  SectionHeader,
+  SheetHeader,
+  secimSor,
+} from '@/components';
+import { useTomTomAttribution } from '@/hooks';
+import { useSheet } from '@/screens/home/SheetContext';
+import type { UseRoutePlannerResult } from '@/screens/home/useRoutePlanner';
+import { formatDetourLabel, formatDuration } from '@/types';
+import { formatDistance } from '@/utils/geo';
+import { colors, radius, spacing, type as typeScale } from '@/theme';
+
+/** Rota önizlemesinde varış saati — Apple'ın "Varış 16:25" satırı. */
+function varisSaati(nowMs: number, seconds: number): string {
+  return new Date(nowMs + seconds * 1000).toLocaleTimeString('tr', {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+const ROTA_UZERI_ONIZLEME = 3;
+
+type Props = {
+  planner: UseRoutePlannerResult;
+  corridorVisible: boolean;
+  onToggleCorridor: () => void;
+};
+
+/**
+ * Yol tarifi paneli (V2, spec "directions"): durak kartı, araç/istasyon
+ * çipleri, rota kartları, rota üstü istasyonlar önizlemesi. ODbL atfı
+ * zorunlu (kararlar.md → rota gösteren her yüzey).
+ */
+export default function DirectionsPanel({ planner, corridorVisible, onToggleCorridor }: Props) {
+  const navigation = useNavigation();
+  const { dispatch } = useSheet();
+  const tomtomAtfi = useTomTomAttribution();
+  const {
+    origin,
+    destination,
+    stops,
+    routes,
+    selected,
+    loading,
+    error,
+    routeStations,
+    routeStationsLoading,
+    originLabel,
+    vehicles,
+    effectiveVehicle,
+    setVehicleOverride,
+    swap,
+    removeStop,
+    select,
+    clear,
+  } = planner;
+
+  // `Date.now()` render sırasında OKUNMAZ (React Compiler saflık kuralı) —
+  // tembel `useState` başlatıcısı bir istisna (yalnız bir kez çalışır); rota
+  // değişince tazelemek effect + setTimeout ile (v1 `useNavGuide` deseni,
+  // senkron effect-içi `setState` de saflık kuralına takılıyor).
+  const [simdi, setSimdi] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setTimeout(() => setSimdi(Date.now()), 0);
+    return () => clearTimeout(id);
+  }, [selected?.id]);
+
+  const kapat = () => {
+    clear();
+    dispatch({ type: 'pop' });
+  };
+
+  const aracSec = () => {
+    if (vehicles.length === 0) return;
+    secimSor(
+      'Araç seç',
+      [
+        { label: 'Hesap varsayılanı', onPress: () => setVehicleOverride(null) },
+        ...vehicles.map((v) => ({
+          label: `${v.make} ${v.model}`,
+          onPress: () => setVehicleOverride(v),
+        })),
+      ],
+      'Bu seçim yalnızca bu rota için geçerli.',
+    );
+  };
+
+  const baslat = () => {
+    if (!selected) return;
+    Alert.alert(
+      'Sürüş güvenliği',
+      'Trafik kurallarına uy ve sürüş sırasında telefonu kullanma. Rota ve istasyon bilgileri değişebilir.',
+      [
+        { text: 'Vazgeç', style: 'cancel' },
+        {
+          text: 'Navigasyonu başlat',
+          onPress: () => navigation.navigate('Navigation', { route: selected }),
+        },
+      ],
+    );
+  };
+
+  const onizlemeIstasyonlar = routeStations.slice(0, ROTA_UZERI_ONIZLEME);
+
+  return (
+    <View style={styles.kap}>
+      <SheetHeader layout="large" title="Yol Tarifi" onClose={kapat} />
+      <BottomSheetScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.govde}
+      >
+        <ListSection>
+          <ListRow
+            first
+            leading={<IconCircle icon="locationFill" tone="brand" />}
+            title={originLabel}
+            onPress={() => dispatch({ type: 'push', panel: { kind: 'search', mode: 'origin' } })}
+            trailing={
+              destination ? (
+                <CircleButton
+                  icon="swap"
+                  accessibilityLabel="Başlangıç ve varışı takas et"
+                  onPress={swap}
+                  size={36}
+                />
+              ) : undefined
+            }
+          />
+          {stops.map((durak) => (
+            <ListRow
+              key={durak.id}
+              leading={<IconCircle icon="pin" tone="place" />}
+              title={durak.name}
+              trailing={
+                <CircleButton
+                  icon="minusCircle"
+                  iconColor={colors.danger}
+                  accessibilityLabel={`${durak.name} durağını kaldır`}
+                  onPress={() => removeStop(durak.id)}
+                  size={32}
+                />
+              }
+            />
+          ))}
+          <ListRow
+            leading={<IconCircle icon="pin" tone="place" />}
+            title={destination?.name ?? 'Varış noktası'}
+            onPress={() =>
+              dispatch({ type: 'push', panel: { kind: 'search', mode: 'destination' } })
+            }
+          />
+          <ListRow
+            title="Durağa Ekle"
+            tint
+            leading={<IconCircle icon="plusCircle" tone="brand" />}
+            onPress={() => dispatch({ type: 'push', panel: { kind: 'search', mode: 'addStop' } })}
+          />
+        </ListSection>
+
+        <View style={styles.cipSatiri}>
+          {vehicles.length > 0 ? (
+            <Chip
+              label={`Araç: ${effectiveVehicle ? `${effectiveVehicle.make} ${effectiveVehicle.model}` : 'Seç'}`}
+              menu
+              onPress={aracSec}
+            />
+          ) : null}
+          <Chip
+            label="Rota üstü istasyonlar"
+            selected={corridorVisible}
+            icon="bolt"
+            onPress={onToggleCorridor}
+          />
+        </View>
+
+        {!destination ? null : loading ? (
+          <View style={styles.durum}>
+            <ActivityIndicator color={colors.inkSoft} />
+          </View>
+        ) : error ? (
+          <ListSection>
+            <ListRow title={error} titleLines={3} />
+            <ListRow
+              title="Tekrar dene"
+              tint
+              onPress={() => {
+                if (origin && destination) void planner.setDestination(destination);
+              }}
+            />
+          </ListSection>
+        ) : routes.length > 0 ? (
+          <View style={styles.rotaKartlari}>
+            {routes.map((r, i) => {
+              const secili = r.id === selected?.id;
+              return (
+                <PressableScale
+                  key={r.id}
+                  feedback="row"
+                  haptic={false}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: secili }}
+                  onPress={() => select(r.id)}
+                  style={[styles.rotaKarti, secili && styles.rotaKartiSecili]}
+                >
+                  <View style={styles.rotaKartiSol}>
+                    <Text style={typeScale.title2}>{formatDuration(r.durationSeconds)}</Text>
+                    <Text style={typeScale.subheadline}>
+                      Varış {varisSaati(simdi, r.durationSeconds)} ·{' '}
+                      {formatDistance(r.distanceMeters)}
+                    </Text>
+                    <Text style={styles.etiket}>{i === 0 ? 'En hızlı' : 'Alternatif'}</Text>
+                  </View>
+                  {secili ? (
+                    <Button label="Başlat" size="lg" onPress={baslat} style={styles.baslatButonu} />
+                  ) : null}
+                </PressableScale>
+              );
+            })}
+          </View>
+        ) : null}
+
+        {selected ? (
+          <>
+            <SectionHeader
+              title="Rota üzerindeki istasyonlar"
+              onPress={() => dispatch({ type: 'push', panel: { kind: 'routeStations' } })}
+            />
+            {routeStationsLoading ? (
+              <View style={styles.durum}>
+                <ActivityIndicator color={colors.inkSoft} />
+              </View>
+            ) : onizlemeIstasyonlar.length > 0 ? (
+              <ListSection>
+                {onizlemeIstasyonlar.map((r) => (
+                  <ListRow
+                    key={r.station.id}
+                    leading={
+                      <IconCircle icon="bolt" tone={r.station.currentType === 'dc' ? 'dc' : 'ac'} />
+                    }
+                    title={r.station.name}
+                    subtitle={
+                      formatDetourLabel(r.detour) +
+                      (r.connectorMatch === 'match' ? ' · Aracına uygun' : '')
+                    }
+                    trailing={
+                      <CircleButton
+                        icon="plusCircle"
+                        iconColor={colors.brand}
+                        accessibilityLabel={`${r.station.name} durağa ekle`}
+                        onPress={() => planner.addStopFromStation(r.station)}
+                        size={32}
+                      />
+                    }
+                  />
+                ))}
+              </ListSection>
+            ) : (
+              <Text style={styles.bos}>Rotanın kalanında istasyon görünmüyor.</Text>
+            )}
+          </>
+        ) : null}
+
+        {selected ? (
+          <Text style={styles.atif}>Rota ve sapmalar: © OpenStreetMap katkıcıları · OSRM</Text>
+        ) : null}
+        {routeStations.some((r) => r.station.source === 'tomtom') ? (
+          <Text style={styles.atif}>{tomtomAtfi}</Text>
+        ) : null}
+      </BottomSheetScrollView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  kap: { flex: 1 },
+  govde: { paddingBottom: spacing.xxxl * 2, gap: spacing.sm },
+  cipSatiri: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.md },
+  durum: { paddingVertical: spacing.xl, alignItems: 'center' },
+  rotaKartlari: { gap: spacing.sm, marginTop: spacing.md },
+  rotaKarti: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+    padding: spacing.lg,
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    borderCurve: 'continuous',
+    borderWidth: 1.5,
+    borderColor: 'transparent',
+  },
+  rotaKartiSecili: { borderColor: colors.brand },
+  rotaKartiSol: { flex: 1, gap: 2 },
+  etiket: { ...typeScale.footnote, color: colors.brand, fontWeight: '600', marginTop: 2 },
+  baslatButonu: { paddingHorizontal: spacing.xl },
+  bos: { ...typeScale.subheadline, textAlign: 'center', paddingVertical: spacing.lg },
+  atif: { ...typeScale.footnote, textAlign: 'center', marginTop: spacing.md },
+});

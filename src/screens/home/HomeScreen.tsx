@@ -1,9 +1,10 @@
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomSheetView } from '@gorhom/bottom-sheet';
 import { IconCircle, ListRow, ListSection, LoadingOverlay, SheetHeader } from '@/components';
 import { useVehicles } from '@/hooks';
+import { stationToPlace, type PlaceResult } from '@/services';
 import { env } from '@/config/env';
 import HomeMap from '@/screens/home/HomeMap';
 import { HomeProvider, useHome } from '@/screens/home/HomeContext';
@@ -11,12 +12,15 @@ import MapChrome from '@/screens/home/MapChrome';
 import MapSheet from '@/screens/home/MapSheet';
 import { SheetProvider, useSheet } from '@/screens/home/SheetContext';
 import HomePanel from '@/screens/home/panels/HomePanel';
+import DirectionsPanel from '@/screens/home/panels/DirectionsPanel';
 import PlacePanel from '@/screens/home/panels/PlacePanel';
 import SearchPanel from '@/screens/home/panels/SearchPanel';
 import StationPanel from '@/screens/home/panels/StationPanel';
+import RouteLayer from '@/screens/home/map/RouteLayer';
 import StationLayer from '@/screens/home/map/StationLayer';
+import { useRoutePlanner } from '@/screens/home/useRoutePlanner';
 import type { PanelEntry } from '@/utils/sheetPanels';
-import type { Station } from '@/types';
+import type { Coords, Station } from '@/types';
 import { colors, spacing, type as typeScale } from '@/theme';
 
 /**
@@ -52,6 +56,9 @@ function HomeIcerik() {
   const { location, setTrackingMode, focusCoords } = useHome();
   const { top, dispatch, metrics } = useSheet();
   const { defaultVehicle } = useVehicles();
+  const planner = useRoutePlanner();
+  // Rota üstü istasyon pinlerini haritada geçici gizleme (DirectionsPanel çipi).
+  const [corridorVisible, setCorridorVisible] = useState(true);
 
   // Kullanıcı haritayı elle kaydırdı: takip kapanır, sayfa Apple gibi iner
   // (ana sayfa/aramada kapsüle, kartta büyükse ortaya). `onPanDrag` her karede
@@ -61,10 +68,22 @@ function HomeIcerik() {
     dispatch({ type: 'mapGesture' });
   }, [dispatch, setTrackingMode]);
 
-  // B6'ya kadar geçici: yol tarifi paneli açılır, varış B6'da planlayıcıya yazılır.
-  const yolTarifi = useCallback(() => {
-    dispatch({ type: 'push', panel: { kind: 'directions' } });
-  }, [dispatch]);
+  /** Kart üstündeki "Yol tarifi": bu yeri/istasyonu varış yapıp yol tarifi panelini açar. */
+  const yolTarifiIcin = useCallback(
+    (destination: PlaceResult) => {
+      planner.setDestination(destination);
+      dispatch({ type: 'replaceTop', panel: { kind: 'directions' } });
+    },
+    [planner, dispatch],
+  );
+
+  const haritayaUzunBasildi = useCallback(
+    (coords: Coords) => {
+      planner.longPressDestination(coords);
+      dispatch({ type: 'replaceTop', panel: { kind: 'directions' } });
+    },
+    [planner, dispatch],
+  );
 
   const istasyonAc = useCallback(
     (station: Station) => {
@@ -84,17 +103,49 @@ function HomeIcerik() {
       switch (entry.panel.kind) {
         case 'home':
           return <HomePanel />;
-        case 'search':
-          return <SearchPanel mode={entry.panel.mode} />;
+        case 'search': {
+          const { mode } = entry.panel;
+          return (
+            <SearchPanel
+              mode={mode}
+              onDirections={mode === 'explore' ? yolTarifiIcin : undefined}
+              onPick={
+                mode === 'explore'
+                  ? undefined
+                  : (secim) => {
+                      const yer =
+                        secim.kind === 'station' ? stationToPlace(secim.station) : secim.place;
+                      if (mode === 'origin') planner.setOrigin(yer);
+                      else if (mode === 'destination') planner.setDestination(yer);
+                      else planner.addStop(yer);
+                      dispatch({ type: 'pop' });
+                    }
+              }
+            />
+          );
+        }
         case 'station':
-          return <StationPanel station={entry.panel.station} onDirections={yolTarifi} />;
+          return (
+            <StationPanel
+              station={entry.panel.station}
+              onDirections={(s) => yolTarifiIcin(stationToPlace(s))}
+            />
+          );
         case 'place':
-          return <PlacePanel place={entry.panel.place} onDirections={yolTarifi} />;
+          return <PlacePanel place={entry.panel.place} onDirections={yolTarifiIcin} />;
+        case 'directions':
+          return (
+            <DirectionsPanel
+              planner={planner}
+              corridorVisible={corridorVisible}
+              onToggleCorridor={() => setCorridorVisible((v) => !v)}
+            />
+          );
         default:
           return <GeciciPanel baslik={entry.panel.kind} />;
       }
     },
-    [yolTarifi],
+    [planner, corridorVisible, yolTarifiIcin, dispatch],
   );
 
   // İzin durumu okunana kadar bekliyoruz: kart "izin gerekli" deyip sonra
@@ -117,13 +168,23 @@ function HomeIcerik() {
       <HomeMap
         padding={{ top: insets.top, right: 0, bottom: altPay, left: 0 }}
         onPanStart={haritaKaydirildi}
+        onLongPress={haritayaUzunBasildi}
       >
-        <StationLayer
-          category={haritaKategorisi}
-          vehicleConnectors={defaultVehicle?.connectorTypes}
-          selectedStationId={seciliIstasyonId}
-          onSelectStation={istasyonAc}
-        />
+        {planner.destination ? (
+          <RouteLayer
+            planner={planner}
+            showCorridorStations={corridorVisible}
+            selectedStationId={seciliIstasyonId}
+            onSelectStation={istasyonAc}
+          />
+        ) : (
+          <StationLayer
+            category={haritaKategorisi}
+            vehicleConnectors={defaultVehicle?.connectorTypes}
+            selectedStationId={seciliIstasyonId}
+            onSelectStation={istasyonAc}
+          />
+        )}
       </HomeMap>
       <MapChrome status={null} />
       <MapSheet renderPanel={renderPanel} />
