@@ -171,6 +171,14 @@ service cloud.firestore {
       }
     }
 
+    // meta/provinceStationCounts — Türkiye görünümündeki il balonlarının
+    // sayıları (V2). Bakım script'i (`npm run province-counts`) Admin SDK
+    // ile yazar; istemci yalnız okur.
+    match /meta/provinceStationCounts {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+
     // vehicleCatalog/{modelId} — araç formundaki marka/model seçicisinin
     // kaynağı (bkz. scripts/seedVehicleCatalog.ts).
     //

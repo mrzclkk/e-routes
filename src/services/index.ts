@@ -97,3 +97,8 @@ export {
 } from '@/services/routeStations';
 
 export { loadProvince } from '@/services/stationRepository';
+
+export {
+  loadProvinceStationCounts,
+  type ProvinceStationCounts,
+} from '@/services/provinceStationCounts';

@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { buildStationIndex, queryMapItems } from '@/services/stationClusters';
 import { provincesForBounds, TURKEY_PROVINCES } from '@/data/turkeyProvinces';
-import { ensureProvince, useStationStore } from '@/store/stationStore';
+import { ensureProvince, ensureProvinceCounts, useStationStore } from '@/store/stationStore';
 import { categoryPredicate, passesStationFilters, useStationFilters } from '@/store/stationFilters';
 import {
   MAX_PROVINCES_FOR_STATIONS,
@@ -84,7 +84,12 @@ export function useMapStations(
     for (const il of iller) void ensureProvince(il);
   }, [source, cokGenis, iller]);
 
+  useEffect(() => {
+    if (cokGenis) void ensureProvinceCounts();
+  }, [cokGenis]);
+
   const provinces = useStationStore((s) => s.provinces);
+  const provinceCounts = useStationStore((s) => s.provinceCounts);
 
   const havuz = useMemo(() => {
     if (source) return source.filter(yuklem);
@@ -107,12 +112,20 @@ export function useMapStations(
     if (cokGenis) {
       const items: MapItem[] = [];
       for (const name of iller) {
-        const entry = provinces[name];
-        if (entry?.status !== 'ready') continue;
-        const count = entry.stations.filter(yuklem).length;
-        if (count === 0) continue;
         const il = PROVINCE_BY_NAME.get(name);
         if (!il) continue;
+        // Önce A2'nin önbelleklenmiş il sayısı; henüz gelmediyse A1'deki
+        // yüklü-il yedeği (bu il başka bir sebeple depodaysa).
+        const sayi = provinceCounts?.[name];
+        let count: number;
+        if (sayi) {
+          count = showRestricted ? sayi.all : sayi.public;
+        } else {
+          const entry = provinces[name];
+          if (entry?.status !== 'ready') continue;
+          count = entry.stations.filter(yuklem).length;
+        }
+        if (count <= 0) continue;
         const { boundingBox } = il;
         items.push({
           kind: 'province',
@@ -151,5 +164,15 @@ export function useMapStations(
       zoom,
       scope: 'stations',
     };
-  }, [viewport, cokGenis, iller, provinces, yuklem, indeks, source]);
+  }, [
+    viewport,
+    cokGenis,
+    iller,
+    provinces,
+    provinceCounts,
+    showRestricted,
+    yuklem,
+    indeks,
+    source,
+  ]);
 }
