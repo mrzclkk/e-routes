@@ -25,3 +25,10 @@ export {
 export { useProvinceStations, type ProvinceSelection } from '@/hooks/useProvinceStations';
 export { useTomTomAttribution } from '@/hooks/useTomTomAttribution';
 export { useStationFilters } from '@/store/stationFilters';
+export {
+  useMapStations,
+  type UseMapStationsOptions,
+  type UseMapStationsResult,
+} from '@/hooks/useMapStations';
+export { useUnifiedSearch, type UseUnifiedSearchResult } from '@/hooks/useUnifiedSearch';
+export { useMapPreferences } from '@/store/mapPreferences';

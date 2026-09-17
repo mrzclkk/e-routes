@@ -56,6 +56,16 @@ export type RootStackParamList = {
   Settings: undefined;
   /** Sessiz canlı rehber (Spec 2B). Seçili rota parametre olarak taşınır. */
   Navigation: { route: Route };
+
+  /** V2 tek ana ekran: harita + MapSheet. (B2'de `Tabs`'ın yerini alır.) */
+  Home: undefined;
+  /** V2 formSheet'leri (native iOS sayfası). */
+  Account: undefined;
+  Vehicles: undefined;
+  Preferences: undefined;
+  MapModes: undefined;
+  StationFilters: undefined;
+  RateStation: { station: Station };
 };
 
 declare global {
