@@ -17,3 +17,14 @@ export {
   useStationStore,
   type ProvinceEntry,
 } from '@/store/stationStore';
+export {
+  categoryPredicate,
+  DEFAULT_STATION_FILTERS,
+  isCompatible,
+  passesAccessFilter,
+  passesStationFilters,
+  stationMatchesTier,
+  useStationFilters,
+  type StationFilterValues,
+} from '@/store/stationFilters';
+export { useMapPreferences, type MapPreferencesState } from '@/store/mapPreferences';
