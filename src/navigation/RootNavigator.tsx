@@ -1,18 +1,41 @@
 import { ActivityIndicator, View, StyleSheet } from 'react-native';
 import { NavigationContainer, type Theme } from '@react-navigation/native';
-import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import {
+  createNativeStackNavigator,
+  type NativeStackNavigationOptions,
+} from '@react-navigation/native-stack';
 import LoginScreen from '@/screens/auth/LoginScreen';
 import RegisterScreen from '@/screens/auth/RegisterScreen';
 import SettingsScreen from '@/screens/SettingsScreen';
 import StationDetailScreen from '@/screens/StationDetailScreen';
 import VehicleFormScreen from '@/screens/VehicleFormScreen';
 import NavScreen from '@/screens/NavScreen';
+import RateStationScreen from '@/screens/RateStationScreen';
 import HomeScreen from '@/screens/home/HomeScreen';
 import type { RootStackParamList } from '@/navigation/types';
 import { useAuth } from '@/hooks';
 import { colors, fonts } from '@/theme';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
+
+/**
+ * V2 modal sayfaları native iOS sayfası (spec K2): iOS 26'da Apple'ın kendi
+ * Liquid Glass sayfası, Apple Haritalar'ın hesap/tercihler sayfalarıyla birebir.
+ * Ana alt sayfa (MapSheet) native DEĞİL — programatik basamak ve sürekli
+ * konum gerekiyor; modal sayfalar bunlara ihtiyaç duymuyor.
+ */
+const FORM_SHEET: NativeStackNavigationOptions = {
+  presentation: 'formSheet',
+  sheetAllowedDetents: [0.6, 1.0],
+  sheetGrabberVisible: true,
+  sheetCornerRadius: 32,
+  sheetExpandsWhenScrolledToEdge: true,
+  contentStyle: { backgroundColor: colors.groupedBackground },
+};
+const FORM_SHEET_LARGE: NativeStackNavigationOptions = {
+  ...FORM_SHEET,
+  sheetAllowedDetents: [1.0],
+};
 
 /**
  * React Navigation'ın kendi renkleri uygulamanınkilerle aynı olsun diye
@@ -80,7 +103,16 @@ export default function RootNavigator() {
         {user ? (
           <Stack.Group>
             <Stack.Screen name="Home" component={HomeScreen} />
-            <Stack.Screen name="StationDetail" component={StationDetailScreen} />
+            <Stack.Screen
+              name="StationDetail"
+              component={StationDetailScreen}
+              options={FORM_SHEET}
+            />
+            <Stack.Screen
+              name="RateStation"
+              component={RateStationScreen}
+              options={FORM_SHEET_LARGE}
+            />
             <Stack.Screen name="VehicleForm" component={VehicleFormScreen} />
             <Stack.Screen name="Settings" component={SettingsScreen} />
             <Stack.Screen name="Navigation" component={NavScreen} options={{ animation: 'fade' }} />
