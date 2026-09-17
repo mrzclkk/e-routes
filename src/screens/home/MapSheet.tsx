@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import BottomSheet, { useBottomSheetSpringConfigs } from '@gorhom/bottom-sheet';
 import Animated, {
   Extrapolation,
@@ -8,7 +9,7 @@ import Animated, {
   interpolate,
   useAnimatedStyle,
 } from 'react-native-reanimated';
-import { SheetBackground } from '@/components';
+import { collapsedBottomGap, SheetBackground } from '@/components';
 import { DETENT_INDEX, INDEX_DETENT, panelKey, type PanelEntry } from '@/utils/sheetPanels';
 import { SHEET_HANDLE_HEIGHT, useSheet } from '@/screens/home/SheetContext';
 import { colors, motion, sheet } from '@/theme';
@@ -44,14 +45,30 @@ export default function MapSheet({
   // İçerik zeminle birlikte daralıp genişler (Apple: kapsülde arama kutusu
   // içeride, büyük sayfada kenara yakın). Yalnız panel kabının yan boşluğu
   // animasyonlu — liste satırları kendi sabit boşluklarını tutuyor.
-  const icerikStili = useAnimatedStyle(() => ({
-    paddingHorizontal: interpolate(
-      animatedIndex.get(),
+  //
+  // Yükseklik de zeminin GÖRÜNEN yüksekliğine kırpılıyor: gorhom'un kabı büyük
+  // basamak boyunda, içerik aksi hâlde zeminin yuvarlak alt kenarının altındaki
+  // yüzme boşluğuna taşıyordu (Apple'da kartın kenarında kesiliyor).
+  const { height: ekranYuksekligi } = useWindowDimensions();
+  const altKucuk = collapsedBottomGap(useSafeAreaInsets().bottom);
+  const icerikStili = useAnimatedStyle(() => {
+    const i = animatedIndex.get();
+    const alt = interpolate(
+      i,
       [0, 1, 2],
-      [sheet.contentInset.collapsed, sheet.contentInset.medium, sheet.contentInset.large],
+      [altKucuk, sheet.inset.medium, sheet.inset.large],
       Extrapolation.CLAMP,
-    ),
-  }));
+    );
+    return {
+      paddingHorizontal: interpolate(
+        i,
+        [0, 1, 2],
+        [sheet.contentInset.collapsed, sheet.contentInset.medium, sheet.contentInset.large],
+        Extrapolation.CLAMP,
+      ),
+      height: Math.max(0, ekranYuksekligi - animatedPosition.get() - alt - SHEET_HANDLE_HEIGHT),
+    };
+  });
 
   // Sayfanın en son bildirdiği basamak. Kullanıcı sürükleyip bıraktığında
   // `onChange` reducer'a yazıyor; reducer'dan dönen aynı basamağı sayfaya
@@ -90,7 +107,7 @@ export default function MapSheet({
       {/* Yan boşluk ANAHTARSIZ dış kapta: `entering` animasyonlu (yeniden monte
           edilen) görünümde animasyonlu stil ilk karede uygulanmıyor, yeni panel
           kenara yapışık açılıyordu. */}
-      <Animated.View style={[styles.panel, icerikStili]}>
+      <Animated.View style={[styles.kirpik, icerikStili]}>
         <Animated.View
           key={panelKey(top.panel)}
           entering={FadeIn.duration(motion.duration.base - 40)}
@@ -118,4 +135,5 @@ const styles = StyleSheet.create({
     opacity: 0.45,
   },
   panel: { flex: 1 },
+  kirpik: { overflow: 'hidden' },
 });
