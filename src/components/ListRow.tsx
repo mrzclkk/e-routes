@@ -1,0 +1,123 @@
+import { StyleSheet, Text, View } from 'react-native';
+import Icon from '@/components/Icon';
+import PressableScale from '@/components/PressableScale';
+import { colors, spacing, type as typeScale } from '@/theme';
+import type { ReactNode } from 'react';
+
+type Props = {
+  title: string;
+  subtitle?: string;
+  /** Solda ikon (genelde `IconCircle`). */
+  leading?: ReactNode;
+  /** Sağda özel öğe (anahtar, yuvarlak tuş, kW). `value`/`chevron`/`checked` ile birlikte kullanılabilir. */
+  trailing?: ReactNode;
+  /** Sağda gri değer ("3", "Sürüş"). */
+  value?: string;
+  chevron?: boolean;
+  checked?: boolean;
+  /** Kırmızı başlık — "Hesabı sil", "Çıkış yap". */
+  destructive?: boolean;
+  /** Bağlantı rengi başlık — "+ Durak Ekle". */
+  tint?: boolean;
+  onPress?: () => void;
+  accessibilityLabel?: string;
+  /** `ListSection` verir: ilk satırın üstünde ayraç yok. */
+  first?: boolean;
+  /** Başlık tek satır mı (liste), çok satır mı (açıklama). */
+  titleLines?: number;
+};
+
+/**
+ * Apple inset gruplu liste satırı (V2). Dokunulabiliyorsa `PressableScale`
+ * (satır türü: hafif küçülme, titreşim yok — listede art arda dokunuluyor).
+ */
+export default function ListRow({
+  title,
+  subtitle,
+  leading,
+  trailing,
+  value,
+  chevron = false,
+  checked = false,
+  destructive = false,
+  tint = false,
+  onPress,
+  accessibilityLabel,
+  first = false,
+  titleLines = 1,
+}: Props) {
+  const icerik = (
+    <View style={styles.satir}>
+      {leading ? <View style={styles.onde}>{leading}</View> : null}
+      <View style={styles.govde}>
+        {/* Ayraç metnin başladığı yerden: önde ikon varsa ikonun sağından (Apple). */}
+        {first ? null : <View style={styles.ayrac} />}
+        <View style={styles.metin}>
+          <Text
+            style={[typeScale.body, destructive && styles.yikici, tint && styles.renkli]}
+            numberOfLines={titleLines}
+          >
+            {title}
+          </Text>
+          {subtitle ? (
+            <Text style={typeScale.subheadline} numberOfLines={2}>
+              {subtitle}
+            </Text>
+          ) : null}
+        </View>
+        {value ? <Text style={styles.deger}>{value}</Text> : null}
+        {trailing}
+        {checked ? <Icon name="checkmark" size={17} color={colors.brand} weight="bold" /> : null}
+        {chevron ? (
+          <Icon name="chevronRight" size={14} color={colors.inkMuted} weight="bold" />
+        ) : null}
+      </View>
+    </View>
+  );
+
+  if (!onPress) return icerik;
+
+  return (
+    <PressableScale
+      feedback="row"
+      haptic={false}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? title}
+      accessibilityState={checked ? { checked } : undefined}
+      onPress={onPress}
+    >
+      {icerik}
+    </PressableScale>
+  );
+}
+
+const styles = StyleSheet.create({
+  satir: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingLeft: spacing.lg,
+    minHeight: 52,
+  },
+  onde: { marginRight: spacing.md },
+  govde: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    alignSelf: 'stretch',
+    paddingRight: spacing.lg,
+    paddingVertical: spacing.sm + 2,
+  },
+  ayrac: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: colors.line,
+  },
+  metin: { flex: 1, gap: 2 },
+  deger: { ...typeScale.body, color: colors.inkSoft },
+  yikici: { color: colors.danger },
+  renkli: { color: colors.brand },
+});
