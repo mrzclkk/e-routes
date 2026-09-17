@@ -29,6 +29,7 @@ import { getFirestore, Timestamp } from 'firebase-admin/firestore';
 import { provinceForPoint, TURKEY_PROVINCES, type Province } from '../src/data/turkeyProvinces';
 import { mergeNearDuplicates } from './stationDedup';
 import { readProvince, writeProvince } from './provinceStore';
+import { writeProvinceStationCounts } from './writeProvinceStationCounts';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -380,6 +381,8 @@ async function main() {
     `\nBitti. ${tarandi} il tarandı, ${atlandi} il zaten vardı (atlandı), ${provinces.length - tarandi - atlandi} il kaldı.`,
   );
   console.log(`Bu çalıştırmada ${tomtomRequestCount} TomTom isteği yapıldı.`);
+
+  if (tarandi > 0) await writeProvinceStationCounts(db);
 }
 
 main().then(

@@ -1,17 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { searchPlaces, type PlaceResult } from '@/services';
-import { getStations, useStationStore } from '@/store/stationStore';
+import { mergeSearchResults } from '@/services/unifiedSearch';
+import { provinceForPoint } from '@/data/turkeyProvinces';
+import { ensureProvince, getStations, useStationStore } from '@/store/stationStore';
 import { passesAccessFilter, useStationFilters } from '@/store/stationFilters';
-import { distanceMeters } from '@/utils/geo';
-import { normalizeSearch } from '@/utils/text';
-import {
-  PLACE_QUERY_MIN,
-  STATION_QUERY_MIN,
-  type Coords,
-  type PlaceSearchResult,
-  type SearchSections,
-  type StationSearchResult,
-} from '@/types';
+import { PLACE_QUERY_MIN, type Coords, type SearchSections } from '@/types';
 
 export interface UseUnifiedSearchResult {
   sections: SearchSections;
@@ -21,15 +14,15 @@ export interface UseUnifiedSearchResult {
 }
 
 const GECIKME_MS = 350;
-const EN_FAZLA = 8;
 
 /**
  * Tek kutudan istasyon + yer araması (V2).
  *
- * PHASE 0 GÖVDESİ: istasyonlar yüklü illerde ada göre `includes`; yerler
- * TomTom `searchPlaces` (350 ms gecikme). Sıralama, `charging` türündeki yer
- * sonuçlarını ayıklama ve kullanıcının ilini garanti yükleme Mirza A3'te —
- * imza aynı kalır.
+ * İstasyonlar yüklü illerde `mergeSearchResults` ile sıralanır (ad başı >
+ * kelime başı > içerir > operatör, eşitte yakın önce); yerler TomTom
+ * `searchPlaces` (350 ms gecikme), `charging` türü ayıklanır. `near`
+ * verilince kullanıcının ili bir kez `ensureProvince` ile yüklenir — arama
+ * açılır açılmaz kendi ilinin istasyonları hazır olsun.
  *
  * Kısa sorguda sonuç temizliği effect'te DEĞİL render'da türetiliyor
  * (effect içinde senkron setState yasak — React Compiler). Geç dönen eski
@@ -77,37 +70,30 @@ export function useUnifiedSearch(query: string, near: Coords | null): UseUnified
     };
   }, [metin, yakinLat, yakinLon]);
 
+  useEffect(() => {
+    if (yakinLat === null || yakinLon === null) return;
+    const il = provinceForPoint({ latitude: yakinLat, longitude: yakinLon });
+    if (il) void ensureProvince(il);
+  }, [yakinLat, yakinLon]);
+
+  const havuz = useMemo(
+    () => getStations(Object.keys(iller)).filter((s) => passesAccessFilter(s, showRestricted)),
+    [iller, showRestricted],
+  );
+
+  const guncel = yer && yer.metin === metin ? yer : null;
+
   return useMemo((): UseUnifiedSearchResult => {
-    const anahtar = normalizeSearch(metin);
-    const stations: StationSearchResult[] =
-      metin.length < STATION_QUERY_MIN
-        ? []
-        : getStations(Object.keys(iller))
-            .filter(
-              (s) =>
-                passesAccessFilter(s, showRestricted) && normalizeSearch(s.name).includes(anahtar),
-            )
-            .slice(0, EN_FAZLA)
-            .map((station) => ({
-              kind: 'station',
-              id: `station:${station.id}`,
-              station,
-              distanceM: near ? distanceMeters(near, station.coords) : null,
-            }));
-    const guncel = yer && yer.metin === metin ? yer : null;
-    const places: PlaceSearchResult[] =
-      metin.length < PLACE_QUERY_MIN || !guncel
-        ? []
-        : guncel.places.slice(0, EN_FAZLA).map((place) => ({
-            kind: 'place',
-            id: `place:${place.id}`,
-            place,
-            distanceM: near ? distanceMeters(near, place.coords) : null,
-          }));
+    const sections = mergeSearchResults({
+      query: metin,
+      stations: havuz,
+      places: guncel?.places ?? [],
+      near,
+    });
     return {
-      sections: { stations, places },
+      sections,
       loading: metin.length >= PLACE_QUERY_MIN && !guncel,
       error: guncel?.error ?? null,
     };
-  }, [metin, iller, showRestricted, yer, near]);
+  }, [metin, havuz, guncel, near]);
 }
