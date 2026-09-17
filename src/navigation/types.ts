@@ -15,6 +15,11 @@ import type { PlaceResult } from '@/services';
  * yalnızca kullanılıyorlar.
  */
 
+/**
+ * @deprecated V2'de sekme çubuğu yok (kayıtlı değil). Yalnız v1 ekran dosyaları
+ * (MapScreen, RouteScreen, StationsScreen) B10'da silinene kadar derlensin
+ * diye duruyor — yeni kodda KULLANMA.
+ */
 export type TabParamList = {
   /**
    * İstasyonlar listesinden "Haritada göster" ile gelindiğinde odaklanılacak
@@ -39,6 +44,7 @@ export type RootStackParamList = {
   Register: undefined;
 
   /** Oturum açıldıktan sonraki ekranlar. */
+  /** @deprecated V2'de kayıtlı değil — bkz. `TabParamList`. Yeni kodda `Home`. */
   Tabs: NavigatorScreenParams<TabParamList>;
   /**
    * İstasyon detayı.

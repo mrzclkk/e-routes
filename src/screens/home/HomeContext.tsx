@@ -1,0 +1,102 @@
+import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
+import type { RefObject, ReactNode } from 'react';
+import type MapView from 'react-native-maps';
+import { useLocation, type UseLocationResult } from '@/hooks';
+import type { Coords, GeoBounds, MapRegion, MapViewport } from '@/types';
+import { motion, spacing } from '@/theme';
+
+/**
+ * `fitToCoordinates`'e verilen SALT GÖRSEL kenar payı — çizgi/kutu ekranın
+ * kenarına yapışmasın. UI'ın kapattığı alanı `mapPadding` söylüyor; ikisi
+ * aynı değer olursa Google SDK payı iki kez düşüp haritayı ~9 kat
+ * uzaklaştırıyordu (v1 RouteScreen, kararlar.md → "HARITA_KENARI").
+ */
+export const HARITA_KENARI = {
+  top: spacing.xxl,
+  right: spacing.xxl,
+  bottom: spacing.xxl,
+  left: spacing.xxl,
+};
+
+/** "Bir yere odaklan" varsayılan yakınlığı — mahalle ölçeği (v1 ODAK_ZOOM). */
+export const ODAK_ZOOM = 15;
+
+export interface HomeContextValue {
+  mapRef: RefObject<MapView | null>;
+  /**
+   * Konum TEK yerden: `useLocation` her çağrıda kendi izleme aboneliğini
+   * açıyor; paneller bunu bağlamdan okur, kendileri çağırmaz.
+   */
+  location: UseLocationResult;
+  /** Haritanın şu an görünen çerçevesi + genişliği. İlk kaydırma bitene kadar `null`. */
+  viewport: MapViewport | null;
+  /** `onMapReady` geldi mi — öncesinde imperatif kamera çağrıları sessizce düşüyor. */
+  mapReady: boolean;
+  focusCoords: (coords: Coords, zoom?: number) => void;
+  fitBounds: (bounds: GeoBounds) => void;
+  fitCoordinates: (points: Coords[]) => void;
+  /** Yalnız `HomeMap` çağırır. */
+  onRegionChange: (region: MapRegion) => void;
+  onMapLayout: (widthPt: number) => void;
+  onMapReady: () => void;
+}
+
+const HomeContext = createContext<HomeContextValue | null>(null);
+
+export function HomeProvider({ children }: { children: ReactNode }) {
+  const mapRef = useRef<MapView | null>(null);
+  const location = useLocation();
+  const [region, setRegion] = useState<MapRegion | null>(null);
+  const [widthPt, setWidthPt] = useState(0);
+  const [mapReady, setMapReady] = useState(false);
+
+  const viewport = useMemo<MapViewport | null>(
+    () => (region && widthPt > 0 ? { region, widthPt } : null),
+    [region, widthPt],
+  );
+
+  const focusCoords = useCallback((coords: Coords, zoom = ODAK_ZOOM) => {
+    mapRef.current?.animateCamera({ center: coords, zoom }, { duration: motion.duration.slow });
+  }, []);
+
+  const fitCoordinates = useCallback((points: Coords[]) => {
+    if (points.length === 0) return;
+    mapRef.current?.fitToCoordinates(points, { edgePadding: HARITA_KENARI, animated: true });
+  }, []);
+
+  const fitBounds = useCallback(
+    (b: GeoBounds) =>
+      fitCoordinates([
+        { latitude: b.north, longitude: b.east },
+        { latitude: b.south, longitude: b.west },
+      ]),
+    [fitCoordinates],
+  );
+
+  const onMapLayout = useCallback((genislik: number) => setWidthPt(Math.round(genislik)), []);
+  const onMapReady = useCallback(() => setMapReady(true), []);
+
+  const value = useMemo<HomeContextValue>(
+    () => ({
+      mapRef,
+      location,
+      viewport,
+      mapReady,
+      focusCoords,
+      fitBounds,
+      fitCoordinates,
+      onRegionChange: setRegion,
+      onMapLayout,
+      onMapReady,
+    }),
+    [location, viewport, mapReady, focusCoords, fitBounds, fitCoordinates, onMapLayout, onMapReady],
+  );
+
+  return <HomeContext.Provider value={value}>{children}</HomeContext.Provider>;
+}
+
+export function useHome(): HomeContextValue {
+  const deger = useContext(HomeContext);
+  if (!deger) throw new Error('useHome, HomeProvider içinde kullanılmalı');
+  return deger;
+}
