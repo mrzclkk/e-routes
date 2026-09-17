@@ -1,7 +1,6 @@
 import { useCallback, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BottomSheetView } from '@gorhom/bottom-sheet';
 import { IconCircle, ListRow, ListSection, LoadingOverlay, SheetHeader } from '@/components';
 import { useVehicles } from '@/hooks';
 import { stationToPlace, type PlaceResult } from '@/services';
@@ -12,9 +11,12 @@ import MapChrome from '@/screens/home/MapChrome';
 import MapSheet from '@/screens/home/MapSheet';
 import { SheetProvider, useSheet } from '@/screens/home/SheetContext';
 import HomePanel from '@/screens/home/panels/HomePanel';
+import CategoryPanel from '@/screens/home/panels/CategoryPanel';
 import DirectionsPanel from '@/screens/home/panels/DirectionsPanel';
 import PlacePanel from '@/screens/home/panels/PlacePanel';
 import SearchPanel from '@/screens/home/panels/SearchPanel';
+import RouteStationsPanel from '@/screens/home/panels/RouteStationsPanel';
+import StationListPanel from '@/screens/home/panels/StationListPanel';
 import StationPanel from '@/screens/home/panels/StationPanel';
 import RouteLayer from '@/screens/home/map/RouteLayer';
 import StationLayer from '@/screens/home/map/StationLayer';
@@ -38,16 +40,6 @@ export default function HomeScreen() {
         <HomeIcerik />
       </SheetProvider>
     </HomeProvider>
-  );
-}
-
-/** Henüz yazılmamış paneller için geçici gövde (B4–B8 dolduruyor). */
-function GeciciPanel({ baslik }: { baslik: string }) {
-  const { dispatch } = useSheet();
-  return (
-    <BottomSheetView>
-      <SheetHeader layout="large" title={baslik} onClose={() => dispatch({ type: 'pop' })} />
-    </BottomSheetView>
   );
 }
 
@@ -141,11 +133,21 @@ function HomeIcerik() {
               onToggleCorridor={() => setCorridorVisible((v) => !v)}
             />
           );
-        default:
-          return <GeciciPanel baslik={entry.panel.kind} />;
+        case 'routeStations':
+          return <RouteStationsPanel planner={planner} />;
+        case 'category':
+          return (
+            <CategoryPanel
+              category={entry.panel.category}
+              center={entry.panel.center}
+              onSelectStation={istasyonAc}
+            />
+          );
+        case 'stationList':
+          return <StationListPanel onSelectStation={istasyonAc} />;
       }
     },
-    [planner, corridorVisible, yolTarifiIcin, dispatch],
+    [planner, corridorVisible, yolTarifiIcin, dispatch, istasyonAc],
   );
 
   // İzin durumu okunana kadar bekliyoruz: kart "izin gerekli" deyip sonra

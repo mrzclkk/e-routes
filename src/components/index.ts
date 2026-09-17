@@ -33,6 +33,9 @@ export { default as StationDetailContent } from '@/components/StationDetailConte
 export {
   default as LegalLinks,
   GIZLILIK_URL,
+  GOOGLE_GIZLILIK_URL,
+  GOOGLE_MAPS_SARTLARI_URL,
+  KOSULLAR_URL,
   KVKK_URL,
   yasalMetniAc,
 } from '@/components/LegalLinks';

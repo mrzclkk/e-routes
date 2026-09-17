@@ -3327,6 +3327,42 @@ MAP_CONTROL_ITEM_HEIGHT − 12` (B3 `MapChrome` formülü, yerel `Animated.View`
     (`if (busy) return` — `deleteAccount` yarısındayken `signOut` `auth/no-current-user`
     verir).
 
+- **B2–B8** (`selim/v2-arayuz`, 2026-09-17): sekmeler kalktı (`Home` tek ekran),
+  panel yığını (`sheetPanels.ts`, saf reducer + 7 test), `MapSheet` (gorhom, üç
+  basamak: kapsül/orta/büyük — kapsül ev çubuğunun üstünde yüzüyor, içerik
+  zeminin GÖRÜNEN yüksekliğine kırpılıyor), `MapChrome` (harita modları +
+  konum→takip→pusula döngüsü, sayfayla birlikte akan cam kapsül), birleşik
+  arama (istasyon turuncu/teal şimşek, yer gri daire + rota oku, "Son
+  Arananlar" birleşik — v1'in iki listesi bir kerelik göçtü), istasyon/yer
+  kartları (`StationDetailContent` ortak — ana sayfa paneli ve sürüş ekranı
+  `StationDetail` aynı içeriği kullanıyor), yol tarifi (`useRoutePlanner` +
+  `DirectionsPanel` + `RouteLayer` — uzun basış, süre balonları, rota
+  kartları, Başlat), istasyon kümeleme (`StationLayer`/`ClusterMarker`,
+  Apple paletine yaklaştırılmış `mapStyle.ts`), Hesap/Tercihler/Harita
+  Modları/Filtreler + üç liste paneli (StationList/Category/RouteStations).
+  **A6'nın notu uygulandı:** Account'un çıkış/misafir-sil işleyicileri
+  `if (busy) return` ile başlıyor.
+  - **Kamera kapsam daraltması (bilinçli):** Yol tarifi önizlemesinde sürekli
+    "rotaya oturmuş noktayı takip et" kamerası YOK — yalnızca rota
+    seçilince/değişince tüm rotaya sığdırma. Apple Haritalar'ın "Yol Tarifi"
+    ekranı da canlı takip etmiyor; o `NavScreen`'in (Mirza A5) işi. v1
+    `RouteScreen`'in `takipEt`/`ortalaniyorRef`/`rotaDegistiRef` kamera
+    devresi bu yüzden port edilmedi.
+  - **MapModes görselleri:** Plan elle hazırlanmış önizleme PNG'leri
+    öngörüyordu; bu turda (asset üretimi kapsam dışı) ikon + renkli zemin
+    karosu kullanıldı. Görsel eşdeğer değil, işlevsel eşdeğer — bir sonraki
+    cilalama turunda gerçek önizlemeyle değiştirilebilir.
+  - **Simülatörde tam doğrulanan akış:** ilk açılış, üç basamak + sayfayla
+    akan kontroller, arama (istasyon/yer ayrımı), istasyon kartı, haritaya
+    uzun basış → rota → süre balonu → ters-geocode ad → Başlat → güvenlik
+    uyarısı, ✕ ile temizleme, Hesap sayfası (misafir) açılış/kapanış.
+  - **Gözle DOĞRULANMADI** (kod incelemesiyle teyit edildi, simülatörde
+    dokunmadı — koordinat tahmini bu turda güvenilir değildi): Tercihler,
+    Harita Modları, Filtreler ekranları, StationList/Category/RouteStations
+    panelleri, DirectionsPanel'in araç çipi + durak ekleme akışı. Hepsi aynı
+    kanıtlanmış desenleri (`ListRow.onPress`, `navigation.navigate`,
+    `useStationFilters`) kullanıyor; B10 kabul turunda tek tek gezilmeli.
+
 ### Dal sırası
 
 `selim/v2-faz0-sozlesme` → `main` · `selim/v2-tasarim-sistemi` (B1) → `main` erken ·
