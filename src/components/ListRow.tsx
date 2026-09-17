@@ -6,6 +6,8 @@ import type { ReactNode } from 'react';
 
 type Props = {
   title: string;
+  /** Başlığı özel çizmek için (ör. arama eşleşmesi kalın). `title` yine erişilebilirlik adıdır. */
+  titleNode?: ReactNode;
   subtitle?: string;
   /** Solda ikon (genelde `IconCircle`). */
   leading?: ReactNode;
@@ -33,6 +35,7 @@ type Props = {
  */
 export default function ListRow({
   title,
+  titleNode,
   subtitle,
   leading,
   trailing,
@@ -53,12 +56,14 @@ export default function ListRow({
         {/* Ayraç metnin başladığı yerden: önde ikon varsa ikonun sağından (Apple). */}
         {first ? null : <View style={styles.ayrac} />}
         <View style={styles.metin}>
-          <Text
-            style={[typeScale.body, destructive && styles.yikici, tint && styles.renkli]}
-            numberOfLines={titleLines}
-          >
-            {title}
-          </Text>
+          {titleNode ?? (
+            <Text
+              style={[typeScale.body, destructive && styles.yikici, tint && styles.renkli]}
+              numberOfLines={titleLines}
+            >
+              {title}
+            </Text>
+          )}
           {subtitle ? (
             <Text style={typeScale.subheadline} numberOfLines={2}>
               {subtitle}

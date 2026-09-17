@@ -1,0 +1,248 @@
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { reverseGeocode, stationToPlace, type PlaceResult } from '@/services';
+import { useRouteStations, useRoutes, useVehicles } from '@/hooks';
+import { useHome } from '@/screens/home/HomeContext';
+import type { Coords, Route, RouteStation, Station, Vehicle } from '@/types';
+
+/**
+ * V2 yol tarifi durumu — v1 `RouteScreen`'in olay-işleyicisi mantığı
+ * (`rotayiHesapla` bir effect DEĞİL, konum her değiştiğinde yeniden
+ * hesaplamayı önlemek için).
+ *
+ * Kamera: yalnızca rota seçilince/değişince tüm rotaya sığdırılır
+ * (`RouteLayer` → `HomeContext.fitCoordinates`). v1'deki sürekli "rotaya
+ * oturmuş noktayı takip et" kamerası burada YOK — Apple Haritalar'ın "Yol
+ * Tarifi" önizlemesi de canlı takip etmiyor, o yalnızca "Başlat"tan sonra
+ * (bizde `NavScreen`, Mirza A5) başlıyor. Bilinçli kapsam daraltması.
+ */
+export interface UseRoutePlannerResult {
+  /** `null` = kullanıcının şu anki konumu ("Konumunuz"). */
+  origin: PlaceResult | null;
+  destination: PlaceResult | null;
+  stops: PlaceResult[];
+  routes: Route[];
+  selected: Route | null;
+  loading: boolean;
+  error: string | null;
+  routeStations: RouteStation[];
+  routeStationsLoading: boolean;
+  routeStationsError: string | null;
+  originLabel: string;
+  /** Bu oturumda seçilmiş araçlar. */
+  vehicles: Vehicle[];
+  /** Hesabın varsayılanı yerine bu rota için geçici seçim (`null` = hesap varsayılanı). */
+  vehicleOverride: Vehicle | null;
+  /** Rota istasyon eşleşmesinde kullanılan araç — override varsa o, yoksa hesap varsayılanı. */
+  effectiveVehicle: Vehicle | null;
+  setVehicleOverride: (vehicle: Vehicle | null) => void;
+  setOrigin: (place: PlaceResult) => void;
+  setDestination: (place: PlaceResult) => void;
+  addStop: (place: PlaceResult) => void;
+  removeStop: (id: string) => void;
+  swap: () => void;
+  select: (routeId: string) => void;
+  clear: () => void;
+  /** Haritaya uzun basınca: nokta hemen hedef olur, ad arka planda gelir. */
+  longPressDestination: (coords: Coords) => void;
+  /** İstasyon seçimini `PlaceResult`'a çevirip varış/durak yapar. */
+  addStopFromStation: (station: Station) => void;
+  setDestinationFromStation: (station: Station) => void;
+}
+
+export function useRoutePlanner(): UseRoutePlannerResult {
+  const { location } = useHome();
+  const { vehicles, defaultVehicle } = useVehicles();
+  const { routes, selected, loading, error, search, select, clear } = useRoutes();
+  const [vehicleOverride, setVehicleOverride] = useState<Vehicle | null>(null);
+  const effectiveVehicle = vehicleOverride ?? defaultVehicle;
+
+  const [origin, setOriginState] = useState<PlaceResult | null>(null);
+  const [destination, setDestinationState] = useState<PlaceResult | null>(null);
+  const [stops, setStops] = useState<PlaceResult[]>([]);
+
+  const originCoords: Coords | null = origin?.coords ?? location.coords ?? null;
+
+  /**
+   * `varis?.id`'nin en güncel hâli, bir ref'te. Haritaya uzun basınca başlayan
+   * `reverseGeocode` isteği bitene kadar kullanıcı başka bir hedef seçebilir —
+   * geç dönen sonuç hâlâ AYNI noktayı mı hedefliyoruz diye bunu kontrol
+   * ediyor, yoksa geriye yazıp geçerli seçimi sessizce eziyordu (v1 kuralı).
+   */
+  const destinationIdRef = useRef<string | null>(null);
+
+  const recompute = useCallback(
+    async (
+      bas: Coords | null,
+      hedef: PlaceResult | null,
+      duraklarListesi: PlaceResult[] = stops,
+    ) => {
+      if (!bas || !hedef) return;
+      await search(
+        bas,
+        hedef.coords,
+        duraklarListesi.map((d) => d.coords),
+      );
+    },
+    [search, stops],
+  );
+
+  const setOrigin = useCallback(
+    (place: PlaceResult) => {
+      setOriginState(place);
+      void recompute(place.coords, destination);
+    },
+    [recompute, destination],
+  );
+
+  const setDestination = useCallback(
+    (place: PlaceResult) => {
+      destinationIdRef.current = place.id;
+      setDestinationState(place);
+      void recompute(originCoords, place);
+    },
+    [recompute, originCoords],
+  );
+
+  const addStop = useCallback(
+    (place: PlaceResult) => {
+      setStops((onceki) => {
+        if (onceki.some((d) => d.id === place.id)) return onceki;
+        const yeni = [...onceki, place];
+        void recompute(originCoords, destination, yeni);
+        return yeni;
+      });
+    },
+    [recompute, originCoords, destination],
+  );
+
+  const removeStop = useCallback(
+    (id: string) => {
+      setStops((onceki) => {
+        const yeni = onceki.filter((d) => d.id !== id);
+        void recompute(originCoords, destination, yeni);
+        return yeni;
+      });
+    },
+    [recompute, originCoords, destination],
+  );
+
+  const swap = useCallback(() => {
+    if (!destination) return;
+    const yeniBaslangic = destination;
+    const yeniVaris: PlaceResult = origin ?? {
+      id: 'konum',
+      name: 'Konumunuz',
+      address: '',
+      coords: location.coords as Coords,
+    };
+    setOriginState(yeniBaslangic);
+    destinationIdRef.current = yeniVaris.id;
+    setDestinationState(yeniVaris);
+    void recompute(yeniBaslangic.coords, yeniVaris);
+  }, [origin, destination, location.coords, recompute]);
+
+  const clearAll = useCallback(() => {
+    clear();
+    setOriginState(null);
+    setDestinationState(null);
+    setStops([]);
+    destinationIdRef.current = null;
+  }, [clear]);
+
+  /** Haritaya uzun basınca: nokta hemen hedef, ters-geocode ad arkada gelir. */
+  const longPressDestination = useCallback(
+    (coords: Coords) => {
+      const yer: PlaceResult = {
+        id: `harita:${coords.latitude.toFixed(5)},${coords.longitude.toFixed(5)}`,
+        name: 'Haritada seçilen nokta',
+        address: '',
+        coords,
+      };
+      destinationIdRef.current = yer.id;
+      setDestinationState(yer);
+      void recompute(originCoords, yer);
+      void reverseGeocode(coords).then((ad) => {
+        if (ad && destinationIdRef.current === yer.id) {
+          setDestinationState((onceki) =>
+            onceki?.id === yer.id ? { ...onceki, name: ad } : onceki,
+          );
+        }
+      });
+    },
+    [recompute, originCoords],
+  );
+
+  const addStopFromStation = useCallback(
+    (station: Station) => addStop(stationToPlace(station)),
+    [addStop],
+  );
+  const setDestinationFromStation = useCallback(
+    (station: Station) => setDestination(stationToPlace(station)),
+    [setDestination],
+  );
+
+  const {
+    stations: routeStations,
+    loading: routeStationsLoading,
+    error: routeStationsError,
+  } = useRouteStations(selected, effectiveVehicle?.connectorTypes);
+
+  const originLabel = origin?.name ?? 'Konumunuz';
+
+  return useMemo(
+    () => ({
+      origin,
+      destination,
+      stops,
+      routes,
+      selected,
+      loading,
+      error,
+      routeStations,
+      routeStationsLoading,
+      routeStationsError,
+      originLabel,
+      vehicles,
+      vehicleOverride,
+      effectiveVehicle,
+      setVehicleOverride,
+      setOrigin,
+      setDestination,
+      addStop,
+      removeStop,
+      swap,
+      select,
+      clear: clearAll,
+      longPressDestination,
+      addStopFromStation,
+      setDestinationFromStation,
+    }),
+    [
+      origin,
+      destination,
+      stops,
+      routes,
+      selected,
+      loading,
+      error,
+      routeStations,
+      routeStationsLoading,
+      routeStationsError,
+      originLabel,
+      vehicles,
+      vehicleOverride,
+      effectiveVehicle,
+      setVehicleOverride,
+      setOrigin,
+      setDestination,
+      addStop,
+      removeStop,
+      swap,
+      select,
+      clearAll,
+      longPressDestination,
+      addStopFromStation,
+      setDestinationFromStation,
+    ],
+  );
+}

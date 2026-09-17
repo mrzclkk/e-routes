@@ -1,0 +1,253 @@
+import { useCallback, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { IconCircle, ListRow, ListSection, LoadingOverlay, SheetHeader } from '@/components';
+import { useMapStations, useVehicles } from '@/hooks';
+import { stationToPlace, type PlaceResult } from '@/services';
+import { env } from '@/config/env';
+import HomeMap from '@/screens/home/HomeMap';
+import { HomeProvider, useHome } from '@/screens/home/HomeContext';
+import MapChrome, { type MapStatus } from '@/screens/home/MapChrome';
+import MapSheet from '@/screens/home/MapSheet';
+import { SheetProvider, useSheet } from '@/screens/home/SheetContext';
+import HomePanel from '@/screens/home/panels/HomePanel';
+import CategoryPanel from '@/screens/home/panels/CategoryPanel';
+import DirectionsPanel from '@/screens/home/panels/DirectionsPanel';
+import PlacePanel from '@/screens/home/panels/PlacePanel';
+import SearchPanel from '@/screens/home/panels/SearchPanel';
+import RouteStationsPanel from '@/screens/home/panels/RouteStationsPanel';
+import StationListPanel from '@/screens/home/panels/StationListPanel';
+import StationPanel from '@/screens/home/panels/StationPanel';
+import RouteLayer from '@/screens/home/map/RouteLayer';
+import StationLayer from '@/screens/home/map/StationLayer';
+import { useRoutePlanner } from '@/screens/home/useRoutePlanner';
+import type { PanelEntry } from '@/utils/sheetPanels';
+import type { Coords, Station } from '@/types';
+import { colors, spacing, type as typeScale } from '@/theme';
+
+/**
+ * V2 tek ana ekran (spec K4): tam ekran harita + yüzen kontroller + tek kalıcı
+ * alt sayfa. v1'in Harita / İstasyonlar / Rota / Profil sekmelerinin bütün
+ * işlevi bu ekranın sayfa panellerine ve modal sayfalara taşındı.
+ */
+export default function HomeScreen() {
+  // Anahtar olmadan derlenmişse Google Maps SDK'sı binary'de yok; haritayı
+  // yine de çizersek uygulama çöker. `.env` olmayan yeni klonda en sık durum.
+  if (!env.googleMapsConfigured) return <HaritaYapilandirilmamis />;
+  return (
+    <HomeProvider>
+      <SheetProvider>
+        <HomeIcerik />
+      </SheetProvider>
+    </HomeProvider>
+  );
+}
+
+function HomeIcerik() {
+  const insets = useSafeAreaInsets();
+  const { location, viewport, setTrackingMode, focusCoords } = useHome();
+  const { top, dispatch, metrics } = useSheet();
+  const { defaultVehicle } = useVehicles();
+  const planner = useRoutePlanner();
+  // Rota üstü istasyon pinlerini haritada geçici gizleme (DirectionsPanel çipi).
+  const [corridorVisible, setCorridorVisible] = useState(true);
+
+  // Kullanıcı haritayı elle kaydırdı: takip kapanır, sayfa Apple gibi iner
+  // (ana sayfa/aramada kapsüle, kartta büyükse ortaya). `onPanDrag` her karede
+  // geliyor; reducer aynı durumu aynı nesneyle döndürdüğü için yeniden çizim yok.
+  const haritaKaydirildi = useCallback(() => {
+    setTrackingMode('none');
+    dispatch({ type: 'mapGesture' });
+  }, [dispatch, setTrackingMode]);
+
+  /** Kart üstündeki "Yol tarifi": bu yeri/istasyonu varış yapıp yol tarifi panelini açar. */
+  const yolTarifiIcin = useCallback(
+    (destination: PlaceResult) => {
+      planner.setDestination(destination);
+      dispatch({ type: 'replaceTop', panel: { kind: 'directions' } });
+    },
+    [planner, dispatch],
+  );
+
+  const haritayaUzunBasildi = useCallback(
+    (coords: Coords) => {
+      planner.longPressDestination(coords);
+      dispatch({ type: 'replaceTop', panel: { kind: 'directions' } });
+    },
+    [planner, dispatch],
+  );
+
+  const istasyonAc = useCallback(
+    (station: Station) => {
+      dispatch({ type: 'push', panel: { kind: 'station', station } });
+      focusCoords(station.coords);
+    },
+    [dispatch, focusCoords],
+  );
+
+  // Harita üstündeki istasyon katmanı: kategori paneli açıksa o kategoriye
+  // süzülmüş, değilse 'all' (yalnızca kullanıcının filtreleri — B7).
+  const haritaKategorisi = top.panel.kind === 'category' ? top.panel.category : 'all';
+  const seciliIstasyonId = top.panel.kind === 'station' ? top.panel.station.id : null;
+
+  // Sol üst durum çipi (spec K5, Apple'ın hava durumu yeri): yükleniyor /
+  // yakınlaş / hata. Rota modunda gösterilmiyor — DirectionsPanel kendi
+  // durumunu (yükleniyor/hata) panelin içinde gösteriyor. `StationLayer`
+  // aynı hook'u kendi içinde de çağırıyor; `stationStore` önbellekli olduğu
+  // için bu ikinci çağrı ağ isteği DEĞİL, yalnızca aynı veriye ikinci abonelik.
+  const {
+    loading: istasyonlarYukleniyor,
+    error: istasyonHatasi,
+    scope,
+  } = useMapStations(viewport, {
+    category: haritaKategorisi,
+    vehicleConnectors: defaultVehicle?.connectorTypes,
+  });
+  const haritaDurumu: MapStatus = planner.destination
+    ? null
+    : istasyonHatasi
+      ? { text: istasyonHatasi, tone: 'danger' }
+      : istasyonlarYukleniyor
+        ? { text: 'İstasyonlar yükleniyor', tone: 'loading' }
+        : scope === 'provinces'
+          ? { text: 'İstasyonları görmek için yakınlaş', tone: 'info' }
+          : null;
+
+  const renderPanel = useCallback(
+    (entry: PanelEntry) => {
+      switch (entry.panel.kind) {
+        case 'home':
+          return <HomePanel />;
+        case 'search': {
+          const { mode } = entry.panel;
+          return (
+            <SearchPanel
+              mode={mode}
+              onDirections={mode === 'explore' ? yolTarifiIcin : undefined}
+              onPick={
+                mode === 'explore'
+                  ? undefined
+                  : (secim) => {
+                      const yer =
+                        secim.kind === 'station' ? stationToPlace(secim.station) : secim.place;
+                      if (mode === 'origin') planner.setOrigin(yer);
+                      else if (mode === 'destination') planner.setDestination(yer);
+                      else planner.addStop(yer);
+                      dispatch({ type: 'pop' });
+                    }
+              }
+            />
+          );
+        }
+        case 'station':
+          return (
+            <StationPanel
+              station={entry.panel.station}
+              onDirections={(s) => yolTarifiIcin(stationToPlace(s))}
+            />
+          );
+        case 'place':
+          return <PlacePanel place={entry.panel.place} onDirections={yolTarifiIcin} />;
+        case 'directions':
+          return (
+            <DirectionsPanel
+              planner={planner}
+              corridorVisible={corridorVisible}
+              onToggleCorridor={() => setCorridorVisible((v) => !v)}
+            />
+          );
+        case 'routeStations':
+          return <RouteStationsPanel planner={planner} />;
+        case 'category':
+          return (
+            <CategoryPanel
+              category={entry.panel.category}
+              center={entry.panel.center}
+              onSelectStation={istasyonAc}
+            />
+          );
+        case 'stationList':
+          return <StationListPanel onSelectStation={istasyonAc} />;
+      }
+    },
+    [planner, corridorVisible, yolTarifiIcin, dispatch, istasyonAc],
+  );
+
+  // İzin durumu okunana kadar bekliyoruz: kart "izin gerekli" deyip sonra
+  // kaybolmasın.
+  if (location.status === 'checking') {
+    return (
+      <View style={styles.dolu}>
+        <LoadingOverlay visible label="Konum kontrol ediliyor…" />
+      </View>
+    );
+  }
+
+  // Haritanın açıkta kalan dikdörtgeni: Google logosu ve her ortalama buna göre.
+  // Büyük basamakta ORTA yükseklik veriliyor — logo sayfanın arkasında kalabilir,
+  // ortada asılı kalmasın (v1 `mapPadding` kuralı, kararlar.md).
+  const altPay = top.detent === 'collapsed' ? metrics.snapPoints[0] : metrics.snapPoints[1];
+
+  return (
+    <View style={styles.dolu}>
+      <HomeMap
+        padding={{ top: insets.top, right: 0, bottom: altPay, left: 0 }}
+        onPanStart={haritaKaydirildi}
+        onLongPress={haritayaUzunBasildi}
+      >
+        {planner.destination ? (
+          <RouteLayer
+            planner={planner}
+            showCorridorStations={corridorVisible}
+            selectedStationId={seciliIstasyonId}
+            onSelectStation={istasyonAc}
+          />
+        ) : (
+          <StationLayer
+            category={haritaKategorisi}
+            vehicleConnectors={defaultVehicle?.connectorTypes}
+            selectedStationId={seciliIstasyonId}
+            onSelectStation={istasyonAc}
+          />
+        )}
+      </HomeMap>
+      <MapChrome status={haritaDurumu} />
+      <MapSheet renderPanel={renderPanel} />
+    </View>
+  );
+}
+
+function HaritaYapilandirilmamis() {
+  return (
+    <SafeAreaView style={styles.dolu} edges={['top', 'left', 'right']}>
+      <View style={styles.govde}>
+        <SheetHeader layout="large" title="Harita yapılandırılmamış" />
+        <Text style={typeScale.bodySoft}>
+          Google Maps anahtarı olmadan derlendiği için harita gösterilemiyor.
+        </Text>
+        <ListSection footer="Anahtar derleme zamanında okunuyor; sunucuyu yeniden başlatmak yetmez.">
+          <ListRow
+            leading={<IconCircle icon="doc" tone="neutral" />}
+            title="1. .env.example dosyasını .env olarak kopyala"
+            titleLines={2}
+          />
+          <ListRow
+            leading={<IconCircle icon="doc" tone="neutral" />}
+            title="2. GOOGLE_MAPS_API_KEY_IOS satırını doldur"
+            titleLines={2}
+          />
+          <ListRow
+            leading={<IconCircle icon="doc" tone="neutral" />}
+            title="3. npm run ios ile yeniden derle"
+            titleLines={2}
+          />
+        </ListSection>
+      </View>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  dolu: { flex: 1, backgroundColor: colors.groupedBackground },
+  govde: { paddingHorizontal: spacing.lg, gap: spacing.lg },
+});

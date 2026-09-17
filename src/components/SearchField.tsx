@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
-import { Pressable, StyleSheet, TextInput } from 'react-native';
+import { StyleSheet, TextInput } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import GlassSurface from '@/components/Glass';
+import PressableScale from '@/components/PressableScale';
 import { colors, HIT_SLOP_MIN, radius, spacing, type as typeScale } from '@/theme';
 
 type Props = {
@@ -79,14 +80,16 @@ export default function SearchField({
         style={styles.girdi}
       />
       {odakli || value.length > 0 ? (
-        <Pressable
+        <PressableScale
+          feedback="icon"
+          haptic={false}
           accessibilityRole="button"
           accessibilityLabel="Aramadan çık"
           onPress={cik}
           hitSlop={10}
         >
           <MaterialCommunityIcons name="close-circle" size={20} color={colors.inkMuted} />
-        </Pressable>
+        </PressableScale>
       ) : null}
     </GlassSurface>
   );

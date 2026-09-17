@@ -1,0 +1,144 @@
+import { useState } from 'react';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useNavigation } from '@react-navigation/native';
+import Animated, {
+  Extrapolation,
+  interpolate,
+  useAnimatedReaction,
+  useAnimatedStyle,
+} from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
+import {
+  GlassSurface,
+  Icon,
+  MAP_CONTROL_ITEM_HEIGHT,
+  MapControlStack,
+  type MapControlItem,
+} from '@/components';
+import { useHome } from '@/screens/home/HomeContext';
+import { useSheet } from '@/screens/home/SheetContext';
+import { colors, radius, spacing, type as typeScale } from '@/theme';
+
+export type MapStatus = { text: string; tone: 'info' | 'loading' | 'danger' } | null;
+
+/** Kontrol yığınının sayfanın üst kenarından yukarı boşluğu. */
+const SAYFA_PAYI = spacing.md;
+/** Orta basamağın bu kadar üstünde kontroller tamamen solmuş olur (Apple). */
+const SOLMA_BITIS = 1.5;
+
+/**
+ * Harita üstü yüzen katman (V2, spec K5):
+ * - Sağda dikey cam kapsül — harita modları + konum. Sayfanın canlı konumuna
+ *   (`animatedPosition`) bağlı: sürükleme anında da sayfayla birlikte akar;
+ *   orta basamağın üstüne çıkınca solar ve dokunulmaz olur.
+ * - Sol üstte durum çipi (Apple'ın hava durumu yeri): yükleniyor / yakınlaş / hata.
+ *
+ * `+/−` tuşları YOK — Apple Haritalar'da da yok, kıstırma yakınlaştırması var.
+ */
+export default function MapChrome({ status }: { status: MapStatus }) {
+  const insets = useSafeAreaInsets();
+  const navigation = useNavigation();
+  const { location, trackingMode, setTrackingMode, focusCoords } = useHome();
+  const { animatedIndex, animatedPosition } = useSheet();
+  const [dokunulmaz, setDokunulmaz] = useState(false);
+
+  // Solma eşiği geçilince JS'e tek sefer haber ver (her karede değil).
+  useAnimatedReaction(
+    () => animatedIndex.get() > SOLMA_BITIS - 0.1,
+    (gizli, onceki) => {
+      if (gizli !== onceki) scheduleOnRN(setDokunulmaz, gizli);
+    },
+  );
+
+  const yigin: MapControlItem[] = [
+    {
+      icon: 'layers',
+      accessibilityLabel: 'Harita modları',
+      onPress: () => navigation.navigate('MapModes'),
+    },
+    {
+      icon:
+        trackingMode === 'heading'
+          ? 'locationHeading'
+          : trackingMode === 'follow'
+            ? 'locationFill'
+            : 'location',
+      accessibilityLabel:
+        trackingMode === 'none'
+          ? 'Konumuma git'
+          : trackingMode === 'follow'
+            ? 'Pusula yönünü aç'
+            : 'Pusula yönünü kapat',
+      active: trackingMode !== 'none',
+      onPress: () => {
+        if (location.status !== 'granted') {
+          void location.request();
+          return;
+        }
+        if (trackingMode === 'none') {
+          setTrackingMode('follow');
+          // İlk GPS sabiti gelmeden dokunulduysa taze okuma iste (v1 "ilk
+          // dokunuşta çalışmıyor" hatası, kararlar.md 2026-09-10).
+          if (location.coords) focusCoords(location.coords);
+          else void location.refresh().then((c) => c && focusCoords(c));
+        } else {
+          setTrackingMode(trackingMode === 'follow' ? 'heading' : 'follow');
+        }
+      },
+    },
+  ];
+  const yiginYuksekligi = yigin.length * MAP_CONTROL_ITEM_HEIGHT;
+
+  const yiginStili = useAnimatedStyle(() => ({
+    transform: [{ translateY: animatedPosition.get() - yiginYuksekligi - SAYFA_PAYI }],
+    // 0.01 alt sınır: cam yüzeyin opaklığı tam 0 olursa bir daha çizilmiyor.
+    opacity: interpolate(animatedIndex.get(), [1, SOLMA_BITIS], [1, 0.01], Extrapolation.CLAMP),
+  }));
+
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
+      <Animated.View
+        style={[styles.yigin, yiginStili]}
+        pointerEvents={dokunulmaz ? 'none' : 'box-none'}
+      >
+        <MapControlStack items={yigin} />
+      </Animated.View>
+
+      {status ? (
+        <View style={[styles.durum, { top: insets.top + spacing.xs }]} pointerEvents="none">
+          <GlassSurface radius={radius.pill} strong style={styles.durumHap}>
+            {status.tone === 'loading' ? (
+              <ActivityIndicator size="small" color={colors.inkSoft} />
+            ) : status.tone === 'danger' ? (
+              <Icon name="warning" size={14} color={colors.danger} />
+            ) : (
+              <Icon name="info" size={14} color={colors.inkSoft} />
+            )}
+            <Text
+              style={[styles.durumMetni, status.tone === 'danger' && styles.durumHata]}
+              numberOfLines={1}
+            >
+              {status.text}
+            </Text>
+          </GlassSurface>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  yigin: { position: 'absolute', top: 0, right: spacing.lg },
+  durum: { position: 'absolute', left: spacing.lg, right: spacing.xxxl + spacing.xl },
+  durumHap: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+    height: 34,
+  },
+  durumMetni: { ...typeScale.footnote, color: colors.ink, fontWeight: '600', flexShrink: 1 },
+  durumHata: { color: colors.danger },
+});

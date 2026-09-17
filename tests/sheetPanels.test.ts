@@ -1,0 +1,83 @@
+import { expect, test } from 'vitest';
+import {
+  INITIAL_SHEET,
+  sheetReducer,
+  topEntry,
+  type Panel,
+  type SheetDetent,
+} from '@/utils/sheetPanels';
+import type { Station } from '@/types';
+
+const station = (id: string) => ({ id }) as Station;
+const push = (panel: Panel, detent?: SheetDetent) => ({ type: 'push', panel, detent }) as const;
+
+test('başlangıç: home, küçük basamak', () => {
+  expect(topEntry(INITIAL_SHEET)).toEqual({ panel: { kind: 'home' }, detent: 'collapsed' });
+});
+
+test('push varsayılan basamağı kullanır; pop öncekini kendi basamağında geri getirir', () => {
+  let s = sheetReducer(INITIAL_SHEET, { type: 'setDetent', detent: 'medium' });
+  s = sheetReducer(s, push({ kind: 'station', station: station('a') }));
+  expect(topEntry(s).detent).toBe('medium');
+  s = sheetReducer(s, push({ kind: 'directions' }));
+  s = sheetReducer(s, { type: 'setDetent', detent: 'large' });
+  s = sheetReducer(s, { type: 'pop' });
+  expect(topEntry(s)).toEqual({
+    panel: { kind: 'station', station: station('a') },
+    detent: 'medium',
+  });
+  s = sheetReducer(s, { type: 'pop' });
+  expect(topEntry(s)).toEqual({ panel: { kind: 'home' }, detent: 'medium' });
+});
+
+test('aynı türde panel üstüne gelirse yerini alır (başka pine dokunma)', () => {
+  let s = sheetReducer(INITIAL_SHEET, push({ kind: 'station', station: station('a') }));
+  s = sheetReducer(s, push({ kind: 'station', station: station('b') }));
+  expect(s.stack).toHaveLength(2);
+  expect(topEntry(s).panel).toEqual({ kind: 'station', station: station('b') });
+});
+
+test('pop home altına inmez; reset yalnız home bırakır', () => {
+  expect(sheetReducer(INITIAL_SHEET, { type: 'pop' })).toBe(INITIAL_SHEET);
+  let s = sheetReducer(INITIAL_SHEET, push({ kind: 'search', mode: 'explore' }));
+  s = sheetReducer(
+    s,
+    push({
+      kind: 'place',
+      place: { id: 'p', name: 'p', address: '', coords: { latitude: 0, longitude: 0 } },
+    }),
+  );
+  s = sheetReducer(s, { type: 'reset' });
+  expect(s.stack).toEqual([{ panel: { kind: 'home' }, detent: 'collapsed' }]);
+});
+
+test('harita jesti: home/search küçülür, kart büyükse ortaya iner, ortadaysa kalır', () => {
+  const arama = sheetReducer(INITIAL_SHEET, push({ kind: 'search', mode: 'explore' }));
+  expect(topEntry(sheetReducer(arama, { type: 'mapGesture' })).detent).toBe('collapsed');
+  const buyukKart = sheetReducer(
+    INITIAL_SHEET,
+    push({ kind: 'station', station: station('a') }, 'large'),
+  );
+  expect(topEntry(sheetReducer(buyukKart, { type: 'mapGesture' })).detent).toBe('medium');
+  const ortaKart = sheetReducer(INITIAL_SHEET, push({ kind: 'station', station: station('a') }));
+  expect(sheetReducer(ortaKart, { type: 'mapGesture' })).toBe(ortaKart);
+});
+
+test('setDetent aynı değerde aynı nesneyi döndürür (gereksiz render yok)', () => {
+  expect(sheetReducer(INITIAL_SHEET, { type: 'setDetent', detent: 'collapsed' })).toBe(
+    INITIAL_SHEET,
+  );
+});
+
+test('replaceTop: yığını büyütmeden üst paneli değiştirir', () => {
+  let s = sheetReducer(INITIAL_SHEET, push({ kind: 'search', mode: 'explore' }));
+  s = sheetReducer(s, {
+    type: 'replaceTop',
+    panel: { kind: 'station', station: station('a') },
+  });
+  expect(s.stack).toHaveLength(2);
+  expect(topEntry(s)).toEqual({
+    panel: { kind: 'station', station: station('a') },
+    detent: 'medium',
+  });
+});

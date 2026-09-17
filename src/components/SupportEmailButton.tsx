@@ -9,26 +9,29 @@ type Props = {
   disabled?: boolean;
 };
 
+/**
+ * iOS'un native e-posta oluşturma ekranını açar. V2'de liste satırları da
+ * (Hesap sayfası "Destek", istasyon kartı "Sorun bildir") bunu çağırıyor.
+ */
+export async function destekEpostasiAc(konu = 'E-Route destek'): Promise<void> {
+  try {
+    if (!(await MailComposer.isAvailableAsync())) {
+      Alert.alert(
+        'E-posta hesabı gerekli',
+        `Bu cihazda e-posta gönderimi ayarlı değil. Bize ${SUPPORT_EMAIL} adresinden ulaşabilirsin.`,
+      );
+      return;
+    }
+
+    await MailComposer.composeAsync({ recipients: [SUPPORT_EMAIL], subject: konu });
+  } catch {
+    Alert.alert('Destek', `Bize ${SUPPORT_EMAIL} adresinden ulaşabilirsin.`);
+  }
+}
+
 /** iOS'un native e-posta oluşturma ekranını açan ortak destek eylemi. */
 export default function SupportEmailButton({ block = false, disabled = false }: Props) {
-  const open = async () => {
-    try {
-      if (!(await MailComposer.isAvailableAsync())) {
-        Alert.alert(
-          'E-posta hesabı gerekli',
-          `Bu cihazda e-posta gönderimi ayarlı değil. Bize ${SUPPORT_EMAIL} adresinden ulaşabilirsin.`,
-        );
-        return;
-      }
-
-      await MailComposer.composeAsync({
-        recipients: [SUPPORT_EMAIL],
-        subject: 'E-Route destek',
-      });
-    } catch {
-      Alert.alert('Destek', `Bize ${SUPPORT_EMAIL} adresinden ulaşabilirsin.`);
-    }
-  };
+  const open = () => destekEpostasiAc();
 
   return (
     <Button

@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import PressableScale from '@/components/PressableScale';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { colors, HIT_SLOP_MIN, spacing } from '@/theme';
 
@@ -58,21 +59,22 @@ export default function StarRating({
         }
 
         return (
-          <Pressable
+          <PressableScale
             key={yildiz}
+            feedback="icon"
             accessibilityRole="button"
             accessibilityLabel={`${yildiz} yıldız`}
             disabled={disabled}
             onPress={() => onChange?.(yildiz)}
             hitSlop={6}
-            style={({ pressed }) => [styles.dokunma, pressed && styles.basili]}
+            style={styles.dokunma}
           >
             <MaterialCommunityIcons
               name={value >= yildiz ? 'star' : 'star-outline'}
               size={size}
               color={value >= yildiz ? colors.brand : colors.inkMuted}
             />
-          </Pressable>
+          </PressableScale>
         );
       })}
     </View>
@@ -82,5 +84,4 @@ export default function StarRating({
 const styles = StyleSheet.create({
   satir: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   dokunma: { minWidth: HIT_SLOP_MIN / 2, alignItems: 'center', justifyContent: 'center' },
-  basili: { opacity: 0.6 },
 });
