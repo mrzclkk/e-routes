@@ -1,7 +1,10 @@
-import { useMemo } from 'react';
-import { filterToViewport, useAreaStations } from '@/hooks/useAreaStations';
+import { useEffect, useMemo } from 'react';
+import { buildStationIndex, queryMapItems } from '@/services/stationClusters';
+import { provincesForBounds, TURKEY_PROVINCES } from '@/data/turkeyProvinces';
+import { ensureProvince, useStationStore } from '@/store/stationStore';
 import { categoryPredicate, passesStationFilters, useStationFilters } from '@/store/stationFilters';
 import {
+  MAX_PROVINCES_FOR_STATIONS,
   zoomForViewport,
   type ConnectorType,
   type MapItem,
@@ -28,20 +31,28 @@ export interface UseMapStationsResult {
   scope: 'provinces' | 'stations';
 }
 
-/** Phase 0 tavanı — A1'de kümeler sayıyı zaten düşürüyor. */
-const EN_FAZLA_OGE = 250;
+const PROVINCE_BY_NAME = new Map(TURKEY_PROVINCES.map((p) => [p.name, p] as const));
 
-function istasyonOgesi(station: Station): MapItem {
-  return { kind: 'station', id: station.id, coords: station.coords, station };
+function boundsOf(region: MapViewport['region']) {
+  const yariLat = region.latitudeDelta / 2;
+  const yariLon = region.longitudeDelta / 2;
+  return {
+    minLat: region.latitude - yariLat,
+    maxLat: region.latitude + yariLat,
+    minLon: region.longitude - yariLon,
+    maxLon: region.longitude + yariLon,
+  };
 }
 
 /**
- * Haritada çizilecek öğeler: tek istasyon, küme ya da il balonu.
+ * Haritada çizilecek öğeler: tek istasyon, supercluster kümesi ya da il balonu.
  *
- * PHASE 0 GÖVDESİ: kümeleme YOK — `useAreaStations`'ın döndürdüğü istasyonlar
- * tek tek `station` öğesi olur; çerçeve çok genişse `scope: 'provinces'` ve
- * boş liste. Mirza A1'de supercluster'a, A2'de il balonlarına geçirir; imza
- * aynı kalır.
+ * Çerçeveyle kesişen iller `ensureProvince` ile yüklenir (zaten yüklüyse ağ
+ * yok), sonra depodaki istasyonlar `supercluster` ile kümelenir — kaydırma
+ * aynı iller içindeyse indeks yeniden kurulmaz. Çerçeve `MAX_PROVINCES_FOR_STATIONS`
+ * ilden fazlasını kesiyorsa istasyon yerine (şimdilik yüklü illerden) il
+ * balonu öğeleri döner; gerçek sayılar A2'nin `meta/provinceStationCounts`
+ * önbelleğiyle gelecek.
  */
 export function useMapStations(
   viewport: MapViewport | null,
@@ -60,26 +71,85 @@ export function useMapStations(
   }, [category, vehicleConnectors, showRestricted, tiers, minPowerKw, onlyCompatible]);
 
   const region = viewport?.region ?? null;
-  const alan = useAreaStations(source ? null : region, yuklem);
+
+  const iller = useMemo(() => {
+    if (!region) return [] as string[];
+    return provincesForBounds(boundsOf(region));
+  }, [region]);
+
+  const cokGenis = !source && iller.length > MAX_PROVINCES_FOR_STATIONS;
+
+  useEffect(() => {
+    if (source || cokGenis) return;
+    for (const il of iller) void ensureProvince(il);
+  }, [source, cokGenis, iller]);
+
+  const provinces = useStationStore((s) => s.provinces);
+
+  const havuz = useMemo(() => {
+    if (source) return source.filter(yuklem);
+    if (cokGenis) return [] as Station[];
+    const byId = new Map<string, Station>();
+    for (const name of iller) {
+      const entry = provinces[name];
+      if (entry?.status === 'ready') {
+        for (const station of entry.stations) byId.set(station.id, station);
+      }
+    }
+    return [...byId.values()].filter(yuklem);
+  }, [source, cokGenis, iller, yuklem, provinces]);
+
+  const indeks = useMemo(() => buildStationIndex(havuz), [havuz]);
 
   return useMemo((): UseMapStationsResult => {
     const zoom = viewport ? zoomForViewport(viewport) : 0;
-    if (source) {
-      const suzulmus = region ? filterToViewport(source.filter(yuklem), region, EN_FAZLA_OGE) : [];
-      return {
-        items: suzulmus.map(istasyonOgesi),
-        loading: false,
-        error: null,
-        zoom,
-        scope: 'stations',
-      };
+
+    if (cokGenis) {
+      const items: MapItem[] = [];
+      for (const name of iller) {
+        const entry = provinces[name];
+        if (entry?.status !== 'ready') continue;
+        const count = entry.stations.filter(yuklem).length;
+        if (count === 0) continue;
+        const il = PROVINCE_BY_NAME.get(name);
+        if (!il) continue;
+        const { boundingBox } = il;
+        items.push({
+          kind: 'province',
+          id: `province:${name}`,
+          coords: {
+            latitude: (boundingBox.north + boundingBox.south) / 2,
+            longitude: (boundingBox.east + boundingBox.west) / 2,
+          },
+          count,
+          province: name,
+          bounds: boundingBox,
+        });
+      }
+      return { items, loading: false, error: null, zoom, scope: 'provinces' };
     }
+
+    if (!viewport) {
+      return { items: [], loading: false, error: null, zoom, scope: 'stations' };
+    }
+
+    const items = queryMapItems(indeks, viewport);
+
+    if (source) {
+      return { items, loading: false, error: null, zoom, scope: 'stations' };
+    }
+
+    const entries = iller.map((n) => provinces[n]);
+    const anyLoading = entries.some((e) => !e || e.status === 'loading');
+    const anyReady = entries.some((e) => e?.status === 'ready');
+    const firstError = entries.find((e) => e?.status === 'error');
+
     return {
-      items: alan.stations.map(istasyonOgesi),
-      loading: alan.loading,
-      error: alan.error,
+      items,
+      loading: anyLoading && !anyReady,
+      error: !anyReady && firstError?.status === 'error' ? firstError.message : null,
       zoom,
-      scope: alan.tooWide ? 'provinces' : 'stations',
+      scope: 'stations',
     };
-  }, [viewport, region, source, yuklem, alan]);
+  }, [viewport, cokGenis, iller, provinces, yuklem, indeks, source]);
 }
