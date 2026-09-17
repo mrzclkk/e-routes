@@ -10,7 +10,9 @@ import MapChrome from '@/screens/home/MapChrome';
 import MapSheet from '@/screens/home/MapSheet';
 import { SheetProvider, useSheet } from '@/screens/home/SheetContext';
 import HomePanel from '@/screens/home/panels/HomePanel';
+import PlacePanel from '@/screens/home/panels/PlacePanel';
 import SearchPanel from '@/screens/home/panels/SearchPanel';
+import StationPanel from '@/screens/home/panels/StationPanel';
 import type { PanelEntry } from '@/utils/sheetPanels';
 import { colors, spacing, type as typeScale } from '@/theme';
 
@@ -55,16 +57,28 @@ function HomeIcerik() {
     dispatch({ type: 'mapGesture' });
   }, [dispatch, setTrackingMode]);
 
-  const renderPanel = useCallback((entry: PanelEntry) => {
-    switch (entry.panel.kind) {
-      case 'home':
-        return <HomePanel />;
-      case 'search':
-        return <SearchPanel mode={entry.panel.mode} />;
-      default:
-        return <GeciciPanel baslik={entry.panel.kind} />;
-    }
-  }, []);
+  // B6'ya kadar geçici: yol tarifi paneli açılır, varış B6'da planlayıcıya yazılır.
+  const yolTarifi = useCallback(() => {
+    dispatch({ type: 'push', panel: { kind: 'directions' } });
+  }, [dispatch]);
+
+  const renderPanel = useCallback(
+    (entry: PanelEntry) => {
+      switch (entry.panel.kind) {
+        case 'home':
+          return <HomePanel />;
+        case 'search':
+          return <SearchPanel mode={entry.panel.mode} />;
+        case 'station':
+          return <StationPanel station={entry.panel.station} onDirections={yolTarifi} />;
+        case 'place':
+          return <PlacePanel place={entry.panel.place} onDirections={yolTarifi} />;
+        default:
+          return <GeciciPanel baslik={entry.panel.kind} />;
+      }
+    },
+    [yolTarifi],
+  );
 
   // İzin durumu okunana kadar bekliyoruz: kart "izin gerekli" deyip sonra
   // kaybolmasın.
