@@ -1,34 +1,60 @@
 import { Platform, StyleSheet, View, type ViewProps } from 'react-native';
 import { BlurView } from 'expo-blur';
+import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import { colors, elevation, glassBlur, radius as radiusOlcegi } from '@/theme';
 
+/**
+ * Modül yüklenirken bir kez: iOS 26+ ve derleyici Liquid Glass'ı destekliyor
+ * mu. Çalışma sırasında değişmiyor; her render'da sormaya gerek yok.
+ */
+const YEREL_CAM = Platform.OS === 'ios' && isLiquidGlassAvailable();
+
 type Props = ViewProps & {
-  /** Köşe yarıçapı. Blur bu yarıçapa kırpılır. */
+  /** Köşe yarıçapı. Cam bu yarıçapa kırpılır. */
   radius?: number;
-  /** Yoğun harita üstünde okunabilirlik için daha opak yıkama. */
+  /** Yoğun harita üstünde okunabilirlik için daha opak yıkama (yalnız yedek yol). */
   strong?: boolean;
+  /** Yerel camda dokunuşa tepki veren parıltı — yuvarlak tuşlarda Apple'ın davranışı. */
+  interactive?: boolean;
 };
 
 /**
- * Liquid Glass yüzeyi — buzlu cam arka plan + beyaz yıkama + üst parlaklık.
+ * Liquid Glass yüzeyi.
  *
- * SADECE canlı içeriğin (harita, alttaki ekran) üstünde YÜZEN katmanlar için.
- * İçeriği tamamen devralan yüzeyler düz kalır (`colors.surface`); kaydırılan
- * bir listede her satırın arkasında blur olması hem metin kontrastını
- * düşürür hem kare hızını.
+ * iOS 26+'da YEREL `GlassView` — Apple'ın gerçek camı, Apple Haritalar'daki
+ * kapsül ve sayfalarla birebir (V2, spec K3). Eski iOS ve Android'de v1 yolu:
+ * `BlurView` + beyaz yıkama + üst parlaklık şeridi. Çağrı yerleri iki yolda da
+ * aynı: yalnız yerleşim stili verir.
  *
- * Android'de blur yok: `expo-blur`'ün Android yolu her çağrı yerinin
- * `BlurTargetView` + ref tesisatı kurmasını istiyor. Onun yerine burada
- * sessizce yoğun yıkamaya düşüyoruz — ileride Android blur istenirse
- * değişiklik bu dosyanın İÇİNDE kalır, çağrı yerlerinde değil.
+ * SADECE canlı içeriğin (harita) üstünde YÜZEN katmanlar için. İçeriği tamamen
+ * devralan yüzeyler düz kalır (`colors.surface`) — kaydırılan listede her
+ * satırın arkasında cam hem kontrastı hem kare hızını düşürür.
+ *
+ * TUZAK: `GlassView`'ın ya da bir atasının opaklığı 0 olursa cam hiç
+ * çizilmiyor (expo-glass-effect bilinen sorunu). Solan yüzeylerde en az 0.01.
  */
 export default function GlassSurface({
   radius = radiusOlcegi.lg,
   strong = false,
+  interactive = false,
   style,
   children,
   ...rest
 }: Props) {
+  if (YEREL_CAM) {
+    return (
+      <GlassView
+        {...rest}
+        glassEffectStyle="regular"
+        isInteractive={interactive}
+        colorScheme="light"
+        style={[styles.yerel, { borderRadius: radius }, style]}
+      >
+        {children}
+      </GlassView>
+    );
+  }
+
   const yikama = strong || Platform.OS === 'android' ? colors.glassStrong : colors.glass;
 
   return (
@@ -56,6 +82,7 @@ export default function GlassSurface({
 }
 
 const styles = StyleSheet.create({
+  yerel: { borderCurve: 'continuous', overflow: 'hidden' },
   dis: {
     borderCurve: 'continuous',
     borderWidth: StyleSheet.hairlineWidth,

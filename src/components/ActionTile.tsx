@@ -1,0 +1,64 @@
+import { StyleSheet, Text } from 'react-native';
+import Icon, { type IconName } from '@/components/Icon';
+import PressableScale from '@/components/PressableScale';
+import { colors, radius, spacing, type as typeScale } from '@/theme';
+
+type Props = {
+  icon: IconName;
+  label: string;
+  onPress: () => void;
+  /** `primary`: marka dolu (Yol tarifi); `secondary`: marka tonlu. */
+  variant?: 'primary' | 'secondary';
+  disabled?: boolean;
+  accessibilityLabel?: string;
+};
+
+/**
+ * Yer kartındaki eşit genişlikli eylem karosu (V2) — Apple Haritalar'da
+ * "🚗 8 dk." / "Ara" / "Web Sitesi". Yan yana üç tane, `flex: 1`.
+ */
+export default function ActionTile({
+  icon,
+  label,
+  onPress,
+  variant = 'secondary',
+  disabled = false,
+  accessibilityLabel,
+}: Props) {
+  const birincil = variant === 'primary';
+  const renk = birincil ? colors.onInk : colors.brand;
+  return (
+    <PressableScale
+      feedback="tile"
+      haptic={birincil}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={[styles.karo, birincil ? styles.birincil : styles.ikincil, disabled && styles.pasif]}
+    >
+      <Icon name={icon} size={20} color={renk} />
+      <Text style={[styles.etiket, { color: renk }]} numberOfLines={1}>
+        {label}
+      </Text>
+    </PressableScale>
+  );
+}
+
+const styles = StyleSheet.create({
+  karo: {
+    flex: 1,
+    minHeight: 60,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.sm,
+    borderRadius: radius.md,
+    borderCurve: 'continuous',
+  },
+  birincil: { backgroundColor: colors.brand },
+  ikincil: { backgroundColor: colors.tintSoft },
+  pasif: { opacity: 0.45 },
+  etiket: { ...typeScale.footnote, fontWeight: '600' },
+});
