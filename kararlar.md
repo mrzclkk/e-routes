@@ -17,24 +17,24 @@ Kararlar"a taşınır ve gerekçesi yazılır. Karar değişirse eski satır sil
 
 ## Durum
 
-| Faz                                       | Durum                                                                                                                                        | Sorumlu                                     |
-| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| **0 — Ortam kurulumu ve proje iskeleti**  | ✅ Tamamlandı (2026-09-04, Selim)                                                                                                            | Ortak                                       |
-| **1 — Navigasyon iskeleti**               | ✅ Tamamlandı (2026-09-04, Selim)                                                                                                            | Selim                                       |
-| **2 — Firebase, Auth, Profil**            | ✅ Tamamlandı (2026-09-04, Selim + Mirza)                                                                                                    | Selim (UI) + Mirza (servis)                 |
-| **3 — Harita + konum izni**               | ✅ Tamamlandı (2026-09-05, Selim + Mirza)                                                                                                    | Selim (UI) + Mirza (servis)                 |
-| **4 — Şarj istasyonu verisi**             | ✅ Tamamlandı (2026-09-05, Mirza)                                                                                                            | Mirza                                       |
-| **5 — İstasyon listesi**                  | ✅ Tamamlandı (2026-09-06, Selim); sonra Türkiye çapı il/ilçe için yeniden yapılandırıldı                                                    | Selim                                       |
-| **6 — İstasyon detay + puanlama**         | ✅ Tamamlandı (2026-09-06, Selim + Mirza)                                                                                                    | Selim (UI) + Mirza (servis)                 |
-| **7 — Rota oluşturma**                    | ✅ Servis + UI bitti (2026-09-06) — gerçek cihaz doğrulaması bekliyor                                                                        | Selim (UI) + Mirza (servis)                 |
-| **8 — Rota üzerinde istasyon**            | ✅ Servis + UI bitti (2026-09-06) — gerçek cihaz doğrulaması bekliyor                                                                        | Selim (UI) + Mirza (servis)                 |
-| **9 — Canlı konum / en yakın**            | ✅ Servis + UI bitti — Faz 9 çekmece etkileşimi elle denenmedi                                                                               | Selim (UI) + Mirza (servis)                 |
-| **10 — Cila / yayına hazırlık**           | ✅ Servis + UI bitti — EAS build + gerçek cihaz kabul turu bekliyor                                                                          | Selim (UI) + Mirza (servis)                 |
-| **İstasyon verisi — DB öncelikli**        | ✅ Tarama (81/81 il) + Google enrichment (81/81) + okuma katmanı bitti (2026-09-08) — gerçek cihaz kabul turu bekliyor                       | Ortak (Selim yönlendirdi)                   |
-| **Spec 1 — Rota-üzeri istasyon (akıllı)** | ✅ Phase 0 + Track A + Track B `main`'de — gerçek cihaz/simülatör doğrulaması bekliyor                                                       | Selim (Track B) + Mirza (Track A)           |
-| **Spec 2A — Rota ekranı + OSRM `/route`** | ✅ Phase 0 + Track A + Track B + B5 simülatör doğrulaması tamamlandı, `main`'de                                                              | Selim (Track B) + Mirza (Track A)           |
-| **Spec 2B — NavScreen (sessiz rehber)**   | ✅ Phase 0 + Track A + Track B `main`'de + B4 simülatör doğrulaması (2026-09-08) geçti                                                       | Mirza (Track A + Track B)                   |
-| **V2 — Apple Haritalar arayüzü**          | 🟡 Phase 0 `main`'de (2026-09-17: `57dcfac` paketler, `fe141ac` sözleşme, tema token'ları) — Track A (Mirza) ve Track B (Selim) başlayabilir | Selim (Phase 0 + Track B) + Mirza (Track A) |
+| Faz                                       | Durum                                                                                                                   | Sorumlu                                     |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| **0 — Ortam kurulumu ve proje iskeleti**  | ✅ Tamamlandı (2026-09-04, Selim)                                                                                       | Ortak                                       |
+| **1 — Navigasyon iskeleti**               | ✅ Tamamlandı (2026-09-04, Selim)                                                                                       | Selim                                       |
+| **2 — Firebase, Auth, Profil**            | ✅ Tamamlandı (2026-09-04, Selim + Mirza)                                                                               | Selim (UI) + Mirza (servis)                 |
+| **3 — Harita + konum izni**               | ✅ Tamamlandı (2026-09-05, Selim + Mirza)                                                                               | Selim (UI) + Mirza (servis)                 |
+| **4 — Şarj istasyonu verisi**             | ✅ Tamamlandı (2026-09-05, Mirza)                                                                                       | Mirza                                       |
+| **5 — İstasyon listesi**                  | ✅ Tamamlandı (2026-09-06, Selim); sonra Türkiye çapı il/ilçe için yeniden yapılandırıldı                               | Selim                                       |
+| **6 — İstasyon detay + puanlama**         | ✅ Tamamlandı (2026-09-06, Selim + Mirza)                                                                               | Selim (UI) + Mirza (servis)                 |
+| **7 — Rota oluşturma**                    | ✅ Servis + UI bitti (2026-09-06) — gerçek cihaz doğrulaması bekliyor                                                   | Selim (UI) + Mirza (servis)                 |
+| **8 — Rota üzerinde istasyon**            | ✅ Servis + UI bitti (2026-09-06) — gerçek cihaz doğrulaması bekliyor                                                   | Selim (UI) + Mirza (servis)                 |
+| **9 — Canlı konum / en yakın**            | ✅ Servis + UI bitti — Faz 9 çekmece etkileşimi elle denenmedi                                                          | Selim (UI) + Mirza (servis)                 |
+| **10 — Cila / yayına hazırlık**           | ✅ Servis + UI bitti — EAS build + gerçek cihaz kabul turu bekliyor                                                     | Selim (UI) + Mirza (servis)                 |
+| **İstasyon verisi — DB öncelikli**        | ✅ Tarama (81/81 il) + Google enrichment (81/81) + okuma katmanı bitti (2026-09-08) — gerçek cihaz kabul turu bekliyor  | Ortak (Selim yönlendirdi)                   |
+| **Spec 1 — Rota-üzeri istasyon (akıllı)** | ✅ Phase 0 + Track A + Track B `main`'de — gerçek cihaz/simülatör doğrulaması bekliyor                                  | Selim (Track B) + Mirza (Track A)           |
+| **Spec 2A — Rota ekranı + OSRM `/route`** | ✅ Phase 0 + Track A + Track B + B5 simülatör doğrulaması tamamlandı, `main`'de                                         | Selim (Track B) + Mirza (Track A)           |
+| **Spec 2B — NavScreen (sessiz rehber)**   | ✅ Phase 0 + Track A + Track B `main`'de + B4 simülatör doğrulaması (2026-09-08) geçti                                  | Mirza (Track A + Track B)                   |
+| **V2 — Apple Haritalar arayüzü**          | ✅ Phase 0 + Track A (Mirza, A1–A6) + Track B (Selim, B1–B10) `main`'de (2026-09-17) — gerçek cihaz kabul turu bekliyor | Selim (Phase 0 + Track B) + Mirza (Track A) |
 
 ---
 
@@ -3326,6 +3326,50 @@ MAP_CONTROL_ITEM_HEIGHT − 12` (B3 `MapChrome` formülü, yerel `Animated.View`
     ekran için geçersiz: çıkış artık Account'ta. B8 aynı korumayı orada uygulamalı
     (`if (busy) return` — `deleteAccount` yarısındayken `signOut` `auth/no-current-user`
     verir).
+
+- **B9–B10** (`selim/v2-arayuz`, 2026-09-17): dokunulabilen HER öğe için
+  `PressableScale` zorunluluğu — ESLint `no-restricted-imports`
+  (`react-native`'den `Pressable`/`TouchableOpacity`/`TouchableHighlight`/
+  `TouchableWithoutFeedback` yasak, `src/screens/**` + `src/components/**`).
+  Hayatta kalan yedi paylaşılan bileşen (`BackButton`, `Card`, `LegalLinks`,
+  `ProvincePicker`, `SearchField`, `Sheet`, `StarRating`) dönüştürüldü; manuel
+  `pressed &&` stil mantığı kalktı.
+
+  **B10 temizliği** — v1'in sekmeli ekranları ve yalnız onların kullandığı
+  bileşenler silindi (gerçek tüketici taraması yapılıp doğrulandı):
+  `src/navigation/TabNavigator.tsx`, `src/screens/{MapScreen,RouteScreen,
+StationsScreen,ProfileScreen}.tsx`, `src/components/{BottomDrawer,
+RoutePlanSheet,DestinationBar,MapControls,ScreenPlaceholder,StationPin,
+RouteStationList,StationListItem,OptionRow,ChipSelect,PlaceResultList}.tsx`.
+  `TabParamList`/`Tabs` (`navigation/types.ts`) ve `TAB_BAR_KAPLAMA`
+  (`theme/index.ts`) kaldırıldı — artık hiçbir tüketicisi yok. Bileşen
+  barrel'ı (`src/components/index.ts`) sadeleşti; Mirza'nın `ListInputRow`'u
+  da bu turda barrel'a alındı (kendi notunda önerdiği gibi).
+
+  **İstisna — `src/screens/NavScreen.tsx` (Mirza'nın Track A dosyası),
+  `StationPin` → `StationMarker`/`ClusterMarker`.** NavScreen'in kendi
+  yorumu "B7'nin StationMarker/ClusterMarker'ı henüz yok (Selim)" diyerek bu
+  yükseltmeyi zaten bekliyordu (Mirza `useMapStations`/`MapItem` sözleşmesine
+  göre yazmıştı). B7 bitince `HaritaOgesi`'ndeki `StationPin` + elle yazılmış
+  küme yedeği gerçek `StationMarker`/`ClusterMarker`'a çevrildi — görünüm artık
+  harita ekranlarıyla birebir. Mantık/state dokunulmadı, yalnız iki `Marker`
+  içi bileşen değişti. Bu, `StationPin.tsx`'in güvenle silinebilmesinin tek
+  koşuluydu.
+
+  **`MapChrome` durum çipi gerçek veriye bağlandı.** B3'te `status={null}`
+  sabitti; B10'da `HomeIcerik` kendi `useMapStations` çağrısıyla (aynı
+  `stationStore` önbelleğine ikinci abonelik, ağ isteği DEĞİL)
+  yükleniyor/hata/"yakınlaş" durumunu okuyup çipe geçiriyor — rota modunda
+  gösterilmiyor (DirectionsPanel kendi durumunu gösteriyor).
+
+  **Simülatörde ek doğrulama (B10 turu):** temizlik sonrası soğuk açılış
+  hatasız; yol tarifi akışı (uzun basış → rota → süre balonu → Başlat)
+  aynen çalışıyor; **"Durağa Ekle" satırı** doğru yer tutucuyla (`Durak
+ekle — istasyon veya yer`) arama panelini açıp geri dönüyor — önceki
+  turda "gözle doğrulanmadı" diye işaretlenmişti, artık doğrulandı.
+  Tercihler/Harita Modları/Filtreler/StationList/Category/RouteStations
+  panelleri hâlâ yalnız kod incelemesiyle teyitli — gerçek cihaz turunda
+  tek tek gezilmeli.
 
 - **B2–B8** (`selim/v2-arayuz`, 2026-09-17): sekmeler kalktı (`Home` tek ekran),
   panel yığını (`sheetPanels.ts`, saf reducer + 7 test), `MapSheet` (gorhom, üç

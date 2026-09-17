@@ -15,24 +15,10 @@ module.exports = defineConfig([
   },
   {
     // V2: dokunulabilen HER öğe `@/components/PressableScale` kullanır — yaylı
-    // ölçek/solma + haptic (spec K8). Bu dosya kalkınca proje çapında zorunlu.
+    // ölçek/solma + haptic (spec K8). B10 temizliğinden sonra v1 ekranları
+    // kalktı, tek istisna bileşenin kendisi.
     files: ['src/screens/**/*.{ts,tsx}', 'src/components/**/*.{ts,tsx}'],
-    ignores: [
-      'src/components/PressableScale.tsx',
-      // v1 ekranları — B10 temizliğinde silinecek, dönüştürmeye değmiyor.
-      'src/screens/MapScreen.tsx',
-      'src/screens/RouteScreen.tsx',
-      'src/screens/StationsScreen.tsx',
-      'src/screens/ProfileScreen.tsx',
-      'src/components/DestinationBar.tsx',
-      'src/components/MapControls.tsx',
-      'src/components/RoutePlanSheet.tsx',
-      'src/components/RouteStationList.tsx',
-      'src/components/StationListItem.tsx',
-      'src/components/OptionRow.tsx',
-      'src/components/ChipSelect.tsx',
-      'src/components/PlaceResultList.tsx',
-    ],
+    ignores: ['src/components/PressableScale.tsx'],
     rules: {
       'no-restricted-imports': [
         'error',
