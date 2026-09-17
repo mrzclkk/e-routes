@@ -93,6 +93,20 @@ export const colors = {
    * bilinçli olarak soluk. Yalnızca bu anlamda kullanılır.
    */
   routeTraveled: 'rgba(141, 160, 173, 0.55)',
+
+  /** V2 — büyük basamaktaki sayfa zemini (Apple `systemGroupedBackground` karşılığı). */
+  groupedBackground: '#F1F4F6',
+  /** V2 — arama kutusu ve tonlu tuş dolgusu (Apple tertiary fill). */
+  fill: 'rgba(118, 118, 128, 0.12)',
+  /** V2 — bir kademe silik dolgu (basılı satır, pasif çip). */
+  fillSecondary: 'rgba(118, 118, 128, 0.08)',
+  /** V2 — marka tonlu karo/çip zemini (Apple'ın açık mavi karolarının bizdeki yeşili). */
+  tintSoft: 'rgba(46, 158, 115, 0.14)',
+  /**
+   * V2 — gidilecek YER ikonlarının gri dairesi. "İstasyon değil" demek; bu yüzden
+   * turuncu/teal değil (turuncu = DC şarj anlamı).
+   */
+  placeIcon: '#8DA0AD',
 } as const;
 
 /**
@@ -216,6 +230,46 @@ export const type = {
     lineHeight: 18,
     color: colors.inkSoft,
   },
+  /** V2 — panel büyük başlığı ("Yol Tarifi", "Tercihler"). */
+  largeTitle: {
+    fontFamily: fonts.display,
+    fontSize: 34,
+    lineHeight: 41,
+    fontWeight: '700',
+    letterSpacing: -0.4,
+    color: colors.ink,
+  },
+  /** V2 — bölüm başlığı ("Son Arananlar ›"). */
+  title2: {
+    fontFamily: fonts.display,
+    fontSize: 22,
+    lineHeight: 28,
+    fontWeight: '700',
+    letterSpacing: -0.26,
+    color: colors.ink,
+  },
+  /** V2 — liste satırı başlığı. */
+  headline: {
+    fontFamily: fonts.body,
+    fontSize: 17,
+    lineHeight: 22,
+    fontWeight: '600',
+    color: colors.ink,
+  },
+  /** V2 — satır alt başlığı. */
+  subheadline: {
+    fontFamily: fonts.body,
+    fontSize: 15,
+    lineHeight: 20,
+    color: colors.inkSoft,
+  },
+  /** V2 — dipnot, atıf. */
+  footnote: {
+    fontFamily: fonts.body,
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.inkSoft,
+  },
   /**
    * Sayısal veri: kW, fiyat, mesafe. `tabular-nums` rakamları eşit genişlik
    * yapar, böylece bir listede alt alta gelen sayılar hizalanır — Faz 5'teki
@@ -280,4 +334,36 @@ export const elevation = {
  */
 export const glassBlur = { intensity: 40, tint: 'systemThinMaterialLight' } as const;
 
-export const theme = { colors, spacing, radius, type, fonts, elevation, glassBlur } as const;
+/**
+ * V2 hareket token'ları. Reanimated `withSpring` yapılandırması olarak
+ * doğrudan verilir. Değerler Apple Haritalar incelemesinden (2026-09-17):
+ * basma hızlı ve sert, sayfa hafif esneyen ama salınmayan.
+ */
+export const motion = {
+  pressSpring: { damping: 20, stiffness: 400, mass: 0.6 },
+  sheetSpring: { damping: 28, stiffness: 260, mass: 0.9 },
+  duration: { fast: 150, base: 220, slow: 350 },
+} as const;
+
+/** V2 ana sayfa ölçüleri (spec K5). */
+export const sheet = {
+  /** Küçük basamakta görünen içerik (arama satırı) yüksekliği. */
+  collapsedContentHeight: 64,
+  mediumRatio: 0.45,
+  /** Büyük basamağın üst güvenli alandan aşağı boşluğu. */
+  largeTopGap: 10,
+  radius: 32,
+  inset: { collapsed: 16, medium: 8, large: 0 },
+} as const;
+
+export const theme = {
+  colors,
+  spacing,
+  radius,
+  type,
+  fonts,
+  elevation,
+  glassBlur,
+  motion,
+  sheet,
+} as const;
