@@ -1,63 +1,54 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  LayoutAnimation,
-  ScrollView,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ActivityIndicator, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import MapView, { Marker, Polyline, PROVIDER_GOOGLE, type Region } from 'react-native-maps';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { useKeepAwake } from 'expo-keep-awake';
+import BottomSheet, {
+  BottomSheetScrollView,
+  useBottomSheetSpringConfigs,
+} from '@gorhom/bottom-sheet';
+import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import {
   BackButton,
-  BottomDrawer,
   Button,
   Card,
+  Icon,
+  IconCircle,
+  ListRow,
+  ListSection,
   LoadingOverlay,
-  MapControls,
   ManeuverBanner,
+  MapControlStack,
+  MAP_CONTROL_ITEM_HEIGHT,
+  PressableScale,
   RouteStartDot,
-  StationListItem,
+  SheetBackground,
   StationPin,
 } from '@/components';
-import GlassSurface from '@/components/Glass';
 import { acikHaritaStili } from '@/theme/mapStyle';
-import {
-  filterToViewport,
-  useNavGuide,
-  useRoutes,
-  useTomTomAttribution,
-  useVehicles,
-} from '@/hooks';
+import { useMapStations, useNavGuide, useRoutes, useTomTomAttribution, useVehicles } from '@/hooks';
 import { formatDuration, formatDetourLabel } from '@/types';
 import type { RootStackParamList } from '@/navigation/types';
-import type { Route, Station } from '@/types';
+import type { MapItem, Route, Station } from '@/types';
 import { formatDistance } from '@/utils/geo';
-import { colors, elevation, radius, spacing, type as typeScale } from '@/theme';
+import {
+  colors,
+  elevation,
+  HIT_SLOP_MIN,
+  motion,
+  radius,
+  sheet,
+  spacing,
+  type as typeScale,
+} from '@/theme';
 
 const NAV_ZOOM = 17;
 const NAV_PITCH = 45;
-/**
- * Alt bar kapalı yüksekliği; `MapControls` bunun hemen üstüne oturur.
- * Tutamaç alanı (52) + cam durum barı (80) + barın alt boşluğu (12) = 144;
- * 4 punto pay. Bar cam yüzeye taşınınca kendi iç boşluğunu kazandığı için
- * 132'den yükseldi — küçültülürse bar peek'te kırpılır.
- */
-const PEEK_HEIGHT = 148;
 /** İzin var ama bu süre boyunca hiç sabit gelmediyse "Konum gerekli" kartı. */
 const KONUM_BEKLEME_MS = 8000;
-/**
- * Haritaya çizilecek en fazla istasyon pin'i. Liste tamamı kalıyor; sınır
- * yalnız harita için: `react-native-maps` özel marker'ları native tarafta tek
- * tek bitmap'e çeviriyor, birkaç yüz tanesi kareyi düşürüyor (Rota ekranında
- * aynı sınır `MAX_KORIDOR_PIN` adıyla var). Liste zaten yakın→uzak sıralı,
- * yani ilk N = "önümdeki ilk N istasyon" — sürerken ilgilenilen küme bu.
- */
-const MAX_NAV_PIN = 24;
+/** Listedeki "Durağa ekle" ikonunun boyutu. */
+const DURAK_IKON = 24;
 
 function saat(d: Date): string {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
@@ -69,8 +60,8 @@ function saat(d: Date): string {
  * Spec 2C), ama kullanıcı çekmeceden bir istasyona "Durağa ekle" derse rota
  * GÜNCEL konumdan o istasyondan geçip asıl varışa varacak şekilde elle
  * yeniden hesaplanır (`durakEkle`, RouteScreen'deki aynı desen). Kamera yöne
- * döner, üstte manevra banner'ı, altta kalan/varış + Çıkış; çekmeceyi
- * çekince önümüzdeki istasyonlar (30 sn).
+ * döner, üstte manevra banner'ı, altta gorhom cam sayfa (Apple sürüş
+ * görünümü, V2 A5).
  *
  * Bozuk rota param'ında (spec §3.5) rehber alt bileşeni HİÇ mount edilmez —
  * hook'lar koşulsuz olmalı, o yüzden ayrı bileşen.
@@ -113,17 +104,37 @@ function NavDurumKarti({
   );
 }
 
+/** Rota koridorundaki bir istasyona "Durağa ekle" — eklendiyse yeşil onay. */
+function DurakEkleTusu({ eklendi, onPress }: { eklendi: boolean; onPress: () => void }) {
+  if (eklendi) {
+    return <Icon name="checkmark" size={20} color={colors.brand} />;
+  }
+  return (
+    <PressableScale
+      feedback="icon"
+      accessibilityRole="button"
+      accessibilityLabel="Durağa ekle"
+      // 24 pt ikon; dokunma hedefi 44 pt'ye tamamlanır (HIT_SLOP_MIN), yoksa
+      // dokunuş satırın kendisine (istasyon detayı) gidiyor.
+      hitSlop={(HIT_SLOP_MIN - DURAK_IKON) / 2}
+      onPress={onPress}
+    >
+      <Icon name="plusCircle" size={DURAK_IKON} color={colors.brand} />
+    </PressableScale>
+  );
+}
+
 function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
   useKeepAwake();
   const navigation = useNavigation();
   const { defaultVehicle } = useVehicles();
   const tomtomAtfi = useTomTomAttribution();
-  const { height } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
 
   const [cekmeceAcik, setCekmeceAcik] = useState(false);
   const [cikisSor, setCikisSor] = useState(false);
   const [takip, setTakip] = useState(true);
-  const [acikId, setAcikId] = useState<string | null>(null);
   const [konumBekleme, setKonumBekleme] = useState(false);
   // Görünür harita çerçevesi — yalnız istasyon pin'lerini süzmek için.
   const [cerceve, setCerceve] = useState<Region | null>(null);
@@ -150,6 +161,7 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
   // göre yeniden kurulmalı (ilerleme, istasyonlar, sonraki manevra).
   const guide = useNavGuide(canliRota, defaultVehicle?.connectorTypes, cekmeceAcik);
   const mapRef = useRef<MapView>(null);
+  const sheetRef = useRef<BottomSheet>(null);
 
   const konumYok = guide.locationStatus === 'denied';
   const konumHazir = guide.hasFix;
@@ -166,15 +178,15 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
   const kameraHedefi = guide.phase === 'offRoute' ? (guide.coords ?? guide.snapped) : guide.snapped;
 
   // "Durağa ekle" en GÜNCEL konumdan hesaplamalı ama kendi referansı her GPS
-  // tikinde değişmemeli (`StationListItem` `memo`'lu; `kameraHedefi` her
-  // render'da yeni bir nesne, callback'e doğrudan bağımlılık yapılırsa liste
-  // her konum okumasında yeniden kurulur). Güncel konum bir ref'te tutulup
-  // yalnızca dokunma ANINDA (`durakEkle` çağrıldığında) okunuyor.
+  // tikinde değişmemeli (`kameraHedefi` her render'da yeni bir nesne,
+  // callback'e doğrudan bağımlılık yapılırsa liste her konum okumasında
+  // yeniden kurulur). Güncel konum bir ref'te tutulup yalnızca dokunma
+  // ANINDA (`durakEkle` çağrıldığında) okunuyor.
   const konumRef = useRef(kameraHedefi);
   useEffect(() => {
     konumRef.current = kameraHedefi;
     // `kameraHedefi` her render'da yeni bir nesne — koordinatlarına bağlan
-    // (yukarıdaki kamera efektiyle aynı desen).
+    // (aşağıdaki kamera efektiyle aynı desen).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [kameraHedefi.latitude, kameraHedefi.longitude]);
 
@@ -216,16 +228,6 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
     );
   }, [kameraHedefi, guide.heading]);
 
-  const zoomla = useCallback(async (d: number) => {
-    const cam = await mapRef.current?.getCamera();
-    if (cam) {
-      mapRef.current?.animateCamera(
-        { ...cam, zoom: (cam.zoom ?? NAV_ZOOM) + d },
-        { duration: 200 },
-      );
-    }
-  }, []);
-
   /**
    * Çekmecedeki bir istasyon kartında "Durağa ekle": rotayı, konumdan (ref'ten
    * okunuyor, bkz. yukarı) bu istasyona uğrayıp asıl varışa (`route`'un son
@@ -254,70 +256,45 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
     (s: Station) => navigation.navigate('StationDetail', { station: s }),
     [navigation],
   );
-  const kartiCevir = useCallback((s: Station) => {
-    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-    setAcikId((onceki) => (onceki === s.id ? null : s.id));
-  }, []);
-
-  const bar = height * 0.55;
 
   /**
-   * Haritaya çizilecek istasyonlar (en fazla `MAX_NAV_PIN`).
-   *
-   * TAKİP AÇIKKEN (varsayılan, sürerken): rota sırasına göre EN YAKIN N —
-   * yani "önümdeki ilk N istasyon". `NAV_ZOOM=17` sokak ölçeğinde kamerayı
-   * ekrandaki ÇERÇEVEYE göre süzseydik (aşağıdaki gibi) neredeyse HER ZAMAN
-   * sıfır istasyon dönerdi: 58 km'lik bir rotada istasyonlar km'lerce
-   * arayla, sokak ölçeğindeki görünen alan onlardan hiçbirini kapsamıyor.
-   * Bu tam olarak kullanıcının bildirdiği hata: "rotayı başlatınca hiç
-   * istasyon gözükmüyor" — tutamaçtaki "N istasyon önünde" doğruydu, harita
-   * boştu (bulundu: `react-compiler-purity-reviewer` turu değil, gerçek
-   * cihaz/simülatör testinde görüldü, 2026-09-09).
-   *
-   * TAKİP KAPALIYKEN (kullanıcı haritayı elle kaydırdı, önden bakıyor):
-   * ÇERÇEVEDEKİ N — nereye bakılırsa oradaki istasyonlar gelsin diye
-   * (`kararlar.md` → "harita pin sınırı BAŞTAN N değil, ÇERÇEVEDEKİ N
-   * olmalı" kuralı, burada `takip` şartıyla daraltıldı). Çerçeve henüz
-   * gelmediyse (ilk kare) yine baştan N.
+   * Haritada çizilecek öğeler: koridor istasyonları `useMapStations`'a
+   * `source` olarak veriliyor (A1'in supercluster'ı), il yüklemesi devre
+   * dışı — koridor zaten `useNavGuide`'dan geliyor. `MAX_NAV_PIN` A1'le
+   * birlikte kalktı: kümeleme sayıyı zaten düşürüyor, `NAV_ZOOM=17` sokak
+   * ölçeğinde de pratikte hep tek tek istasyon döner.
    *
    * `guide.stationsAhead` her render'da YENİ bir dizi (ilerledikçe süzülüyor);
-   * doğrudan bağlansaydık her konum okumasında marker'lar yeniden kurulurdu.
-   * Kimlik listesi sabit anahtar oluyor (`useNavGuide`'daki connectorTypes
-   * deseninin aynısı).
-   *
-   * VARSAYIM: aynı rota + aynı soket seti için bir istasyonun `detour`'u
-   * (marker açıklamasına giriyor) sabit — `routeStations.ts` sapmayı yalnız
-   * geometriden hesaplıyor, trafiğe ya da canlı doluluğa bakmıyor. O gün
-   * gelirse (trafik-duyarlı `/table`, canlı doluluk alanı) anahtar da o alanı
-   * içermeli, yoksa 30 sn'lik tazeleme haritada görünmez.
+   * `source`'u STABİL geçmek şart (`useMapStations` şartı) yoksa supercluster
+   * indeksi her konum okumasında yeniden kurulur. Kimlik listesi anahtar
+   * oluyor (`useNavGuide`'daki connectorTypes deseninin aynısı).
    */
-  const gorunenPinler =
-    !takip && cerceve
-      ? (() => {
-          const secili = new Set(
-            filterToViewport(
-              guide.stationsAhead.map((r) => r.station),
-              cerceve,
-              MAX_NAV_PIN,
-            ).map((s) => s.id),
-          );
-          return guide.stationsAhead.filter((r) => secili.has(r.station.id));
-        })()
-      : guide.stationsAhead.slice(0, MAX_NAV_PIN);
-  const pinAnahtari = gorunenPinler.map((r) => r.station.id).join(',');
+  const koridorAnahtari = guide.stationsAhead.map((r) => r.station.id).join(',');
+  const koridorHam = guide.stationsAhead.map((r) => r.station);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const haritaPinleri = useMemo(() => gorunenPinler, [pinAnahtari]);
+  const koridorIstasyonlari = useMemo(() => koridorHam, [koridorAnahtari]);
+  const viewport = useMemo(
+    () => (cerceve ? { region: cerceve, widthPt: width } : null),
+    [cerceve, width],
+  );
+  const { items: haritaOgeleri } = useMapStations(viewport, { source: koridorIstasyonlari });
 
   /**
-   * Çekmece tutamacındaki ipucu. Boş bırakılırsa kullanıcı altta bir liste
-   * olduğunu hiç anlamıyordu — sayı hem "çekilecek bir şey var" diyor hem
-   * çekmeden önce kaç seçenek olduğunu söylüyor.
+   * Çekmecenin küçük basamağı: `sheet.collapsedContentHeight` (Home'un
+   * arama satırı yüksekliğiyle aynı token, V2 tutarlılığı) + alt güvenli
+   * alan. `MapView.mapPadding` de aynı sayıyı kullanır ki harita ortası
+   * (Google logosu, konum imleci) kapalı çekmecenin altında kalmasın.
    */
-  const istasyonEtiketi = guide.stationsLoading
-    ? 'İstasyonlar aranıyor…'
-    : guide.stationsAhead.length > 0
-      ? `${guide.stationsAhead.length} istasyon önünde`
-      : '';
+  const kapaliYukseklik = sheet.collapsedContentHeight + insets.bottom;
+  const snapPoints = useMemo(() => [kapaliYukseklik, '55%'], [kapaliYukseklik]);
+  const yayKonfigurasyonu = useBottomSheetSpringConfigs(motion.sheetSpring);
+
+  // Sayfanın canlı üst kenarı (ekran koordinatında) — sağdaki yüzen kontrol
+  // kapsülünü sayfanın hemen üstünde tutmak için (bkz. aşağıdaki `Animated.View`).
+  const sayfaKonumu = useSharedValue(height);
+  const kontrolStili = useAnimatedStyle(() => ({
+    transform: [{ translateY: sayfaKonumu.get() - MAP_CONTROL_ITEM_HEIGHT - spacing.md }],
+  }));
 
   if (konumYok || konumBekleme) {
     return (
@@ -338,12 +315,7 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
         customMapStyle={acikHaritaStili}
         style={StyleSheet.absoluteFill}
         initialCamera={{ center: route.points[0], heading: 0, pitch: NAV_PITCH, zoom: NAV_ZOOM }}
-        // Çekmecenin AÇIK değil KAPALI yüksekliği: `mapPadding` haritaya
-        // "altımın şu kadarı kapalı" diyor ve Google logosunu o kadar yukarı
-        // itiyor. Açık yükseklik (ekranın %55'i) verilince logo ekranın tam
-        // ortasında kalıyordu (kullanıcı geri bildirimi). Yan fayda: puck da
-        // görünür alanın ortasına oturuyor, yani önündeki yol görünüyor.
-        mapPadding={{ top: 0, bottom: PEEK_HEIGHT, left: 0, right: 0 }}
+        mapPadding={{ top: 0, bottom: kapaliYukseklik, left: 0, right: 0 }}
         showsUserLocation
         showsMyLocationButton={false}
         toolbarEnabled={false}
@@ -354,20 +326,12 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
             yeniden hesaplanmış güncel yol. */}
         <Polyline coordinates={canliRota.points} strokeColor={colors.brand} strokeWidth={6} />
 
-        {/* Önümüzdeki istasyonlar rota çizgisinin üstünde. Geride kalanlar
-            `stationsAhead` süzgecinde zaten düşüyor — sürücü geçtiği
-            istasyonu haritada görmesin. */}
-        {haritaPinleri.map((r) => (
-          <Marker
-            key={r.station.id}
-            coordinate={r.station.coords}
-            anchor={{ x: 0.5, y: 1 }}
-            title={r.station.name}
-            description={formatDetourLabel(r.detour)}
-            onCalloutPress={() => detaya(r.station)}
-          >
-            <StationPin currentType={r.station.currentType} />
-          </Marker>
+        {/* Önümüzdeki istasyonlar rota çizgisinin üstünde. B7'nin
+            StationMarker/ClusterMarker'ı henüz yok (Selim) — tek istasyon
+            mevcut StationPin'le, seyrek görülecek küme öğesi basit bir
+            yedekle çiziliyor. */}
+        {haritaOgeleri.map((oge) => (
+          <HaritaOgesi key={oge.id} oge={oge} onPress={detaya} />
         ))}
 
         {/* Rotanın iki ucu. İşaretsizken çizgi haritada "boşlukta başlayıp
@@ -389,10 +353,9 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
           <BackButton onPress={() => setCikisSor(true)} style={styles.geri} />
           <View style={styles.bannerSlot}>
             {guide.phase === 'arrived' ? (
-              <GlassSurface radius={radius.lg} strong style={styles.varis}>
-                <Text style={typeScale.subtitle}>Vardınız</Text>
-                <Button label="Bitir" onPress={onBitir} style={styles.varisBtn} />
-              </GlassSurface>
+              <ListSection style={styles.varisKart}>
+                <ListRow title="Vardınız" first trailing={<BitirKapsulu onPress={onBitir} />} />
+              </ListSection>
             ) : (
               <ManeuverBanner maneuver={guide.nextManeuver} offRoute={guide.phase === 'offRoute'} />
             )}
@@ -400,40 +363,46 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
         </View>
       </SafeAreaView>
 
-      <BottomDrawer
-        peekHeight={PEEK_HEIGHT}
-        expandedHeight={Math.round(bar)}
-        expanded={cekmeceAcik}
-        onExpandedChange={setCekmeceAcik}
-        peekLabel={istasyonEtiketi}
-        // Diğer harita ekranlarıyla (Map/Route) birebir aynı davranış: artık
-        // `!cekmeceAcik` koşuluyla ışınlanarak görünüp kaybolmuyor, çekmeceyle
-        // birlikte sürekli kayıyor (kararlar.md → "aboveSlot sözleşmesi").
-        aboveSlot={
-          <MapControls
-            onRecenter={ortala}
-            onZoomIn={() => void zoomla(1)}
-            onZoomOut={() => void zoomla(-1)}
-          />
-        }
+      {/* Sağdaki yüzen kontrol kapsülü — sayfanın üst kenarına, aralarında
+          12pt boşluk kalacak şekilde bağlı (`B3`nin `MapChrome` deseni:
+          translateY = konum - yığınYüksekliği - 12). */}
+      <Animated.View style={[styles.kontrolKatman, kontrolStili]} pointerEvents="box-none">
+        <MapControlStack
+          items={[
+            {
+              icon: takip ? 'locationFill' : 'location',
+              accessibilityLabel: 'Konumuma dön',
+              onPress: ortala,
+              active: takip,
+            },
+          ]}
+        />
+      </Animated.View>
+
+      <BottomSheet
+        ref={sheetRef}
+        snapPoints={snapPoints}
+        index={0}
+        enableDynamicSizing={false}
+        backgroundComponent={SheetBackground}
+        handleIndicatorStyle={styles.tutamac}
+        animatedPosition={sayfaKonumu}
+        animationConfigs={yayKonfigurasyonu}
+        onChange={(i) => setCekmeceAcik(i === 1)}
       >
-        {/* Sürüş barı sabit; istasyon listesi altında KAYDIRILABİLİR. Önce
-            hepsi tek bir `View` içindeydi: çekmece yüksekliği sabit olduğu
-            için üç-dört istasyondan sonrasına ulaşılamıyordu. */}
-        <GlassSurface radius={radius.xl} strong style={styles.durumBar}>
-          <View style={styles.barOzet}>
-            <Text style={styles.barSure}>{formatDuration(guide.remainingSeconds)}</Text>
-            <Text style={styles.barAlt}>
-              {`${formatDistance(guide.remainingMeters)} · varış ${saat(guide.eta)}`}
+        <View style={styles.kucukIcerik}>
+          <View>
+            <Text style={typeScale.headline}>Varış {saat(guide.eta)}</Text>
+            <Text style={typeScale.subheadline}>
+              {`${formatDuration(guide.remainingSeconds)} · ${formatDistance(guide.remainingMeters)}`}
             </Text>
           </View>
-          <Button label="Çıkış" onPress={() => setCikisSor(true)} style={styles.cikis} />
-        </GlassSurface>
+          <BitirKapsulu onPress={() => setCikisSor(true)} />
+        </View>
 
-        <ScrollView
-          contentContainerStyle={styles.liste}
+        <BottomSheetScrollView
+          contentContainerStyle={styles.buyukIcerik}
           showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
         >
           {guide.stationsLoading && guide.stationsAhead.length === 0 ? (
             <View style={styles.araniyor}>
@@ -443,19 +412,25 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
           ) : guide.stationsAhead.length === 0 ? (
             <Text style={styles.bos}>Rotanın kalanında istasyon görünmüyor.</Text>
           ) : (
-            guide.stationsAhead.map((r) => (
-              <StationListItem
-                key={r.station.id}
-                station={r.station}
-                detourLabel={formatDetourLabel(r.detour)}
-                connectorFit={r.connectorMatch === 'unknown' ? undefined : r.connectorMatch}
-                expanded={acikId === r.station.id}
-                onToggle={kartiCevir}
-                onOpenDetail={detaya}
-                onAddStop={durakEkle}
-                stopAdded={eklenenDuraklarKimlikleri.has(r.station.id)}
-              />
-            ))
+            <ListSection>
+              {guide.stationsAhead.map((r) => (
+                <ListRow
+                  key={r.station.id}
+                  title={r.station.name}
+                  subtitle={formatDetourLabel(r.detour)}
+                  leading={
+                    <IconCircle icon="bolt" tone={r.station.currentType === 'dc' ? 'dc' : 'ac'} />
+                  }
+                  trailing={
+                    <DurakEkleTusu
+                      eklendi={eklenenDuraklarKimlikleri.has(r.station.id)}
+                      onPress={() => durakEkle(r.station)}
+                    />
+                  }
+                  onPress={() => detaya(r.station)}
+                />
+              ))}
+            </ListSection>
           )}
           <Text style={styles.atif}>
             {/* Liste TomTom+OCM+Google karışık olabilir; atıf yalnız listede
@@ -465,8 +440,8 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
               : ''}
             Sapma süreleri: © OpenStreetMap katkıcıları · OSRM
           </Text>
-        </ScrollView>
-      </BottomDrawer>
+        </BottomSheetScrollView>
+      </BottomSheet>
 
       {/* İlk GPS sabiti gelene kadar (8 sn sonra "Konum gerekli" kartına
           düşüyor). Diğer ekranlarla aynı ortalı Liquid Glass gösterge. */}
@@ -494,47 +469,72 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
   );
 }
 
+/** "Bitir" kırmızı kapsül — küçük çekmecede ve "Vardınız" kartında ortak. */
+function BitirKapsulu({ onPress }: { onPress: () => void }) {
+  return (
+    <PressableScale feedback="critical" onPress={onPress} style={styles.bitirKapsul}>
+      <Text style={styles.bitirMetin}>Bitir</Text>
+    </PressableScale>
+  );
+}
+
+/** Tek istasyon `StationPin`, küme (B7 gelene kadar) basit sayı balonu. */
+function HaritaOgesi({ oge, onPress }: { oge: MapItem; onPress: (s: Station) => void }) {
+  if (oge.kind === 'station') {
+    return (
+      <Marker
+        coordinate={oge.station.coords}
+        anchor={{ x: 0.5, y: 1 }}
+        title={oge.station.name}
+        onCalloutPress={() => onPress(oge.station)}
+      >
+        <StationPin currentType={oge.station.currentType} />
+      </Marker>
+    );
+  }
+  if (oge.kind === 'cluster') {
+    return (
+      <Marker coordinate={oge.coords} anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges={false}>
+        <View style={styles.kumeYedek}>
+          <Text style={styles.kumeSayi}>{oge.count}</Text>
+        </View>
+      </Marker>
+    );
+  }
+  return null;
+}
+
 const styles = StyleSheet.create({
   dolu: { flex: 1, backgroundColor: colors.paper },
-  ust: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
+  ust: { paddingHorizontal: spacing.sm, paddingTop: spacing.sm },
   ustRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   geri: { flexShrink: 0 },
   bannerSlot: { flex: 1 },
-  varis: {
+  varisKart: { flex: 1 },
+  kontrolKatman: {
+    position: 'absolute',
+    top: 0,
+    right: spacing.sm,
+    bottom: 0,
+    alignItems: 'flex-end',
+    justifyContent: 'flex-start',
+  },
+  tutamac: { backgroundColor: colors.fill },
+  kucukIcerik: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
+    height: 64,
   },
-  varisBtn: { minWidth: 96 },
-  /**
-   * Sürüş özeti. Çekmecenin içinde ama kendi cam yüzeyinde — çekmecenin düz
-   * beyazından bir tile gibi ayrışıyor, altındaki liste ise düz kalıyor
-   * (kaydırılan her satırın arkasında blur olmasın).
-   *
-   * Yükseklik PEEK_HEIGHT ile senkron: 12 + 56 + 12 = 80, altına 12 boşluk.
-   * Biri değişirse öteki de değişmeli, yoksa bar peek'te kırpılır.
-   */
-  durumBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    marginHorizontal: spacing.lg,
-    marginBottom: spacing.md,
+  bitirKapsul: {
+    backgroundColor: colors.danger,
+    borderRadius: radius.pill,
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
+    paddingVertical: spacing.sm,
   },
-  barOzet: { flex: 1 },
-  /**
-   * Kalan süre ve mesafe `type.data`nın tabular rakamlarını ödünç alıyor:
-   * değerler saniyede bir güncelleniyor, orantılı rakamlarda satır her
-   * güncellemede genişleyip daralıyordu (sürerken göz alıcı bir titreme).
-   */
-  barSure: { ...typeScale.title, fontVariant: typeScale.data.fontVariant },
-  barAlt: { ...typeScale.small, fontVariant: typeScale.data.fontVariant, marginTop: 2 },
-  liste: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xl, gap: spacing.md },
-  cikis: { backgroundColor: colors.danger, borderColor: colors.danger, minWidth: 96 },
+  bitirMetin: { ...typeScale.headline, color: colors.onInk },
+  buyukIcerik: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl, gap: spacing.md },
   araniyor: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.md },
   bos: { ...typeScale.small, marginTop: spacing.md },
   atif: {
@@ -543,6 +543,18 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: spacing.md,
   },
+  kumeYedek: {
+    minWidth: 28,
+    height: 28,
+    borderRadius: 14,
+    paddingHorizontal: spacing.xs,
+    backgroundColor: colors.brand,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: colors.onInk,
+  },
+  kumeSayi: { ...typeScale.footnote, color: colors.onInk, fontWeight: '700' },
   overlay: {
     ...StyleSheet.absoluteFill,
     backgroundColor: colors.scrim,

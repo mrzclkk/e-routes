@@ -58,3 +58,7 @@ scripts/.cache/
 
 # Codex simülatör test ekran görüntüleri (docs/codex-sim-testleri.md)
 test-artifacts/
+
+# Codex CLI portu (.claude/ karşılığı) -- kullanılmıyor, repoya girmez.
+/.codex
+/.agents

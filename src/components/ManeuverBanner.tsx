@@ -18,14 +18,17 @@ const YAKIN_M = 30;
  * `maneuver` null ise (steps yok / arrived) NavScreen bunu hiç render etmez.
  * İkon + yön eşlemesi saf `@/utils/maneuver` içinde (test edilebilir).
  */
+/** Manevra oku boyutu (spec: sürüş kartı, direksiyon başında bir bakışta okunmalı). */
+const OK_BOYUTU = 44;
+
 export default function ManeuverBanner({ maneuver, offRoute }: Props) {
   if (offRoute) {
     return (
       <View style={[styles.kutu, styles.uyari]}>
-        <MaterialCommunityIcons name="alert-circle-outline" size={26} color={colors.onInk} />
+        <MaterialCommunityIcons name="alert-circle-outline" size={OK_BOYUTU} color={colors.onInk} />
         <View style={styles.metin}>
-          <Text style={styles.baslik}>Rotadan çıktın</Text>
-          <Text style={styles.alt}>Rotaya geri dön</Text>
+          <Text style={styles.mesafe}>Rotadan çıktın</Text>
+          <Text style={styles.sokak}>Rotaya geri dön</Text>
         </View>
       </View>
     );
@@ -34,19 +37,21 @@ export default function ManeuverBanner({ maneuver, offRoute }: Props) {
 
   const yon = yonMetni(maneuver.modifier);
   const ikon = maneuverIcon(maneuver.type, maneuver.modifier);
-  const altMetin =
+  const mesafeMetni =
     maneuver.distanceMeters < YAKIN_M
       ? `Şimdi ${yon}`
       : `${formatDistance(maneuver.distanceMeters)} sonra ${yon}`;
 
   return (
     <View style={styles.kutu}>
-      <MaterialCommunityIcons name={ikon} size={30} color={colors.onInk} />
+      <MaterialCommunityIcons name={ikon} size={OK_BOYUTU} color={colors.onInk} />
       <View style={styles.metin}>
-        <Text style={styles.baslik} numberOfLines={1}>
+        <Text style={styles.mesafe} numberOfLines={1}>
+          {mesafeMetni}
+        </Text>
+        <Text style={styles.sokak} numberOfLines={1}>
           {maneuver.streetName || 'Düz devam'}
         </Text>
-        <Text style={styles.alt}>{altMetin}</Text>
       </View>
     </View>
   );
@@ -65,7 +70,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.md,
     backgroundColor: colors.ink,
-    borderRadius: radius.lg,
+    borderRadius: radius.xl,
     borderCurve: 'continuous',
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
@@ -73,6 +78,7 @@ const styles = StyleSheet.create({
   },
   uyari: { backgroundColor: colors.danger },
   metin: { flex: 1 },
-  baslik: { ...typeScale.subtitle, color: colors.onInk, fontWeight: '700' },
-  alt: { ...typeScale.small, color: colors.onInk },
+  mesafe: { ...typeScale.largeTitle, color: colors.onInk },
+  // 80% beyaz: sokak adı ikincil bilgi, mesafenin/yönün önüne geçmemeli.
+  sokak: { ...typeScale.headline, color: colors.onInk, opacity: 0.8 },
 });
