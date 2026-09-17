@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigation } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   ActivityIndicator,
@@ -10,34 +11,24 @@ import {
   Text,
   View,
 } from 'react-native';
-import {
-  BackButton,
-  Button,
-  Card,
-  Input,
-  LegalLinks,
-  SUPPORT_EMAIL,
-  SupportEmailButton,
-} from '@/components';
+import { Button, ListRow, ListSection, SectionHeader, SheetHeader } from '@/components';
+import ListInputRow from '@/components/ListInputRow';
 import { useAuth } from '@/hooks';
 import type { AuthUser } from '@/services';
 import type { UserProfile } from '@/types';
 import { colors, spacing, type as typeScale } from '@/theme';
 
 /**
- * Ayarlar: hesap bilgisi (ad), şifre değiştirme, çıkış ve hesap silme.
+ * Hesap Ayarları (V2, A6): ad, şifre değiştirme, hesap silme — Apple gruplu
+ * liste diliyle. "Çıkış yap", "Destek" ve "Yasal" buradan ÇIKTI: Hesap
+ * sayfasında (Selim, B8) yaşıyor.
  *
  * Yalnız oturum açmış (misafir olmayan) kullanıcılar buraya ulaşıyor —
- * `ProfileScreen`'in kendisi zaten misafire hiç gösterilmiyor
- * (`TabNavigator`), bu ekran de yalnız oradan açılıyor. `changePassword`/
- * `deleteAccount` servis katmanında bu varsayıma güveniyor (`user.email`
- * dolu olmalı).
- *
- * Koyu tema burada YOK — bilinçli (kararlar.md/Liquid Glass planı: "Koyu mod
- * kapsam dışı", tema token'larını ikiye katlar). Kullanıcı isterse ayrı bir
- * tur.
+ * Account misafirde bu satırı gizliyor. `changePassword`/`deleteAccount`
+ * servis katmanında bu varsayıma güveniyor (`user.email` dolu olmalı).
  */
 export default function SettingsScreen() {
+  const navigation = useNavigation();
   const { user, profile, error } = useAuth();
 
   // Asenkron veriyle form kurma tuzağı (kararlar.md): `profile` Firestore'dan
@@ -45,27 +36,30 @@ export default function SettingsScreen() {
   // kurarsak `ad` alanı Auth'un (eskimiş olabilecek) adından kalıcı olarak
   // seed'lenir — sonra profil gelse bile bileşen yeniden kurulmadığı için
   // düzelmez. Bu yüzden `AyarlarFormu`'nu profil (ya da bir hata) gelene kadar
-  // hiç DOĞMUYORUZ; ilk kurulduğunda veri zaten elinde oluyor.
+  // hiç DOĞURMUYORUZ; ilk kurulduğunda veri zaten elinde oluyor.
   const hazir = profile !== null || error !== null;
 
   return (
-    <View style={styles.flex}>
-      <SafeAreaView edges={['top']} style={styles.hdr}>
-        <BackButton />
-        <Text style={styles.baslik}>Ayarlar</Text>
-      </SafeAreaView>
-      {hazir ? (
-        <AyarlarFormu key={user?.uid ?? 'yeni'} user={user} profile={profile} />
-      ) : (
-        <ActivityIndicator color={colors.inkSoft} style={styles.yukleniyor} />
-      )}
-    </View>
+    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
+        <ScrollView contentContainerStyle={styles.icerik} keyboardShouldPersistTaps="handled">
+          <SheetHeader layout="large" title="Hesap Ayarları" onClose={() => navigation.goBack()} />
+          {hazir ? (
+            <AyarlarFormu key={user?.uid ?? 'yeni'} user={user} profile={profile} />
+          ) : (
+            <ActivityIndicator color={colors.inkSoft} style={styles.yukleniyor} />
+          )}
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
 function AyarlarFormu({ user, profile }: { user: AuthUser | null; profile: UserProfile | null }) {
-  const { busy, error, updateProfile, changePassword, deleteAccount, signOut, clearError } =
-    useAuth();
+  const { busy, error, updateProfile, changePassword, deleteAccount, clearError } = useAuth();
   // `useAuth()`'un `busy`/`error`'u tek işlemlik bir ekran varsayımıyla
   // tasarlandı (bkz. useAuth.ts). Bu ekranda birden fazla bağımsız işlem var
   // (ad kaydet, şifre değiştir, hesap sil) — hangisinin tetiklendiğini burada
@@ -81,6 +75,9 @@ function AyarlarFormu({ user, profile }: { user: AuthUser | null; profile: UserP
   const [yeniSifreTekrar, setYeniSifreTekrar] = useState('');
   const [sifreHatalari, setSifreHatalari] = useState<Record<string, string>>({});
   const [sifreDegistirildi, setSifreDegistirildi] = useState(false);
+
+  const [silSifre, setSilSifre] = useState('');
+  const [silHatasi, setSilHatasi] = useState<string | undefined>();
 
   const adDegisti = ad.trim() !== (profile?.displayName ?? user?.displayName ?? '');
 
@@ -122,19 +119,6 @@ function AyarlarFormu({ user, profile }: { user: AuthUser | null; profile: UserP
     }
   };
 
-  const cikisYap = async () => {
-    // Diğer üç işlemle aynı koruma: `busy` sürerken (özellikle `hesabiSil`'in
-    // `deleteUserData` başarılı olup `deleteCurrentUser` henüz bitmediği
-    // aralıkta) çıkış tetiklenirse oturum burada kapanır, yarım kalan hesap
-    // silme çağrısı `auth/no-current-user`'a düşer — repo-conventions-reviewer
-    // bulgusu (bkz. kararlar.md → "İstisna — Ayarlar ekranı").
-    if (busy) return;
-    await signOut();
-  };
-
-  const [silSifre, setSilSifre] = useState('');
-  const [silHatasi, setSilHatasi] = useState<string | undefined>();
-
   const hesabiSil = async () => {
     clearError();
     setSonIslem('sil');
@@ -164,174 +148,113 @@ function AyarlarFormu({ user, profile }: { user: AuthUser | null; profile: UserP
   };
 
   return (
-    <KeyboardAvoidingView
-      style={styles.flex}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      keyboardVerticalOffset={Platform.OS === 'ios' ? 96 : 0}
-    >
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <View style={styles.bolum}>
-          <Text style={styles.bolumBaslik}>Hesap</Text>
-          <Card style={styles.kart}>
-            <Text style={typeScale.small}>E-posta</Text>
-            <Text style={styles.epostaMetni}>{user?.email}</Text>
+    <View style={styles.form}>
+      <SectionHeader title="Hesap" />
+      <ListSection
+        footer={adKaydedildi ? 'Kaydedildi.' : 'E-posta değiştirilemez; hesabın bu adrese bağlı.'}
+      >
+        <ListRow title="E-posta" value={user?.email ?? ''} />
+        <ListInputRow
+          label="Ad"
+          value={ad}
+          onChangeText={(deger) => {
+            setAd(deger);
+            setAdKaydedildi(false);
+          }}
+          placeholder="Adın"
+          autoComplete="name"
+          textContentType="name"
+          returnKeyType="done"
+          onSubmitEditing={() => void adiKaydet()}
+        />
+      </ListSection>
+      {sonIslem === 'ad' && error ? <Text style={styles.hata}>{error}</Text> : null}
+      <Button
+        label="Adı kaydet"
+        onPress={() => void adiKaydet()}
+        loading={busy && sonIslem === 'ad'}
+        disabled={!adDegisti || busy}
+        block
+      />
 
-            <Input
-              label="Ad"
-              value={ad}
-              onChangeText={(deger) => {
-                setAd(deger);
-                setAdKaydedildi(false);
-              }}
-              autoComplete="name"
-              textContentType="name"
-            />
-            {adKaydedildi ? <Text style={styles.basari}>Kaydedildi.</Text> : null}
-            {sonIslem === 'ad' && error ? <Text style={styles.hata}>{error}</Text> : null}
-            <Button
-              label="Adı kaydet"
-              onPress={() => void adiKaydet()}
-              loading={busy && sonIslem === 'ad'}
-              disabled={!adDegisti || busy}
-            />
-          </Card>
-        </View>
+      <SectionHeader title="Şifre değiştir" />
+      <ListSection footer={sifreDegistirildi ? 'Şifren değiştirildi.' : 'En az 6 karakter.'}>
+        <ListInputRow
+          label="Mevcut şifre"
+          value={mevcutSifre}
+          onChangeText={setMevcutSifre}
+          placeholder="••••••"
+          secureTextEntry
+          autoComplete="current-password"
+          textContentType="password"
+          error={sifreHatalari.mevcut}
+        />
+        <ListInputRow
+          label="Yeni şifre"
+          value={yeniSifre}
+          onChangeText={setYeniSifre}
+          placeholder="••••••"
+          secureTextEntry
+          autoComplete="new-password"
+          textContentType="newPassword"
+          error={sifreHatalari.yeni}
+        />
+        <ListInputRow
+          label="Yeni şifre (tekrar)"
+          value={yeniSifreTekrar}
+          onChangeText={setYeniSifreTekrar}
+          placeholder="••••••"
+          secureTextEntry
+          autoComplete="new-password"
+          textContentType="newPassword"
+          error={sifreHatalari.tekrar}
+          onSubmitEditing={() => void sifreyiDegistir()}
+          returnKeyType="go"
+        />
+      </ListSection>
+      {sonIslem === 'sifre' && error ? <Text style={styles.hata}>{error}</Text> : null}
+      <Button
+        label="Şifreyi değiştir"
+        variant="secondary"
+        onPress={() => void sifreyiDegistir()}
+        loading={busy && sonIslem === 'sifre'}
+        disabled={busy}
+        block
+      />
 
-        <View style={styles.bolum}>
-          <Text style={styles.bolumBaslik}>Şifre değiştir</Text>
-          <Card style={styles.kart}>
-            <Input
-              label="Mevcut şifre"
-              value={mevcutSifre}
-              onChangeText={setMevcutSifre}
-              placeholder="••••••"
-              secureTextEntry
-              autoComplete="current-password"
-              textContentType="password"
-              error={sifreHatalari.mevcut}
-            />
-            <Input
-              label="Yeni şifre"
-              value={yeniSifre}
-              onChangeText={setYeniSifre}
-              placeholder="••••••"
-              secureTextEntry
-              autoComplete="new-password"
-              textContentType="newPassword"
-              hint="En az 6 karakter."
-              error={sifreHatalari.yeni}
-            />
-            <Input
-              label="Yeni şifre (tekrar)"
-              value={yeniSifreTekrar}
-              onChangeText={setYeniSifreTekrar}
-              placeholder="••••••"
-              secureTextEntry
-              autoComplete="new-password"
-              textContentType="newPassword"
-              error={sifreHatalari.tekrar}
-              onSubmitEditing={() => void sifreyiDegistir()}
-              returnKeyType="go"
-            />
-            {sifreDegistirildi ? <Text style={styles.basari}>Şifren değiştirildi.</Text> : null}
-            {sonIslem === 'sifre' && error ? <Text style={styles.hata}>{error}</Text> : null}
-            <Button
-              label="Şifreyi değiştir"
-              onPress={() => void sifreyiDegistir()}
-              loading={busy && sonIslem === 'sifre'}
-              disabled={busy}
-            />
-          </Card>
-        </View>
-
-        <View style={styles.bolum}>
-          <Text style={styles.bolumBaslik}>Destek ve topluluk güvenliği</Text>
-          <Card style={styles.kart}>
-            <Text style={typeScale.small}>
-              Uygunsuz yorumları istasyon detayından şikâyet edebilirsin. Bildirimleri hedef olarak
-              24 saat içinde inceliyoruz.
-            </Text>
-            <Text style={styles.epostaMetni}>{SUPPORT_EMAIL}</Text>
-            <SupportEmailButton disabled={busy} />
-          </Card>
-        </View>
-
-        <View style={styles.bolum}>
-          <Text style={styles.bolumBaslik}>Yasal</Text>
-          <Card>
-            <LegalLinks google />
-          </Card>
-        </View>
-
-        <View style={styles.bolum}>
-          <Card style={styles.kart}>
-            <Button
-              label="Çıkış yap"
-              variant="secondary"
-              onPress={() => void cikisYap()}
-              disabled={busy}
-            />
-          </Card>
-        </View>
-
-        <View style={styles.bolum}>
-          <Text style={styles.tehlikeBaslik}>Hesabı sil</Text>
-          <Card style={styles.tehlikeKart}>
-            <Text style={typeScale.small}>
-              Bu işlem geri alınamaz. Hesabın, profilin, araçların, puanların ve yorumların kalıcı
-              olarak silinir.
-            </Text>
-            <Input
-              label="Şifreni gir"
-              value={silSifre}
-              onChangeText={(deger) => {
-                setSilSifre(deger);
-                setSilHatasi(undefined);
-              }}
-              placeholder="••••••"
-              secureTextEntry
-              autoComplete="current-password"
-              textContentType="password"
-              error={silHatasi}
-              onSubmitEditing={hesabiSilOnayla}
-              returnKeyType="done"
-            />
-            {sonIslem === 'sil' && error ? <Text style={styles.hata}>{error}</Text> : null}
-            <Button
-              label="Hesabı sil"
-              variant="secondary"
-              onPress={hesabiSilOnayla}
-              loading={busy && sonIslem === 'sil'}
-              disabled={busy}
-              style={styles.tehlikeButon}
-            />
-          </Card>
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      <SectionHeader title="Tehlikeli bölge" />
+      <ListSection footer="Bu işlem geri alınamaz. Hesabın, profilin, araçların, puanların ve yorumların kalıcı olarak silinir.">
+        <ListInputRow
+          label="Şifreni gir"
+          value={silSifre}
+          onChangeText={(deger) => {
+            setSilSifre(deger);
+            setSilHatasi(undefined);
+          }}
+          placeholder="••••••"
+          secureTextEntry
+          autoComplete="current-password"
+          textContentType="password"
+          error={silHatasi}
+          onSubmitEditing={hesabiSilOnayla}
+          returnKeyType="done"
+        />
+        <ListRow
+          title={busy && sonIslem === 'sil' ? 'Hesap siliniyor…' : 'Hesabı sil'}
+          destructive
+          onPress={hesabiSilOnayla}
+        />
+      </ListSection>
+      {sonIslem === 'sil' && error ? <Text style={styles.hata}>{error}</Text> : null}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1, backgroundColor: colors.paper },
-  hdr: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.sm,
-  },
-  baslik: { ...typeScale.title, flexShrink: 1 },
+  safe: { flex: 1, backgroundColor: colors.groupedBackground },
+  flex: { flex: 1 },
+  icerik: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl, flexGrow: 1 },
   yukleniyor: { marginTop: spacing.xxl },
-  content: { padding: spacing.xl, gap: spacing.xxl, flexGrow: 1 },
-  bolum: { gap: spacing.md },
-  bolumBaslik: { ...typeScale.small, color: colors.inkSoft, fontWeight: '700' },
-  kart: { gap: spacing.lg },
-  epostaMetni: { ...typeScale.body, marginTop: 2 },
-  basari: { ...typeScale.small, color: colors.brand },
-  hata: { ...typeScale.small, color: colors.danger },
-  tehlikeBaslik: { ...typeScale.small, color: colors.danger, fontWeight: '700' },
-  tehlikeKart: { gap: spacing.lg, borderWidth: 1, borderColor: colors.danger },
-  tehlikeButon: { borderColor: colors.danger },
+  form: { gap: spacing.md },
+  hata: { ...typeScale.footnote, color: colors.danger, paddingHorizontal: spacing.lg },
 });

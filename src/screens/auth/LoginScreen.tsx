@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { Alert, StyleSheet, Text, View } from 'react-native';
 import AuthLayout from '@/screens/auth/AuthLayout';
-import { Button, Input, LegalLinks, SupportEmailButton } from '@/components';
+import { Button, LegalLinks, ListSection, PressableScale, SupportEmailButton } from '@/components';
+import ListInputRow from '@/components/ListInputRow';
 import { useAuth } from '@/hooks';
-import { colors, spacing, type as typeScale } from '@/theme';
+import { colors, HIT_SLOP_MIN, spacing, type as typeScale } from '@/theme';
 
 export default function LoginScreen() {
   const navigation = useNavigation();
@@ -65,7 +66,7 @@ export default function LoginScreen() {
       intro="Araç profilin ve kayıtlı tercihlerin hesabına bağlı."
       footer={
         <View style={styles.footerRow}>
-          <Text style={typeScale.small}>Hesabın yok mu?</Text>
+          <Text style={typeScale.subheadline}>Hesabın yok mu?</Text>
           <Button
             label="Hesap oluştur"
             variant="quiet"
@@ -74,37 +75,47 @@ export default function LoginScreen() {
         </View>
       }
     >
-      <Input
-        label="E-posta"
-        value={email}
-        onChangeText={setEmail}
-        placeholder="ornek@eposta.com"
-        keyboardType="email-address"
-        autoCapitalize="none"
-        autoComplete="email"
-        textContentType="emailAddress"
-        editable={!busy}
-      />
-      <Input
-        label="Şifre"
-        value={sifre}
-        onChangeText={setSifre}
-        placeholder="••••••"
-        secureTextEntry
-        autoComplete="current-password"
-        textContentType="password"
-        editable={!busy}
-        onSubmitEditing={gonder}
-        returnKeyType="go"
-      />
-      <Button
-        label="Şifremi unuttum"
-        variant="quiet"
-        disabled={busy}
-        loading={busy && islem === 'sifre'}
-        onPress={() => void sifremiUnuttum()}
-      />
+      <ListSection>
+        <ListInputRow
+          label="E-posta"
+          value={email}
+          onChangeText={setEmail}
+          placeholder="ornek@eposta.com"
+          keyboardType="email-address"
+          autoCapitalize="none"
+          autoComplete="email"
+          textContentType="emailAddress"
+          editable={!busy}
+        />
+        <ListInputRow
+          label="Şifre"
+          value={sifre}
+          onChangeText={setSifre}
+          placeholder="••••••"
+          secureTextEntry
+          autoComplete="current-password"
+          textContentType="password"
+          editable={!busy}
+          onSubmitEditing={gonder}
+          returnKeyType="go"
+        />
+      </ListSection>
       {hata ? <Text style={styles.hata}>{hata}</Text> : null}
+
+      {/* Bağlantı rengi metin — hap değil (Apple giriş formu). */}
+      <PressableScale
+        feedback="icon"
+        haptic={false}
+        accessibilityRole="button"
+        disabled={busy}
+        onPress={() => void sifremiUnuttum()}
+        style={styles.baglanti}
+      >
+        <Text style={styles.baglantiMetni}>
+          {busy && islem === 'sifre' ? 'Gönderiliyor…' : 'Şifremi unuttum'}
+        </Text>
+      </PressableScale>
+
       <Button
         label="Giriş yap"
         size="lg"
@@ -148,9 +159,11 @@ export default function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
-  hata: { ...typeScale.small, color: colors.danger },
-  misafirNot: { ...typeScale.caption, textAlign: 'center', marginTop: -spacing.sm },
+  hata: { ...typeScale.footnote, color: colors.danger, paddingHorizontal: spacing.lg },
+  baglanti: { alignSelf: 'center', minHeight: HIT_SLOP_MIN, justifyContent: 'center' },
+  baglantiMetni: { ...typeScale.body, color: colors.brand },
+  misafirNot: { ...typeScale.footnote, textAlign: 'center', marginTop: -spacing.xs },
   footerRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   yasal: { gap: spacing.xs },
-  yasalNot: { ...typeScale.caption, textAlign: 'center' },
+  yasalNot: { ...typeScale.footnote, textAlign: 'center' },
 });
