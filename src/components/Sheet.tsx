@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import PressableScale from '@/components/PressableScale';
 import { colors, radius, spacing, type as typeScale } from '@/theme';
 
 type Props = {
@@ -50,7 +51,9 @@ export default function Sheet({
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable
+      <PressableScale
+        feedback="none"
+        haptic={false}
         accessibilityRole="button"
         accessibilityLabel="Paneli kapat"
         style={styles.zemin}
@@ -65,18 +68,26 @@ export default function Sheet({
           <Text style={typeScale.title}>{title}</Text>
           <View style={styles.baslikSag}>
             {action ? (
-              <Pressable accessibilityRole="button" onPress={action.onPress} hitSlop={8}>
+              <PressableScale
+                feedback="icon"
+                haptic={false}
+                accessibilityRole="button"
+                onPress={action.onPress}
+                hitSlop={8}
+              >
                 <Text style={styles.eylem}>{action.label}</Text>
-              </Pressable>
+              </PressableScale>
             ) : null}
-            <Pressable
+            <PressableScale
+              feedback="icon"
+              haptic={false}
               accessibilityRole="button"
               accessibilityLabel="Kapat"
               onPress={onClose}
               hitSlop={8}
             >
               <MaterialCommunityIcons name="close" size={22} color={colors.inkSoft} />
-            </Pressable>
+            </PressableScale>
           </View>
         </View>
 
@@ -88,13 +99,15 @@ export default function Sheet({
           <View style={styles.govdeSabit}>{children}</View>
         )}
 
-        <Pressable
+        <PressableScale
+          feedback="tile"
+          haptic={false}
           accessibilityRole="button"
           onPress={onClose}
-          style={({ pressed }) => [styles.kapatButonu, pressed && styles.kapatButonuBasili]}
+          style={styles.kapatButonu}
         >
           <Text style={styles.kapatMetni}>{closeLabel}</Text>
-        </Pressable>
+        </PressableScale>
       </View>
     </Modal>
   );
@@ -131,6 +144,5 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     marginTop: spacing.md,
   },
-  kapatButonuBasili: { backgroundColor: colors.brandPressed },
   kapatMetni: { ...typeScale.subtitle, color: colors.onInk },
 });

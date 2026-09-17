@@ -1,7 +1,8 @@
 import { useCallback, useMemo, useState } from 'react';
-import { Pressable, ScrollView, SectionList, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, SectionList, StyleSheet, Text, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import Button from '@/components/Button';
+import PressableScale from '@/components/PressableScale';
 import SearchField from '@/components/SearchField';
 import Sheet from '@/components/Sheet';
 import { TURKEY_PROVINCES, type Province } from '@/data/turkeyProvinces';
@@ -119,7 +120,9 @@ function ProvincePickerContent({ visible, onClose, value, onChange }: Props) {
 
       {secilenIl ? (
         <ScrollView style={styles.sabitAlan} keyboardShouldPersistTaps="handled">
-          <Pressable
+          <PressableScale
+            feedback="row"
+            haptic={false}
             accessibilityRole="button"
             accessibilityLabel="İl listesine geri dön"
             onPress={() => {
@@ -130,13 +133,14 @@ function ProvincePickerContent({ visible, onClose, value, onChange }: Props) {
           >
             <MaterialCommunityIcons name="chevron-left" size={20} color={colors.inkSoft} />
             <Text style={styles.geriMetni}>Tüm iller</Text>
-          </Pressable>
+          </PressableScale>
 
           {/* Arama sırasında gizli: "Tümü" bir ilçe değil, sorguyla eşleşmesi
               de beklenmiyor -- süzülmüş listenin başında durması kafa karıştırır. */}
           {sorgu ? null : (
             <>
-              <Pressable
+              <PressableScale
+                feedback="toggle"
                 accessibilityRole="checkbox"
                 accessibilityState={{ checked: taslakIlceler.length === 0 }}
                 accessibilityLabel={`${secilenIl.name} ilinin tamamı`}
@@ -147,7 +151,7 @@ function ProvincePickerContent({ visible, onClose, value, onChange }: Props) {
                 {taslakIlceler.length === 0 ? (
                   <MaterialCommunityIcons name="check" size={18} color={colors.brand} />
                 ) : null}
-              </Pressable>
+              </PressableScale>
 
               <View style={styles.ayirac} />
             </>
@@ -160,8 +164,9 @@ function ProvincePickerContent({ visible, onClose, value, onChange }: Props) {
           {filtrelenmisIlceler.map((ilce) => {
             const secili = taslakIlceler.includes(ilce);
             return (
-              <Pressable
+              <PressableScale
                 key={ilce}
+                feedback="toggle"
                 accessibilityRole="checkbox"
                 accessibilityState={{ checked: secili }}
                 accessibilityLabel={ilce}
@@ -172,7 +177,7 @@ function ProvincePickerContent({ visible, onClose, value, onChange }: Props) {
                 {secili ? (
                   <MaterialCommunityIcons name="check" size={18} color={colors.brand} />
                 ) : null}
-              </Pressable>
+              </PressableScale>
             );
           })}
         </ScrollView>
@@ -188,7 +193,9 @@ function ProvincePickerContent({ visible, onClose, value, onChange }: Props) {
             <Text style={styles.bolumBasligi}>{section.title}</Text>
           )}
           renderItem={({ item }) => (
-            <Pressable
+            <PressableScale
+              feedback="row"
+              haptic={false}
               accessibilityRole="button"
               accessibilityLabel={item.name}
               onPress={() => ilSec(item)}
@@ -196,7 +203,7 @@ function ProvincePickerContent({ visible, onClose, value, onChange }: Props) {
             >
               <Text style={styles.ilMetni}>{item.name}</Text>
               <MaterialCommunityIcons name="chevron-right" size={18} color={colors.inkMuted} />
-            </Pressable>
+            </PressableScale>
           )}
         />
       )}

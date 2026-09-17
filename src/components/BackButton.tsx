@@ -1,7 +1,8 @@
-import { Pressable, StyleSheet, type ViewStyle } from 'react-native';
+import { StyleSheet, type ViewStyle } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import GlassSurface from '@/components/Glass';
+import PressableScale from '@/components/PressableScale';
 import { colors, HIT_SLOP_MIN, radius } from '@/theme';
 
 type Props = {
@@ -24,15 +25,16 @@ export default function BackButton({ onPress, style }: Props) {
 
   return (
     <GlassSurface radius={radius.pill} strong style={[styles.tus, style]}>
-      <Pressable
+      <PressableScale
+        feedback="icon"
         accessibilityRole="button"
         accessibilityLabel="Geri"
         onPress={geri}
         hitSlop={8}
-        style={({ pressed }) => [styles.hit, pressed && styles.basili]}
+        style={styles.hit}
       >
         <MaterialCommunityIcons name="chevron-left" size={24} color={colors.ink} />
-      </Pressable>
+      </PressableScale>
     </GlassSurface>
   );
 }
@@ -50,5 +52,4 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     borderCurve: 'continuous',
   },
-  basili: { backgroundColor: colors.surfaceSunken },
 });

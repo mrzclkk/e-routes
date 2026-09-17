@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type ViewStyle } from 'react-native';
+import PressableScale from '@/components/PressableScale';
 import { colors, elevation, radius, spacing } from '@/theme';
 import type { ReactNode } from 'react';
 
@@ -22,14 +23,16 @@ export default function Card({ children, onPress, accessibilityLabel, style }: P
   }
 
   return (
-    <Pressable
+    <PressableScale
+      feedback="row"
+      haptic={false}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}
-      style={({ pressed }) => [styles.card, pressed && styles.pressed, style]}
+      style={[styles.card, style]}
     >
       {children}
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -46,5 +49,4 @@ const styles = StyleSheet.create({
     ...elevation.resting,
     padding: spacing.xl,
   },
-  pressed: { backgroundColor: colors.surfaceSunken },
 });

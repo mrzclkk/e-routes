@@ -1,5 +1,6 @@
-import { Alert, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Linking, StyleSheet, Text, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import PressableScale from '@/components/PressableScale';
 import { colors, HIT_SLOP_MIN, spacing, type as typeScale } from '@/theme';
 
 /**
@@ -78,16 +79,18 @@ export default function LegalLinks({ compact = false, google = false }: Props) {
   return (
     <View>
       {baglantilar.map((b, i) => (
-        <Pressable
+        <PressableScale
           key={b.url}
+          feedback="row"
+          haptic={false}
           accessibilityRole="link"
           accessibilityHint="Tarayıcıda açılır"
           onPress={() => void yasalMetniAc(b.url)}
-          style={({ pressed }) => [styles.satir, i > 0 && styles.ayracli, pressed && styles.basili]}
+          style={[styles.satir, i > 0 && styles.ayracli]}
         >
           <Text style={[typeScale.body, styles.satirMetin]}>{b.label}</Text>
           <MaterialCommunityIcons name="open-in-new" size={18} color={colors.inkSoft} />
-        </Pressable>
+        </PressableScale>
       ))}
     </View>
   );
@@ -118,5 +121,4 @@ const styles = StyleSheet.create({
   },
   ayracli: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.separator },
   satirMetin: { flexShrink: 1 },
-  basili: { opacity: 0.6 },
 });
