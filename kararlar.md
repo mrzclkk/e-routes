@@ -3258,7 +3258,8 @@ yol tarifi, hesap sayfası, tercihler, harita modları, kategori araması ve gru
 - **Track A (Mirza), Selim'in katmanında:** `src/screens/NavScreen.tsx`,
   `src/components/ManeuverBanner.tsx`, `src/screens/auth/*`,
   `src/screens/SettingsScreen.tsx`, `src/screens/VehicleFormScreen.tsx`, yeni
-  `src/screens/VehiclesScreen.tsx`, `src/components/VehiclePicker.tsx` — içerik/görünüm.
+  `src/screens/VehiclesScreen.tsx`, `src/components/VehiclePicker.tsx`, yeni
+  `src/components/ListInputRow.tsx` (A6, barrel dışı) — içerik/görünüm.
   Rota kaydı (`RootNavigator`) Selim'de kalır.
 
 ### Phase 0 teslim (2026-09-17, Selim)
@@ -3302,6 +3303,29 @@ MAP_CONTROL_ITEM_HEIGHT − 12` (B3 `MapChrome` formülü, yerel `Animated.View`
     satıra (istasyon detayı) gidiyordu (simülatörde görüldü).
   - Çıkış onayı ve "Konum gerekli"/"Rota geçersiz" kartları v1 `Card`/`Button` ile
     kaldı — A5 kapsamında değil.
+- **A6 Hesap formları** (`mirza/v2-surus-formlar`, 2026-09-17): Login/Register
+  (ortalı logo, `largeTitle` "E-Route", alanlar tek `ListSection`, KVKK kutusu +
+  `LegalLinks` aynen), `SettingsScreen` ("Hesap Ayarları": Hesap / Şifre değiştir /
+  Tehlikeli bölge — **Çıkış yap, Destek, Yasal buradan çıktı**, B8 Account'a taşındı),
+  `VehicleFormScreen` (katalog satırı, batarya/güç giriş satırları, soketler onay
+  işaretli satırlar, kırmızı "Aracı sil"), `VehiclePicker` (Sheet içinde
+  `ListSection`/`ListRow`; "Tüm markalar" panel başlığındaki eylem), yeni
+  `VehiclesScreen` (default export, parametre yok — rotayı Selim B8'de bağlar).
+  Asenkron form deseni (`AyarlarFormu key={uid}`, `VehicleEditor key={vehicleId ??
+'yeni'}`) korundu. Simülatörde Login/Register doğrulandı
+  (`docs/evidence/v2/hesap-giris.png`, `hesap-kayit.png`); Settings/VehicleForm/Vehicles
+  hesap istediği için gözle kontrol Mirza'nın hesabıyla yapılacak.
+  - **Yeni bileşen `src/components/ListInputRow.tsx`** (Mirza): Apple gruplu listede
+    giriş satırı (solda etiket, sağda sağa yaslı `TextInput`, altında hata) — dört
+    form ekranı bunu kullanıyor. **Barrel'a (`index.ts`) eklenmedi**, yoldan içe
+    aktarılıyor: Selim B2–B10'da barrel'ı sık değiştiriyor, çakışma çıkmasın. B10
+    temizliğinde barrel'a alınabilir. Sahiplik istisnası: bu dosya Track A.
+  - v1 `Input` (etiket üstte) form ekranlarından çıktı; harita üstü arama
+    (`SearchField`) ve Selim'in tarafında kalan yerler dokunulmadı.
+  - Ayarlar'daki "çıkış `busy` sürerken" yarış notu (İstisna — Ayarlar ekranı) bu
+    ekran için geçersiz: çıkış artık Account'ta. B8 aynı korumayı orada uygulamalı
+    (`if (busy) return` — `deleteAccount` yarısındayken `signOut` `auth/no-current-user`
+    verir).
 
 ### Dal sırası
 

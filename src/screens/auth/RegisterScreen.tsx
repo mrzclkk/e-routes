@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import AuthLayout from '@/screens/auth/AuthLayout';
-import { Button, Input, LegalLinks } from '@/components';
+import { Button, LegalLinks, ListSection, PressableScale } from '@/components';
+import ListInputRow from '@/components/ListInputRow';
 import { useAuth } from '@/hooks';
 import { colors, HIT_SLOP_MIN, spacing, type as typeScale } from '@/theme';
 import { validateDisplayName } from '@/types';
@@ -51,47 +52,48 @@ export default function RegisterScreen() {
       onBack={() => navigation.goBack()}
       footer={
         <View style={styles.footerRow}>
-          <Text style={typeScale.small}>Zaten hesabın var mı?</Text>
+          <Text style={typeScale.subheadline}>Zaten hesabın var mı?</Text>
           <Button label="Giriş yap" variant="quiet" onPress={() => navigation.navigate('Login')} />
         </View>
       }
     >
-      <Input
-        label="Ad"
-        value={ad}
-        onChangeText={setAd}
-        placeholder="Selim"
-        autoComplete="name"
-        textContentType="name"
-        error={alanHatalari.ad}
-        editable={!busy}
-      />
-      <Input
-        label="E-posta"
-        value={email}
-        onChangeText={setEmail}
-        placeholder="ornek@eposta.com"
-        keyboardType="email-address"
-        autoCapitalize="none"
-        autoComplete="email"
-        textContentType="emailAddress"
-        error={alanHatalari.email}
-        editable={!busy}
-      />
-      <Input
-        label="Şifre"
-        value={sifre}
-        onChangeText={setSifre}
-        placeholder="••••••"
-        secureTextEntry
-        autoComplete="new-password"
-        textContentType="newPassword"
-        hint={`En az ${MIN_SIFRE} karakter.`}
-        error={alanHatalari.sifre}
-        editable={!busy}
-        onSubmitEditing={gonder}
-        returnKeyType="go"
-      />
+      <ListSection footer={`Şifre en az ${MIN_SIFRE} karakter.`}>
+        <ListInputRow
+          label="Ad"
+          value={ad}
+          onChangeText={setAd}
+          placeholder="Selim"
+          autoComplete="name"
+          textContentType="name"
+          error={alanHatalari.ad}
+          editable={!busy}
+        />
+        <ListInputRow
+          label="E-posta"
+          value={email}
+          onChangeText={setEmail}
+          placeholder="ornek@eposta.com"
+          keyboardType="email-address"
+          autoCapitalize="none"
+          autoComplete="email"
+          textContentType="emailAddress"
+          error={alanHatalari.email}
+          editable={!busy}
+        />
+        <ListInputRow
+          label="Şifre"
+          value={sifre}
+          onChangeText={setSifre}
+          placeholder="••••••"
+          secureTextEntry
+          autoComplete="new-password"
+          textContentType="newPassword"
+          error={alanHatalari.sifre}
+          editable={!busy}
+          onSubmitEditing={gonder}
+          returnKeyType="go"
+        />
+      </ListSection>
 
       {/* Hesaplı kullanıcı yorum yazabiliyor (kullanıcı içeriği). App Review
           UGC uygulamalarında kullanıcının, uygunsuz içeriğe sıfır tolerans
@@ -99,7 +101,8 @@ export default function RegisterScreen() {
           bildirim değil, işaretlenmesi zorunlu kutu var. KVKK aydınlatması ise
           rızaya bağlanmıyor (KVKK: aydınlatma ≠ açık rıza); yalnız bilgi. */}
       <View style={styles.kabulBlok}>
-        <Pressable
+        <PressableScale
+          feedback="toggle"
           accessibilityRole="checkbox"
           accessibilityState={{ checked: kabul }}
           disabled={busy}
@@ -109,6 +112,7 @@ export default function RegisterScreen() {
           }}
           style={styles.kabulSatir}
         >
+          {/* Onay kutusu glifi `Icon` sözlüğünde yok; MCI doğrudan (ManeuverBanner gibi). */}
           <MaterialCommunityIcons
             name={kabul ? 'checkbox-marked' : 'checkbox-blank-outline'}
             size={24}
@@ -119,7 +123,7 @@ export default function RegisterScreen() {
             Uygunsuz, saldırgan veya yanıltıcı içerik paylaşmayacağımı; bu tür içeriklerin
             kaldırılacağını ve hesabımın kapatılabileceğini biliyorum.
           </Text>
-        </Pressable>
+        </PressableScale>
         {alanHatalari.kabul ? <Text style={styles.hata}>{alanHatalari.kabul}</Text> : null}
         <Text style={styles.kvkkNot}>
           Kişisel verilerin KVKK Aydınlatma Metni&apos;nde anlatıldığı şekilde işlenir.
@@ -134,15 +138,15 @@ export default function RegisterScreen() {
 }
 
 const styles = StyleSheet.create({
-  hata: { ...typeScale.small, color: colors.danger },
+  hata: { ...typeScale.footnote, color: colors.danger, paddingHorizontal: spacing.lg },
   footerRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  kabulBlok: { gap: spacing.sm },
+  kabulBlok: { gap: spacing.sm, paddingHorizontal: spacing.xs },
   kabulSatir: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: spacing.md,
     minHeight: HIT_SLOP_MIN,
   },
-  kabulMetin: { ...typeScale.small, color: colors.ink, flex: 1 },
-  kvkkNot: { ...typeScale.caption },
+  kabulMetin: { ...typeScale.subheadline, color: colors.ink, flex: 1 },
+  kvkkNot: { ...typeScale.footnote },
 });
