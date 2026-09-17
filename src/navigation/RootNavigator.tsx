@@ -7,7 +7,7 @@ import SettingsScreen from '@/screens/SettingsScreen';
 import StationDetailScreen from '@/screens/StationDetailScreen';
 import VehicleFormScreen from '@/screens/VehicleFormScreen';
 import NavScreen from '@/screens/NavScreen';
-import TabNavigator from '@/navigation/TabNavigator';
+import HomeScreen from '@/screens/home/HomeScreen';
 import type { RootStackParamList } from '@/navigation/types';
 import { useAuth } from '@/hooks';
 import { colors, fonts } from '@/theme';
@@ -37,23 +37,21 @@ const navigationTheme: Theme = {
 };
 
 /**
- * Üç katmanlı navigasyon:
+ * V2 navigasyonu — sekme çubuğu YOK (Apple Haritalar deseni, spec K4):
  *
  *   oturum yok  →  Login | Register
  *   oturum var  →  RootStack
- *                  ├── Tabs (Harita | İstasyonlar | Rota | Profil)
- *                  ├── StationDetail
- *                  ├── VehicleForm
- *                  └── Settings
+ *                  ├── Home          harita + alt sayfa (tüm ana işlevler burada)
+ *                  ├── Navigation    tam ekran sürüş
+ *                  └── formSheet'ler StationDetail, VehicleForm, Settings, …
  *
  * Yönlendirmeyi `navigate` çağrılarıyla DEĞİL, ekran kümesini değiştirerek
  * yapıyoruz: oturum açılınca giriş ekranları ağaçtan tamamen çıkıyor. Böylece
  * kullanıcı geri tuşuyla login ekranına dönemiyor ve "giriş yaptıktan sonra
  * nereye gidilecek" mantığını her ekranda tekrarlamak gerekmiyor.
  *
- * Alt sayfalar neden sekmelerin İÇİNDE değil ÜSTÜNDE: istasyon detayına hem
- * haritadan hem listeden hem de rotadan gidilecek. Sekmelerin üstünde tek
- * tanım yetiyor.
+ * v1'in dört sekmesinin işlevi `Home`'un alt sayfa panellerine taşındı; modal
+ * akışlar (hesap, tercihler, formlar) native iOS sayfası olarak bu yığında.
  */
 export default function RootNavigator() {
   const { user, initializing } = useAuth();
@@ -81,7 +79,7 @@ export default function RootNavigator() {
       >
         {user ? (
           <Stack.Group>
-            <Stack.Screen name="Tabs" component={TabNavigator} />
+            <Stack.Screen name="Home" component={HomeScreen} />
             <Stack.Screen name="StationDetail" component={StationDetailScreen} />
             <Stack.Screen name="VehicleForm" component={VehicleFormScreen} />
             <Stack.Screen name="Settings" component={SettingsScreen} />
