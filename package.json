@@ -64,6 +64,7 @@
     "scan-provinces": "node --env-file=.env --import tsx scripts/scanProvinceStations.ts",
     "remove-google-stations": "node --env-file=.env --import tsx scripts/removeGoogleStations.ts",
     "dedupe-provinces": "node --env-file=.env --import tsx scripts/dedupeProvinceStations.ts",
+    "province-counts": "node --env-file=.env --import tsx scripts/writeProvinceStationCounts.ts",
     "geocode-epdk": "node --env-file=.env --import tsx scripts/geocodeEpdk.ts",
     "match-epdk": "node --env-file=.env --import tsx scripts/matchEpdk.ts",
     "seed-vehicle-catalog": "node --env-file=.env --import tsx scripts/seedVehicleCatalog.ts",

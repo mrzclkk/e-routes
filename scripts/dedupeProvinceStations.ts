@@ -24,6 +24,7 @@ import { cert, initializeApp } from 'firebase-admin/app';
 import { getFirestore, Timestamp } from 'firebase-admin/firestore';
 import { mergeNearDuplicates, type DedupStation } from './stationDedup';
 import { readProvince, writeProvince } from './provinceStore';
+import { writeProvinceStationCounts } from './writeProvinceStationCounts';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const serviceAccountPath = join(__dirname, '.credentials', 'firebase-adminsdk.json');
@@ -62,6 +63,8 @@ async function main() {
     `\n${dry ? '[DRY] ' : ''}${degisenIl} ilde toplam ${toplamElenen} yakın-kopya ` +
       `${dry ? 'bulundu' : 'birleştirildi'}.`,
   );
+
+  if (!dry && degisenIl > 0) await writeProvinceStationCounts(db);
 }
 
 main().then(

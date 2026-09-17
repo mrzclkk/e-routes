@@ -1757,6 +1757,16 @@ okuyor (öncesinde izin hatası sessizce yutulup canlı ızgaraya düşülüyord
 (Selim) geçerli. DB-öncelikli okuma tarafı ayrı iş — bkz.
 `docs/superpowers/specs/2026-09-07-db-oncelikli-istasyon-verisi-tasarim.md`.
 
+**Ek (2026-09-17, V2 A2, Mirza):** `scripts/writeProvinceStationCounts.ts` —
+her ili okuyup (`source !== 'google'`, `access !== 'restricted'`) sayarak
+`meta/provinceStationCounts`'a yazar. `npm run province-counts` ile elle,
+ayrıca `scan-provinces`/`dedupe-provinces`'ın sonunda (bir şey değiştiyse)
+otomatik çağrılıyor. Amaç: Türkiye görünümünde (çerçeve > 12 il) her ilin
+istasyonunu tek tek yüklemeden il balonunda sayı göstermek —
+`src/services/provinceStationCounts.ts` istemci tarafı okur,
+`stationStore.ensureProvinceCounts` önbellekler, `useMapStations` kullanır.
+Kural: `firestore.rules` → `meta/provinceStationCounts`, `allow write: if false`.
+
 ### EPDK karşılaştırması → özyinelemeli ızgara + yakın-kopya + parçalı belge (2026-09-08)
 
 EPDK'nın Eylül 2026 halka açık istasyon listesiyle (16.759 kayıt = 13.055
