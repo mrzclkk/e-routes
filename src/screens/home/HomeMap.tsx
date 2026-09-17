@@ -1,9 +1,15 @@
 import { useEffect, useRef } from 'react';
 import { StyleSheet } from 'react-native';
-import MapView, { PROVIDER_GOOGLE, type EdgePadding, type Region } from 'react-native-maps';
+import MapView, {
+  PROVIDER_GOOGLE,
+  type EdgePadding,
+  type LongPressEvent,
+  type Region,
+} from 'react-native-maps';
 import { useCompassHeading, useMapPreferences } from '@/hooks';
 import { acikHaritaStili } from '@/theme/mapStyle';
 import { ODAK_ZOOM, useHome } from '@/screens/home/HomeContext';
+import type { Coords } from '@/types';
 import type { ReactNode } from 'react';
 
 /** Konum yokken haritanın açılacağı yer: Türkiye'nin tamamı. */
@@ -16,6 +22,8 @@ type Props = {
   onPanStart?: () => void;
   /** Boş haritaya dokunuş. */
   onPress?: () => void;
+  /** Uzun basış — yol tarifinde hedef seçimi (Google/Apple deseni). */
+  onLongPress?: (coords: Coords) => void;
   /** Katmanlar: istasyonlar, rota, pinler. */
   children?: ReactNode;
 };
@@ -41,7 +49,7 @@ function PusulaTakibi() {
  * Harita tipi ve trafik `useMapPreferences`'tan; uydu/hibritte özel stil
  * verilmez (Google uydu karolarında stil yok sayılıyor ama POI ayarı karışıyor).
  */
-export default function HomeMap({ padding, onPanStart, onPress, children }: Props) {
+export default function HomeMap({ padding, onPanStart, onPress, onLongPress, children }: Props) {
   const { mapRef, location, mapReady, trackingMode, onRegionChange, onMapLayout, onMapReady } =
     useHome();
   const mapType = useMapPreferences((s) => s.mapType);
@@ -95,6 +103,11 @@ export default function HomeMap({ padding, onPanStart, onPress, children }: Prop
         onRegionChangeComplete={onRegionChange}
         onPanDrag={onPanStart}
         onPress={onPress}
+        onLongPress={
+          onLongPress
+            ? (olay: LongPressEvent) => onLongPress(olay.nativeEvent.coordinate)
+            : undefined
+        }
         mapPadding={padding}
         // İzin verilmemişken `showsUserLocation` iOS izin penceresini kendiliğinden
         // açardı — kullanıcı nedenini okumadan. İzin akışı sayfadaki kartın işi.
