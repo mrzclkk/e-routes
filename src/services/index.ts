@@ -102,3 +102,5 @@ export {
   loadProvinceStationCounts,
   type ProvinceStationCounts,
 } from '@/services/provinceStationCounts';
+
+export { mergeSearchResults } from '@/services/unifiedSearch';

@@ -14,6 +14,8 @@ import { useLiveLocation } from '@/hooks/useLiveLocation';
 import { useProvinceStations } from '@/hooks/useProvinceStations';
 import { filterToViewport, useAreaStations } from '@/hooks/useAreaStations';
 import { useMapStations } from '@/hooks/useMapStations';
+import { useUnifiedSearch } from '@/hooks/useUnifiedSearch';
+import { searchPlaces } from '@/services/providers/tomtom';
 
 vi.mock('@/services/routing', () => ({ computeRoutes: vi.fn() }));
 vi.mock('@/services/routeStations', () => ({
@@ -26,6 +28,17 @@ vi.mock('@/services/chargingStations', () => ({
 }));
 // stationStore GERÇEK; yalnızca en alttaki repo çağrısını (Firestore) mock'luyoruz.
 vi.mock('@/services/stationRepository', () => ({ loadProvince: vi.fn() }));
+vi.mock('@/services/providers/tomtom', () => ({
+  fetchCopyrightCaption: vi.fn(),
+  searchPlaces: vi.fn(),
+}));
+// `useUnifiedSearch` `@/services` barrel'ından okuyor, o da `externalMaps`'i
+// (Linking/Platform) içeri alıyor — Vitest react-native kaynağını
+// ayrıştıramıyor (tests/externalMaps.test.ts ile aynı desen).
+vi.mock('react-native', () => ({
+  Linking: { openURL: vi.fn() },
+  Platform: { OS: 'ios' },
+}));
 
 const coords = { latitude: 40, longitude: 30 };
 const route: Route = {
@@ -256,5 +269,36 @@ test('useMapStations zoom 17de kümeleme yapmaz, iki ayrı istasyon döner', asy
   });
   expect(hook.result.items.every((o) => o.kind === 'station')).toBe(true);
   expect(hook.result.items.map((o) => o.id).sort()).toEqual(['a', 'b']);
+  await hook.unmount();
+});
+
+test('useUnifiedSearch: searchPlaces 350 ms sonra döner, loading kapanır, charging yer gelmez, il yüklenir', async () => {
+  vi.useFakeTimers();
+  vi.mocked(loadProvince).mockResolvedValue({ stations: [], source: 'cache' });
+  const near = { latitude: 40.76, longitude: 30.34 };
+  const yerler = [
+    { id: 'sehir', name: 'Sakarya', address: '', coords: near, kind: 'city' },
+    { id: 'sarj', name: 'Sakarya Şarj', address: '', coords: near, kind: 'charging' },
+  ] as Awaited<ReturnType<typeof searchPlaces>>;
+  const bekleyen = deferred<typeof yerler>();
+  vi.mocked(searchPlaces).mockReturnValue(bekleyen.promise);
+
+  const hook = await renderHook(
+    ({ query, near: n }: { query: string; near: typeof near | null }) => useUnifiedSearch(query, n),
+    { query: 'sakarya', near },
+  );
+  expect(hook.result.loading).toBe(true);
+  expect(loadProvince).toHaveBeenCalledWith('Sakarya');
+
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(350);
+  });
+  bekleyen.resolve(yerler);
+  await act(async () => {
+    await Promise.resolve();
+  });
+
+  expect(hook.result.loading).toBe(false);
+  expect(hook.result.sections.places.map((p) => p.id)).toEqual(['place:sehir']);
   await hook.unmount();
 });
