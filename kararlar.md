@@ -17,23 +17,24 @@ Kararlar"a taşınır ve gerekçesi yazılır. Karar değişirse eski satır sil
 
 ## Durum
 
-| Faz                                       | Durum                                                                                                                  | Sorumlu                           |
-| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
-| **0 — Ortam kurulumu ve proje iskeleti**  | ✅ Tamamlandı (2026-09-04, Selim)                                                                                      | Ortak                             |
-| **1 — Navigasyon iskeleti**               | ✅ Tamamlandı (2026-09-04, Selim)                                                                                      | Selim                             |
-| **2 — Firebase, Auth, Profil**            | ✅ Tamamlandı (2026-09-04, Selim + Mirza)                                                                              | Selim (UI) + Mirza (servis)       |
-| **3 — Harita + konum izni**               | ✅ Tamamlandı (2026-09-05, Selim + Mirza)                                                                              | Selim (UI) + Mirza (servis)       |
-| **4 — Şarj istasyonu verisi**             | ✅ Tamamlandı (2026-09-05, Mirza)                                                                                      | Mirza                             |
-| **5 — İstasyon listesi**                  | ✅ Tamamlandı (2026-09-06, Selim); sonra Türkiye çapı il/ilçe için yeniden yapılandırıldı                              | Selim                             |
-| **6 — İstasyon detay + puanlama**         | ✅ Tamamlandı (2026-09-06, Selim + Mirza)                                                                              | Selim (UI) + Mirza (servis)       |
-| **7 — Rota oluşturma**                    | ✅ Servis + UI bitti (2026-09-06) — gerçek cihaz doğrulaması bekliyor                                                  | Selim (UI) + Mirza (servis)       |
-| **8 — Rota üzerinde istasyon**            | ✅ Servis + UI bitti (2026-09-06) — gerçek cihaz doğrulaması bekliyor                                                  | Selim (UI) + Mirza (servis)       |
-| **9 — Canlı konum / en yakın**            | ✅ Servis + UI bitti — Faz 9 çekmece etkileşimi elle denenmedi                                                         | Selim (UI) + Mirza (servis)       |
-| **10 — Cila / yayına hazırlık**           | ✅ Servis + UI bitti — EAS build + gerçek cihaz kabul turu bekliyor                                                    | Selim (UI) + Mirza (servis)       |
-| **İstasyon verisi — DB öncelikli**        | ✅ Tarama (81/81 il) + Google enrichment (81/81) + okuma katmanı bitti (2026-09-08) — gerçek cihaz kabul turu bekliyor | Ortak (Selim yönlendirdi)         |
-| **Spec 1 — Rota-üzeri istasyon (akıllı)** | ✅ Phase 0 + Track A + Track B `main`'de — gerçek cihaz/simülatör doğrulaması bekliyor                                 | Selim (Track B) + Mirza (Track A) |
-| **Spec 2A — Rota ekranı + OSRM `/route`** | ✅ Phase 0 + Track A + Track B + B5 simülatör doğrulaması tamamlandı, `main`'de                                        | Selim (Track B) + Mirza (Track A) |
-| **Spec 2B — NavScreen (sessiz rehber)**   | ✅ Phase 0 + Track A + Track B `main`'de + B4 simülatör doğrulaması (2026-09-08) geçti                                 | Mirza (Track A + Track B)         |
+| Faz                                       | Durum                                                                                                                  | Sorumlu                                     |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| **0 — Ortam kurulumu ve proje iskeleti**  | ✅ Tamamlandı (2026-09-04, Selim)                                                                                      | Ortak                                       |
+| **1 — Navigasyon iskeleti**               | ✅ Tamamlandı (2026-09-04, Selim)                                                                                      | Selim                                       |
+| **2 — Firebase, Auth, Profil**            | ✅ Tamamlandı (2026-09-04, Selim + Mirza)                                                                              | Selim (UI) + Mirza (servis)                 |
+| **3 — Harita + konum izni**               | ✅ Tamamlandı (2026-09-05, Selim + Mirza)                                                                              | Selim (UI) + Mirza (servis)                 |
+| **4 — Şarj istasyonu verisi**             | ✅ Tamamlandı (2026-09-05, Mirza)                                                                                      | Mirza                                       |
+| **5 — İstasyon listesi**                  | ✅ Tamamlandı (2026-09-06, Selim); sonra Türkiye çapı il/ilçe için yeniden yapılandırıldı                              | Selim                                       |
+| **6 — İstasyon detay + puanlama**         | ✅ Tamamlandı (2026-09-06, Selim + Mirza)                                                                              | Selim (UI) + Mirza (servis)                 |
+| **7 — Rota oluşturma**                    | ✅ Servis + UI bitti (2026-09-06) — gerçek cihaz doğrulaması bekliyor                                                  | Selim (UI) + Mirza (servis)                 |
+| **8 — Rota üzerinde istasyon**            | ✅ Servis + UI bitti (2026-09-06) — gerçek cihaz doğrulaması bekliyor                                                  | Selim (UI) + Mirza (servis)                 |
+| **9 — Canlı konum / en yakın**            | ✅ Servis + UI bitti — Faz 9 çekmece etkileşimi elle denenmedi                                                         | Selim (UI) + Mirza (servis)                 |
+| **10 — Cila / yayına hazırlık**           | ✅ Servis + UI bitti — EAS build + gerçek cihaz kabul turu bekliyor                                                    | Selim (UI) + Mirza (servis)                 |
+| **İstasyon verisi — DB öncelikli**        | ✅ Tarama (81/81 il) + Google enrichment (81/81) + okuma katmanı bitti (2026-09-08) — gerçek cihaz kabul turu bekliyor | Ortak (Selim yönlendirdi)                   |
+| **Spec 1 — Rota-üzeri istasyon (akıllı)** | ✅ Phase 0 + Track A + Track B `main`'de — gerçek cihaz/simülatör doğrulaması bekliyor                                 | Selim (Track B) + Mirza (Track A)           |
+| **Spec 2A — Rota ekranı + OSRM `/route`** | ✅ Phase 0 + Track A + Track B + B5 simülatör doğrulaması tamamlandı, `main`'de                                        | Selim (Track B) + Mirza (Track A)           |
+| **Spec 2B — NavScreen (sessiz rehber)**   | ✅ Phase 0 + Track A + Track B `main`'de + B4 simülatör doğrulaması (2026-09-08) geçti                                 | Mirza (Track A + Track B)                   |
+| **V2 — Apple Haritalar arayüzü**          | 🟡 Spec + plan + görev bölüşümü `main`'de (2026-09-17); Phase 0 başladı                                                | Selim (Phase 0 + Track B) + Mirza (Track A) |
 
 ---
 
@@ -42,32 +43,33 @@ Kararlar"a taşınır ve gerekçesi yazılır. Karar değişirse eski satır sil
 Dosya uzun; bir konuyu tümünü okumadan bulmak için. Başlıklar `## Alınan
 Kararlar — …` biçiminde, aşağıda kısaltıldı.
 
-| Konu                                                                                | Bölüm                                                                                                                                                  |
-| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Proje yönü, yığın (Firebase / Google Maps / RN Navigation seçimi)                   | "Proje yönü", "Faz 0", "Faz 1"                                                                                                                         |
-| Firebase, Auth, araç profili, `firestore.rules`                                     | "Faz 2 (servis)", "Faz 2 nasıl bağlandı"                                                                                                               |
-| Harita, konum izni akışı                                                            | "Faz 3"                                                                                                                                                |
-| Simülatör GPS sahte / `sim:tr` / kalıcı değil                                       | "`npm run sim:tr` — simülatör konumu kalıcı değil"                                                                                                     |
-| İstasyon sağlayıcı seçimi (TomTom birincil, OCM yedek), kota, misafir girişi        | "Faz 4", "Maliyet ve misafir girişi"                                                                                                                   |
-| İl/ilçe bölge araması, `provinceStations/{il}` Firestore önbelleği, tarama script'i | "İl/ilçe bölge araması", "Ek — Firestore önbelleği"                                                                                                    |
-| **Tarama şişmesi (iller-arası kopya), `provinceForPoint`, il-atama filtresi**       | "İl-atama ve dedup — tarama şişmesi düzeltmesi"                                                                                                        |
-| **Harita / liste / rota'nın DB'den okuması, `stationRepository` + `stationStore`**  | "DB öncelikli istasyon verisi, okuma tarafı"                                                                                                           |
-| Puanlama servisi + istasyon detay + canlı doluluk                                   | "Faz 6 (servis)", "Faz 6 eki: adres ve canlı doluluk", "Faz 6 arayüzü"                                                                                 |
-| Rota hesaplama + rota koridoru istasyonları                                         | "Faz 7", "Faz 8" (+ arayüz bölümleri)                                                                                                                  |
-| Canlı konum / en yakın çekmecesi                                                    | "Faz 9", "Faz 9 arayüzü: çekmece + arama"                                                                                                              |
-| Hata yönetimi, EAS build, ikon/splash, marka rengi                                  | "Faz 10", "Logoya göre marka rengi", "2026-09-07 — değişiklik kayıtları"                                                                               |
-| Harita pin şekli + HPC/DC/AC soket filtreleri (+ 150 pin sınırı etkileşimi)         | "Harita filtreleri + pin/splash iterasyonu"                                                                                                            |
-| **Araç kataloğu + operatör fiyatları (Firestore referans koleksiyonları)**          | "Firestore referans koleksiyonları + arayüz cilası"                                                                                                    |
-| **İstasyon fiyatı neden "yaklaşık" ve operatör bazlı**                              | ↳ "İstasyon fiyatı — neden operatör + tip ve neden yaklaşık"                                                                                           |
-| **Harita ölçeği / çekmece yüksekliği / `mapPadding`**                               | ↳ "Harita ölçeği, çekmece yüksekliği, `mapPadding`"                                                                                                    |
-| **Rota başlangıç noktası seçimi, `usePlaceSearch`**                                 | ↳ "Rota — başlangıç noktası artık seçilebiliyor"                                                                                                       |
-| **Ekranlar arası bağlantı (haritada göster / rota oluştur)**                        | ↳ "Ekranlar arası bağlantı denetimi"                                                                                                                   |
-| **TomTom kredisinin bitmesi (403 InsufficientFunds)**                               | ↳ "TomTom: günlük kota değil, kredi bitti"                                                                                                             |
-| **Rota hesabı Google'dan OSRM'e geçiş (Spec 2A), sessiz canlı rehber (Spec 2B)**    | ↳ "Rota-üzeri istasyon + canlı yol tarifi — routing sağlayıcı" (alt not) — ayrıntı `docs/superpowers/plans/2026-09-08-spec-2a-*.md` ve `-spec-2b-*.md` |
-| **App Store imzalama (90035), bundle kimliği `com.eroutes.app`, dSYM uyarıları**    | "App Store'a ilk yükleme: imzalama"                                                                                                                    |
-| Kim hangi klasöre dokunuyor                                                         | "Sahiplik — kim neye dokunuyor"                                                                                                                        |
-| Cevaplanmamış sorular (S3 anahtar kısıtlaması, S7 TomTom şartları)                  | "Açık Sorular"                                                                                                                                         |
-| **Şu an ne kaldı**                                                                  | "2026-09-07 — değişiklik kayıtları + sıradaki iş" → "Sıradaki iş"                                                                                      |
+| Konu                                                                                    | Bölüm                                                                                                                                                  |
+| --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Proje yönü, yığın (Firebase / Google Maps / RN Navigation seçimi)                       | "Proje yönü", "Faz 0", "Faz 1"                                                                                                                         |
+| Firebase, Auth, araç profili, `firestore.rules`                                         | "Faz 2 (servis)", "Faz 2 nasıl bağlandı"                                                                                                               |
+| Harita, konum izni akışı                                                                | "Faz 3"                                                                                                                                                |
+| Simülatör GPS sahte / `sim:tr` / kalıcı değil                                           | "`npm run sim:tr` — simülatör konumu kalıcı değil"                                                                                                     |
+| İstasyon sağlayıcı seçimi (TomTom birincil, OCM yedek), kota, misafir girişi            | "Faz 4", "Maliyet ve misafir girişi"                                                                                                                   |
+| İl/ilçe bölge araması, `provinceStations/{il}` Firestore önbelleği, tarama script'i     | "İl/ilçe bölge araması", "Ek — Firestore önbelleği"                                                                                                    |
+| **Tarama şişmesi (iller-arası kopya), `provinceForPoint`, il-atama filtresi**           | "İl-atama ve dedup — tarama şişmesi düzeltmesi"                                                                                                        |
+| **Harita / liste / rota'nın DB'den okuması, `stationRepository` + `stationStore`**      | "DB öncelikli istasyon verisi, okuma tarafı"                                                                                                           |
+| Puanlama servisi + istasyon detay + canlı doluluk                                       | "Faz 6 (servis)", "Faz 6 eki: adres ve canlı doluluk", "Faz 6 arayüzü"                                                                                 |
+| Rota hesaplama + rota koridoru istasyonları                                             | "Faz 7", "Faz 8" (+ arayüz bölümleri)                                                                                                                  |
+| Canlı konum / en yakın çekmecesi                                                        | "Faz 9", "Faz 9 arayüzü: çekmece + arama"                                                                                                              |
+| Hata yönetimi, EAS build, ikon/splash, marka rengi                                      | "Faz 10", "Logoya göre marka rengi", "2026-09-07 — değişiklik kayıtları"                                                                               |
+| Harita pin şekli + HPC/DC/AC soket filtreleri (+ 150 pin sınırı etkileşimi)             | "Harita filtreleri + pin/splash iterasyonu"                                                                                                            |
+| **Araç kataloğu + operatör fiyatları (Firestore referans koleksiyonları)**              | "Firestore referans koleksiyonları + arayüz cilası"                                                                                                    |
+| **İstasyon fiyatı neden "yaklaşık" ve operatör bazlı**                                  | ↳ "İstasyon fiyatı — neden operatör + tip ve neden yaklaşık"                                                                                           |
+| **Harita ölçeği / çekmece yüksekliği / `mapPadding`**                                   | ↳ "Harita ölçeği, çekmece yüksekliği, `mapPadding`"                                                                                                    |
+| **Rota başlangıç noktası seçimi, `usePlaceSearch`**                                     | ↳ "Rota — başlangıç noktası artık seçilebiliyor"                                                                                                       |
+| **Ekranlar arası bağlantı (haritada göster / rota oluştur)**                            | ↳ "Ekranlar arası bağlantı denetimi"                                                                                                                   |
+| **TomTom kredisinin bitmesi (403 InsufficientFunds)**                                   | ↳ "TomTom: günlük kota değil, kredi bitti"                                                                                                             |
+| **Rota hesabı Google'dan OSRM'e geçiş (Spec 2A), sessiz canlı rehber (Spec 2B)**        | ↳ "Rota-üzeri istasyon + canlı yol tarifi — routing sağlayıcı" (alt not) — ayrıntı `docs/superpowers/plans/2026-09-08-spec-2a-*.md` ve `-spec-2b-*.md` |
+| **App Store imzalama (90035), bundle kimliği `com.eroutes.app`, dSYM uyarıları**        | "App Store'a ilk yükleme: imzalama"                                                                                                                    |
+| **V2: sekmesiz tek ekran, alt sayfa, birleşik arama, kümeleme, dokunma geri bildirimi** | "2026-09-17 — V2: Apple Haritalar arayüzü" — ayrıntı `docs/superpowers/specs/2026-09-17-v2-*.md` ve `plans/2026-09-17-v2-*.md`                         |
+| Kim hangi klasöre dokunuyor                                                             | "Sahiplik — kim neye dokunuyor"                                                                                                                        |
+| Cevaplanmamış sorular (S3 anahtar kısıtlaması, S7 TomTom şartları)                      | "Açık Sorular"                                                                                                                                         |
+| **Şu an ne kaldı**                                                                      | "2026-09-07 — değişiklik kayıtları + sıradaki iş" → "Sıradaki iş"                                                                                      |
 
 ---
 
@@ -3163,3 +3165,80 @@ Release derlemesi aç. Simülatör runtime'ı cihazın iOS'undan eskiyse bu tür
 çöküşleri göstermez. Crash log'u: `xcrun devicectl device info files --device
 <UDID> --domain-type systemCrashLogs`. Expo şablonu sahneyi kendisi
 benimsediğinde bu plugin kaldırılmalı.
+
+---
+
+## 2026-09-17 — V2: Apple Haritalar arayüzü (Selim yönlendirdi)
+
+v1 App Store'a gönderildi. V2'nin ana hedefi arayüz: **Apple Haritalar'ın (iOS 26)
+neredeyse birebir görünümü ve akışı, bizim renklerimiz ve işlevlerimizle.**
+Kullanıcı spec + plan + görev bölüşümünü önceden onayladı ("hepsini onaylıyorum").
+
+- Tasarım: [`docs/superpowers/specs/2026-09-17-v2-apple-haritalar-arayuz-tasarim.md`](docs/superpowers/specs/2026-09-17-v2-apple-haritalar-arayuz-tasarim.md)
+- Plan: [`docs/superpowers/plans/2026-09-17-v2-apple-haritalar-arayuz.md`](docs/superpowers/plans/2026-09-17-v2-apple-haritalar-arayuz.md)
+- Mirza'nın görev belgesi: [`docs/mirza-v2-gorevleri-2026-09-17.md`](docs/mirza-v2-gorevleri-2026-09-17.md)
+
+Referans: Apple Haritalar simülatörde (iPhone 17 Pro, iOS 26.5, açık mod) uçtan uca
+gezildi — açılış kapsülü, üç sayfa basamağı, arama odağı, sonuç satırları, yer kartı,
+yol tarifi, hesap sayfası, tercihler, harita modları, kategori araması ve gruplama.
+Ölçüler spec'in "Referans" tablosunda.
+
+### Kararlar
+
+- **Harita zemini Google kalıyor** (kullanıcı kararı). iOS'ta MapKit'e geçiş
+  değerlendirildi (Apple görünümüne en kısa yol) ve reddedildi. Apple'ın soluk
+  paleti `customMapStyle` ile yaklaştırılır.
+- **Sekmeler kalkıyor.** Tek `Home` ekranı: harita + tek kalıcı alt sayfa
+  (`MapSheet`, panel yığını) + yüzen kontroller. Modal akışlar (hesap, tercihler,
+  filtreler, harita modları, formlar) native `formSheet`.
+- **Ana sayfa `@gorhom/bottom-sheet` 5 + Reanimated 4 + Gesture Handler.** v1'in
+  `BottomDrawer`'ı (`Animated` + `PanResponder`) yalnız tutamaçtan sürükleniyor, liste
+  kaydırmasını devralamıyordu. Native `formSheet` ana sayfa için olmaz: programatik
+  basamak değiştirme API'si yok ve sürekli konum vermiyor (kontroller sayfayla
+  akamaz). Native paket bedeli (bir kez tam derleme) Apple sadakati için kabul.
+- **Yerel Liquid Glass (`expo-glass-effect`), SF Symbols (`expo-symbols`), haptic
+  (`expo-haptics`).** Hepsi SDK 57 matrisinde. `Marker` içlerinde SF Symbol yok —
+  Google iOS işaretçiyi bitmap'e çeviriyor, yerel sembolün buna girdiği doğrulanmadı.
+- **Birleşik arama:** tek kutu, iki bölüm. İstasyon = turuncu/teal şimşek dairesi,
+  gidilecek yer = gri daire + rota oku. TomTom'un `charging` yer sonuçları Yerler'e
+  girmez. Yer ikonları turuncu OLMAZ (`colors.dc` = DC anlamı).
+- **Kümeleme `supercluster`, eşik ekranda 56 pt.** Kullanıcı "km sınırı" istedi; sabit
+  km her yakınlıkta çalışmaz (Türkiye'de hiçbir şey, sokakta her şey birleşirdi). 56 pt
+  yakınlığa göre gerçek mesafeye döner: z10 ≈ 6,5 km · z12 ≈ 1,6 km · z14 ≈ 410 m ·
+  z15 ≈ 200 m · **z ≥ 16 kümeleme yok**. Çerçeve 12'den fazla ili kesiyorsa il balonları
+  (`meta/provinceStationCounts`). Küme balonu marka yeşili — karışık kümeyi turuncuya
+  boyamak "hepsi DC" yalanı olur.
+- **Dokunulabilen her şey `PressableScale`** (yaylı küçülme + solma + haptic;
+  "Hareketi azalt"ta yalnız solma). ESLint `no-restricted-imports` ile zorunlu (B9).
+- **Filtreler ortak mağazada** (`useStationFilters`: `tiers`, `minPowerKw`,
+  `onlyCompatible`, `showRestricted`) — harita, listeler ve filtre sayfası aynı kaynağı
+  okur. v1'de HPC/DC/AC MapScreen'in, en düşük güç StationsScreen'in yerel state'iydi.
+
+### Yeni tuzaklar (kod yazarken)
+
+- **Reanimated shared value'da `.value` yerine `.get()` / `.set()`.** React Compiler
+  lint'i `.value` atamasını hook dönüşünü değiştirmek sayıp işaretliyor.
+- **`GlassView` (ya da atasının) opaklığı 0 olursa cam hiç çizilmez** (expo-glass-effect
+  bilinen sorunu). Solan yüzeyde en az `0.01` + `pointerEvents="none"`.
+- **Kök `GestureHandlerRootView` şart** — olmadan gorhom sayfası sessizce sürüklenmez.
+- **Phase 0 native paket ekledi:** `main`'i çeken herkes `npm install` + `npm run ios`
+  (tam derleme) yapmalı; eski derleme açılışta çöker.
+
+### Sahiplik istisnaları
+
+- **Phase 0 (Selim):** `src/types/map.ts`, `src/types/search.ts`,
+  `src/store/stationFilters.ts`, `src/store/mapPreferences.ts`,
+  `src/hooks/useMapStations.ts`, `src/hooks/useUnifiedSearch.ts` sözleşme olarak Selim
+  tarafından yazılır (Spec 1 Phase 0 deseni). **İmzalar donduruldu;** gövdeleri Mirza
+  A1–A4'te gerçekler.
+- **Track A (Mirza), Selim'in katmanında:** `src/screens/NavScreen.tsx`,
+  `src/components/ManeuverBanner.tsx`, `src/screens/auth/*`,
+  `src/screens/SettingsScreen.tsx`, `src/screens/VehicleFormScreen.tsx`, yeni
+  `src/screens/VehiclesScreen.tsx`, `src/components/VehiclePicker.tsx` — içerik/görünüm.
+  Rota kaydı (`RootNavigator`) Selim'de kalır.
+
+### Dal sırası
+
+`selim/v2-faz0-sozlesme` → `main` · `selim/v2-tasarim-sistemi` (B1) → `main` erken ·
+`mirza/v2-kumeleme-arama` (A1–A4) → `main` · `mirza/v2-surus-formlar` (A5–A6, B1'den
+sonra) → `main` · `selim/v2-arayuz` (B2–B10) eşlik sağlanınca tek seferde `main`.
