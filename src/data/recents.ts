@@ -54,3 +54,67 @@ export async function sonIstasyonEkle(istasyon: Station): Promise<Station[]> {
   await yaz(ISTASYON_ANAHTARI, guncel);
   return guncel;
 }
+
+/*
+ * V2 — birleşik "Son Arananlar".
+ *
+ * Tek arama kutusu hem istasyon hem yer aradığı için tek liste: en yeni başta,
+ * satırın ikonu türünü söylüyor. v1'in iki ayrı listesi ilk okumada bir kez
+ * birleştirilip yeni anahtara yazılıyor (önce istasyonlar — v1'de zaman damgası
+ * yoktu, gerçek sıra bilinmiyor). Eski iki anahtar B10'a kadar v1 ekranları
+ * için duruyor.
+ */
+
+const BIRLESIK_ANAHTAR = 'recents:v2';
+
+export type RecentItem =
+  | { kind: 'station'; station: Station; at: number }
+  | { kind: 'place'; place: PlaceResult; at: number };
+
+export type RecentInput =
+  { kind: 'station'; station: Station } | { kind: 'place'; place: PlaceResult };
+
+function kimlik(oge: RecentInput): string {
+  return oge.kind === 'station' ? `station:${oge.station.id}` : `place:${oge.place.id}`;
+}
+
+export async function sonAramalariYukle(): Promise<RecentItem[]> {
+  let ham: string | null;
+  try {
+    ham = await AsyncStorage.getItem(BIRLESIK_ANAHTAR);
+  } catch {
+    return [];
+  }
+  if (ham !== null) return yukle<RecentItem>(BIRLESIK_ANAHTAR);
+
+  // İlk açılış ya da v1'den geçiş: eski iki listeyi bir kez birleştir.
+  const [istasyonlar, yerler] = await Promise.all([sonIstasyonlariYukle(), sonYerleriYukle()]);
+  const birlesik: RecentItem[] = [
+    ...istasyonlar.map((station): RecentItem => ({ kind: 'station', station, at: 0 })),
+    ...yerler.map((place): RecentItem => ({ kind: 'place', place, at: 0 })),
+  ].slice(0, EN_FAZLA);
+  await yaz(BIRLESIK_ANAHTAR, birlesik);
+  return birlesik;
+}
+
+export async function sonAramaEkle(oge: RecentInput): Promise<RecentItem[]> {
+  const mevcut = await sonAramalariYukle();
+  const anahtar = kimlik(oge);
+  const yeni: RecentItem =
+    oge.kind === 'station'
+      ? { kind: 'station', station: oge.station, at: Date.now() }
+      : { kind: 'place', place: oge.place, at: Date.now() };
+  const guncel = [yeni, ...mevcut.filter((r) => kimlik(r) !== anahtar)].slice(0, EN_FAZLA);
+  await yaz(BIRLESIK_ANAHTAR, guncel);
+  return guncel;
+}
+
+export async function sonAramalariTemizle(): Promise<void> {
+  try {
+    await Promise.all(
+      [BIRLESIK_ANAHTAR, YER_ANAHTARI, ISTASYON_ANAHTARI].map((k) => AsyncStorage.removeItem(k)),
+    );
+  } catch {
+    // Silinemezse sessizce vazgeç — kritik değil.
+  }
+}

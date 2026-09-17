@@ -10,6 +10,7 @@ import MapChrome from '@/screens/home/MapChrome';
 import MapSheet from '@/screens/home/MapSheet';
 import { SheetProvider, useSheet } from '@/screens/home/SheetContext';
 import HomePanel from '@/screens/home/panels/HomePanel';
+import SearchPanel from '@/screens/home/panels/SearchPanel';
 import type { PanelEntry } from '@/utils/sheetPanels';
 import { colors, spacing, type as typeScale } from '@/theme';
 
@@ -58,6 +59,8 @@ function HomeIcerik() {
     switch (entry.panel.kind) {
       case 'home':
         return <HomePanel />;
+      case 'search':
+        return <SearchPanel mode={entry.panel.mode} />;
       default:
         return <GeciciPanel baslik={entry.panel.kind} />;
     }

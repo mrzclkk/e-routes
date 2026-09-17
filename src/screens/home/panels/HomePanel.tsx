@@ -1,8 +1,25 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Linking, StyleSheet, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { CircleButton, SearchBar } from '@/components';
-import { useAuth } from '@/hooks';
+import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
+import Animated, { Extrapolation, interpolate, useAnimatedStyle } from 'react-native-reanimated';
+import {
+  Button,
+  CircleButton,
+  IconCircle,
+  ListRow,
+  ListSection,
+  QuickFindButton,
+  SearchBar,
+  SectionHeader,
+} from '@/components';
+import { useAuth, useLiveLocation, useTomTomAttribution, useVehicles } from '@/hooks';
+import { sonAramalariYukle, type RecentItem } from '@/data/recents';
+import { useHome } from '@/screens/home/HomeContext';
 import { useSheet } from '@/screens/home/SheetContext';
+import SearchResultRow from '@/screens/home/panels/SearchResultRow';
+import type { SearchResult, Station, StationCategory } from '@/types';
+import { distanceMeters } from '@/utils/geo';
 import { colors, spacing, type as typeScale } from '@/theme';
 
 /** Görünen addan iki baş harf ("Selim Şen" → "SŞ"); yoksa e-postanın ilk harfi. */
@@ -17,13 +34,16 @@ function basHarfler(ad: string | null | undefined, eposta: string | null | undef
   return (eposta ?? '').charAt(0).toLocaleUpperCase('tr');
 }
 
+/** Ana sayfada gösterilen satır sayısı — fazlası bölüm başlığının › ile. */
+const BOLUM_SATIRI = 3;
+
 /**
- * Arama satırı: kutu + profil dairesi (Apple Haritalar küçük kapsülü). Kutu
- * burada yazılamaz; dokununca arama paneli açılır ve büyük basamakta odaklanır.
+ * Arama satırı: kutu + profil dairesi (Apple Haritalar kapsülü). Kutu burada
+ * yazılamaz; dokununca arama paneli büyük basamakta odaklanarak açılır.
  */
 export function HomeSearchRow() {
   const navigation = useNavigation();
-  const { dispatch } = useSheet();
+  const { top, dispatch } = useSheet();
   const { isGuest, user, profile } = useAuth();
   const harfler = isGuest ? '' : basHarfler(profile?.displayName ?? user?.displayName, user?.email);
 
@@ -36,6 +56,8 @@ export function HomeSearchRow() {
         placeholder="İstasyon veya yer ara"
         accessibilityLabel="İstasyon veya yer ara"
         onFocus={() => dispatch({ type: 'push', panel: { kind: 'search', mode: 'explore' } })}
+        // Büyük basamakta Apple deseni: opak zemin üstünde beyaz, gölgeli kutu.
+        elevated={top.detent === 'large'}
         style={styles.arama}
       />
       <CircleButton
@@ -54,17 +76,196 @@ export function HomeSearchRow() {
   );
 }
 
-/** `home` paneli. B3: yalnız arama satırı — bölümler B4'te. */
+function sonucaCevir(oge: RecentItem, merkez: { latitude: number; longitude: number } | null) {
+  if (oge.kind === 'station') {
+    return {
+      kind: 'station',
+      id: `station:${oge.station.id}`,
+      station: oge.station,
+      distanceM: merkez ? distanceMeters(merkez, oge.station.coords) : null,
+    } satisfies SearchResult;
+  }
+  return {
+    kind: 'place',
+    id: `place:${oge.place.id}`,
+    place: oge.place,
+    distanceM: merkez ? distanceMeters(merkez, oge.place.coords) : null,
+  } satisfies SearchResult;
+}
+
+/**
+ * `home` paneli (V2, spec "Panellerin ayrıntısı → home").
+ *
+ * Küçük basamakta yalnız arama satırı görünür; gövde kapsülün altındaki
+ * yüzme boşluğunda görünmesin diye küçük basamakta saydam — sayfa yukarı
+ * çekildikçe belirir.
+ */
 export default function HomePanel() {
+  const navigation = useNavigation();
+  const { location, focusCoords } = useHome();
+  const { top, dispatch, animatedIndex } = useSheet();
+  const { nearestStations } = useLiveLocation(location.coords);
+  const { defaultVehicle } = useVehicles();
+  const { isGuest } = useAuth();
+  const tomtomAtfi = useTomTomAttribution();
+  const [sonlar, setSonlar] = useState<RecentItem[]>([]);
+
+  // Ana sayfa her göründüğünde (aramadan/karttan dönüşte) son arananları tazele.
+  useEffect(() => {
+    let canli = true;
+    void sonAramalariYukle().then((liste) => {
+      if (canli) setSonlar(liste);
+    });
+    return () => {
+      canli = false;
+    };
+  }, []);
+
+  const govdeStili = useAnimatedStyle(() => ({
+    opacity: interpolate(animatedIndex.get(), [0, 0.5], [0, 1], Extrapolation.CLAMP),
+  }));
+
+  const istasyonAc = (station: Station) => {
+    dispatch({ type: 'push', panel: { kind: 'station', station } });
+    focusCoords(station.coords);
+  };
+  const kategoriAc = (category: StationCategory) =>
+    dispatch({ type: 'push', panel: { kind: 'category', category, center: null } });
+
+  const yakinlar = nearestStations.slice(0, BOLUM_SATIRI);
+  const merkez = location.coords;
+
   return (
     <View style={styles.kap}>
       <HomeSearchRow />
+      <Animated.View style={[styles.kap, govdeStili]}>
+        <BottomSheetScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.govde}
+          // Küçük basamakta gövde kaydırılmasın: sürükleme sayfayı büyütsün.
+          scrollEnabled={top.detent !== 'collapsed'}
+        >
+          {location.status === 'denied' ? (
+            <>
+              <SectionHeader title="Konum izni gerekli" />
+              <ListSection footer="Konumun yakındaki istasyonları bulmak ve rota hesaplamak için kullanılır; hesabına kaydedilmez.">
+                <ListRow
+                  leading={<IconCircle icon="location" tone="brand" />}
+                  title="Sana en yakın şarj istasyonlarını gösterebilmek için konumunu bilmemiz gerekiyor."
+                  titleLines={3}
+                />
+              </ListSection>
+              <Button
+                label={location.canAskAgain ? 'Konum iznini ver' : 'Ayarları aç'}
+                block
+                onPress={() =>
+                  location.canAskAgain ? void location.request() : void Linking.openSettings()
+                }
+                style={styles.izinButonu}
+              />
+            </>
+          ) : null}
+
+          <SectionHeader title="Hızlı Bul" />
+          <View style={styles.hizliBul}>
+            <QuickFindButton
+              icon="bolt"
+              label="Hızlı şarj"
+              tone="dc"
+              onPress={() => kategoriAc('dc')}
+            />
+            <QuickFindButton
+              icon="bolt"
+              label="Ultra hızlı"
+              tone="brand"
+              onPress={() => kategoriAc('hpc')}
+            />
+            <QuickFindButton
+              icon="plug"
+              label="AC şarj"
+              tone="ac"
+              onPress={() => kategoriAc('ac')}
+            />
+            {defaultVehicle ? (
+              <QuickFindButton
+                icon="car"
+                label="Aracıma"
+                sublabel="uygun"
+                tone="brand"
+                onPress={() => kategoriAc('compatible')}
+              />
+            ) : (
+              <QuickFindButton
+                icon="car"
+                label="Araç"
+                sublabel={isGuest ? 'Giriş yap' : 'Ekle'}
+                tone="brand"
+                onPress={() =>
+                  isGuest ? navigation.navigate('Account') : navigation.navigate('VehicleForm', {})
+                }
+              />
+            )}
+          </View>
+
+          {yakinlar.length > 0 ? (
+            <>
+              <SectionHeader
+                title="Yakındaki İstasyonlar"
+                onPress={() => dispatch({ type: 'push', panel: { kind: 'stationList' } })}
+              />
+              <ListSection>
+                {yakinlar.map(({ station, distanceMeters: d }) => (
+                  <SearchResultRow
+                    key={station.id}
+                    result={{ kind: 'station', id: station.id, station, distanceM: d }}
+                    onPress={() => istasyonAc(station)}
+                  />
+                ))}
+              </ListSection>
+            </>
+          ) : null}
+
+          {sonlar.length > 0 ? (
+            <>
+              <SectionHeader
+                title="Son Arananlar"
+                onPress={() =>
+                  dispatch({ type: 'push', panel: { kind: 'search', mode: 'explore' } })
+                }
+              />
+              <ListSection>
+                {sonlar.slice(0, BOLUM_SATIRI).map((oge) => {
+                  const sonuc = sonucaCevir(oge, merkez);
+                  return (
+                    <SearchResultRow
+                      key={sonuc.id}
+                      result={sonuc}
+                      onPress={() => {
+                        if (oge.kind === 'station') istasyonAc(oge.station);
+                        else {
+                          dispatch({ type: 'push', panel: { kind: 'place', place: oge.place } });
+                          focusCoords(oge.place.coords);
+                        }
+                      }}
+                    />
+                  );
+                })}
+              </ListSection>
+            </>
+          ) : null}
+
+          {nearestStations.some(({ station }) => station.source === 'tomtom') ? (
+            // Atıf yalnız listede gerçekten TomTom kaynaklı istasyon varken (Madde 17.3).
+            <Text style={styles.atif}>{tomtomAtfi}</Text>
+          ) : null}
+        </BottomSheetScrollView>
+      </Animated.View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  kap: {},
+  kap: { flex: 1 },
   aramaSatiri: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   arama: { flex: 1 },
   avatar: {
@@ -76,4 +277,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   avatarMetni: { ...typeScale.headline, color: colors.onInk },
+  govde: { paddingBottom: spacing.xxxl * 2 },
+  hizliBul: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+  },
+  izinButonu: { marginTop: spacing.md },
+  atif: { ...typeScale.footnote, textAlign: 'center', marginTop: spacing.xl },
 });
