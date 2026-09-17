@@ -3407,6 +3407,44 @@ ekle — istasyon veya yer`) arama panelini açıp geri dönüyor — önceki
     kanıtlanmış desenleri (`ListRow.onPress`, `navigation.navigate`,
     `useStationFilters`) kullanıyor; B10 kabul turunda tek tek gezilmeli.
 
+### B10 kabul turu (2026-09-17, Mirza — `selim/v2-arayuz`'u `main`'e almadan önce)
+
+Selim'in "gözle doğrulanmadı" bıraktığı ekranları simülatörde tek tek gezdim
+(gerçek hesap: Mirza, gerçek konum Serdivan). Bulgular:
+
+- **Tercihler, Harita Modları (Standart/Uydu/Hibrit), Filtreler (DC anahtarı)** —
+  hepsi çalışıyor, harita gerçek zamanlı tepki veriyor; `docs/evidence/v2/
+b10-harita-modlari-uydu.png`.
+- **Araçlarım (A6) ve Hesap Ayarları (A6)** — Account'tan gerçek Firestore
+  verisiyle açılıyor; `docs/evidence/v2/b10-araclarim-gercek-veri.png`.
+  Küçük kozmetik not: `VehicleFormScreen`'de "En yüksek güç" satır başlığı
+  dar `ListRow` sağ sütununda kesiliyor ("En yüksek g…") — A6'nın kendi
+  kapsamında, sonraki cilalama turunda düzeltilecek.
+- **StationDetail kartı + DirectionsPanel (araç çipi)** — çalışıyor, "Araç:
+  BYD Atto 2" gerçek varsayılan araçla geliyor.
+- **CategoryPanel'de GERÇEK bir eksiklik bulundu ve düzeltildi (Mirza):**
+  panel yalnızca ZATEN YÜKLENMİŞ illerden (`stationStore.provinces`)
+  okuyordu; kullanıcı uygulamayı yeni açtıysa (harita hâlâ Türkiye geneli il
+  balonlarında, GPS'e henüz odaklanmadıysa) "Hızlı Bul" dairelerine basınca
+  yakınında onlarca istasyon olsa bile "Yakında istasyon bulunamadı"
+  gösteriyordu. Düzeltme `src/screens/home/panels/CategoryPanel.tsx`'e
+  `useUnifiedSearch`'teki (A3) aynı desenle bir `useEffect` ekledi:
+  `merkez`in (verilmişse `center`, yoksa GPS) ilini bir kez `ensureProvince`
+  ile yükle. Simülatörde önce-boş/sonra-dolu olarak doğrulandı
+  (`docs/evidence/v2/b10-kategori-paneli-konum-duzeltildi.png`) — react-
+  compiler-purity-reviewer PASS. **Sahiplik notu:** dosya Selim'in
+  katmanında (`src/screens/home/`); küçük, tek desenli, çakışma riski
+  taşımayan bir düzeltme olduğu için dal `main`'e alınmadan önce burada
+  yapıldı — Selim'e haber verilmeli.
+  - Bu arada simülatörde konum izni bu oturumda `getPermission()`'ın ilk
+    okuduğu durumda takılı kalmıştı (`xcrun simctl privacy grant location`
+    - uygulama yeniden başlatma gerekti); GERÇEK bir kod hatası değil,
+      simülatör/test ortamı tuzağı — bkz. hafıza dosyası
+      `simulator-tap-koordinatlari.md`.
+- **RouteStationsPanel ("Rota üstü istasyonlar" kapsülü)** — bu turda da
+  dokunuşum isabet etmedi (kısa test rotasında rota üstü istasyon da yoktu);
+  hâlâ yalnız kod incelemesiyle teyitli, bir sonraki turda gezilmeli.
+
 ### Dal sırası
 
 `selim/v2-faz0-sozlesme` → `main` · `selim/v2-tasarim-sistemi` (B1) → `main` erken ·

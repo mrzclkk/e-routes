@@ -1,9 +1,10 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { ListSection, SheetHeader } from '@/components';
 import { useVehicles } from '@/hooks';
-import { getStations, useStationStore } from '@/store/stationStore';
+import { provinceForPoint } from '@/data/turkeyProvinces';
+import { ensureProvince, getStations, useStationStore } from '@/store/stationStore';
 import { categoryPredicate, passesStationFilters, useStationFilters } from '@/store/stationFilters';
 import { useHome } from '@/screens/home/HomeContext';
 import { useSheet } from '@/screens/home/SheetContext';
@@ -46,6 +47,20 @@ export default function CategoryPanel({
   const onlyCompatible = useStationFilters((s) => s.onlyCompatible);
 
   const merkez = center ?? location.coords;
+
+  // Panel `merkez`e (verilmişse `center`, yoksa GPS) en yakın istasyonları
+  // gösteriyor ama yalnız ZATEN YÜKLENMİŞ illerden (`iller` — bkz. aşağı).
+  // Kullanıcı haritayı hiç o bölgeye kaydırmadıysa (ör. uygulamayı yeni açtı,
+  // harita hâlâ Türkiye geneli il balonlarında) ilgili il boş kalır ve
+  // "yakında istasyon bulunamadı" yanlış görünür. `useUnifiedSearch`'teki
+  // (A3) aynı desen: merkezin ilini bir kez `ensureProvince` ile yükle.
+  const merkezLat = merkez?.latitude;
+  const merkezLon = merkez?.longitude;
+  useEffect(() => {
+    if (merkezLat === undefined || merkezLon === undefined) return;
+    const il = provinceForPoint({ latitude: merkezLat, longitude: merkezLon });
+    if (il) void ensureProvince(il);
+  }, [merkezLat, merkezLon]);
 
   const liste = useMemo(() => {
     const kategoriYuklemi = categoryPredicate(category, defaultVehicle?.connectorTypes);
