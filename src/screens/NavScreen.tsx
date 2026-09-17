@@ -13,6 +13,7 @@ import {
   BackButton,
   Button,
   Card,
+  ClusterMarker,
   Icon,
   IconCircle,
   ListRow,
@@ -24,7 +25,7 @@ import {
   PressableScale,
   RouteStartDot,
   SheetBackground,
-  StationPin,
+  StationMarker,
 } from '@/components';
 import { acikHaritaStili } from '@/theme/mapStyle';
 import { useMapStations, useNavGuide, useRoutes, useTomTomAttribution, useVehicles } from '@/hooks';
@@ -478,26 +479,28 @@ function BitirKapsulu({ onPress }: { onPress: () => void }) {
   );
 }
 
-/** Tek istasyon `StationPin`, küme (B7 gelene kadar) basit sayı balonu. */
+/** Rota üstü istasyon/küme pinleri — B7'nin `StationMarker`/`ClusterMarker`'ı
+ *  (harita ekranlarıyla birebir görünüm). */
 function HaritaOgesi({ oge, onPress }: { oge: MapItem; onPress: (s: Station) => void }) {
   if (oge.kind === 'station') {
     return (
       <Marker
         coordinate={oge.station.coords}
-        anchor={{ x: 0.5, y: 1 }}
-        title={oge.station.name}
-        onCalloutPress={() => onPress(oge.station)}
+        anchor={{ x: 0.5, y: 0.5 }}
+        tracksViewChanges={false}
+        onPress={(olay) => {
+          olay.stopPropagation();
+          onPress(oge.station);
+        }}
       >
-        <StationPin currentType={oge.station.currentType} />
+        <StationMarker currentType={oge.station.currentType} />
       </Marker>
     );
   }
-  if (oge.kind === 'cluster') {
+  if (oge.kind === 'cluster' || oge.kind === 'province') {
     return (
       <Marker coordinate={oge.coords} anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges={false}>
-        <View style={styles.kumeYedek}>
-          <Text style={styles.kumeSayi}>{oge.count}</Text>
-        </View>
+        <ClusterMarker count={oge.count} />
       </Marker>
     );
   }
@@ -543,18 +546,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: spacing.md,
   },
-  kumeYedek: {
-    minWidth: 28,
-    height: 28,
-    borderRadius: 14,
-    paddingHorizontal: spacing.xs,
-    backgroundColor: colors.brand,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 2,
-    borderColor: colors.onInk,
-  },
-  kumeSayi: { ...typeScale.footnote, color: colors.onInk, fontWeight: '700' },
   overlay: {
     ...StyleSheet.absoluteFill,
     backgroundColor: colors.scrim,

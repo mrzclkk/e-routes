@@ -2,12 +2,12 @@ import { useCallback, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IconCircle, ListRow, ListSection, LoadingOverlay, SheetHeader } from '@/components';
-import { useVehicles } from '@/hooks';
+import { useMapStations, useVehicles } from '@/hooks';
 import { stationToPlace, type PlaceResult } from '@/services';
 import { env } from '@/config/env';
 import HomeMap from '@/screens/home/HomeMap';
 import { HomeProvider, useHome } from '@/screens/home/HomeContext';
-import MapChrome from '@/screens/home/MapChrome';
+import MapChrome, { type MapStatus } from '@/screens/home/MapChrome';
 import MapSheet from '@/screens/home/MapSheet';
 import { SheetProvider, useSheet } from '@/screens/home/SheetContext';
 import HomePanel from '@/screens/home/panels/HomePanel';
@@ -45,7 +45,7 @@ export default function HomeScreen() {
 
 function HomeIcerik() {
   const insets = useSafeAreaInsets();
-  const { location, setTrackingMode, focusCoords } = useHome();
+  const { location, viewport, setTrackingMode, focusCoords } = useHome();
   const { top, dispatch, metrics } = useSheet();
   const { defaultVehicle } = useVehicles();
   const planner = useRoutePlanner();
@@ -89,6 +89,29 @@ function HomeIcerik() {
   // süzülmüş, değilse 'all' (yalnızca kullanıcının filtreleri — B7).
   const haritaKategorisi = top.panel.kind === 'category' ? top.panel.category : 'all';
   const seciliIstasyonId = top.panel.kind === 'station' ? top.panel.station.id : null;
+
+  // Sol üst durum çipi (spec K5, Apple'ın hava durumu yeri): yükleniyor /
+  // yakınlaş / hata. Rota modunda gösterilmiyor — DirectionsPanel kendi
+  // durumunu (yükleniyor/hata) panelin içinde gösteriyor. `StationLayer`
+  // aynı hook'u kendi içinde de çağırıyor; `stationStore` önbellekli olduğu
+  // için bu ikinci çağrı ağ isteği DEĞİL, yalnızca aynı veriye ikinci abonelik.
+  const {
+    loading: istasyonlarYukleniyor,
+    error: istasyonHatasi,
+    scope,
+  } = useMapStations(viewport, {
+    category: haritaKategorisi,
+    vehicleConnectors: defaultVehicle?.connectorTypes,
+  });
+  const haritaDurumu: MapStatus = planner.destination
+    ? null
+    : istasyonHatasi
+      ? { text: istasyonHatasi, tone: 'danger' }
+      : istasyonlarYukleniyor
+        ? { text: 'İstasyonlar yükleniyor', tone: 'loading' }
+        : scope === 'provinces'
+          ? { text: 'İstasyonları görmek için yakınlaş', tone: 'info' }
+          : null;
 
   const renderPanel = useCallback(
     (entry: PanelEntry) => {
@@ -188,7 +211,7 @@ function HomeIcerik() {
           />
         )}
       </HomeMap>
-      <MapChrome status={null} />
+      <MapChrome status={haritaDurumu} />
       <MapSheet renderPanel={renderPanel} />
     </View>
   );

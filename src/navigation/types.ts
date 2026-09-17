@@ -1,6 +1,4 @@
-import type { NavigatorScreenParams } from '@react-navigation/native';
 import type { Route, Station } from '@/types';
-import type { PlaceResult } from '@/services';
 
 /**
  * Navigasyonun tip sözleşmesi.
@@ -13,39 +11,17 @@ import type { PlaceResult } from '@/services';
  * NOT: Bunlar navigasyon tipleri, veri tipleri değil. `Station`, `Vehicle`
  * gibi alan tipleri `src/types/` altında ve onları Mirza tanımlıyor; burada
  * yalnızca kullanılıyorlar.
+ *
+ * V2: sekme çubuğu yok (spec K4) — `TabParamList`/`Tabs` B10'da kaldırıldı.
+ * `Home` tek ana ekran; v1'in dört sekmesinin işlevi onun panellerinde.
  */
-
-/**
- * @deprecated V2'de sekme çubuğu yok (kayıtlı değil). Yalnız v1 ekran dosyaları
- * (MapScreen, RouteScreen, StationsScreen) B10'da silinene kadar derlensin
- * diye duruyor — yeni kodda KULLANMA.
- */
-export type TabParamList = {
-  /**
-   * İstasyonlar listesinden "Haritada göster" ile gelindiğinde odaklanılacak
-   * istasyon. `MapScreen` bunu görünce haritayı oraya götürüp kartını açıyor
-   * -- kullanıcı listedeki istasyonu haritada elle aramak zorunda kalmıyor.
-   */
-  Map: { focusStation?: Station } | undefined;
-  Stations: undefined;
-  /**
-   * Harita ekranındaki istasyon aramasından "rota oluştur" ile gelindiğinde
-   * varış noktası burada taşınıyor. `RouteScreen` bunu görünce arama
-   * kutusunu doldurup rotayı kendisi hesaplıyor — kullanıcı Rota sekmesine
-   * geçtiğinde ikinci kez arama yapmak zorunda kalmıyor.
-   */
-  Route: { destination?: PlaceResult } | undefined;
-  Profile: undefined;
-};
-
 export type RootStackParamList = {
   /** Oturum açılmamışken gösterilen ekranlar. */
   Login: undefined;
   Register: undefined;
 
-  /** Oturum açıldıktan sonraki ekranlar. */
-  /** @deprecated V2'de kayıtlı değil — bkz. `TabParamList`. Yeni kodda `Home`. */
-  Tabs: NavigatorScreenParams<TabParamList>;
+  /** V2 tek ana ekran: harita + MapSheet. */
+  Home: undefined;
   /**
    * İstasyon detayı.
    *
@@ -63,8 +39,6 @@ export type RootStackParamList = {
   /** Sessiz canlı rehber (Spec 2B). Seçili rota parametre olarak taşınır. */
   Navigation: { route: Route };
 
-  /** V2 tek ana ekran: harita + MapSheet. (B2'de `Tabs`'ın yerini alır.) */
-  Home: undefined;
   /** V2 formSheet'leri (native iOS sayfası). */
   Account: undefined;
   Vehicles: undefined;
