@@ -1,28 +1,126 @@
 import { create } from 'zustand';
-import type { Station } from '@/types';
+import {
+  HPC_THRESHOLD_KW,
+  type ChargeTier,
+  type ConnectorType,
+  type Station,
+  type StationCategory,
+} from '@/types';
 
 /**
- * İstasyon görünürlük tercihleri — oturum boyunca, ekranlar arası ortak.
+ * İstasyon görünürlük filtreleri — oturum boyunca, harita + listeler +
+ * `StationFilters` sayfası arasında ORTAK (V2). v1'de HPC/DC/AC çipleri
+ * MapScreen'in, en düşük güç StationsScreen'in yerel state'iydi; tek sayfa
+ * tasarımında aynı filtreyi üç yüzey okuyor.
  *
- * Şu an tek şey: EPDK'nın "Özel" (`access: 'restricted'`) işaretlediği
- * istasyonları göster/gizle. Varsayılan GİZLİ — uygulama "halka açık şarj
- * noktası bul" vaadinde, özel otoparklar/şantiye istasyonları listeyi
- * şişiriyordu (bkz. kararlar.md → "EPDK geocode-eşleştirme").
- *
- * `access` alanı olmayan ya da `unknown` olan istasyonlar HER ZAMAN görünür —
- * yalnızca kesin `restricted` olanlar gizleniyor.
+ * `showRestricted`: EPDK'nın "Özel" (`access: 'restricted'`) işaretlediği
+ * istasyonlar — varsayılan GİZLİ. Uygulama "halka açık şarj noktası bul"
+ * vaadinde; özel otoparklar/şantiye istasyonları listeyi şişiriyordu (bkz.
+ * kararlar.md → "EPDK geocode-eşleştirme"). `access` alanı olmayan ya da
+ * `unknown` olanlar HER ZAMAN görünür.
  */
-interface StationFilterState {
+export interface StationFilterValues {
   showRestricted: boolean;
-  setShowRestricted: (value: boolean) => void;
+  /** Boş küme = tip filtresi yok. */
+  tiers: ReadonlySet<ChargeTier>;
+  minPowerKw: number | null;
+  onlyCompatible: boolean;
 }
 
-export const useStationFilters = create<StationFilterState>((set) => ({
+interface StationFilterState extends StationFilterValues {
+  setShowRestricted: (value: boolean) => void;
+  toggleTier: (tier: ChargeTier) => void;
+  setMinPowerKw: (kw: number | null) => void;
+  setOnlyCompatible: (value: boolean) => void;
+  reset: () => void;
+}
+
+export const DEFAULT_STATION_FILTERS: StationFilterValues = {
   showRestricted: false,
+  tiers: new Set<ChargeTier>(),
+  minPowerKw: null,
+  onlyCompatible: false,
+};
+
+export const useStationFilters = create<StationFilterState>((set) => ({
+  ...DEFAULT_STATION_FILTERS,
   setShowRestricted: (value) => set({ showRestricted: value }),
+  toggleTier: (tier) =>
+    set((s) => {
+      const sonraki = new Set(s.tiers);
+      if (sonraki.has(tier)) sonraki.delete(tier);
+      else sonraki.add(tier);
+      return { tiers: sonraki };
+    }),
+  setMinPowerKw: (minPowerKw) => set({ minPowerKw }),
+  setOnlyCompatible: (onlyCompatible) => set({ onlyCompatible }),
+  // Yeni Set: varsayılan nesnenin kümesi paylaşılıp dışarıdan değiştirilmesin.
+  reset: () => set({ ...DEFAULT_STATION_FILTERS, tiers: new Set<ChargeTier>() }),
 }));
 
 /** `access` süzmesi — `restricted` olanları, tercih kapalıysa eler. */
 export function passesAccessFilter(station: Station, showRestricted: boolean): boolean {
   return showRestricted || station.access !== 'restricted';
+}
+
+const DC_SOKETLER = new Set<string>(['CCS2', 'CHAdeMO', 'Tesla']);
+
+/**
+ * Soketlerden tip: HPC = eşik üstü DC. Soket bilgisi yoksa her tipe UYAR —
+ * bilemediğimiz istasyonu filtreyle gizlemiyoruz (v1 MapScreen kuralı).
+ */
+export function stationMatchesTier(station: Station, tier: ChargeTier): boolean {
+  if (station.connectors.length === 0) return true;
+  return station.connectors.some((soket) => {
+    const dc = DC_SOKETLER.has(soket.type);
+    if (tier === 'ac') return !dc;
+    if (tier === 'dc') return dc;
+    return dc && (soket.powerKw ?? 0) >= HPC_THRESHOLD_KW;
+  });
+}
+
+/** Araç soketiyle uyum. Araç ya da soket bilgisi yoksa uyumlu sayılır. */
+export function isCompatible(
+  station: Station,
+  vehicleConnectors?: readonly ConnectorType[],
+): boolean {
+  if (!vehicleConnectors || vehicleConnectors.length === 0) return true;
+  if (station.connectors.length === 0) return true;
+  const kume = new Set<string>(vehicleConnectors);
+  return station.connectors.some((soket) => kume.has(soket.type));
+}
+
+/**
+ * Tüm filtreler. En düşük güç seçiliyken gücü BİLİNMEYEN istasyon elenir
+ * (v1 StationsScreen kuralı: kullanıcı açıkça eşik istedi, doğrulayamıyoruz).
+ */
+export function passesStationFilters(
+  station: Station,
+  values: StationFilterValues,
+  vehicleConnectors?: readonly ConnectorType[],
+): boolean {
+  if (!passesAccessFilter(station, values.showRestricted)) return false;
+  if (values.tiers.size > 0) {
+    let uyan = false;
+    for (const tier of values.tiers) if (stationMatchesTier(station, tier)) uyan = true;
+    if (!uyan) return false;
+  }
+  if (
+    values.minPowerKw !== null &&
+    (station.maxPowerKw === null || station.maxPowerKw < values.minPowerKw)
+  ) {
+    return false;
+  }
+  if (values.onlyCompatible && !isCompatible(station, vehicleConnectors)) return false;
+  return true;
+}
+
+/** Hızlı Bul / kategori paneli yüklemi. */
+export function categoryPredicate(
+  category: StationCategory,
+  vehicleConnectors?: readonly ConnectorType[],
+): (station: Station) => boolean {
+  if (category === 'all') return () => true;
+  if (category === 'compatible') return (s) => isCompatible(s, vehicleConnectors);
+  return (s) => stationMatchesTier(s, category);
 }

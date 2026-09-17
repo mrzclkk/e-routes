@@ -40,3 +40,27 @@ export type { Route, RouteStation, RouteStep } from '@/types/route';
 export { compareRouteStations, formatDetourLabel, formatDuration } from '@/types/route';
 
 export type { NavGuide, NavPhase, NextManeuver } from '@/types/nav';
+
+export type {
+  ChargeTier,
+  GeoBounds,
+  MapItem,
+  MapRegion,
+  MapType,
+  MapViewport,
+  StationCategory,
+} from '@/types/map';
+export {
+  CLUSTER_MAX_ZOOM,
+  HPC_THRESHOLD_KW,
+  MAX_PROVINCES_FOR_STATIONS,
+  zoomForViewport,
+} from '@/types/map';
+
+export type {
+  PlaceSearchResult,
+  SearchResult,
+  SearchSections,
+  StationSearchResult,
+} from '@/types/search';
+export { PLACE_QUERY_MIN, STATION_QUERY_MIN } from '@/types/search';
