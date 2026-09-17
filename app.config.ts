@@ -21,6 +21,22 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   slug: config.slug ?? 'e-route',
   plugins: [
     ...(config.plugins ?? []),
+    [
+      'expo-build-properties',
+      {
+        ios: {
+          // Xcode'un canlı (incremental) build motoru, "Based on dependency
+          // analysis" kapalı script fazlarını (CocoaPods'un XCFramework
+          // kurulum scriptleri) app kodunu derlemeden ÖNCE çalıştırmıyor --
+          // "module map file not found" hatasıyla defalarca yaşandı
+          // (2026-09-15/16), yalnızca Xcode GUI'de; `xcodebuild` CLI hep
+          // sorunsuz derledi. User Script Sandboxing bu script'lerin
+          // dosya sistemine normal erişimini kısıtlayıp sıralamayı bozuyor;
+          // kapatmak React Native + CocoaPods projelerinde bilinen düzeltme.
+          userScriptSandboxing: false,
+        },
+      },
+    ],
     // Özel yazı tiplerini native derlemeye gömer.
     'expo-font',
     // Destek e-postasını uygulamadan çıkmadan iOS'un native e-posta
@@ -92,14 +108,26 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     // sırasında '1'e sıfırlıyor (Xcode'da elle artırmak da kalıcı olmuyor,
     // bir sonraki `npm run ios`'ta kaybolur -- bkz. kararlar.md "App Store'a
     // ilk yükleme"). Build 1, 2 ve 3 zaten yüklendi (2026-09-09, 2026-09-10,
-    // 2026-09-11); yeni bir arşiv almadan önce bunu artır.
-    buildNumber: '4',
+    // 2026-09-11). Build 4'ün iki yükleme denemesi de Apple'ın sunucu
+    // işlemesinde "Failed" oldu (2026-09-15, hata 90683 — eksik
+    // NSMotionUsageDescription); yeni bir arşiv almadan önce bunu artır.
+    buildNumber: '5',
     infoPlist: {
       ...config.ios?.infoPlist,
       // Uygulama yalnız iOS/Firebase/HTTPS'in standart ve muaf şifrelemesini
       // kullanıyor; özel/non-standard kriptografi içermiyor. Apple'ın her
       // yüklemede aynı ihracat sorularını sormaması için açıkça bildiriyoruz.
       ITSAppUsesNonExemptEncryption: false,
+      // Uygulama hareket verisi KULLANMIYOR (`motionUsagePermission: false`,
+      // yukarıdaki expo-location eklentisinde). Buna rağmen App Store
+      // Connect binary'de Core Motion API'sine referans buldu ve build 4'ü
+      // reddetti (hata 90683, 2026-09-15): "If you're using external
+      // libraries or SDKs, they may reference APIs that require a purpose
+      // string... a purpose string is still required" -- muhtemelen Google
+      // Maps SDK ya da bir bağımlılık bu API'ye referans veriyor, kullanım
+      // izni olmasa da anahtar zorunlu.
+      NSMotionUsageDescription:
+        'E-Route hareket verisi kullanmaz. Bu izin, uygulamanın bağlı olduğu bazı kütüphanelerin gerektirdiği zorunlu bir bildirimdir.',
       // iOS 14+ bunu istemeden gerçek cihaz Metro'ya (Mac'teki yerel IP,
       // 192.168.x.x) bağlanamıyor -- izin isteği bile çıkmadan istek
       // sessizce başarısız oluyor, uygulama "No script URL provided"

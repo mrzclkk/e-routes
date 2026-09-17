@@ -52,5 +52,9 @@ scripts/.cache/
 /ios
 /android
 
+# xcodebuild arşiv/export çıktıları (xcarchive, ipa, dSYM) -- büyük binary,
+# repoya girmez.
+/build
+
 # Codex simülatör test ekran görüntüleri (docs/codex-sim-testleri.md)
 test-artifacts/
