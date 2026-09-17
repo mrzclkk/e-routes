@@ -1,7 +1,7 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { act } from 'react-test-renderer';
 import { deferred, renderHook } from './helpers';
-import type { Route, Station, StationAvailabilitySummary } from '@/types';
+import type { MapViewport, Route, Station, StationAvailabilitySummary } from '@/types';
 import { computeRoutes } from '@/services/routing';
 import { findStationsAlongRoute } from '@/services/routeStations';
 import { fetchAvailability } from '@/services/chargingStations';
@@ -13,6 +13,9 @@ import { useStationAvailability } from '@/hooks/useStationAvailability';
 import { useLiveLocation } from '@/hooks/useLiveLocation';
 import { useProvinceStations } from '@/hooks/useProvinceStations';
 import { filterToViewport, useAreaStations } from '@/hooks/useAreaStations';
+import { useMapStations } from '@/hooks/useMapStations';
+import { useUnifiedSearch } from '@/hooks/useUnifiedSearch';
+import { searchPlaces } from '@/services/providers/tomtom';
 
 vi.mock('@/services/routing', () => ({ computeRoutes: vi.fn() }));
 vi.mock('@/services/routeStations', () => ({
@@ -25,6 +28,17 @@ vi.mock('@/services/chargingStations', () => ({
 }));
 // stationStore GERÇEK; yalnızca en alttaki repo çağrısını (Firestore) mock'luyoruz.
 vi.mock('@/services/stationRepository', () => ({ loadProvince: vi.fn() }));
+vi.mock('@/services/providers/tomtom', () => ({
+  fetchCopyrightCaption: vi.fn(),
+  searchPlaces: vi.fn(),
+}));
+// `useUnifiedSearch` `@/services` barrel'ından okuyor, o da `externalMaps`'i
+// (Linking/Platform) içeri alıyor — Vitest react-native kaynağını
+// ayrıştıramıyor (tests/externalMaps.test.ts ile aynı desen).
+vi.mock('react-native', () => ({
+  Linking: { openURL: vi.fn() },
+  Platform: { OS: 'ios' },
+}));
 
 const coords = { latitude: 40, longitude: 30 };
 const route: Route = {
@@ -214,5 +228,77 @@ test('useAreaStations filter predicate 150 sınırından ÖNCE uygulanır', asyn
     await Promise.resolve();
   });
   expect(hook.result.stations.map((s) => s.id)).toEqual(['ac1']);
+  await hook.unmount();
+});
+
+/** Sakarya (Serdivan) içinde, ~100 m arayla iki istasyon. */
+const sakaryaStations = [
+  { id: 'a', coords: { latitude: 40.76, longitude: 30.34 } },
+  { id: 'b', coords: { latitude: 40.7605, longitude: 30.3405 } },
+] as Station[];
+
+/** Verilen zoom'da, merkezde, 402 pt genişlikte çerçeve. */
+function sakaryaCercevesi(zoom: number): MapViewport {
+  const longitudeDelta = (402 * 360) / (256 * 2 ** zoom);
+  return {
+    region: { latitude: 40.76, longitude: 30.34, latitudeDelta: longitudeDelta, longitudeDelta },
+    widthPt: 402,
+  };
+}
+
+test('useMapStations zoom 10da iki yakın istasyonu tek kümede döner', async () => {
+  vi.mocked(loadProvince).mockResolvedValue({ stations: sakaryaStations, source: 'cache' });
+  const viewport = sakaryaCercevesi(10);
+  const hook = await renderHook((v: MapViewport | null) => useMapStations(v), viewport);
+  await act(async () => {
+    await Promise.resolve();
+  });
+  expect(loadProvince).toHaveBeenCalledWith('Sakarya');
+  expect(hook.result.scope).toBe('stations');
+  const kume = hook.result.items.find((o) => o.kind === 'cluster');
+  expect(kume && kume.kind === 'cluster' && kume.count).toBe(2);
+  await hook.unmount();
+});
+
+test('useMapStations zoom 17de kümeleme yapmaz, iki ayrı istasyon döner', async () => {
+  vi.mocked(loadProvince).mockResolvedValue({ stations: sakaryaStations, source: 'cache' });
+  const viewport = sakaryaCercevesi(17);
+  const hook = await renderHook((v: MapViewport | null) => useMapStations(v), viewport);
+  await act(async () => {
+    await Promise.resolve();
+  });
+  expect(hook.result.items.every((o) => o.kind === 'station')).toBe(true);
+  expect(hook.result.items.map((o) => o.id).sort()).toEqual(['a', 'b']);
+  await hook.unmount();
+});
+
+test('useUnifiedSearch: searchPlaces 350 ms sonra döner, loading kapanır, charging yer gelmez, il yüklenir', async () => {
+  vi.useFakeTimers();
+  vi.mocked(loadProvince).mockResolvedValue({ stations: [], source: 'cache' });
+  const near = { latitude: 40.76, longitude: 30.34 };
+  const yerler = [
+    { id: 'sehir', name: 'Sakarya', address: '', coords: near, kind: 'city' },
+    { id: 'sarj', name: 'Sakarya Şarj', address: '', coords: near, kind: 'charging' },
+  ] as Awaited<ReturnType<typeof searchPlaces>>;
+  const bekleyen = deferred<typeof yerler>();
+  vi.mocked(searchPlaces).mockReturnValue(bekleyen.promise);
+
+  const hook = await renderHook(
+    ({ query, near: n }: { query: string; near: typeof near | null }) => useUnifiedSearch(query, n),
+    { query: 'sakarya', near },
+  );
+  expect(hook.result.loading).toBe(true);
+  expect(loadProvince).toHaveBeenCalledWith('Sakarya');
+
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(350);
+  });
+  bekleyen.resolve(yerler);
+  await act(async () => {
+    await Promise.resolve();
+  });
+
+  expect(hook.result.loading).toBe(false);
+  expect(hook.result.sections.places.map((p) => p.id)).toEqual(['place:sehir']);
   await hook.unmount();
 });

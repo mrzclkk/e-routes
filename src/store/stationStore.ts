@@ -1,5 +1,9 @@
 import { create } from 'zustand';
 import { loadProvince } from '@/services/stationRepository';
+import {
+  loadProvinceStationCounts,
+  type ProvinceStationCounts,
+} from '@/services/provinceStationCounts';
 import { toUserMessage } from '@/services/errors';
 import type { Station } from '@/types';
 
@@ -18,12 +22,18 @@ export type ProvinceEntry =
 
 interface StationState {
   provinces: Record<string, ProvinceEntry>;
+  /** İl balonu sayıları — çerçeve çok geniş olduğunda (bkz. `useMapStations`). `null` = henüz istenmedi. */
+  provinceCounts: ProvinceStationCounts | null;
 }
 
-export const useStationStore = create<StationState>(() => ({ provinces: {} }));
+export const useStationStore = create<StationState>(() => ({
+  provinces: {},
+  provinceCounts: null,
+}));
 
 /** Aynı ili aynı anda iki ekran isterse tek istek atılsın diye. */
 const inFlight = new Map<string, Promise<'ready' | 'error'>>();
+let provinceCountsInFlight: Promise<void> | null = null;
 
 /**
  * Bir ilin istasyonlarını yükler (zaten yüklüyse/yükleniyorsa bekler).
@@ -72,6 +82,26 @@ export async function ensureProvince(name: string): Promise<'ready' | 'error'> {
   return istek;
 }
 
+/**
+ * `provinceCounts`'u bir kez yükler (zaten yüklüyse/yükleniyorsa bekler).
+ * Hata sessizce `{}` — il balonları sayısız görünür, harita çalışmaya devam
+ * eder (bkz. plan A2: "hata sessizce {}").
+ */
+export async function ensureProvinceCounts(): Promise<void> {
+  if (useStationStore.getState().provinceCounts !== null) return;
+  if (provinceCountsInFlight) return provinceCountsInFlight;
+
+  provinceCountsInFlight = loadProvinceStationCounts()
+    .catch((): ProvinceStationCounts => ({}))
+    .then((counts) => {
+      useStationStore.setState({ provinceCounts: counts });
+    })
+    .finally(() => {
+      provinceCountsInFlight = null;
+    });
+  return provinceCountsInFlight;
+}
+
 export function getStations(names: string[]): Station[] {
   const { provinces } = useStationStore.getState();
   const byId = new Map<string, Station>();
@@ -96,5 +126,6 @@ export function invalidateProvince(name: string): void {
 /** Yalnızca testler için: hem depoyu hem uçuştaki istek kaydını sıfırlar. */
 export function resetStationStore(): void {
   inFlight.clear();
-  useStationStore.setState({ provinces: {} });
+  provinceCountsInFlight = null;
+  useStationStore.setState({ provinces: {}, provinceCounts: null });
 }
