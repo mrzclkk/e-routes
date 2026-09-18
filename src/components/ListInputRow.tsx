@@ -42,7 +42,10 @@ const styles = StyleSheet.create({
   giris: {
     // `lineHeight` yok — iOS'ta `TextInput`'e satır yüksekliği verilince yazı
     // kutunun içinde kayıyor (bkz. `Input`, `SearchField`).
-    flex: 2,
+    // `flex: 1` — etiketle eşit pay. Daha geniş verilince "En yüksek güç (kW)"
+    // gibi etiketler kırpılıyordu; kırpılan etiket okunamaz, dar giriş alanı
+    // ise yazarken yatay kayıyor.
+    flex: 1,
     fontFamily: typeScale.body.fontFamily,
     fontSize: typeScale.body.fontSize,
     color: colors.ink,
