@@ -3453,8 +3453,30 @@ hatasız. Mirza'nın CategoryPanel düzeltmesi birleşmiş `main`'de de doğrula
 uygulama sıfırdan açıldığında "Hızlı Bul" GPS iliyle doluyor ve "Hızlı şarj
 (DC)" gerçek sonuç veriyor: `docs/evidence/v2/durum-2026-09-18/`.
 
-Açık kalan iki kalem: RouteStationsPanel'in elle gezilmesi ve
-`VehicleFormScreen`'deki "En yüksek güç" başlık kırpılması.
+**RouteStationsPanel elle gezildi (nihayet).** Önceki iki turda dokunuş
+tutmamasının sebebi bulundu: panel "Rota üstü istasyonlar" ÇİPİNDEN açılmıyor —
+o çip yalnızca harita üzerindeki koridor pinlerini açıp kapatıyor
+(`onToggleCorridor`). Panel, rota kartlarının ALTINDAKİ "Rota üzerindeki
+istasyonlar" bölüm başlığından açılıyor (`DirectionsPanel.tsx:237`). Serdivan →
+Bolu Merkez (127 km) rotasıyla uçtan uca doğrulandı:
+
+- Koridor istasyonları geliyor, sapma mesafesi/süresi gerçek, DC/AC ikon ayrımı
+  doğru; `docs/evidence/v2/b10-rota-ustu-istasyonlar-paneli.png`.
+- Sıralama menüsü (rota sırası / sapma / güç) çalışıyor. **Not:** "Sapmaya göre"
+  `detour.addedSeconds`'a göre sıralıyor, metreye göre değil
+  (`src/types/route.ts:110`) — etiket dakikayı yuvarladığı için metreler artan
+  görünmüyor, bu beklenen davranış, hata değil.
+- "Durağa ekle" (+) rotayı yeniden hesaplatıyor: durak listeye giriyor, süre
+  1sa 25dk → 1sa 27dk oluyor, sapmalar yeni rotaya göre güncelleniyor, ODbL +
+  TomTom atıfları yerinde; `docs/evidence/v2/b10-rota-ustu-durak-eklendi.png`.
+
+**Bu turda bulunan ve düzeltilen kusur:** `SheetHeader`'ın `large` düzeni
+başlığı `numberOfLines={1}` ile kesiyordu; "Rota Üzerindeki İstasyonlar"
+"Rota Üzerindeki İst…" olarak görünüyordu (aynı sorun "Harita yapılandırılmamış"
+başlığında da vardı). İki satıra izin verildi — kısa başlıklar etkilenmiyor.
+
+Açık kalan tek kalem: `VehicleFormScreen`'deki "En yüksek güç" başlık
+kırpılması (farklı bileşen — dar `ListRow` sağ sütunu).
 
 ### Dal sırası
 

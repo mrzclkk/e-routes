@@ -28,7 +28,7 @@ export default function SheetHeader({ title, subtitle, layout, onClose, leading,
     return (
       <View style={[styles.satir, style]}>
         <View style={styles.buyukMetin}>
-          <Text style={typeScale.largeTitle} accessibilityRole="header" numberOfLines={1}>
+          <Text style={typeScale.largeTitle} accessibilityRole="header" numberOfLines={2}>
             {title}
           </Text>
           {subtitle ? <Text style={typeScale.subheadline}>{subtitle}</Text> : null}
