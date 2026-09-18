@@ -3485,11 +3485,14 @@ Giriş alanı da `flex: 1` yapıldı → etikete ~165pt; en uzun iki etiket
 Kırpılan etiket okunamaz, dar giriş alanı ise yazarken yatay kaydığı için
 bu takas etiket lehine yapıldı.
 
-**Gözle DOĞRULANMADI:** `ListInputRow` kullanan ekranların hepsi (araç formu,
-hesap ayarları, giriş/kayıt) oturum arkasında; simülatörde misafir
-oturumdaydık ve giriş akışı misafir hesabını kalıcı siliyor, şifre de
-giremiyorum. Düzeltme ölçü hesabına dayanıyor — hesap açıkken bir bakışta
-teyit edilmeli (kusuru bulan Mirza saniyeler içinde görebilir).
+**Gözle doğrulandı — oturum açmadan.** `ListInputRow` kullanan ekranların hepsi
+(araç formu, hesap ayarları, giriş/kayıt) oturum arkasında. Onun yerine bileşen,
+misafirken açılabilen Tercihler ekranına en uzun iki etiketle
+("En yüksek güç (kW)", "Yeni şifre (tekrar)") GEÇİCİ olarak konup gerçek cihaz
+genişliğinde ölçüldü, sonra değişiklik geri alındı: ikisi de tam görünüyor,
+değerler sağa yaslı kalıyor (`docs/evidence/v2/b10-listinputrow-etiket-olcum.png`).
+Oturum arkasındaki bir düzeni doğrulamak için kullanışlı bir yordam — ekranı
+bulmak yerine bileşeni erişilebilir bir ekrana taşı, ölç, geri al.
 
 ### Dal sırası
 
