@@ -3445,6 +3445,17 @@ b10-harita-modlari-uydu.png`.
   dokunuşum isabet etmedi (kısa test rotasında rota üstü istasyon da yoktu);
   hâlâ yalnız kod incelemesiyle teyitli, bir sonraki turda gezilmeli.
 
+### Birleşme sonrası doğrulama (2026-09-18, Selim)
+
+`7dbe029` sonrası `main` üzerinde: dört kapı temiz (224/224 test), native
+bağımlılık değişmediği için yeni tam derleme gerekmedi, uygulama temiz açılışta
+hatasız. Mirza'nın CategoryPanel düzeltmesi birleşmiş `main`'de de doğrulandı —
+uygulama sıfırdan açıldığında "Hızlı Bul" GPS iliyle doluyor ve "Hızlı şarj
+(DC)" gerçek sonuç veriyor: `docs/evidence/v2/durum-2026-09-18/`.
+
+Açık kalan iki kalem: RouteStationsPanel'in elle gezilmesi ve
+`VehicleFormScreen`'deki "En yüksek güç" başlık kırpılması.
+
 ### Dal sırası
 
 `selim/v2-faz0-sozlesme` → `main` · `selim/v2-tasarim-sistemi` (B1) → `main` erken ·
