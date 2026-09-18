@@ -3475,8 +3475,21 @@ başlığı `numberOfLines={1}` ile kesiyordu; "Rota Üzerindeki İstasyonlar"
 "Rota Üzerindeki İst…" olarak görünüyordu (aynı sorun "Harita yapılandırılmamış"
 başlığında da vardı). İki satıra izin verildi — kısa başlıklar etkilenmiyor.
 
-Açık kalan tek kalem: `VehicleFormScreen`'deki "En yüksek güç" başlık
-kırpılması (farklı bileşen — dar `ListRow` sağ sütunu).
+**"En yüksek güç" kırpılması da düzeltildi.** Sebep `VehicleFormScreen` değil,
+`ListInputRow`: giriş alanı `flex: 2`, etiket `flex: 1` olduğu için etikete
+satırın yalnızca üçte biri kalıyordu. Ölçü: 402 − 32 (ekran dolgusu) − 16
+(satır solu) − 16 (satır sağı) − 8 (boşluk) = 330pt paylaşılıyor; eski payla
+etikete ~110pt düşüyordu ve bu tam olarak "En yüksek g…" kadar yer demek.
+Giriş alanı da `flex: 1` yapıldı → etikete ~165pt; en uzun iki etiket
+("Yeni şifre (tekrar)" 19, "En yüksek güç (kW)" 18 karakter) sığıyor.
+Kırpılan etiket okunamaz, dar giriş alanı ise yazarken yatay kaydığı için
+bu takas etiket lehine yapıldı.
+
+**Gözle DOĞRULANMADI:** `ListInputRow` kullanan ekranların hepsi (araç formu,
+hesap ayarları, giriş/kayıt) oturum arkasında; simülatörde misafir
+oturumdaydık ve giriş akışı misafir hesabını kalıcı siliyor, şifre de
+giremiyorum. Düzeltme ölçü hesabına dayanıyor — hesap açıkken bir bakışta
+teyit edilmeli (kusuru bulan Mirza saniyeler içinde görebilir).
 
 ### Dal sırası
 
