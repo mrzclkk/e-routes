@@ -9,6 +9,7 @@ import HomeMap from '@/screens/home/HomeMap';
 import { HomeProvider, useHome } from '@/screens/home/HomeContext';
 import MapChrome, { type MapStatus } from '@/screens/home/MapChrome';
 import MapSheet from '@/screens/home/MapSheet';
+import QuickFindBar, { QUICK_FIND_BAR_HEIGHT } from '@/screens/home/QuickFindBar';
 import { SheetProvider, useSheet } from '@/screens/home/SheetContext';
 import HomePanel from '@/screens/home/panels/HomePanel';
 import CategoryPanel from '@/screens/home/panels/CategoryPanel';
@@ -211,7 +212,10 @@ function HomeIcerik() {
           />
         )}
       </HomeMap>
-      <MapChrome status={haritaDurumu} />
+      <QuickFindBar />
+      {/* Durum çipi `QuickFindBar`'ın altına iner — ikisi de sayfanın üst
+          kenarında, üst üste binmesinler. */}
+      <MapChrome status={haritaDurumu} topOffset={QUICK_FIND_BAR_HEIGHT + spacing.sm} />
       <MapSheet renderPanel={renderPanel} />
     </View>
   );

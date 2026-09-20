@@ -49,9 +49,10 @@ export default function StationListPanel({
 }) {
   const navigation = useNavigation();
   const { dispatch } = useSheet();
-  const { location } = useHome();
+  // `provinceFilter` artık `HomeContext`'te — yüzen "İl/İlçe" tuşuyla
+  // (`QuickFindBar`) PAYLAŞILAN seçim, panel kendi kopyasını tutmuyor.
+  const { location, provinceFilter: bolge, setProvinceFilter: setBolge } = useHome();
   const { defaultVehicle } = useVehicles();
-  const [bolge, setBolge] = useState<ProvinceSelection>(null);
   const [ilPickerAcik, setIlPickerAcik] = useState(false);
   const [siralama, setSiralama] = useState<Siralama>({ anahtar: 'distance', yon: 'asc' });
   const tomtomAtfi = useTomTomAttribution();

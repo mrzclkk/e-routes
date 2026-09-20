@@ -36,7 +36,14 @@ const SOLMA_BITIS = 1.5;
  *
  * `+/−` tuşları YOK — Apple Haritalar'da da yok, kıstırma yakınlaştırması var.
  */
-export default function MapChrome({ status }: { status: MapStatus }) {
+export default function MapChrome({
+  status,
+  topOffset = 0,
+}: {
+  status: MapStatus;
+  /** Durum çipini bu kadar aşağı it — üstte başka bir yüzen katman varsa (`QuickFindBar`). */
+  topOffset?: number;
+}) {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
   const { location, trackingMode, setTrackingMode, focusCoords } = useHome();
@@ -106,7 +113,10 @@ export default function MapChrome({ status }: { status: MapStatus }) {
       </Animated.View>
 
       {status ? (
-        <View style={[styles.durum, { top: insets.top + spacing.xs }]} pointerEvents="none">
+        <View
+          style={[styles.durum, { top: insets.top + spacing.xs + topOffset }]}
+          pointerEvents="none"
+        >
           <GlassSurface radius={radius.pill} strong style={styles.durumHap}>
             {status.tone === 'loading' ? (
               <ActivityIndicator size="small" color={colors.inkSoft} />

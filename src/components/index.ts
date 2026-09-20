@@ -48,7 +48,6 @@ export {
   type PressableScaleProps,
   type PressFeedback,
 } from '@/components/PressableScale';
-export { default as QuickFindButton } from '@/components/QuickFindButton';
 export { default as SearchBar } from '@/components/SearchBar';
 export { default as SectionHeader } from '@/components/SectionHeader';
 export { default as SheetBackground, collapsedBottomGap } from '@/components/SheetBackground';
