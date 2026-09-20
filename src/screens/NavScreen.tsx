@@ -193,11 +193,22 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
 
   // Takip kilidi açıkken kamerayı her guide değişiminde konuma + yöne taşı.
   // Render sırasında DEĞİL — `mapRef.current` bir yan etki, effect'e ait.
+  //
+  // Süre 400ms: `watchCoords` `distanceInterval: 10` ile geliyor, sürüş
+  // hızında (özellikle şehir içi 40-60 km/s) bu iki okuma arasını genelde
+  // 700-900ms yapar ama garanti değil — okumalar 700ms'den sık gelirse bir
+  // önceki animasyon YARIDA kesilip yenisi o an bulunduğu ARA konumdan
+  // başlar; bu üst üste binme haritanın sürekli "kayması"/geri sıçraması
+  // gibi görünüyordu (pusula yönünde de aynı sebep vardı, bkz.
+  // `useCompassHeading` — orada eşik + anlık `setCamera`'yla çözüldü). Burada
+  // konum yönü de aynı yolla çözülemez (eşiklemek konumu ATLAMAK olur), o
+  // yüzden süre kısaltılıp gerçek okuma aralığının altına çekildi: animasyon
+  // neredeyse her zaman bir sonraki okuma gelmeden BİTER, üst üste binmez.
   useEffect(() => {
     if (!takip) return;
     mapRef.current?.animateCamera(
       { center: kameraHedefi, pitch: NAV_PITCH, zoom: NAV_ZOOM },
-      { duration: 700 },
+      { duration: 400 },
     );
     // `kameraHedefi` her render'da yeni bir nesne — koordinatlarına bağlan,
     // yoksa her render kamerayı yeniden oynatır (gereksiz titreme).

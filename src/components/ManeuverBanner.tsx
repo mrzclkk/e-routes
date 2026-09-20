@@ -46,10 +46,14 @@ export default function ManeuverBanner({ maneuver, offRoute }: Props) {
     <View style={styles.kutu}>
       <MaterialCommunityIcons name={ikon} size={OK_BOYUTU} color={colors.onInk} />
       <View style={styles.metin}>
-        <Text style={styles.mesafe} numberOfLines={1}>
+        {/* `largeTitle` uzun manevralarda ("1,2 km sonra keskin sola")
+            bandın genişliğini aşıp ORTADAN kırpıyordu ("...sonra s…") —
+            sürüşte dönüş yönünü GÖSTERMEMEK güvenlik sorunu. Kırpmak yerine
+            küçültüyoruz: tek satır kalıyor, tam metin hep okunuyor. */}
+        <Text style={styles.mesafe} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
           {mesafeMetni}
         </Text>
-        <Text style={styles.sokak} numberOfLines={1}>
+        <Text style={styles.sokak} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
           {maneuver.streetName || 'Düz devam'}
         </Text>
       </View>
