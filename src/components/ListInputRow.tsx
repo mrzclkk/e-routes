@@ -24,6 +24,12 @@ export default function ListInputRow({ label, error, first, ...input }: Props) {
       <ListRow
         title={label}
         first={first}
+        // Selim'in eşit `flex` düzeltmesi (aşağıdaki `giris` stili) çoğu
+        // etiketi tek satırda tutuyor; bu satır ek güvenlik payı — daha da
+        // uzun bir etiket gelirse yine de "…" ile kesilmek yerine 2. satıra
+        // sarsın (form satırında gezinme oku yok, sarma Apple Ayarlar'daki
+        // gibi normal).
+        titleLines={2}
         trailing={
           <TextInput
             accessibilityLabel={label}

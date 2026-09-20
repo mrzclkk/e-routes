@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
 import type { RefObject, ReactNode } from 'react';
 import type MapView from 'react-native-maps';
-import { useLocation, type UseLocationResult } from '@/hooks';
+import { useLocation, type ProvinceSelection, type UseLocationResult } from '@/hooks';
 import type { Coords, GeoBounds, MapRegion, MapViewport } from '@/types';
 import { motion, spacing } from '@/theme';
 
@@ -40,6 +40,14 @@ export interface HomeContextValue {
   mapReady: boolean;
   trackingMode: TrackingMode;
   setTrackingMode: (mode: TrackingMode) => void;
+  /**
+   * İl/ilçe istasyon süzgeci — yüzen "İl/İlçe" tuşu (`QuickFindBar`) ve
+   * `StationListPanel`'in kendi "Konum" çipi AYNI seçimi paylaşır: biri
+   * değiştirince öbürü de günceli gösterir, panel yeniden açıldığında
+   * seçim unutulmaz.
+   */
+  provinceFilter: ProvinceSelection;
+  setProvinceFilter: (next: ProvinceSelection) => void;
   focusCoords: (coords: Coords, zoom?: number) => void;
   fitBounds: (bounds: GeoBounds) => void;
   fitCoordinates: (points: Coords[]) => void;
@@ -58,6 +66,7 @@ export function HomeProvider({ children }: { children: ReactNode }) {
   const [widthPt, setWidthPt] = useState(0);
   const [mapReady, setMapReady] = useState(false);
   const [trackingMode, setTrackingMode] = useState<TrackingMode>('none');
+  const [provinceFilter, setProvinceFilter] = useState<ProvinceSelection>(null);
 
   const viewport = useMemo<MapViewport | null>(
     () => (region && widthPt > 0 ? { region, widthPt } : null),
@@ -93,6 +102,8 @@ export function HomeProvider({ children }: { children: ReactNode }) {
       mapReady,
       trackingMode,
       setTrackingMode,
+      provinceFilter,
+      setProvinceFilter,
       focusCoords,
       fitBounds,
       fitCoordinates,
@@ -105,6 +116,7 @@ export function HomeProvider({ children }: { children: ReactNode }) {
       viewport,
       mapReady,
       trackingMode,
+      provinceFilter,
       focusCoords,
       fitBounds,
       fitCoordinates,

@@ -285,7 +285,10 @@ export default function DirectionsPanel({ planner, corridorVisible, onToggleCorr
 const styles = StyleSheet.create({
   kap: { flex: 1 },
   govde: { paddingBottom: spacing.xxxl * 2, gap: spacing.sm },
-  cipSatiri: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.md },
+  // `flexWrap`: "Araç: ..." + "Rota üstü istasyonlar" ikisi bir arada dar
+  // ekranda (ya da uzun araç adında) satır genişliğini aşıyordu — çipler
+  // sarmıyordu, ikincisi sağ kenardan taşıp kırpılıyordu.
+  cipSatiri: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.md },
   durum: { paddingVertical: spacing.xl, alignItems: 'center' },
   rotaKartlari: { gap: spacing.sm, marginTop: spacing.md },
   rotaKarti: {
