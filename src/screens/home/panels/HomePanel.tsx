@@ -9,16 +9,15 @@ import {
   IconCircle,
   ListRow,
   ListSection,
-  QuickFindButton,
   SearchBar,
   SectionHeader,
 } from '@/components';
-import { useAuth, useLiveLocation, useTomTomAttribution, useVehicles } from '@/hooks';
+import { useAuth, useLiveLocation, useTomTomAttribution } from '@/hooks';
 import { sonAramalariYukle, type RecentItem } from '@/data/recents';
 import { useHome } from '@/screens/home/HomeContext';
 import { useSheet } from '@/screens/home/SheetContext';
 import SearchResultRow from '@/screens/home/panels/SearchResultRow';
-import type { SearchResult, Station, StationCategory } from '@/types';
+import type { SearchResult, Station } from '@/types';
 import { distanceMeters } from '@/utils/geo';
 import { colors, spacing, type as typeScale } from '@/theme';
 
@@ -101,12 +100,9 @@ function sonucaCevir(oge: RecentItem, merkez: { latitude: number; longitude: num
  * çekildikçe belirir.
  */
 export default function HomePanel() {
-  const navigation = useNavigation();
   const { location, focusCoords } = useHome();
   const { top, dispatch, animatedIndex } = useSheet();
   const { nearestStations } = useLiveLocation(location.coords);
-  const { defaultVehicle } = useVehicles();
-  const { isGuest } = useAuth();
   const tomtomAtfi = useTomTomAttribution();
   const [sonlar, setSonlar] = useState<RecentItem[]>([]);
 
@@ -129,8 +125,6 @@ export default function HomePanel() {
     dispatch({ type: 'push', panel: { kind: 'station', station } });
     focusCoords(station.coords);
   };
-  const kategoriAc = (category: StationCategory) =>
-    dispatch({ type: 'push', panel: { kind: 'category', category, center: null } });
 
   const yakinlar = nearestStations.slice(0, BOLUM_SATIRI);
   const merkez = location.coords;
@@ -165,47 +159,6 @@ export default function HomePanel() {
               />
             </>
           ) : null}
-
-          <SectionHeader title="Hızlı Bul" />
-          <View style={styles.hizliBul}>
-            <QuickFindButton
-              icon="bolt"
-              label="Hızlı şarj"
-              tone="dc"
-              onPress={() => kategoriAc('dc')}
-            />
-            <QuickFindButton
-              icon="bolt"
-              label="Ultra hızlı"
-              tone="brand"
-              onPress={() => kategoriAc('hpc')}
-            />
-            <QuickFindButton
-              icon="plug"
-              label="AC şarj"
-              tone="ac"
-              onPress={() => kategoriAc('ac')}
-            />
-            {defaultVehicle ? (
-              <QuickFindButton
-                icon="car"
-                label="Aracıma"
-                sublabel="uygun"
-                tone="brand"
-                onPress={() => kategoriAc('compatible')}
-              />
-            ) : (
-              <QuickFindButton
-                icon="car"
-                label="Araç"
-                sublabel={isGuest ? 'Giriş yap' : 'Ekle'}
-                tone="brand"
-                onPress={() =>
-                  isGuest ? navigation.navigate('Account') : navigation.navigate('VehicleForm', {})
-                }
-              />
-            )}
-          </View>
 
           {yakinlar.length > 0 ? (
             <>
@@ -278,11 +231,6 @@ const styles = StyleSheet.create({
   },
   avatarMetni: { ...typeScale.headline, color: colors.onInk },
   govde: { paddingBottom: spacing.xxxl * 2 },
-  hizliBul: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-  },
   izinButonu: { marginTop: spacing.md },
   atif: { ...typeScale.footnote, textAlign: 'center', marginTop: spacing.xl },
 });
