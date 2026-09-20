@@ -3261,6 +3261,15 @@ yol tarifi, hesap sayfası, tercihler, harita modları, kategori araması ve gru
   `src/screens/VehiclesScreen.tsx`, `src/components/VehiclePicker.tsx`, yeni
   `src/components/ListInputRow.tsx` (A6, barrel dışı) — içerik/görünüm.
   Rota kaydı (`RootNavigator`) Selim'de kalır.
+- **"Hızlı Bul" yüzen şerit (Mirza, 2026-09-20), Selim'in katmanında:** Mirza'nın
+  doğrudan isteğiyle `src/screens/home/QuickFindBar.tsx` (yeni),
+  `src/screens/home/HomeContext.tsx` (paylaşılan `provinceFilter` state'i),
+  `src/screens/home/MapChrome.tsx` (`topOffset` prop'u), `src/screens/home/
+HomeScreen.tsx`, `src/screens/home/panels/HomePanel.tsx` (eski satır-içi "Hızlı
+  Bul" kaldırıldı), `src/screens/home/panels/StationListPanel.tsx` (il/ilçe
+  seçimi artık `HomeContext`'ten okunuyor). `src/components/QuickFindButton.tsx`
+  silindi (yerini `QuickFindBar`'ın kendi çipi aldı, başka kullanan yok).
+  Ayrıntı aşağıda. Selim'e haber verilmeli.
 
 ### Phase 0 teslim (2026-09-17, Selim)
 
@@ -3499,3 +3508,90 @@ bulmak yerine bileşeni erişilebilir bir ekrana taşı, ölç, geri al.
 `selim/v2-faz0-sozlesme` → `main` · `selim/v2-tasarim-sistemi` (B1) → `main` erken ·
 `mirza/v2-kumeleme-arama` (A1–A4) → `main` · `mirza/v2-surus-formlar` (A5–A6, B1'den
 sonra) → `main` · `selim/v2-arayuz` (B2–B10) eşlik sağlanınca tek seferde `main`.
+
+## 2026-09-20 — Canlı test turu: NavScreen kayma, kırpılan metinler, çip taşması (Mirza)
+
+`main`'de simülatörde (gerçek hesap, Serdivan + simüle sürüş, `xcrun simctl
+location start`) uçtan uca gezinti. Kullanıcı NavScreen'de "kayma" bildirdi;
+kod incelemesi + canlı test dört gerçek hata buldu:
+
+- **NavScreen kamera "kayma"** (`src/screens/NavScreen.tsx`) — takip kilidi
+  açıkken merkez `animateCamera`'sı 700ms sürüyordu; `watchCoords`
+  (`distanceInterval: 10`) şehir içi sürüş hızında bundan daha sık okuma
+  verebiliyor, bir önceki animasyon YARIDA kesilip yenisi ara konumdan
+  başlıyordu (pusula yönünde daha önce aynı sebeple yaşanmış ve `setCamera`+
+  eşikle çözülmüştü, bkz. `useCompassHeading`; merkez için o çözüm
+  uygulanamaz çünkü konumu ATLAMAK olur). Süre 400ms'e çekildi — okuma
+  aralığının altında kalıp üst üste binmiyor.
+- **ManeuverBanner mesafe/yön metni kırpılıyordu** (`src/components/
+ManeuverBanner.tsx`) — `typeScale.largeTitle` uzun manevralarda ("1,2 km
+  sonra keskin sola") bandı aşıp ORTADAN "…"yla kesiyordu; sürüşte dönüş
+  yönünün görünmemesi güvenlik sorunu. `adjustsFontSizeToFit` +
+  `minimumFontScale` ile tek satırda küçülüp tam okunacak şekilde düzeltildi.
+- **`ListInputRow` uzun etiketler kırpılıyordu** — bu turda ben de canlı
+  testte "En yüksek güç (kW)" kırpmasını (B10'da not edilen, "sonraki
+  cilalama turunda düzeltilecek" denen kusur) bulup `titleLines={2}` ekledim;
+  `main`'i çekince Selim'in AYNI hatayı iki gün önce (2026-09-18, yukarıdaki
+  "Birleşme sonrası doğrulama") `giris` stilini `flex: 1`'e çekerek zaten
+  düzelttiğini gördüm. İki çözüm ÇAKIŞMIYOR (farklı satırlara dokunuyorlar) —
+  `titleLines={2}` Selim'in eşit-`flex` düzeltmesinin üstüne ek güvenlik payı
+  olarak bırakıldı, geri alınmadı.
+- **DirectionsPanel araç/istasyon çipleri taşıyordu**
+  (`src/screens/home/panels/DirectionsPanel.tsx`) — "Araç: …" + "Rota üstü
+  istasyonlar" bir arada satır genişliğini aşınca ikinci çip sağ kenardan
+  kırpılıyordu (`flexWrap` yoktu). `cipSatiri`'ye `flexWrap: 'wrap'` eklendi.
+  **Sahiplik notu:** dosya Selim'in katmanında (`src/screens/home/panels/`,
+  B2–B10) ve isim isim listeli Track A istisnaları arasında değil; B10 kabul
+  turundaki CategoryPanel düzeltmesiyle aynı gerekçeyle (küçük, tek satırlık,
+  çakışma riski taşımayan stil düzeltmesi) doğrudan burada yapıldı — Selim'e
+  haber verilmeli.
+
+Dördü de `react-compiler-purity-reviewer` (PASS) ve `repo-conventions-
+reviewer` ile incelendi; dört kapı yeşil (224 test).
+
+## 2026-09-20 — "Hızlı Bul" yüzen şerit + il/ilçe süzgeci (Mirza, Selim'e haber verilmeli)
+
+Mirza'nın isteğiyle: "Hızlı Bul" kategorileri (Hızlı şarj/Ultra hızlı/AC şarj)
+`HomePanel`'in içinden — sayfayı kaydırmadan görünmüyordu, "1-2 dokunuş"
+hedefine ters — **ekranın en üstünde her zaman görünen yüzen bir şeride**
+taşındı (Apple/Google Haritalar'ın üst kategori çipi deseni). Aynı şeride bir
+**il/ilçe süzgeci** çipi de eklendi.
+
+- **Yeni:** `src/screens/home/QuickFindBar.tsx` — yatay kaydırılan cam çip
+  şeridi (`GlassSurface`, Glass.tsx'in "yalnız harita üstü yüzen katman" kuralına
+  uygun — eski `QuickFindButton` sayfanın İÇİNDE olduğu için cam DEĞİLDİ, bu artık
+  haritanın üstünde yüzdüğü için cam OLMASI doğru). Kategori çipleri
+  `CategoryPanel`'i eskisiyle aynı şekilde açıyor (`dispatch push category`).
+  İl/İlçe çipi mevcut `ProvincePicker`'ı açıyor; "Uygula"dan sonra hem seçimi
+  kaydediyor hem `stationList` panelini açıyor (süzgeç değişip sonucu görmemek
+  kafa karıştırır).
+- **`HomeContext`'e `provinceFilter`/`setProvinceFilter` eklendi** —
+  `StationListPanel`'in kendi "Konum" çipiyle PAYLAŞILAN tek kaynak: hangisinden
+  değiştirilirse değiştirilsin ikisi de günceli gösterir, panel kapanıp
+  yeniden açılınca seçim unutulmaz. `StationListPanel` artık bu seçimi kendi
+  `useState`'i yerine context'ten okuyor/yazıyor.
+- **`MapChrome`'a `topOffset` prop'u** eklendi: sol üstteki durum çipi artık
+  yeni şeridin ALTINA kayıyor, üst üste binmiyorlar.
+- **`HomePanel`'den eski "Hızlı Bul" bölümü kaldırıldı** (satır-içi
+  `QuickFindButton` dörtlüsü) — yüzen şeritle yer değiştirdi, aynı işlevin iki
+  kopyası olmasın diye.
+- **Araç çipi eklendi, sonra kaldırıldı:** ilk sürümde "Aracıma uygun / Araç
+  ekle" de şeride eklenmişti; Mirza "gerek yok" dedi, çıkarıldı — yüzen şerit
+  yalnızca 3 kategori + il/ilçe.
+- **`src/components/QuickFindButton.tsx` silindi** — kullanan kalmadı (grep ile
+  doğrulandı), barrel'dan (`src/components/index.ts`) da çıkarıldı.
+
+Simülatörde uçtan uca doğrulandı (gerçek hesap, Serdivan): şeritteki İl/İlçe
+çipine dokunup Ankara→Çankaya/Beypazarı/Ayaş ve ayrı olarak Sakarya→Arifiye
+seçildi, her ikisinde de `stationList` paneli doğru süzülmüş listeyle açıldı,
+seçim şeritteki çip etiketinde kalıcı kaldı. (Test sırasında birkaç kez panel
+"Ana sayfaya dönmüş" gibi göründü — kaynağı simülatördeki kendi hatalı
+dokunuşlarımdı: X kapatma düğmesine ya da haritaya yanlışlıkla basıyordum,
+`mcp__Claude_Code_iOS_Simulator__control`'ün `inspect` eylemi bu oturumda
+sürekli kullanılamaz durumdaydı, koordinatları ekran görüntüsünden göz kararı
+okumak güvenilmez kaldı — bkz. hafıza `simulator-tap-koordinatlari.md`. Gerçek
+bir kod hatası DEĞİL, temiz tekrarlarda panel doğru açık kaldı.)
+
+`react-compiler-purity-reviewer` PASS, `repo-conventions-reviewer` PASS (tek
+not: dosyalar Selim'in katmanında, yukarıdaki "Sahiplik istisnaları"na
+işlendi). Dört kapı yeşil (224 test).
