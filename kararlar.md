@@ -3533,6 +3533,21 @@ Kanıt: `docs/evidence/v2/hizli-bul-yuzen-serit.png`,
 `src/components/`); Mirza istisnayı kendisi kaydetmiş ve haber vermiş, ben de
 inceleyip onayladım — itirazım yok.
 
+### Açılış basamağı: `collapsed` → `medium` (2026-09-21, kullanıcı isteği)
+
+Uygulama açıldığında sayfa artık ORTA basamakta geliyor; kullanıcı ilk
+karede "Yakındaki İstasyonlar"ı görüyor. Yalnız arama kutusu isteyen aşağı
+çekiyor (ya da haritayı kaydırıyor — `mapGesture` home'u `collapsed`'a
+indiriyor, o davranış değişmedi).
+
+Tek satır: `INITIAL_SHEET`'in `detent`'i. Açılış basamağı başka hiçbir yerde
+sabitlenmiş değil — `MapSheet` gorhom'a `index`'i state'ten türetip veriyor,
+bu yüzden tek kaynak burası. Kanıt:
+`docs/evidence/v2/acilis-orta-basamak.png`, `…-asagi-cekince.png`.
+
+Not: `SheetAction`'daki `reset` tipi hiçbir yerde dispatch edilmiyor (ölü
+tip, varsayılanı hâlâ `collapsed`). Temizlik turunda kaldırılabilir.
+
 ### Harita zeminini ELLE RENKLENDİRME (2026-09-21, ikinci kez geri alındı)
 
 Kullanıcı: "harita tekrardan rengini kaybetmiş gibi". Haklı ve sebebi
