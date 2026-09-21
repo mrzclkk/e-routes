@@ -3503,6 +3503,36 @@ değerler sağa yaslı kalıyor (`docs/evidence/v2/b10-listinputrow-etiket-olcum
 Oturum arkasındaki bir düzeni doğrulamak için kullanışlı bir yordam — ekranı
 bulmak yerine bileşeni erişilebilir bir ekrana taşı, ölç, geri al.
 
+**2026-09-21 güncellemesi:** araç formunun KENDİSİNDE de doğrulandı. Mirza'nın
+canlı test turundan kalan açık oturumla (Selim hesabı, Tesla Model Y RWD)
+Araçlarım → araç açıldı: "En yüksek güç (kW)" tek satırda tam, değeri (170)
+sağa yaslı — `docs/evidence/v2/listinputrow-arac-formu-dogrulandi.png`. Mirza
+bunun üstüne ayrıca `titleLines={2}` güvenlik payı ekledi (`51c3ce2`); iki
+düzeltme çakışmıyor, biri diğerinin yedeği.
+
+### Mirza'nın canlı test turu (2026-09-20) — Selim'in incelemesi
+
+`e252a46` ile gelen dört düzeltme de gerçek ve isabetli; hepsi ölçü/kırpma
+sınıfından ve benim `SheetHeader`/`ListInputRow` düzeltmelerimle aynı aileden:
+NavScreen kamera süresi 700→400ms (takip kilidinde animasyonun yarıda kesilip
+"kayması"), ManeuverBanner `adjustsFontSizeToFit` (uzun manevra metni ortadan
+kırpılıyordu — sürüşte yön görünmemesi güvenlik sorunu), ListInputRow
+`titleLines={2}`, DirectionsPanel çip satırına `flexWrap`.
+
+"Hızlı Bul" yüzen şeridi (`QuickFindBar`) simülatörde uçtan uca gezildi:
+şerit sayfa hangi basamakta olursa olsun görünüyor, İl/İlçe çipi
+ProvincePicker'ı açıyor, "Uygula" sonrası seçim hem çip etiketine yansıyor
+hem de filtrelenmiş liste açılıyor, sonuçlar gerçekten seçilen ilin
+ilçelerinden geliyor (Ankara → Nallıhan/Ayaş/Güdül).
+`HomeContext.provinceFilter` üzerinden şerit ile `StationListPanel`'in kendi
+"Konum" çipi aynı seçimi gösteriyor — paylaşılan state çalışıyor.
+Kanıt: `docs/evidence/v2/hizli-bul-yuzen-serit.png`,
+`docs/evidence/v2/il-ilce-suzgeci-ankara.png`.
+
+**Sahiplik:** değişiklikler benim katmanımda (`src/screens/home/`,
+`src/components/`); Mirza istisnayı kendisi kaydetmiş ve haber vermiş, ben de
+inceleyip onayladım — itirazım yok.
+
 ### Dal sırası
 
 `selim/v2-faz0-sozlesme` → `main` · `selim/v2-tasarim-sistemi` (B1) → `main` erken ·
