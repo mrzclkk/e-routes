@@ -16,6 +16,11 @@ type Props = ViewProps & {
   strong?: boolean;
   /** Yerel camda dokunuşa tepki veren parıltı — yuvarlak tuşlarda Apple'ın davranışı. */
   interactive?: boolean;
+  /**
+   * Gece sürüşü: koyu cam. Koyu haritanın üstünde açık yıkama sırıtıyor ve
+   * üstündeki koyu metin okunmuyor. Yalnız `NavScreen` kullanıyor.
+   */
+  koyu?: boolean;
 };
 
 /**
@@ -37,6 +42,7 @@ export default function GlassSurface({
   radius = radiusOlcegi.lg,
   strong = false,
   interactive = false,
+  koyu = false,
   style,
   children,
   ...rest
@@ -47,7 +53,7 @@ export default function GlassSurface({
         {...rest}
         glassEffectStyle="regular"
         isInteractive={interactive}
-        colorScheme="light"
+        colorScheme={koyu ? 'dark' : 'light'}
         style={[styles.yerel, { borderRadius: radius }, style]}
       >
         {children}
@@ -55,10 +61,16 @@ export default function GlassSurface({
     );
   }
 
-  const yikama = strong || Platform.OS === 'android' ? colors.glassStrong : colors.glass;
+  const yikama = koyu
+    ? strong || Platform.OS === 'android'
+      ? colors.glassDarkStrong
+      : colors.glassDark
+    : strong || Platform.OS === 'android'
+      ? colors.glassStrong
+      : colors.glass;
 
   return (
-    <View {...rest} style={[styles.dis, { borderRadius: radius }, style]}>
+    <View {...rest} style={[styles.dis, koyu && styles.disKoyu, { borderRadius: radius }, style]}>
       {/* Arka plan yığını: dokunuşları yutmaz, yuvarlak köşeye kırpılır.
           Gölge DIŞ katmanda çünkü iOS `overflow:'hidden'` olan bir View'in
           gölgesini de kırpıyor. */}
@@ -74,7 +86,9 @@ export default function GlassSurface({
         <View style={[StyleSheet.absoluteFill, { backgroundColor: yikama }]} />
         {/* Işığın yüzeyin üstünden geçtiği hissini veren 1px şerit.
             Köşelerden taşmasın diye yarıçapın yarısı kadar içeriden başlar. */}
-        <View style={[styles.parlaklik, { marginHorizontal: radius / 2 }]} />
+        <View
+          style={[styles.parlaklik, koyu && styles.parlaklikKoyu, { marginHorizontal: radius / 2 }]}
+        />
       </View>
       {children}
     </View>
@@ -89,6 +103,8 @@ const styles = StyleSheet.create({
     borderColor: colors.glassBorder,
     ...elevation.floating,
   },
+  disKoyu: { borderColor: colors.glassDarkBorder },
   kirp: { overflow: 'hidden', borderCurve: 'continuous' },
   parlaklik: { height: 1, backgroundColor: colors.glassEdge },
+  parlaklikKoyu: { backgroundColor: colors.glassDarkEdge },
 });

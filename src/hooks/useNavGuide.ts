@@ -4,6 +4,7 @@ import { useLocation } from '@/hooks/useLocation';
 import { findStationsAlongRoute } from '@/services/routeStations';
 import {
   aheadStations,
+  followingManeuver,
   isOffRoute,
   nextManeuver,
   progressOnRoute,
@@ -149,6 +150,7 @@ export function useNavGuide(
 
   const phase: NavPhase = arrived ? 'arrived' : offRoute ? 'offRoute' : 'guiding';
   const nm = phase === 'guiding' ? nextManeuver(route, p.progressMeters, metrics) : null;
+  const nm2 = phase === 'guiding' ? followingManeuver(route, p.progressMeters, metrics) : null;
   const rem = remaining(route, p.progressMeters, metrics);
 
   // Haritanın döneceği yön — saf hesap `travelHeading`'de (RouteScreen'in
@@ -160,6 +162,7 @@ export function useNavGuide(
     snapped: p.snapped,
     heading: yon,
     nextManeuver: nm,
+    followingManeuver: nm2,
     remainingMeters: Math.round(rem.meters),
     remainingSeconds: Math.round(rem.seconds),
     eta: new Date(nowMs + rem.seconds * 1000),

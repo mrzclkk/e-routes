@@ -3533,6 +3533,61 @@ Kanıt: `docs/evidence/v2/hizli-bul-yuzen-serit.png`,
 `src/components/`); Mirza istisnayı kendisi kaydetmiş ve haber vermiş, ben de
 inceleyip onayladım — itirazım yok.
 
+### Sürüş ekranı iyileştirmeleri — "ucuz üçlü" (2026-09-21)
+
+Kullanıcı sürüş ekranı için fikir istedi. Sunulan dört fikirden (sonraki
+manevra, gece teması, sıradaki durak kartı, varışta kalan şarj) **ucuz üçlü**
+seçildi. İkisi bu turda yapıldı; otomatik yeniden hesaplama Mirza'ya gitti.
+
+**Asıl tespit (yapılmadı, duruyor):** sürüş ekranı şu an JENERİK bir
+navigasyon — Google/Apple'ın zaten daha iyi yaptığı şey. `Vehicle` tipinde
+`batteryCapacityKwh` ve `maxChargePowerKw` KAYITLI ama kod tabanında hiçbir
+menzil/şarj-durumu hesabı yok. Yani uygulamanın var oluş sebebi, sürücünün
+ona en çok ihtiyaç duyduğu anda ekranda değil. "Varışta %X" bir sonraki
+büyük iş; mevcut şarj yüzdesi girdisi + tüketim modeli gerektiriyor ve
+yanlış bir "yetişirsin" hiç göstermemekten kötü olduğu için kendi spec'ini
+hak ediyor.
+
+**1. Sonraki manevranın ARDINDAKİ manevra** (`followingManeuver`). Arka arkaya
+kavşaklarda tek manevra göstermek dönüş kaçırtıyordu. `navGuide.ts`'teki
+`nextManeuver` `manevra(..., adimSonrasi)` olarak genelleştirildi; mesafe
+formülü `stepEndMeters[i + n - 1] - progress` ikisinde de çalışıyor.
+Banner'da ayraç altında küçük satır, mesafesiz (ikincil bilgi).
+
+**2. Gece teması.** Güneşin gerçek konumundan (`@/utils/gunes`, saf + testli),
+sabit saat eşiğinden DEĞİL: Türkiye'de batış yazın ~20:30, kışın ~16:45 —
+sabit eşik arada dört saat yanılırdı. Test bunu doğruluyor (aynı yerel
+saatte kışın gece / yazın gündüz).
+
+Gece modu üç parçaya dokundu, çünkü yalnız haritayı koyultmak yarım iş
+bırakıyordu — simülatörde görüldü: alt sayfa açık gri kalıyor ve durum
+çubuğunun koyu yazısı okunmuyordu.
+
+- `karanlikHaritaStili` — "renk verme" kuralının BİLİNÇLİ istisnası.
+  Gerekçe: Google'ın koyu karosu yok, yani bozulacak bir palet de yok; renk
+  vermek tek yol. Açık denemedeki tuzak (her şeyi aynı parlaklığa çekmek)
+  burada TON MERDİVENİ olarak korunuyor: su < arazi < yol < otoyol. Yeni
+  renk eklerken bu sıra bozulmamalı.
+- `GlassSurface koyu` — `GlassView`'ın `colorScheme`'i sabit `"light"`ti.
+- `SheetBackground koyu` + `NavScreen`'de `useCallback`'li sarmalayıcı
+  (gorhom `backgroundComponent` bileşen alıyor, prop değil; sarmalayıcı
+  memoize edilmezse sayfa her render'da baştan kurulur).
+
+**Sahiplik istisnası (Selim → Mirza'nın katmanı):** `src/types/nav.ts`'e
+`followingManeuver` alanı ve `src/hooks/useNavGuide.ts`'e onu hesaplayıp
+döndüren iki satır eklendi. Mekanik ve tek amaçlı; asıl hesap benim
+katmanımda (`src/utils/navGuide.ts`). Mirza'ya haber verildi.
+
+**3. Otomatik yeniden hesaplama MİRZA'DA** —
+`docs/mirza-surus-reroute-2026-09-21.md`. Bana değil ona gitti çünkü
+`src/hooks` + `src/services` onun katmanı ve `useNavGuide`'ın kendi
+dokümanı "yeniden hesaplama (reroute) YOK — o Spec 2C" diyor; tasarımı
+onun planıyla iç içe. Simülatörde canlı görüldü: rota başlarken konum
+çizgiden ~50 m uzaktaysa ekran sonsuza kadar "Rotaya geri dön" yazıp
+kalıyor.
+
+Kanıt: `docs/evidence/v2/surus-gece-temasi.png`, `surus-gunduz.png`.
+
 ### Açılış basamağı: `collapsed` → `medium` (2026-09-21, kullanıcı isteği)
 
 Uygulama açıldığında sayfa artık ORTA basamakta geliyor; kullanıcı ilk

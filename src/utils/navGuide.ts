@@ -62,21 +62,47 @@ function currentStepIndex(m: RouteMetrics, progressMeters: number): number {
  * sonuna kalan. `steps` boş / `i + 1` yok / sıradaki `arrive` (varış, banner
  * yerine `phase: 'arrived'` gösterilir) → `null`.
  */
+function manevra(
+  route: Route,
+  progressMeters: number,
+  m: RouteMetrics,
+  adimSonrasi: 1 | 2,
+): NextManeuver | null {
+  if (route.steps.length === 0) return null;
+  const i = currentStepIndex(m, progressMeters);
+  const hedef = route.steps[i + adimSonrasi];
+  if (!hedef || hedef.maneuver.type === 'arrive') return null;
+  return {
+    type: hedef.maneuver.type,
+    modifier: hedef.maneuver.modifier,
+    streetName: hedef.name,
+    // Manevra adımın BAŞINDA: `steps[i + n]`'e girerken, yani `i + n - 1`
+    // bitince yapılıyor.
+    distanceMeters: Math.max(0, m.stepEndMeters[i + adimSonrasi - 1] - progressMeters),
+  };
+}
+
 export function nextManeuver(
   route: Route,
   progressMeters: number,
   m: RouteMetrics,
 ): NextManeuver | null {
-  if (route.steps.length === 0) return null;
-  const i = currentStepIndex(m, progressMeters);
-  const sonraki = route.steps[i + 1];
-  if (!sonraki || sonraki.maneuver.type === 'arrive') return null;
-  return {
-    type: sonraki.maneuver.type,
-    modifier: sonraki.maneuver.modifier,
-    streetName: sonraki.name,
-    distanceMeters: Math.max(0, m.stepEndMeters[i] - progressMeters),
-  };
+  return manevra(route, progressMeters, m, 1);
+}
+
+/**
+ * Sıradakinin ARDINDAKİ manevra — banner'daki "sonra ..." satırı.
+ *
+ * Arka arkaya gelen kavşaklarda (çıkıp hemen sola gibi) tek manevra
+ * göstermek dönüşü kaçırtıyor: sürücü ilkini yaparken ikincisine şerit
+ * tutmuş olması gerekiyor.
+ */
+export function followingManeuver(
+  route: Route,
+  progressMeters: number,
+  m: RouteMetrics,
+): NextManeuver | null {
+  return manevra(route, progressMeters, m, 2);
 }
 
 /**

@@ -63,6 +63,15 @@ export const colors = {
   glassEdge: 'rgba(255, 255, 255, 0.90)',
   /** Camı altındaki içerikten ayıran saç teli kenar. */
   glassBorder: 'rgba(13, 34, 51, 0.06)',
+  /** Gece sürüşü camı — `GlassSurface koyu`. Koyu haritada açık yıkama sırıtıyor. */
+  glassDark: 'rgba(11, 26, 38, 0.62)',
+  glassDarkStrong: 'rgba(11, 26, 38, 0.82)',
+  glassDarkEdge: 'rgba(255, 255, 255, 0.14)',
+  glassDarkBorder: 'rgba(255, 255, 255, 0.10)',
+  /** Gece sürüşünde sayfanın opak zemini. */
+  groupedBackgroundDark: '#101F2C',
+  /** Koyu zeminde ikincil metin — `onInk`in soluk hâli. */
+  onInkSoft: 'rgba(255, 255, 255, 0.70)',
 
   /**
    * DC hızlı şarj. Elektrikli araçlarda yüksek gerilim kabloları ISO/SAE

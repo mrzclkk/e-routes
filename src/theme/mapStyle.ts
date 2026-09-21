@@ -17,6 +17,8 @@
  * tek "okunacak" şey olsun. Renk Google'a bırakıldı.
  *
  * Ham hex yok; `stylers` yalnız `visibility` alıyor.
+ *
+ * TEK İSTİSNA aşağıdaki `karanlikHaritaStili` — gerekçesi orada.
  */
 export const acikHaritaStili = [
   { featureType: 'poi.business', stylers: [{ visibility: 'off' }] },
@@ -25,4 +27,43 @@ export const acikHaritaStili = [
   { featureType: 'poi.place_of_worship', stylers: [{ visibility: 'off' }] },
   { featureType: 'poi.sports_complex', stylers: [{ visibility: 'off' }] },
   { featureType: 'transit', elementType: 'labels.icon', stylers: [{ visibility: 'off' }] },
+];
+
+/**
+ * Gece sürüş haritası — yalnız `NavScreen`, güneş battığında (`@/utils/gunes`).
+ *
+ * "Renk verme" kuralının bilinçli istisnası, çünkü burada koşullar tersine
+ * dönüyor: Google'ın KOYU karosu yok. Açık haritada elle renklendirme
+ * Google'ın kendi iyi paletini bozuyordu; gecede bozulacak bir palet yok,
+ * renk vermek tek yol. Gece yapılan uzun yolda açık harita göz kamaştırıyor.
+ *
+ * Asıl tuzak aynı kalıyor: TON AYRIMI. Açık denemedeki hata her şeyi aynı
+ * parlaklığa çekmekti. Burada sıralama bilinçli ve korunmalı —
+ * su (en koyu) < arazi < yol < otoyol (en açık). Yeni bir renk eklerken bu
+ * merdiveni bozma; yollar arazi'den açık olmazsa gece harita okunmaz.
+ */
+export const karanlikHaritaStili = [
+  { featureType: 'poi.business', stylers: [{ visibility: 'off' }] },
+  { featureType: 'poi.attraction', stylers: [{ visibility: 'off' }] },
+  { featureType: 'poi.medical', stylers: [{ visibility: 'off' }] },
+  { featureType: 'poi.place_of_worship', stylers: [{ visibility: 'off' }] },
+  { featureType: 'poi.sports_complex', stylers: [{ visibility: 'off' }] },
+  { featureType: 'transit', stylers: [{ visibility: 'off' }] },
+
+  // Ton merdiveni (koyudan açığa): su → arazi → yol → otoyol.
+  { elementType: 'geometry', stylers: [{ color: '#16293A' }] },
+  { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#0B1A26' }] },
+  { featureType: 'landscape', elementType: 'geometry', stylers: [{ color: '#16293A' }] },
+  { featureType: 'poi.park', elementType: 'geometry', stylers: [{ color: '#1C3328' }] },
+  { featureType: 'road', elementType: 'geometry.fill', stylers: [{ color: '#2C4256' }] },
+  { featureType: 'road', elementType: 'geometry.stroke', stylers: [{ color: '#101E2B' }] },
+  { featureType: 'road.highway', elementType: 'geometry.fill', stylers: [{ color: '#3A5570' }] },
+  { featureType: 'road.highway', elementType: 'geometry.stroke', stylers: [{ color: '#16293A' }] },
+
+  // Etiketler: koyu zeminde okunsun diye açık metin + koyu kontur. Bu
+  // olmadan Google'ın açık-harita etiketleri (koyu metin) görünmez olurdu.
+  { elementType: 'labels.text.fill', stylers: [{ color: '#A8BCCC' }] },
+  { elementType: 'labels.text.stroke', stylers: [{ color: '#0B1622' }] },
+  { featureType: 'road', elementType: 'labels.text.fill', stylers: [{ color: '#C4D4E0' }] },
+  { featureType: 'poi', elementType: 'labels.text.fill', stylers: [{ color: '#8AA0B0' }] },
 ];
