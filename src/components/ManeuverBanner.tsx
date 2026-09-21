@@ -10,6 +10,10 @@ type Props = {
   /** Sıradakinin ardındaki manevra — "sonra ..." satırı. Yoksa satır çizilmez. */
   following?: NextManeuver | null;
   offRoute: boolean;
+  /** Sapma sonrası rota yeniden hesaplanıyor — uyarının alt satırı bunu söyler. */
+  rerouting?: boolean;
+  /** Yeniden hesaplama denemeleri tükendi: artık sürücünün yola dönmesi gerek. */
+  rerouteGaveUp?: boolean;
 };
 
 /** `< YAKIN_M` → "Şimdi sağa"; üstünde "300 m sonra sağa" (spec §3.3). */
@@ -23,7 +27,13 @@ const YAKIN_M = 30;
 /** Manevra oku boyutu (spec: sürüş kartı, direksiyon başında bir bakışta okunmalı). */
 const OK_BOYUTU = 44;
 
-export default function ManeuverBanner({ maneuver, following, offRoute }: Props) {
+export default function ManeuverBanner({
+  maneuver,
+  following,
+  offRoute,
+  rerouting,
+  rerouteGaveUp,
+}: Props) {
   if (offRoute) {
     return (
       <View style={[styles.kutu, styles.uyari]}>
@@ -35,7 +45,13 @@ export default function ManeuverBanner({ maneuver, following, offRoute }: Props)
           />
           <View style={styles.metin}>
             <Text style={styles.mesafe}>Rotadan çıktın</Text>
-            <Text style={styles.sokak}>Rotaya geri dön</Text>
+            <Text style={styles.sokak}>
+              {rerouteGaveUp
+                ? 'Rotaya geri dön'
+                : rerouting
+                  ? 'Rota yeniden hesaplanıyor…'
+                  : 'Yeni rota aranıyor'}
+            </Text>
           </View>
         </View>
       </View>

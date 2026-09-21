@@ -3578,15 +3578,34 @@ bırakıyordu — simülatörde görüldü: alt sayfa açık gri kalıyor ve dur
 döndüren iki satır eklendi. Mekanik ve tek amaçlı; asıl hesap benim
 katmanımda (`src/utils/navGuide.ts`). Mirza'ya haber verildi.
 
-**3. Otomatik yeniden hesaplama MİRZA'DA** —
-`docs/mirza-surus-reroute-2026-09-21.md`. Bana değil ona gitti çünkü
-`src/hooks` + `src/services` onun katmanı ve `useNavGuide`'ın kendi
-dokümanı "yeniden hesaplama (reroute) YOK — o Spec 2C" diyor; tasarımı
-onun planıyla iç içe. Simülatörde canlı görüldü: rota başlarken konum
-çizgiden ~50 m uzaktaysa ekran sonsuza kadar "Rotaya geri dön" yazıp
-kalıyor.
+**3. Otomatik yeniden hesaplama.** Önce Mirza'ya devredilmişti (hooks/services
+onun katmanı), kullanıcı "kendin yap" dedi. Sonuçta Mirza'nın katmanına HİÇ
+dokunulmadı: `NavScreen` zaten `useRoutes().search`'ü "Durağa ekle" için
+kullanıyordu, reroute de aynı çağrı — tek fark tetikleyicisi. Yani iş
+tamamen `src/screens/` içinde kaldı.
 
-Kanıt: `docs/evidence/v2/surus-gece-temasi.png`, `surus-gunduz.png`.
+Sapma sürerse (`REROUTE_MS` = 10 sn, `useNavGuide`'ın 5 sn'lik `offRoute`
+sönümlemesinin üstüne) rota GÜNCEL konumdan yeniden hesaplanıyor; varış ve
+eklenmiş duraklar korunuyor.
+
+**`REROUTE_MAX` = 3 şart, sebebi simülatörde bulundu.** İlk sürüm sınırsızdı.
+Konum yoldan uzaktaysa (orman içi bir nokta) OSRM'in döndürdüğü YENİ rota da
+en yakın yoldan başlıyor, yani yine `OFFROUTE_ENTER_M` (50 m) dışında — faz
+`offRoute` kalıyor ve 10 sn'de bir KENDİ OSRM sunucumuza istek giden sonsuz
+döngü oluşuyordu. Birkaç denemede oturulmuyorsa sorun rota değil konumdur;
+pes edip uyarıyı bırakmak doğrusu. Sürücü yola dönünce faz düzelir, sayaç
+sıfırlanır.
+
+Banner sapma halinde üç ayrı şey söylüyor: "Rota yeniden hesaplanıyor…"
+(istek uçuşta), "Yeni rota aranıyor" (denemeler arası), "Rotaya geri dön"
+(pes edildi).
+
+Simülatörde doğrulandı: konum her taşındığında rota o noktadan yeniden
+hesaplandı — 127 km → 122 km → 110 km, üçü de o noktadan Bolu'ya doğru
+mesafe. Sabit konumda sınır devreye girip istek akışı durdu.
+
+Kanıt: `docs/evidence/v2/surus-gece-temasi.png`, `surus-gunduz.png`,
+`surus-reroute.png`.
 
 ### Açılış basamağı: `collapsed` → `medium` (2026-09-21, kullanıcı isteği)
 
