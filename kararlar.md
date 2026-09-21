@@ -3533,6 +3533,41 @@ Kanıt: `docs/evidence/v2/hizli-bul-yuzen-serit.png`,
 `src/components/`); Mirza istisnayı kendisi kaydetmiş ve haber vermiş, ben de
 inceleyip onayladım — itirazım yok.
 
+### Sürüş sayfasının kapalı basamağı bozuktu (2026-09-21)
+
+Kullanıcı bildirdi: sürüş ekranının altındaki kapsül dağınık görünüyordu —
+"Varış …" satırı camın SOL kenarının dışından başlıyor, "Bitir" sağdan
+taşıyor, camın altında ise istasyon listesi kırpılmadan sızıyordu.
+
+Sebep: `NavScreen` `SheetBackground`'ı kullanıyor ama içeriğini onun
+geometrisine göre yerleştirmiyordu. Zemin kenarlardan `sheet.inset.collapsed`
+(28 pt) içeride çiziliyor ve altını `collapsedBottomGap` kadar yukarı
+kaldırıyor; içerik ise sabit 16 pt yatay dolguyla ve tutamacı hesaba
+katmayan bir kapalı yükseklikle (`collapsedContentHeight + insets.bottom`)
+yerleşiyordu. `MapSheet` (Home) bu hizalamayı zaten çözmüştü, NavScreen o
+desene hiç geçirilmemiş.
+
+Düzeltme — üçü birlikte, `MapSheet` deseninin aynısı:
+
+- Kapalı yükseklik = `sheet.handleHeight + collapsedContentHeight +
+collapsedBottomGap(insets.bottom)`. Zeminle BİREBİR aynı hesap.
+- İçeriğin yatay dolgusu animasyonlu (`sheet.contentInset`), zeminle birlikte
+  daralıp genişliyor — sabit dolgu iki basamaktan birinde hep yanlış.
+- İçerik `overflow: 'hidden'` bir kaba kırpılıyor; yüksekliği görünen cam
+  yüksekliği. Sayfanın kabı camın altında devam ettiği için kırpma olmadan
+  liste o boşlukta görünüyordu.
+
+`SHEET_HANDLE_HEIGHT` bu arada `SheetContext`'ten `theme.sheet.handleHeight`
+token'ına taşındı: bir yerleşim ölçüsü, Home'a özel bir sabit değil — iki
+sayfa da aynı kaynaktan okuyor.
+
+Kanıt: `docs/evidence/v2/surus-kapali-sayfa-once.png` ve `…-sonra.png`.
+
+**Ders:** `SheetBackground`'ı kullanan her sayfa onun geometrisini (yan
+boşluk + alt kaldırma + tutamaç) kendi yerleşiminde tekrarlamak zorunda.
+Bu bilgi şu an iki yerde elle kopyalanıyor (`MapSheet`, `NavScreen`);
+üçüncü bir sayfa gelirse ortak bir kancaya çıkarılmalı.
+
 ### Sürüş ekranı iyileştirmeleri — "ucuz üçlü" (2026-09-21)
 
 Kullanıcı sürüş ekranı için fikir istedi. Sunulan dört fikirden (sonraki

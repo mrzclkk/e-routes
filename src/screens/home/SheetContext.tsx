@@ -15,7 +15,7 @@ import { collapsedBottomGap } from '@/components';
 import { sheet, spacing } from '@/theme';
 
 /** Sayfanın tutamaç şeridi yüksekliği (`MapSheet` → `Tutamac`). */
-export const SHEET_HANDLE_HEIGHT = 16;
+export const SHEET_HANDLE_HEIGHT = sheet.handleHeight;
 /** Arama satırının yüksekliği (SearchBar 44 pt). */
 const ARAMA_SATIRI = 44;
 

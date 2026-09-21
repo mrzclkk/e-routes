@@ -347,6 +347,8 @@ export const motion = {
 export const sheet = {
   /** Küçük basamakta görünen içerik (arama satırı) yüksekliği. */
   collapsedContentHeight: 64,
+  /** Sürükleme tutamacının kapladığı yükseklik — kapalı basamak hesabına girer. */
+  handleHeight: 16,
   mediumRatio: 0.45,
   /** Büyük basamağın üst güvenli alandan aşağı boşluğu. */
   largeTopGap: 10,
