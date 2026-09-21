@@ -1,14 +1,22 @@
 /**
- * Google Maps stili — Apple Haritalar'ın açık paletine yaklaştırılmış (V2).
+ * Google Maps stili — POI gürültüsü kapalı, zemin Google'ın kendi renklerinde.
  *
  * Kullanıcı kararı: harita zemini Google kalıyor (MapKit'e geçilmedi).
- * Renkler simülatörde incelenen Apple Haritalar'a göre seçildi: krem arazi,
- * beyaz yollar + ince gri kenar, açık mavi su, yumuşak yeşil park. POI
- * gürültüsü (işletme etiketleri, toplu taşıma ikonları) hâlâ kapalı ki
- * istasyon pinleri haritada tek "okunacak" şey olsun.
  *
- * Hex burada — `mapStyle.ts` tema dosyası, ekran/bileşen değil; proje kuralı
- * ("ekran dosyalarına hex yazma") burayı kapsamıyor.
+ * ZEMİNİ ELLE RENKLENDİRME. Bu iki kez denendi ve iki kez geri alındı:
+ * 2026-09-09'da (arazi/yol/su hepsi yeniden renklendirildi → "her yer beyaz",
+ * yollar okunmuyor) ve 2026-09-17'de `311deec` ile (Apple'ın krem paletine
+ * yaklaştırma denemesi → kullanıcı "harita tekrardan rengini kaybetmiş"
+ * dedi; ölçüm de doğruladı: harita bölgesinin ortalama doygunluğu 0.099'dan
+ * 0.058'e düşmüştü). Apple'ın paleti kendi karolarıyla çalışıyor; Google'ın
+ * karolarına tek tek hex dayatınca arazi/yol/su arasındaki ton farkı
+ * siliniyor ve harita yıkanmış görünüyor.
+ *
+ * Kalan tek iş GÜRÜLTÜYÜ kısmak: ticari POI etiketleri ve toplu taşıma
+ * ikonları kapalı ki şarj istasyonu pinleri (turuncu DC / mavi AC) haritada
+ * tek "okunacak" şey olsun. Renk Google'a bırakıldı.
+ *
+ * Ham hex yok; `stylers` yalnız `visibility` alıyor.
  */
 export const acikHaritaStili = [
   { featureType: 'poi.business', stylers: [{ visibility: 'off' }] },
@@ -17,15 +25,4 @@ export const acikHaritaStili = [
   { featureType: 'poi.place_of_worship', stylers: [{ visibility: 'off' }] },
   { featureType: 'poi.sports_complex', stylers: [{ visibility: 'off' }] },
   { featureType: 'transit', elementType: 'labels.icon', stylers: [{ visibility: 'off' }] },
-  { featureType: 'landscape.natural', stylers: [{ color: '#EFEAE2' }] },
-  { featureType: 'landscape.man_made', stylers: [{ color: '#F4F1EB' }] },
-  { featureType: 'poi.park', elementType: 'geometry.fill', stylers: [{ color: '#D3E5C6' }] },
-  { featureType: 'road', elementType: 'geometry.fill', stylers: [{ color: '#FFFFFF' }] },
-  { featureType: 'road', elementType: 'geometry.stroke', stylers: [{ color: '#D8D6D0' }] },
-  {
-    featureType: 'road.highway',
-    elementType: 'geometry.fill',
-    stylers: [{ color: '#FDF6D8' }],
-  },
-  { featureType: 'water', elementType: 'geometry.fill', stylers: [{ color: '#AEE0F5' }] },
 ];

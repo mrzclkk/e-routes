@@ -3533,6 +3533,36 @@ Kanıt: `docs/evidence/v2/hizli-bul-yuzen-serit.png`,
 `src/components/`); Mirza istisnayı kendisi kaydetmiş ve haber vermiş, ben de
 inceleyip onayladım — itirazım yok.
 
+### Harita zeminini ELLE RENKLENDİRME (2026-09-21, ikinci kez geri alındı)
+
+Kullanıcı: "harita tekrardan rengini kaybetmiş gibi". Haklı ve sebebi
+`311deec` (Selim, B7): Apple'ın krem paletine yaklaşmak için arazi, yol, su,
+park ve otoyola tek tek hex verilmişti.
+
+Bu **ikinci** oluşu. Aynı şey 2026-09-09'da da yapılmış ("her yer beyaz,
+yollar okunmuyor" geri bildirimiyle geri alınmış) ve o geri alma, dosyanın
+başına uyarı olarak yazılmıştı — B7'de o uyarının üstüne aynı hata tekrar
+yapıldı. Uyarı silindiği için bir sonraki tur için iz de kalmamıştı; bu
+yüzden not artık dosyanın tepesinde ve burada.
+
+Ölçüm (harita bölgesinin ortalama HSV doygunluğu, aynı konum/zoom):
+
+| Durum                          | Doygunluk |
+| ------------------------------ | --------- |
+| `311deec` öncesi               | 0.0990    |
+| `311deec` sonrası (elle palet) | 0.0579    |
+| Geri alındıktan sonra (bugün)  | 0.1006    |
+
+Kanıt: `docs/evidence/v2/harita-rengi-geri-once.png` ve
+`…-sonra.png`.
+
+**Kural:** `mapStyle.ts` yalnız `visibility` alır, renk vermez. Sebebi:
+Apple'ın paleti kendi karolarıyla birlikte tasarlanmış; Google'ın karolarına
+dışarıdan hex dayatınca arazi/yol/su arasındaki ton farkı siliniyor ve harita
+yıkanmış görünüyor. Apple hissi pinlerden, cam yüzeylerden ve tipografiden
+geliyor — zeminden değil. Zemin rengi gerçekten değiştirilecekse önce
+kullanıcıya iki varyant gösterilip onay alınmalı.
+
 ### Dal sırası
 
 `selim/v2-faz0-sozlesme` → `main` · `selim/v2-tasarim-sistemi` (B1) → `main` erken ·
