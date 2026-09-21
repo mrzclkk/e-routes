@@ -53,19 +53,30 @@ const NAV_PITCH = 45;
 const KONUM_BEKLEME_MS = 8000;
 /** Listedeki "Durağa ekle" ikonunun boyutu. */
 const DURAK_IKON = 24;
+/**
+ * Sapma sürerse bu aralıkla rota yeniden hesaplanır (başarısızsa yine bu
+ * aralıkla tekrar denenir). `useNavGuide`'ın 5 sn'lik `offRoute` sönümlemesinin
+ * ÜSTÜNE biniyor: kısa şerit değişiklikleri OSRM'e istek attırmasın.
+ */
+const REROUTE_MS = 10_000;
+/**
+ * Bu kadar denemede rotaya oturulamadıysa pes et. Konum yoldan uzaksa (orman,
+ * otopark içi) yeni rota da hep sapmış sayılır; sınır olmadan kendi OSRM
+ * sunucumuza sonsuz istek gidiyor.
+ */
+const REROUTE_MAX = 3;
 
 function saat(d: Date): string {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
 
 /**
- * Sessiz canlı rehber (Spec 2B). Seçili rotayı param alır; sapınca
- * KENDİLİĞİNDEN yeniden hesaplamaz (otomatik reroute hâlâ kapsam dışı — o
- * Spec 2C), ama kullanıcı çekmeceden bir istasyona "Durağa ekle" derse rota
- * GÜNCEL konumdan o istasyondan geçip asıl varışa varacak şekilde elle
- * yeniden hesaplanır (`durakEkle`, RouteScreen'deki aynı desen). Kamera yöne
- * döner, üstte manevra banner'ı, altta gorhom cam sayfa (Apple sürüş
- * görünümü, V2 A5).
+ * Sessiz canlı rehber (Spec 2B). Seçili rotayı param alır. Rota GÜNCEL
+ * konumdan iki durumda yeniden hesaplanır, ikisi de aynı `rotaAra` çağrısını
+ * kullanır ve ikisinde de VARIŞ değişmez: sapma sürerse kendiliğinden
+ * (`REROUTE_MS`, aşağıdaki effect) ve kullanıcı çekmeceden bir istasyona
+ * "Durağa ekle" derse elle (`durakEkle`). Kamera yöne döner, üstte manevra
+ * banner'ı, altta gorhom cam sayfa (Apple sürüş görünümü, V2 A5).
  *
  * Bozuk rota param'ında (spec §3.5) rehber alt bileşeni HİÇ mount edilmez —
  * hook'lar koşulsuz olmalı, o yüzden ayrı bileşen.
@@ -290,6 +301,64 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
     [duraklar, eklenenDuraklarKimlikleri, route, rotaAra],
   );
 
+  /**
+   * Otomatik yeniden hesaplama.
+   *
+   * Rotadan çıkınca ekran eskiden sonsuza kadar "Rotaya geri dön" yazıp
+   * kalıyordu — bir dönüşü kaçıran sürücünün elinde kullanılamaz bir rota
+   * kalıyordu. Artık sapma sürerse rota GÜNCEL konumdan yeniden hesaplanıyor.
+   *
+   * Varış DEĞİŞMEZ (`route`'un son noktası) ve eklenmiş duraklar korunur —
+   * `durakEkle` ile birebir aynı çağrı, tek fark tetikleyicisi.
+   *
+   * Zamanlama: `useNavGuide` zaten `offRoute` GİRİŞİNİ 5 sn sönümlüyor, bu
+   * onun üstüne biniyor. Tek `setInterval` hem "önce bekle" hem "başarısızsa
+   * tekrar dene" işini görüyor: ilk tetik de bir periyot sonra. Rota
+   * düzelince faz `guiding` olur, effect temizlenir, sayaç sıfırlanır.
+   *
+   * DENEME SINIRI (`REROUTE_MAX`) şart. Simülatörde görüldü: konum yoldan
+   * uzaktaysa (orman içi bir nokta) OSRM'in döndürdüğü YENİ rota da en yakın
+   * yoldan başlıyor, yani yine `OFFROUTE_ENTER_M` dışında — faz `offRoute`
+   * kalıyor ve 10 sn'de bir KENDİ OSRM sunucumuza sonsuz istek gidiyordu.
+   * Birkaç denemede düzelmiyorsa sorun rota değil konum; pes edip uyarıyı
+   * bırakmak doğrusu. Sürücü yola dönünce faz düzelir ve sayaç sıfırlanır.
+   */
+  const yenidenHesapUcusta = useRef(false);
+  const rerouteDenemesi = useRef(0);
+  const [rerouteVazgecti, setRerouteVazgecti] = useState(false);
+  // Rotaya dönülünce sayaç sıfırlanır. Ayrı effect + `setTimeout(…, 0)`:
+  // effect gövdesinde senkron `setState` React Compiler'ın yasakladığı desen
+  // (kararlar.md → "React Compiler ve PanResponder").
+  useEffect(() => {
+    if (guide.phase === 'offRoute') return;
+    rerouteDenemesi.current = 0;
+    const id = setTimeout(() => setRerouteVazgecti(false), 0);
+    return () => clearTimeout(id);
+  }, [guide.phase]);
+
+  useEffect(() => {
+    if (guide.phase !== 'offRoute') return;
+    const varis = route.points[route.points.length - 1];
+    const id = setInterval(() => {
+      // Ağ sürüşte sallanıyor; üst üste istek atma.
+      if (yenidenHesapUcusta.current) return;
+      if (rerouteDenemesi.current >= REROUTE_MAX) {
+        setRerouteVazgecti(true);
+        return;
+      }
+      rerouteDenemesi.current += 1;
+      yenidenHesapUcusta.current = true;
+      void rotaAra(
+        konumRef.current,
+        varis,
+        duraklar.map((s) => s.coords),
+      ).finally(() => {
+        yenidenHesapUcusta.current = false;
+      });
+    }, REROUTE_MS);
+    return () => clearInterval(id);
+  }, [guide.phase, route, duraklar, rotaAra]);
+
   const detaya = useCallback(
     (s: Station) => navigation.navigate('StationDetail', { station: s }),
     [navigation],
@@ -402,6 +471,8 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
                 maneuver={guide.nextManeuver}
                 following={guide.followingManeuver}
                 offRoute={guide.phase === 'offRoute'}
+                rerouting={durakHesaplaniyor}
+                rerouteGaveUp={rerouteVazgecti}
               />
             )}
           </View>
