@@ -10,7 +10,12 @@ import BottomSheet, {
   useBottomSheetSpringConfigs,
   type BottomSheetBackgroundProps,
 } from '@gorhom/bottom-sheet';
-import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
+import Animated, {
+  Extrapolation,
+  interpolate,
+  useAnimatedStyle,
+  useSharedValue,
+} from 'react-native-reanimated';
 import {
   BackButton,
   Button,
@@ -28,6 +33,7 @@ import {
   RouteStartDot,
   SheetBackground,
   StationMarker,
+  collapsedBottomGap,
 } from '@/components';
 import { acikHaritaStili, karanlikHaritaStili } from '@/theme/mapStyle';
 import { useMapStations, useNavGuide, useRoutes, useTomTomAttribution, useVehicles } from '@/hooks';
@@ -392,13 +398,49 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
    * alan. `MapView.mapPadding` de aynı sayıyı kullanır ki harita ortası
    * (Google logosu, konum imleci) kapalı çekmecenin altında kalmasın.
    */
-  const kapaliYukseklik = sheet.collapsedContentHeight + insets.bottom;
+  /**
+   * Kapalı basamağın yüksekliği — `SheetBackground`'ın çizdiği cam zeminle
+   * BİREBİR aynı hesabı kullanmalı, yoksa içerik zeminin dışına taşar.
+   * Zemin altını `collapsedBottomGap` kadar yukarı kaldırıyor (ev çubuğunun
+   * üstünde yüzsün diye) ve tutamaç içeriğin üstünde yer kaplıyor; ikisi de
+   * eskiden bu hesapta yoktu, o yüzden "Varış ..." satırı camın altından
+   * taşıyordu (kullanıcı bildirdi).
+   */
+  const altBosluk = collapsedBottomGap(insets.bottom);
+  const kapaliYukseklik = sheet.handleHeight + sheet.collapsedContentHeight + altBosluk;
   const snapPoints = useMemo(() => [kapaliYukseklik, '55%'], [kapaliYukseklik]);
   const yayKonfigurasyonu = useBottomSheetSpringConfigs(motion.sheetSpring);
 
   // Sayfanın canlı üst kenarı (ekran koordinatında) — sağdaki yüzen kontrol
   // kapsülünü sayfanın hemen üstünde tutmak için (bkz. aşağıdaki `Animated.View`).
   const sayfaKonumu = useSharedValue(height);
+  // `MapSheet` deseni: içeriğin yan boşluğu cam zeminin boşluğuyla birlikte
+  // daralıp genişlesin. Sabit dolguyla kapalı basamakta içerik camdan
+  // taşıyordu.
+  const sayfaIndeksi = useSharedValue(0);
+  const icerikStili = useAnimatedStyle(() => ({
+    paddingHorizontal: interpolate(
+      sayfaIndeksi.get(),
+      [0, 1],
+      [sheet.contentInset.collapsed, sheet.contentInset.medium],
+      Extrapolation.CLAMP,
+    ),
+  }));
+  /**
+   * İçeriği GÖRÜNEN cam zeminin yüksekliğine kırpar (`MapSheet` → `kirpik`).
+   * Zemin altını `altBosluk` kadar yukarı kaldırdığı için sayfanın kabı camın
+   * altında devam ediyor; kırpmazsak istasyon listesi o boşlukta, camın
+   * dışında görünüyor (kullanıcı bildirdi).
+   */
+  const kirpmaStili = useAnimatedStyle(() => {
+    const alt = interpolate(
+      sayfaIndeksi.get(),
+      [0, 1],
+      [altBosluk, sheet.inset.medium],
+      Extrapolation.CLAMP,
+    );
+    return { height: Math.max(0, height - sayfaKonumu.get() - alt - sheet.handleHeight) };
+  });
   const kontrolStili = useAnimatedStyle(() => ({
     transform: [{ translateY: sayfaKonumu.get() - MAP_CONTROL_ITEM_HEIGHT - spacing.md }],
   }));
@@ -503,62 +545,65 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
         backgroundComponent={sayfaZemini}
         handleIndicatorStyle={gece ? styles.tutamacKoyu : styles.tutamac}
         animatedPosition={sayfaKonumu}
+        animatedIndex={sayfaIndeksi}
         animationConfigs={yayKonfigurasyonu}
         onChange={(i) => setCekmeceAcik(i === 1)}
       >
-        <View style={styles.kucukIcerik}>
-          <View>
-            <Text style={[typeScale.headline, gece && styles.geceMetin]}>
-              Varış {saat(guide.eta)}
-            </Text>
-            <Text style={[typeScale.subheadline, gece && styles.geceMetinIkincil]}>
-              {`${formatDuration(guide.remainingSeconds)} · ${formatDistance(guide.remainingMeters)}`}
-            </Text>
-          </View>
-          <BitirKapsulu onPress={() => setCikisSor(true)} />
-        </View>
-
-        <BottomSheetScrollView
-          contentContainerStyle={styles.buyukIcerik}
-          showsVerticalScrollIndicator={false}
-        >
-          {guide.stationsLoading && guide.stationsAhead.length === 0 ? (
-            <View style={styles.araniyor}>
-              <ActivityIndicator color={colors.brand} />
-              <Text style={styles.bos}>İstasyonlar aranıyor…</Text>
+        <Animated.View style={[styles.kirpik, kirpmaStili]}>
+          <Animated.View style={[styles.kucukIcerik, icerikStili]}>
+            <View>
+              <Text style={[typeScale.headline, gece && styles.geceMetin]}>
+                Varış {saat(guide.eta)}
+              </Text>
+              <Text style={[typeScale.subheadline, gece && styles.geceMetinIkincil]}>
+                {`${formatDuration(guide.remainingSeconds)} · ${formatDistance(guide.remainingMeters)}`}
+              </Text>
             </View>
-          ) : guide.stationsAhead.length === 0 ? (
-            <Text style={styles.bos}>Rotanın kalanında istasyon görünmüyor.</Text>
-          ) : (
-            <ListSection>
-              {guide.stationsAhead.map((r) => (
-                <ListRow
-                  key={r.station.id}
-                  title={r.station.name}
-                  subtitle={formatDetourLabel(r.detour)}
-                  leading={
-                    <IconCircle icon="bolt" tone={r.station.currentType === 'dc' ? 'dc' : 'ac'} />
-                  }
-                  trailing={
-                    <DurakEkleTusu
-                      eklendi={eklenenDuraklarKimlikleri.has(r.station.id)}
-                      onPress={() => durakEkle(r.station)}
-                    />
-                  }
-                  onPress={() => detaya(r.station)}
-                />
-              ))}
-            </ListSection>
-          )}
-          <Text style={styles.atif}>
-            {/* Liste TomTom+OCM+Google karışık olabilir; atıf yalnız listede
+            <BitirKapsulu onPress={() => setCikisSor(true)} />
+          </Animated.View>
+
+          <BottomSheetScrollView
+            contentContainerStyle={styles.buyukIcerik}
+            showsVerticalScrollIndicator={false}
+          >
+            {guide.stationsLoading && guide.stationsAhead.length === 0 ? (
+              <View style={styles.araniyor}>
+                <ActivityIndicator color={colors.brand} />
+                <Text style={styles.bos}>İstasyonlar aranıyor…</Text>
+              </View>
+            ) : guide.stationsAhead.length === 0 ? (
+              <Text style={styles.bos}>Rotanın kalanında istasyon görünmüyor.</Text>
+            ) : (
+              <ListSection>
+                {guide.stationsAhead.map((r) => (
+                  <ListRow
+                    key={r.station.id}
+                    title={r.station.name}
+                    subtitle={formatDetourLabel(r.detour)}
+                    leading={
+                      <IconCircle icon="bolt" tone={r.station.currentType === 'dc' ? 'dc' : 'ac'} />
+                    }
+                    trailing={
+                      <DurakEkleTusu
+                        eklendi={eklenenDuraklarKimlikleri.has(r.station.id)}
+                        onPress={() => durakEkle(r.station)}
+                      />
+                    }
+                    onPress={() => detaya(r.station)}
+                  />
+                ))}
+              </ListSection>
+            )}
+            <Text style={styles.atif}>
+              {/* Liste TomTom+OCM+Google karışık olabilir; atıf yalnız listede
                 gerçekten TomTom kaynaklı istasyon varsa. */}
-            {guide.stationsAhead.some((r) => r.station.source === 'tomtom')
-              ? `İstasyonlar: ${tomtomAtfi} · `
-              : ''}
-            Sapma süreleri: © OpenStreetMap katkıcıları · OSRM
-          </Text>
-        </BottomSheetScrollView>
+              {guide.stationsAhead.some((r) => r.station.source === 'tomtom')
+                ? `İstasyonlar: ${tomtomAtfi} · `
+                : ''}
+              Sapma süreleri: © OpenStreetMap katkıcıları · OSRM
+            </Text>
+          </BottomSheetScrollView>
+        </Animated.View>
       </BottomSheet>
 
       {/* İlk GPS sabiti gelene kadar (8 sn sonra "Konum gerekli" kartına
@@ -643,12 +688,13 @@ const styles = StyleSheet.create({
   tutamacKoyu: { backgroundColor: colors.glassDarkEdge },
   geceMetin: { color: colors.onInk },
   geceMetinIkincil: { color: colors.onInkSoft },
+  kirpik: { overflow: 'hidden' },
   kucukIcerik: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: spacing.lg,
-    height: 64,
+    // Yatay dolgu animasyonlu (`icerikStili`) — zeminle birlikte daralıyor.
+    height: sheet.collapsedContentHeight,
   },
   bitirKapsul: {
     backgroundColor: colors.danger,
