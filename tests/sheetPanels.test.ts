@@ -11,8 +11,8 @@ import type { Station } from '@/types';
 const station = (id: string) => ({ id }) as Station;
 const push = (panel: Panel, detent?: SheetDetent) => ({ type: 'push', panel, detent }) as const;
 
-test('başlangıç: home, küçük basamak', () => {
-  expect(topEntry(INITIAL_SHEET)).toEqual({ panel: { kind: 'home' }, detent: 'collapsed' });
+test('başlangıç: home, orta basamak (yakındaki istasyonlar açılışta görünür)', () => {
+  expect(topEntry(INITIAL_SHEET)).toEqual({ panel: { kind: 'home' }, detent: 'medium' });
 });
 
 test('push varsayılan basamağı kullanır; pop öncekini kendi basamağında geri getirir', () => {
@@ -64,9 +64,12 @@ test('harita jesti: home/search küçülür, kart büyükse ortaya iner, ortaday
 });
 
 test('setDetent aynı değerde aynı nesneyi döndürür (gereksiz render yok)', () => {
-  expect(sheetReducer(INITIAL_SHEET, { type: 'setDetent', detent: 'collapsed' })).toBe(
-    INITIAL_SHEET,
-  );
+  expect(sheetReducer(INITIAL_SHEET, { type: 'setDetent', detent: 'medium' })).toBe(INITIAL_SHEET);
+});
+
+test('açılıştan aşağı çekince yalnız arama kutusu kalır', () => {
+  const s = sheetReducer(INITIAL_SHEET, { type: 'setDetent', detent: 'collapsed' });
+  expect(topEntry(s).detent).toBe('collapsed');
 });
 
 test('replaceTop: yığını büyütmeden üst paneli değiştirir', () => {

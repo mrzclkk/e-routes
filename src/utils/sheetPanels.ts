@@ -53,8 +53,13 @@ export const DEFAULT_DETENT: Record<Panel['kind'], SheetDetent> = {
 export const DETENT_INDEX: Record<SheetDetent, 0 | 1 | 2> = { collapsed: 0, medium: 1, large: 2 };
 export const INDEX_DETENT: readonly SheetDetent[] = ['collapsed', 'medium', 'large'];
 
+/**
+ * Açılış ORTA basamakta: kullanıcı uygulamayı açar açmaz yakındaki
+ * istasyonları görüyor. Yalnız arama kutusu isteyen aşağı çeker (ya da
+ * haritayı kaydırır — `mapGesture` home'u `collapsed`'a indirir).
+ */
 export const INITIAL_SHEET: SheetState = {
-  stack: [{ panel: { kind: 'home' }, detent: 'collapsed' }],
+  stack: [{ panel: { kind: 'home' }, detent: 'medium' }],
 };
 
 export function topEntry(state: SheetState): PanelEntry {
