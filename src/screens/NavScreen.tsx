@@ -4,9 +4,11 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import MapView, { Marker, Polyline, PROVIDER_GOOGLE, type Region } from 'react-native-maps';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { useKeepAwake } from 'expo-keep-awake';
+import { StatusBar } from 'expo-status-bar';
 import BottomSheet, {
   BottomSheetScrollView,
   useBottomSheetSpringConfigs,
+  type BottomSheetBackgroundProps,
 } from '@gorhom/bottom-sheet';
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import {
@@ -27,12 +29,13 @@ import {
   SheetBackground,
   StationMarker,
 } from '@/components';
-import { acikHaritaStili } from '@/theme/mapStyle';
+import { acikHaritaStili, karanlikHaritaStili } from '@/theme/mapStyle';
 import { useMapStations, useNavGuide, useRoutes, useTomTomAttribution, useVehicles } from '@/hooks';
 import { formatDuration, formatDetourLabel } from '@/types';
 import type { RootStackParamList } from '@/navigation/types';
 import type { MapItem, Route, Station } from '@/types';
 import { formatDistance } from '@/utils/geo';
+import { geceMi } from '@/utils/gunes';
 import {
   colors,
   elevation,
@@ -136,6 +139,13 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
   const [cekmeceAcik, setCekmeceAcik] = useState(false);
   const [cikisSor, setCikisSor] = useState(false);
   const [takip, setTakip] = useState(true);
+  // Gece mi: saat render'da OKUNMAZ (saf değil) — tembel başlangıç + aralıkla
+  // tazeleme. Gün doğumu/batımı dakikalarca yaklaşmaz, 5 dk fazlasıyla sık.
+  const [simdiMs, setSimdiMs] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setSimdiMs(Date.now()), 5 * 60_000);
+    return () => clearInterval(id);
+  }, []);
   const [konumBekleme, setKonumBekleme] = useState(false);
   // Görünür harita çerçevesi — yalnız istasyon pin'lerini süzmek için.
   const [cerceve, setCerceve] = useState<Region | null>(null);
@@ -163,6 +173,22 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
   const guide = useNavGuide(canliRota, defaultVehicle?.connectorTypes, cekmeceAcik);
   const mapRef = useRef<MapView>(null);
   const sheetRef = useRef<BottomSheet>(null);
+
+  // Sabit saat eşiği yerine güneşin gerçek konumu: Türkiye'de batış yazın
+  // ~20:30, kışın ~16:45 — arada dört saat var (bkz. `@/utils/gunes`).
+  // Konum yoksa rotanın başlangıcı yeterince yakın bir tahmin.
+  const gece = useMemo(
+    () => geceMi(new Date(simdiMs), guide.coords ?? route.points[0]),
+    [simdiMs, guide.coords, route.points],
+  );
+
+  // gorhom `backgroundComponent`'i bileşen alıyor, prop değil — `gece`yi
+  // geçirmenin yolu sarmalamak. `useCallback` şart: her render'da yeni bir
+  // bileşen kimliği sayfayı baştan kurardı.
+  const sayfaZemini = useCallback(
+    (p: BottomSheetBackgroundProps) => <SheetBackground {...p} koyu={gece} />,
+    [gece],
+  );
 
   const konumYok = guide.locationStatus === 'denied';
   const konumHazir = guide.hasFix;
@@ -320,11 +346,14 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
 
   return (
     <View style={styles.dolu}>
+      {/* Gece koyu haritada durum çubuğunun koyu yazısı okunmuyor. */}
+      <StatusBar style={gece ? 'light' : 'dark'} />
       <MapView
         ref={mapRef}
         provider={PROVIDER_GOOGLE}
-        // MapScreen/RouteScreen ile aynı açık, sessiz zemin.
-        customMapStyle={acikHaritaStili}
+        // Gündüz Google'ın kendi renkleri; güneş batınca koyu sürüş zemini
+        // (gece uzun yolda açık harita göz kamaştırıyor).
+        customMapStyle={gece ? karanlikHaritaStili : acikHaritaStili}
         style={StyleSheet.absoluteFill}
         initialCamera={{ center: route.points[0], heading: 0, pitch: NAV_PITCH, zoom: NAV_ZOOM }}
         mapPadding={{ top: 0, bottom: kapaliYukseklik, left: 0, right: 0 }}
@@ -369,7 +398,11 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
                 <ListRow title="Vardınız" first trailing={<BitirKapsulu onPress={onBitir} />} />
               </ListSection>
             ) : (
-              <ManeuverBanner maneuver={guide.nextManeuver} offRoute={guide.phase === 'offRoute'} />
+              <ManeuverBanner
+                maneuver={guide.nextManeuver}
+                following={guide.followingManeuver}
+                offRoute={guide.phase === 'offRoute'}
+              />
             )}
           </View>
         </View>
@@ -396,16 +429,18 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
         snapPoints={snapPoints}
         index={0}
         enableDynamicSizing={false}
-        backgroundComponent={SheetBackground}
-        handleIndicatorStyle={styles.tutamac}
+        backgroundComponent={sayfaZemini}
+        handleIndicatorStyle={gece ? styles.tutamacKoyu : styles.tutamac}
         animatedPosition={sayfaKonumu}
         animationConfigs={yayKonfigurasyonu}
         onChange={(i) => setCekmeceAcik(i === 1)}
       >
         <View style={styles.kucukIcerik}>
           <View>
-            <Text style={typeScale.headline}>Varış {saat(guide.eta)}</Text>
-            <Text style={typeScale.subheadline}>
+            <Text style={[typeScale.headline, gece && styles.geceMetin]}>
+              Varış {saat(guide.eta)}
+            </Text>
+            <Text style={[typeScale.subheadline, gece && styles.geceMetinIkincil]}>
               {`${formatDuration(guide.remainingSeconds)} · ${formatDistance(guide.remainingMeters)}`}
             </Text>
           </View>
@@ -534,6 +569,9 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-start',
   },
   tutamac: { backgroundColor: colors.fill },
+  tutamacKoyu: { backgroundColor: colors.glassDarkEdge },
+  geceMetin: { color: colors.onInk },
+  geceMetinIkincil: { color: colors.onInkSoft },
   kucukIcerik: {
     flexDirection: 'row',
     alignItems: 'center',

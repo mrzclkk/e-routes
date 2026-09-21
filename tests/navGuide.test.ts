@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import {
   aheadStations,
+  followingManeuver,
   isOffRoute,
   nextManeuver,
   OFFROUTE_ENTER_M,
@@ -75,6 +76,34 @@ test('nextManeuver: steps boş → null', () => {
 test('nextManeuver: son adıma girince → null (arrive)', () => {
   const m = routeMetrics(rota);
   expect(nextManeuver(rota, 84999, m)).toBeNull();
+});
+
+// Dört adım: sıradakinin ARDINDA gerçek bir manevra olsun (üç adımlı `rota`da
+// ardındaki hep `arrive`).
+const dortAdim: Route = {
+  ...rota,
+  steps: [
+    step('Başlangıç Cd.', 20000, 900),
+    step('Orta Blv.', 22000, 900),
+    step('Son Sk.', 43000, 1800),
+    arriveStep,
+  ],
+};
+
+test('followingManeuver: sıradakinin ardındaki adım, daha uzakta', () => {
+  const m = routeMetrics(dortAdim);
+  const sonraki = nextManeuver(dortAdim, 1000, m);
+  const ardindaki = followingManeuver(dortAdim, 1000, m);
+  expect(sonraki?.streetName).toBe('Orta Blv.');
+  expect(ardindaki?.streetName).toBe('Son Sk.');
+  expect(ardindaki!.distanceMeters).toBeGreaterThan(sonraki!.distanceMeters);
+});
+
+test('followingManeuver: ardındaki varış adımıysa → null', () => {
+  const m = routeMetrics(rota);
+  // Üç adımlı rotada sıradaki 'Orta Blv.', ardındaki `arrive`.
+  expect(nextManeuver(rota, 1000, m)?.streetName).toBe('Orta Blv.');
+  expect(followingManeuver(rota, 1000, m)).toBeNull();
 });
 
 test('remaining: başta ≈ tüm rota, ortada ≈ yarısı', () => {

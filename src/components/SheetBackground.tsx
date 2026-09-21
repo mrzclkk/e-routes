@@ -30,7 +30,8 @@ export default function SheetBackground({
   style,
   animatedIndex,
   animatedPosition,
-}: BottomSheetBackgroundProps) {
+  koyu = false,
+}: BottomSheetBackgroundProps & { koyu?: boolean }) {
   const altKucuk = collapsedBottomGap(useSafeAreaInsets().bottom);
   const { height: ekranYuksekligi } = useWindowDimensions();
   const kutu = useAnimatedStyle(() => {
@@ -63,8 +64,10 @@ export default function SheetBackground({
   return (
     <View pointerEvents="none" style={[style, styles.tam]}>
       <Animated.View style={[styles.zemin, kutu]}>
-        <GlassSurface radius={sheet.radius} style={StyleSheet.absoluteFill} />
-        <Animated.View style={[StyleSheet.absoluteFill, styles.opak, opak]} />
+        <GlassSurface koyu={koyu} radius={sheet.radius} style={StyleSheet.absoluteFill} />
+        <Animated.View
+          style={[StyleSheet.absoluteFill, styles.opak, koyu && styles.opakKoyu, opak]}
+        />
       </Animated.View>
     </View>
   );
@@ -73,6 +76,7 @@ export default function SheetBackground({
 const styles = StyleSheet.create({
   tam: { backgroundColor: 'transparent' },
   zemin: { position: 'absolute', top: 0 },
+  opakKoyu: { backgroundColor: colors.groupedBackgroundDark },
   opak: {
     backgroundColor: colors.groupedBackground,
     borderRadius: sheet.radius,

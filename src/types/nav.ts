@@ -24,6 +24,11 @@ export interface NavGuide {
   heading: number;
   /** Sıradaki manevra. `arrived` fazında ya da `steps` boşsa `null`. */
   nextManeuver: NextManeuver | null;
+  /**
+   * Sıradakinin ardındaki manevra — banner'daki "sonra ..." satırı. Ardında
+   * manevra yoksa (varış adımı) `null`; banner o satırı gizler.
+   */
+  followingManeuver: NextManeuver | null;
   /** Hedefe kalan yol mesafesi, metre. */
   remainingMeters: number;
   /** Hedefe kalan süre, saniye. */

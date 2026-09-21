@@ -7,6 +7,8 @@ import { colors, elevation, radius, spacing, type as typeScale } from '@/theme';
 
 type Props = {
   maneuver: NextManeuver | null;
+  /** Sıradakinin ardındaki manevra — "sonra ..." satırı. Yoksa satır çizilmez. */
+  following?: NextManeuver | null;
   offRoute: boolean;
 };
 
@@ -21,14 +23,20 @@ const YAKIN_M = 30;
 /** Manevra oku boyutu (spec: sürüş kartı, direksiyon başında bir bakışta okunmalı). */
 const OK_BOYUTU = 44;
 
-export default function ManeuverBanner({ maneuver, offRoute }: Props) {
+export default function ManeuverBanner({ maneuver, following, offRoute }: Props) {
   if (offRoute) {
     return (
       <View style={[styles.kutu, styles.uyari]}>
-        <MaterialCommunityIcons name="alert-circle-outline" size={OK_BOYUTU} color={colors.onInk} />
-        <View style={styles.metin}>
-          <Text style={styles.mesafe}>Rotadan çıktın</Text>
-          <Text style={styles.sokak}>Rotaya geri dön</Text>
+        <View style={styles.satir}>
+          <MaterialCommunityIcons
+            name="alert-circle-outline"
+            size={OK_BOYUTU}
+            color={colors.onInk}
+          />
+          <View style={styles.metin}>
+            <Text style={styles.mesafe}>Rotadan çıktın</Text>
+            <Text style={styles.sokak}>Rotaya geri dön</Text>
+          </View>
         </View>
       </View>
     );
@@ -44,19 +52,43 @@ export default function ManeuverBanner({ maneuver, offRoute }: Props) {
 
   return (
     <View style={styles.kutu}>
-      <MaterialCommunityIcons name={ikon} size={OK_BOYUTU} color={colors.onInk} />
-      <View style={styles.metin}>
-        {/* `largeTitle` uzun manevralarda ("1,2 km sonra keskin sola")
+      <View style={styles.satir}>
+        <MaterialCommunityIcons name={ikon} size={OK_BOYUTU} color={colors.onInk} />
+        <View style={styles.metin}>
+          {/* `largeTitle` uzun manevralarda ("1,2 km sonra keskin sola")
             bandın genişliğini aşıp ORTADAN kırpıyordu ("...sonra s…") —
             sürüşte dönüş yönünü GÖSTERMEMEK güvenlik sorunu. Kırpmak yerine
             küçültüyoruz: tek satır kalıyor, tam metin hep okunuyor. */}
-        <Text style={styles.mesafe} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
-          {mesafeMetni}
-        </Text>
-        <Text style={styles.sokak} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
-          {maneuver.streetName || 'Düz devam'}
-        </Text>
+          <Text style={styles.mesafe} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
+            {mesafeMetni}
+          </Text>
+          <Text style={styles.sokak} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+            {maneuver.streetName || 'Düz devam'}
+          </Text>
+        </View>
       </View>
+      {following ? <SonraSatiri manevra={following} /> : null}
+    </View>
+  );
+}
+
+/**
+ * "sonra ↰ sola — Orman Yolu". Arka arkaya kavşaklarda sürücünün ilk dönüşü
+ * yaparken ikincisine şerit tutması gerekiyor; tek manevra gösterince dönüş
+ * kaçıyor. Mesafe YOK: ikincil bilgi, bandı şişirmemeli.
+ */
+function SonraSatiri({ manevra }: { manevra: NextManeuver }) {
+  return (
+    <View style={styles.sonra}>
+      <MaterialCommunityIcons
+        name={maneuverIcon(manevra.type, manevra.modifier)}
+        size={16}
+        color={colors.onInk}
+      />
+      <Text style={styles.sonraMetin} numberOfLines={1}>
+        sonra {yonMetni(manevra.modifier)}
+        {manevra.streetName ? ` — ${manevra.streetName}` : ''}
+      </Text>
     </View>
   );
 }
@@ -70,9 +102,6 @@ const styles = StyleSheet.create({
    * ekranında opak koyu bant kullanıyor.
    */
   kutu: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
     backgroundColor: colors.ink,
     borderRadius: radius.xl,
     borderCurve: 'continuous',
@@ -80,9 +109,21 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
     ...elevation.lifted,
   },
+  satir: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   uyari: { backgroundColor: colors.danger },
   metin: { flex: 1 },
   mesafe: { ...typeScale.largeTitle, color: colors.onInk },
   // 80% beyaz: sokak adı ikincil bilgi, mesafenin/yönün önüne geçmemeli.
   sokak: { ...typeScale.headline, color: colors.onInk, opacity: 0.8 },
+  sonra: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    marginTop: spacing.sm,
+    paddingTop: spacing.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.onInk,
+    opacity: 0.6,
+  },
+  sonraMetin: { ...typeScale.footnote, color: colors.onInk, flex: 1 },
 });
