@@ -3,7 +3,7 @@ import { CircleButton, IconCircle, ListRow, type IconName } from '@/components';
 import type { PlaceKind } from '@/services';
 import type { SearchResult, Station } from '@/types';
 import { formatDistance } from '@/utils/geo';
-import { normalizeSearch } from '@/utils/text';
+import { distinctOperator, normalizeSearch } from '@/utils/text';
 import { colors, type as typeScale } from '@/theme';
 
 /** Yer türü → glif. Hepsi GRİ dairede: "istasyon değil, gidilecek yer" (spec K6). */
@@ -74,7 +74,7 @@ export default function SearchResultRow({
 
   if (result.kind === 'station') {
     const { station } = result;
-    const alt = [mesafe, station.operator, station.town].filter(Boolean).join(' · ');
+    const alt = [mesafe, distinctOperator(station), station.town].filter(Boolean).join(' · ');
     return (
       <ListRow
         first={first}
