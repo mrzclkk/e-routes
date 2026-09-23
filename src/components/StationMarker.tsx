@@ -78,15 +78,15 @@ export default function StationMarker({
 const styles = StyleSheet.create({
   kap: { alignItems: 'center' },
   balonKap: { alignItems: 'center' },
+  // Gölge YOK: `shadow*`, harita marker'ı bitmap'e çevrilirken dairenin
+  // sınırlarını aşıp haritada saydam köşeli bir kare gibi görünüyordu
+  // (kullanıcı gerçek cihazda bildirdi). Beyaz kenarlık (`borderWidth`)
+  // zeminden ayrışmaya yetiyor.
   daire: {
     borderWidth: 2,
     borderColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: colors.ink,
-    shadowOpacity: 0.25,
-    shadowRadius: 4,
-    shadowOffset: { width: 0, height: 2 },
   },
   uc: {
     width: 0,
