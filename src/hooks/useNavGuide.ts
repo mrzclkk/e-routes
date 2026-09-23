@@ -160,6 +160,7 @@ export function useNavGuide(
   return {
     phase,
     snapped: p.snapped,
+    progressMeters: p.progressMeters,
     heading: yon,
     nextManeuver: nm,
     followingManeuver: nm2,
