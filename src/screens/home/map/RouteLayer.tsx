@@ -137,6 +137,7 @@ export default function RouteLayer({
           coordinate={baslangicNoktasi}
           anchor={{ x: 0.5, y: 0.5 }}
           title={planner.originLabel}
+          tracksViewChanges={false}
         >
           <RouteStartDot />
         </Marker>
