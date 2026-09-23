@@ -3280,6 +3280,12 @@ HomeScreen.tsx`, `src/screens/home/panels/HomePanel.tsx` (eski satır-içi "Hız
   katmanında:** `src/components/{StationMarker,ClusterMarker,RouteEndPin}.tsx`,
   `src/screens/home/panels/SearchResultRow.tsx` — yine gerçek cihazda görülen,
   fotoğrafla doğrulanan hatalar. Ayrıntı aşağıda. Selim'e haber verilmeli.
+- **Çekmece içeriği zeminin dışına taşıyordu (Mirza, 2026-09-23), Selim'in
+  katmanında:** `src/components/SheetBackground.tsx`,
+  `src/screens/home/MapSheet.tsx`, `src/screens/NavScreen.tsx` — gerçek
+  cihazda görülen, fotoğrafla doğrulanan hata; kararlar.md'nin kendi
+  "Ders"iyle (aşağıda link) örtüşen, daha önce bir kez yaşanmış bir kopyalanmış-
+  formül sorunu. Ayrıntı aşağıda. Selim'e haber verilmeli.
 
 ### Phase 0 teslim (2026-09-17, Selim)
 
@@ -3996,3 +4002,60 @@ olduğu için doğrudan burada yapıldı, yukarıdaki "Sahiplik istisnaları"na
 işlendi, Selim'e haber verilmeli.
 
 `react-compiler-purity-reviewer` PASS. Dört kapı yeşil (245 test).
+
+## 2026-09-23 — Çekmece içeriği zeminin dışına taşıyordu (Mirza)
+
+Kullanıcı gerçek cihazda, telefondaki güncel Release build'te iki yeni
+fotoğraf gönderdi: (1) sürüş ekranının kapalı çekmecesinde hâlâ bir "kayma"
+(daha önce iki turda kök nedeni bulunamamıştı), (2) ana sayfada "Yakındaki
+İstasyonlar" listesinin hemen altında "Son Arananlar" başlığının, çekmecenin
+yuvarlak camının dışına, doğrudan haritanın üstüne kırpılmadan taşıp
+göründüğü ("çekmeceyi aşağıya doğru çektiğim zaman carda sığmıyor").
+
+**Kök neden:** `SheetBackground`'ın çizdiği camın GÖRÜNEN yüksekliği ile
+`MapSheet`/`NavScreen`'in içerik kırpma kutusunun yüksekliği aynı formülü
+(`ekran − animatedPosition − alt[Boşluk] [− tutamaç]`) İKİ AYRI yerde elle
+kopyalıyordu — `SheetBackground.tsx`, `MapSheet.tsx`, `NavScreen.tsx`'te üç
+kez. Bu tam olarak kararlar.md'nin kendi öngördüğü risk: "Sürüş sayfasının
+kapalı basamağı bozuktu" (2026-09-21) girdisindeki "Ders" notu, `NavScreen`
+`MapSheet`'in deseni MapSheet'inkiyle birebir tutulmadığı için içeriğin
+camın altına kırpılmadan sızdığını belgeliyor ve "üçüncü bir sayfa gelirse
+ortak bir kancaya çıkarılmalı" diyordu — üçüncü sayfa gelmeden, aynı iki
+sayfada (Home + Sürüş) formül yeniden birbirinden koptu.
+
+**Düzeltme:** `src/components/SheetBackground.tsx`'e iki paylaşılan kanca
+eklendi:
+
+- `useSheetZeminYuksekligi({ animatedIndex, animatedPosition })` — camın
+  GÖRÜNEN yüksekliği, TEK yerde hesaplanıyor; `SheetBackground`'ın kendisi de
+  artık bunu kullanıyor.
+- `useSheetIcerikYuksekligi(...)` — zemin değerinin kendisinden TÜREV
+  (`zemin − sheet.handleHeight`), ayrı bir hesap değil.
+
+`MapSheet.tsx` ve `NavScreen.tsx`'teki içerik kırpma kutuları artık ikisi de
+`useSheetIcerikYuksekligi`'yi çağırıyor — formül artık TEK kaynakta, iki
+sayfa arasında elle senkron tutulmaya bağlı değil. NavScreen'in yalnızca 2
+basamağı (`[kapalı, '55%']`) var; paylaşılan kanca 3 basamaklı (`[0,1,2]`)
+interpolasyon kullanıyor ama `Extrapolation.CLAMP` ile `i∈[0,1]` aralığında
+matematiksel olarak birebir eskisiyle aynı sonucu veriyor (üçüncü nokta hiç
+erişilmiyor) — davranış değişikliği yok, yalnız kopyalanan kodun kaldırılması.
+
+**Not — canlı doğrulama:** Simülatörde sürükleyerek yeniden üretmeye
+çalışıldı ama iOS Simulator MCP aracının kendi ekran görüntüsü, cihazın
+gerçek genişliğinin biraz dar bir kırpmasını döndürdüğü fark edildi (`simctl
+io booted screenshot` ile alınan ham görüntüde aynı içerik tam görünüyordu);
+bu yüzden simülatör sürükleme testi tutarsız kırpma/koordinat sorunlarıyla
+tamamlanamadı. Düzeltme kod okumasıyla + kararlar.md'nin kendi geçmiş dersiyle
+doğrulandı, dört kapı yeşil; **kullanıcıdan telefonda tekrar test etmesi
+istendi** (hem çekmece hem sürüş ekranı kaymasının aynı kök nedenden
+geldiği varsayımıyla).
+
+**Sahiplik notu:** üç dosya da Selim'in katmanında
+(`src/components/`, `src/screens/`) — gerçek hatalar olduğu için doğrudan
+yapıldı, yukarıdaki "Sahiplik istisnaları"na işlendi, Selim'e haber
+verilmeli.
+
+`npm run typecheck`, `lint`, `format:check` yeşil; `npm test` 245/245.
+`react-compiler-purity-reviewer` PASS: yeni kancalar `.get()`'i yalnız
+worklet içinde okuyor, render sırasında değil; hook çağrı grafiğinde koşullu/
+döngülü çağrı yok.
