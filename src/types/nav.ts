@@ -1,7 +1,12 @@
 import type { Coords } from '@/types/location';
 import type { RouteStation } from '@/types/route';
 
-export type NavPhase = 'guiding' | 'offRoute' | 'arrived';
+/**
+ * `toRoute`: sürüş rotanın dışında (otopark, orman yolu) başladı ve sürücü
+ * henüz rotaya hiç oturmadı — "Rotadan çıktın" değil "Rotaya git"; yeniden
+ * hesaplama da yok (yeni rota da aynı en yakın yoldan başlardı).
+ */
+export type NavPhase = 'guiding' | 'toRoute' | 'offRoute' | 'arrived';
 
 /** Banner için sıradaki manevra. */
 export interface NextManeuver {
@@ -26,6 +31,8 @@ export interface NavGuide {
    * için — RouteLayer'ın aynı hesabı zaten kullanıyor.
    */
   progressMeters: number;
+  /** Konumun rotaya dik uzaklığı, metre — "Rotaya git · 80 m" bandı için. */
+  offsetMeters: number;
   /** Gidiş yönü, derece (0 = kuzey). Konum vermiyorsa son bilinen ya da 0. */
   heading: number;
   /** Sıradaki manevra. `arrived` fazında ya da `steps` boşsa `null`. */
