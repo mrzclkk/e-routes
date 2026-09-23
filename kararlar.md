@@ -4156,3 +4156,35 @@ altına alındı.
 doğrulanan hata olduğu için doğrudan yapıldı. Selim'e haber verilmeli.
 
 `npm run typecheck`, `lint`, `format:check` yeşil; `npm test` 245/245.
+
+## 2026-09-23 — İstasyon pin'inin içi boştu: ikon fontu hazır olmadan bitmap'e çevriliyordu (Mirza)
+
+Etiket-okunurluk düzeltmesi telefonda test edildi, kullanıcı yine
+"düzelmedi, istasyon pinlerinin görünümü hâlâ yanlış" dedi. Yakın çekimle
+(kullanıcının kendi ekran görüntüsü, elle kırpıp yakınlaştırdım) baktığımda
+gerçek hatayı gördüm: turuncu daire TAMAMEN BOŞ — içindeki beyaz şimşek
+ikonu (`MaterialCommunityIcons`, `StationMarker.tsx`) hiç çizilmemiş.
+
+**Kök neden:** `react-native-maps`, `tracksViewChanges={false}` verilen her
+`Marker`'ı TEK SEFER bitmap'e çeviriyor (bu tuzağın "durum değişince görünüm
+değişmiyor" hâli zaten kararlar.md'de defalarca kayıtlı — ama bu farklı bir
+varyant). `MaterialCommunityIcons` async yüklenen bir font; uygulama açılışı
+`App.tsx`'te SADECE 1500ms'lik sabit bir zamanlayıcıyla erteleniyordu, font
+hazır mı diye HİÇ beklenmiyordu (Liquid Glass'a geçişte yazı fontu için olan
+bekleme kapısı kaldırılmıştı — o zaman ikon fontu unutulmuş). Bitmap, font
+native olarak kayda girmeden ÖNCE alınırsa ikon boş kalıyor;
+`tracksViewChanges={false}` yüzünden bir daha da yenilenmiyor — soğuk
+açılışta HER SEFERİNDE olabilecek bir yarış durumu, rastgele değil.
+Etkilenen: `StationMarker.tsx` (`lightning-bolt`) ve `RouteEndPin.tsx`
+(`flag-checkered`) ikonu taşıyan tüm marker'lar
+(`StationLayer.tsx`, `RouteLayer.tsx`, `NavScreen.tsx`).
+
+**Düzeltme:** `App.tsx`'e `expo-font`'un `useFonts(MaterialCommunityIcons.font)`
+kancası eklendi; açılış ekranı hem 1500ms'lik asgari süreyi HEM ikon
+fontunun yüklenmesini bekliyor artık — ikisinden hangisi geç biterse. Tek
+dosyalık, odaklı değişiklik (`App.tsx` kök dosya, Selim/Mirza katman
+tablosunun dışında — ortak dosya kuralına göre küçük/tek amaçlı commit).
+
+`npm run typecheck`, `lint`, `format:check` yeşil; `npm test` 245/245.
+Canlı doğrulama: kullanıcıdan telefonda yeniden test etmesi istenecek —
+soğuk açılışta pin'lerin artık ikonlu geldiğini görmek gerekiyor.
