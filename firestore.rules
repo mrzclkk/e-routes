@@ -35,9 +35,16 @@ service cloud.firestore {
       return value is string && value.size() > 0 && value.size() <= maxLength;
     }
 
-    // Sunucu zaman damgası veya (istemci önbelleğinde henüz beklerken) boş.
     function isTimestamp(value) {
       return value is timestamp;
+    }
+
+    // Bu yazmada `serverTimestamp()` ile konmuş zaman. İstemci geçmiş/gelecek
+    // bir tarih yazamasın (ör. yorumunu "en yeni" sıralamada tepede tutmak
+    // için). Uygulamanın bütün yazmaları zaten `serverTimestamp()` gönderiyor
+    // (src/services/{users,vehicles,ratings,contentSafety}.ts).
+    function isNow(value) {
+      return value == request.time;
     }
 
     function isValidUser(data) {
@@ -47,7 +54,7 @@ service cloud.firestore {
         && data.preferredSort in ['distance', 'price', 'power']
         && (data.defaultVehicleId == null || data.defaultVehicleId is string)
         && isTimestamp(data.createdAt)
-        && isTimestamp(data.updatedAt);
+        && isNow(data.updatedAt);
     }
 
     function isValidVehicle(data, uid) {
@@ -65,7 +72,7 @@ service cloud.firestore {
         && data.connectorTypes.size() <= 5
         && data.connectorTypes.hasOnly(['Type 1', 'Type 2', 'CCS2', 'CHAdeMO', 'Tesla'])
         && isTimestamp(data.createdAt)
-        && isTimestamp(data.updatedAt);
+        && isNow(data.updatedAt);
     }
 
     function isValidRating(data, stationId, userId) {
@@ -79,13 +86,13 @@ service cloud.firestore {
             || (data.comment is string && data.comment.size() <= 500))
         && (data.authorName == null
             || (data.authorName is string && data.authorName.size() <= 80))
-        && isTimestamp(data.updatedAt);
+        && isNow(data.updatedAt);
     }
 
     function isValidBlockedUser(data, blockedUserId) {
       return data.keys().hasOnly(['blockedUserId', 'createdAt'])
         && data.blockedUserId == blockedUserId
-        && isTimestamp(data.createdAt);
+        && isNow(data.createdAt);
     }
 
     function isValidContentReport(data) {
@@ -106,7 +113,7 @@ service cloud.firestore {
         && data.ratingId == data.reportedUserId
         && data.reason in ['inappropriate']
         && data.status == 'open'
-        && isTimestamp(data.createdAt);
+        && isNow(data.createdAt);
     }
 
     // stations/{stationId}/ratings/{userId} — istasyon puanları.
@@ -209,7 +216,10 @@ service cloud.firestore {
       // Liste okuması kapalı: kimse "tüm kullanıcılar"ı çekemesin.
       allow list: if false;
 
-      allow create: if isOwner(uid) && !isGuest() && isValidUser(request.resource.data);
+      allow create: if isOwner(uid)
+        && !isGuest()
+        && isValidUser(request.resource.data)
+        && isNow(request.resource.data.createdAt);
       // updateDoc kısmi gönderse de request.resource.data BİRLEŞMİŞ belgeyi
       // taşıyor, bu yüzden aynı doğrulama güncellemede de çalışıyor.
       allow update: if isOwner(uid)
@@ -228,7 +238,10 @@ service cloud.firestore {
       // users/{uid}/vehicles/{vehicleId} — araç profilleri.
       match /vehicles/{vehicleId} {
         allow read: if isOwner(uid);
-        allow create: if isOwner(uid) && !isGuest() && isValidVehicle(request.resource.data, uid);
+        allow create: if isOwner(uid)
+          && !isGuest()
+          && isValidVehicle(request.resource.data, uid)
+          && isNow(request.resource.data.createdAt);
         allow update: if isOwner(uid)
           && !isGuest()
           && isValidVehicle(request.resource.data, uid)
