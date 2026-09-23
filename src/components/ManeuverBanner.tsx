@@ -14,6 +14,8 @@ type Props = {
   rerouting?: boolean;
   /** Yeniden hesaplama denemeleri tükendi: artık sürücünün yola dönmesi gerek. */
   rerouteGaveUp?: boolean;
+  /** Sürüş rotanın dışında başladı (`toRoute`): rotaya dik uzaklık, metre. */
+  toRouteMeters?: number | null;
 };
 
 /** `< YAKIN_M` → "Şimdi sağa"; üstünde "300 m sonra sağa" (spec §3.3). */
@@ -33,6 +35,7 @@ export default function ManeuverBanner({
   offRoute,
   rerouting,
   rerouteGaveUp,
+  toRouteMeters,
 }: Props) {
   if (offRoute) {
     return (
@@ -52,6 +55,20 @@ export default function ManeuverBanner({
                   ? 'Rota yeniden hesaplanıyor…'
                   : 'Yeni rota aranıyor'}
             </Text>
+          </View>
+        </View>
+      </View>
+    );
+  }
+  if (toRouteMeters != null) {
+    // Hata değil (kırmızı yok): sürücü otoparktan/yan yoldan rotaya çıkıyor.
+    return (
+      <View style={styles.kutu}>
+        <View style={styles.satir}>
+          <MaterialCommunityIcons name="map-marker-path" size={OK_BOYUTU} color={colors.onInk} />
+          <View style={styles.metin}>
+            <Text style={styles.mesafe}>Rotaya git</Text>
+            <Text style={styles.sokak}>{`${formatDistance(toRouteMeters)} ötede`}</Text>
           </View>
         </View>
       </View>

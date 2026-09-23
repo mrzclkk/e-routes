@@ -253,7 +253,10 @@ function NavRehber({
    * (`showsUserLocation`) ekran dışında kalıyordu (kullanıcı geri bildirimi:
    * "başlangıç noktası yok"). Sapmışken kamera gerçek okumayı takip ediyor.
    */
-  const kameraHedefi = guide.phase === 'offRoute' ? (guide.coords ?? guide.snapped) : guide.snapped;
+  const kameraHedefi =
+    guide.phase === 'offRoute' || guide.phase === 'toRoute'
+      ? (guide.coords ?? guide.snapped)
+      : guide.snapped;
 
   // "Durağa ekle" en GÜNCEL konumdan hesaplamalı ama kendi referansı her GPS
   // tikinde değişmemeli (`kameraHedefi` her render'da yeni bir nesne,
@@ -614,6 +617,7 @@ function NavRehber({
                 maneuver={guide.nextManeuver}
                 following={guide.followingManeuver}
                 offRoute={guide.phase === 'offRoute'}
+                toRouteMeters={guide.phase === 'toRoute' ? guide.offsetMeters : null}
                 rerouting={durakHesaplaniyor}
                 rerouteGaveUp={rerouteVazgecti}
               />
