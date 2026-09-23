@@ -10,6 +10,7 @@ export { default as ManeuverBanner } from '@/components/ManeuverBanner';
 export { default as MapAppButtons } from '@/components/MapAppButtons';
 export { default as ProvincePicker, type ProvinceSelection } from '@/components/ProvincePicker';
 export { default as RouteStartDot } from '@/components/RouteStartDot';
+export { default as RouteEndPin } from '@/components/RouteEndPin';
 export { default as SearchField } from '@/components/SearchField';
 export { default as Sheet } from '@/components/Sheet';
 export { default as StarRating } from '@/components/StarRating';
