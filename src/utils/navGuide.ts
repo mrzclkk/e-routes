@@ -14,6 +14,14 @@ import type { NextManeuver } from '@/types/nav';
 export const OFFROUTE_ENTER_M = 50;
 export const OFFROUTE_EXIT_M = 30;
 
+/**
+ * Varışa bu kadar yakın bir istasyon "Varış" pin'iyle aynı noktaya denk
+ * gelip üst üste biniyordu (kullanıcı bildirdi, gerçek cihazda görüldü) —
+ * hem rota önizlemesi (`RouteLayer`) hem canlı sürüş (`NavScreen`) aynı
+ * eşikle koridor istasyonlarını haritadan (listeden DEĞİL) süzüyor.
+ */
+export const VARIS_YAKINLIK_ESIGI_M = 80;
+
 export interface RouteMetrics {
   /** Rota köşelerinin kümülatif kuş uçuşu mesafeleri. */
   cumulative: number[];
