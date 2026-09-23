@@ -3288,10 +3288,13 @@ HomeScreen.tsx`, `src/screens/home/panels/HomePanel.tsx` (eski satır-içi "Hız
   formül sorunu. Ayrıntı aşağıda. Selim'e haber verilmeli. **Not: bu düzeltme
   asıl sorunu çözmedi** — gerçek kök neden ayrı bir girdide (aşağıda,
   "Ana sayfa haritası çekmece basamağında sıçrıyordu").
-- **Ana sayfa haritası çekmece basamağında sıçrıyordu (Mirza, 2026-09-23),
-  Selim'in katmanında:** `src/screens/home/HomeScreen.tsx` — gerçek cihazda
-  görülen, fotoğrafla doğrulanan hata. Ayrıntı aşağıda. Selim'e haber
-  verilmeli.
+- ~~Ana sayfa haritası çekmece basamağında sıçrıyordu (Mirza, 2026-09-23)~~ —
+  **GERİ ALINDI, aynı gün.** `src/screens/home/HomeScreen.tsx`'teki
+  `mapPadding` sabitleme denemesi asıl "kayma" şikâyetini çözmedi VE Google
+  atfının konumunu istenmeyen şekilde değiştirdi; kullanıcı reddetti, kod
+  eski hâline döndürüldü. Ayrıntı aşağıda ("Ana sayfa haritası çekmece
+  basamağında sıçrıyordu" girdisinin "Geri alındı" notu). "Kayma"nın gerçek
+  nedeni HÂLÂ teşhis edilemedi.
 
 ### Phase 0 teslim (2026-09-17, Selim)
 
@@ -4117,3 +4120,16 @@ doğrudan yapıldı, yukarıdaki "Sahiplik istisnaları"na işlendi, Selim'e hab
 verilmeli.
 
 `npm run typecheck`, `lint`, `format:check` yeşil; `npm test` 245/245.
+
+**Geri alındı (aynı gün).** Telefonda test edildi: kullanıcı "ikisi de
+düzelmedi ve google yazısını geri" dedi — yani (1) bu düzeltme asıl
+"kayma" şikâyetini çözmedi, (2) sabit `mapPadding` büyük basamakta Google
+atfını (kullanıcının "google yazısı" dediği) beklenenden daha görünür/farklı
+bir yere taşıdı, bu istenmeyen bir yan etkiydi. `altPay` eski hâline
+(`top.detent === 'collapsed' ? snapPoints[0] : snapPoints[1]`) geri
+döndürüldü. **Sonuç: `mapPadding` sıçraması teorisi YANLIŞ çıktı** (ya da en
+azından kullanıcının gördüğü şeyin nedeni değildi) — asıl "kayma" hâlâ
+teşhis edilemedi, iki turluk kod-okuma temelli düzeltme denemesi
+(zemin/içerik kırpma formülü + mapPadding sabitleme) ikisi de etkisiz oldu.
+Bir sonraki turda kod okumasıyla üçüncü bir tahmin yapmak yerine kullanıcıdan
+daha somut kanıt (video/işaretli fotoğraf) istenecek.
