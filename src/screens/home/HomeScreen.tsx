@@ -185,16 +185,9 @@ function HomeIcerik() {
   }
 
   // Haritanın açıkta kalan dikdörtgeni: Google logosu ve her ortalama buna göre.
-  // SABİT (kapalı basamağın yüksekliği) — kararlar.md'nin asıl kuralı bu
-  // ("mapPadding.bottom = çekmecenin KAPALI yüksekliği"). Basamağa göre
-  // değişen bir değerdi (küçükte küçük, orta/büyükte orta) ama `mapPadding`
-  // her değiştiğinde Google Maps görünür alanı yeniden hesaplayıp haritayı
-  // sıçratıyordu — çekmeceyi sürüklerken basamak sınırını geçince harita
-  // içeriği (bina/yol/pin) gözle görülür şekilde kayıyordu (kullanıcı
-  // gerçek cihazda bildirdi, fotoğrafla doğrulandı). Sabit değerin bedeli:
-  // büyük basamakta Google logosu ekranın ortasına biraz daha yakın
-  // düşebilir — kuralın kendisinin de kabul ettiği ödün.
-  const altPay = metrics.snapPoints[0];
+  // Büyük basamakta ORTA yükseklik veriliyor — logo sayfanın arkasında kalabilir,
+  // ortada asılı kalmasın (v1 `mapPadding` kuralı, kararlar.md).
+  const altPay = top.detent === 'collapsed' ? metrics.snapPoints[0] : metrics.snapPoints[1];
 
   return (
     <View style={styles.dolu}>
