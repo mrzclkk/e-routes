@@ -26,6 +26,9 @@ export default function RouteEndPin() {
 
 const styles = StyleSheet.create({
   kap: { alignItems: 'center' },
+  // Gölge YOK: `shadow*`, harita marker'ı bitmap'e çevrilirken dairenin
+  // sınırlarını aşıp haritada saydam köşeli bir kare gibi görünüyordu
+  // (kullanıcı gerçek cihazda bildirdi, `StationMarker`le aynı sebep).
   daire: {
     width: CAP,
     height: CAP,
@@ -35,10 +38,6 @@ const styles = StyleSheet.create({
     borderColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: colors.ink,
-    shadowOpacity: 0.25,
-    shadowRadius: 4,
-    shadowOffset: { width: 0, height: 2 },
   },
   uc: {
     width: 0,
