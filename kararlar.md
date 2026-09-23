@@ -4188,3 +4188,66 @@ tablosunun dışında — ortak dosya kuralına göre küçük/tek amaçlı comm
 `npm run typecheck`, `lint`, `format:check` yeşil; `npm test` 245/245.
 Canlı doğrulama: kullanıcıdan telefonda yeniden test etmesi istenecek —
 soğuk açılışta pin'lerin artık ikonlu geldiğini görmek gerekiyor.
+
+## 2026-09-23 — Performans taraması: kasma bulguları ve ilk düzeltmeler (Mirza)
+
+Kullanıcı "her yeri test et, kasmaları iyileştir" dedi — genel bir performans
+denetimi istendi. Statik kod taramasıyla (subagent, `src/` geneli) bulunan,
+en olası "kasma" nedenleri, etki sırasına göre:
+
+1. **`HomeContext`'in `location` nesnesi her GPS okumasında yeni referans →
+   tüm `useHome()` tüketicileri (harita katmanları, paneller) gereksiz yere
+   yeniden render oluyor.** En büyük şüpheli ama düzeltmesi büyük bir
+   refactor (context bölünmesi ya da seçici abonelik) gerektiriyor —
+   `useLocation.ts` zaten kırılgan, belgeli yarış-durumu düzeltmeleri taşıyan
+   bir dosya (kuşak sayaçları vb.); bu turda ELLE SÜRÜLMEDİ, riski karşılığı
+   net değil. **Sonraki tur için not.**
+2. Aynı sebepten: sürüş sırasında `HomeContext`'in kendi `useLocation()`'ı
+   NavScreen'in kendi konum aboneliğiyle birlikte arkada çalışmaya devam
+   ediyor (ekran yığında üstte olsa bile) — GPS işi iki katına çıkıyor. **Bu
+   turda ELLE SÜRÜLMEDİ** (React Navigation `useIsFocused` ile duraklatma
+   gerektirir, `useLocation.ts`'e dokunmadan yapılamaz).
+3. `RouteStartDot` marker'ı (`RouteLayer.tsx`) diğer tüm marker'ların aksine
+   `tracksViewChanges={false}` almıyordu → **düzeltildi.**
+4. `StationMarker`/`ClusterMarker` `React.memo` almıyordu; harita her
+   render'ında (GPS/basamak/pan) tüm görünür pin'lerin React ağacı boşuna
+   yeniden hesaplanıyordu → **düzeltildi** (`memo()`, props zaten birer
+   primitive — `currentType`/`selected`/`label` — bu yüzden gerçek fayda
+   sağlıyor). `SearchResultRow`'a BİLEREK memo eklenmedi: `onPress` her
+   çağıran yerde satır-içi ok fonksiyonu, memo hiçbir şey kazandırmazdı —
+   çağıranları da `useCallback`'e taşımak ayrı, daha büyük bir iş.
+5. `useUnifiedSearch.ts` zaten `near`i (GPS'ten, her okumada yeni nesne)
+   ~1 km hassasiyete yuvarlayıp arama gecikmesi/il-yükleme efektlerinde
+   kullanıyordu (`yakinLat`/`yakinLon`) ama asıl `mergeSearchResults` çağrısı
+   (sıralama + birleştirme) HÂLÂ ham `near`e bağımlıydı — dosyanın kendi
+   deseniyle tutarsız → **düzeltildi**, `merkezYakin` (yuvarlanmış, memoize)
+   sıralama/süzme adımında kullanılıyor. **İlk halinde bir regresyon vardı**
+   (`react-compiler-purity-reviewer` yakaladı): `mergeSearchResults`'ın
+   döndürdüğü `distanceM` de yuvarlanmış `near`den geliyordu, kullanıcıya
+   GÖSTERİLEN mesafe ~1 km'ye kadar yanlış olabiliyordu, üstelik aynı panelin
+   "Son Arananlar" bölümü tam hassasiyetli `merkez` kullandığı için ikisi
+   tutarsız duruyordu. Düzeltme: `CategoryPanel`'in deseniyle aynı ayrım —
+   pahalı sıralama/süzme yuvarlanmış anahtarla önbellekleniyor, ama sonuç zaten
+   küçük olduğu için (`limit*2`, varsayılan 16 öğe) ikinci, ucuz bir adımda her
+   öğenin `distanceM`'i TAM `near`den yeniden yazılıyor.
+6. `CategoryPanel.tsx`'in liste sıralaması aynı şekilde ham `location.coords`e
+   bağımlıydı (GPS her okumada tüm ilin istasyonlarını yeniden sıralıyordu)
+   → **düzeltildi**, aynı ~1 km yuvarlama deseni uygulandı. Satırlardaki
+   GÖSTERİLEN mesafe hâlâ tam hassasiyetli `merkez`den hesaplanıyor — yalnız
+   sıralama/filtre önbelleği yuvarlandı.
+7. `StationListPanel`/`SearchPanel`/`RouteStationsPanel` `BottomSheetScrollView`
+   - `.map()` ile SANAL LİSTE OLMADAN render ediyor — büyük bir ilde (İstanbul
+     ~1400 istasyon) yüzlerce satır aynı anda mount oluyor. **Bu turda ELLE
+     SÜRÜLMEDİ**: `BottomSheetFlatList`'e geçiş, `ListSection`'ın `first`
+     satırına özel prop enjeksiyonunu (`Children.cloneElement`) ve kartın
+     yuvarlak-köşe zeminini elle yeniden kurmayı gerektiriyor — pixel-hassas
+     doğrulama yapmadan riskli. **En yüksek etkili ama en riskli bulgu, ayrı
+     bir turda dikkatle yapılmalı.**
+
+**Sahiplik notu:** `RouteLayer.tsx`, `CategoryPanel.tsx`, `StationMarker.tsx`,
+`ClusterMarker.tsx` Selim'in katmanında; `useUnifiedSearch.ts` benim
+katmanımda (`src/hooks/`, istisna gerekmiyor). Selim'e haber verilmeli.
+
+`npm run typecheck`, `lint`, `format:check` yeşil; `npm test` 245/245.
+Canlı doğrulama: simülatörde Release yapılandırmasıyla (dev modu performansı
+yanıltıyor) test edildi.
