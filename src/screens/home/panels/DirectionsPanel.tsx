@@ -105,7 +105,12 @@ export default function DirectionsPanel({ planner, corridorVisible, onToggleCorr
         { text: 'Vazgeç', style: 'cancel' },
         {
           text: 'Navigasyonu başlat',
-          onPress: () => navigation.navigate('Navigation', { route: selected }),
+          onPress: () =>
+            navigation.navigate('Navigation', {
+              route: selected,
+              waypoints: stops.map((d) => ({ id: d.id, coords: d.coords })),
+              destinationId: destination?.id,
+            }),
         },
       ],
     );

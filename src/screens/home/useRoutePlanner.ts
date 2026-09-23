@@ -182,10 +182,18 @@ export function useRoutePlanner(): UseRoutePlannerResult {
   );
 
   const {
-    stations: routeStations,
+    stations: koridorIstasyonlari,
     loading: routeStationsLoading,
     error: routeStationsError,
   } = useRouteStations(selected, effectiveVehicle?.connectorTypes);
+
+  // Rotanın zaten uğradığı istasyonlar (başlangıç, varış, eklenmiş duraklar)
+  // "rota üstü aday" değil: varış istasyonu listede "+27 m sapma · durağa
+  // ekle" diye çıkıyor, haritada da varış iğnesinin altında ikinci pin oluyordu.
+  const routeStations = useMemo(() => {
+    const haric = new Set([origin?.id, destination?.id, ...stops.map((d) => d.id)]);
+    return koridorIstasyonlari.filter((r) => !haric.has(r.station.id));
+  }, [koridorIstasyonlari, origin, destination, stops]);
 
   const originLabel = origin?.name ?? 'Konumunuz';
 

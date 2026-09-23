@@ -1,4 +1,4 @@
-import type { Route, Station } from '@/types';
+import type { Coords, Route, Station } from '@/types';
 
 /**
  * Navigasyonun tip sözleşmesi.
@@ -15,6 +15,8 @@ import type { Route, Station } from '@/types';
  * V2: sekme çubuğu yok (spec K4) — `TabParamList`/`Tabs` B10'da kaldırıldı.
  * `Home` tek ana ekran; v1'in dört sekmesinin işlevi onun panellerinde.
  */
+export type NavWaypoint = { id: string; coords: Coords };
+
 export type RootStackParamList = {
   /** Oturum açılmamışken gösterilen ekranlar. */
   Login: undefined;
@@ -36,8 +38,14 @@ export type RootStackParamList = {
   VehicleForm: { vehicleId?: string };
   /** Hesap ayarları (ad, şifre değiştir). Yalnız oturum açmış kullanıcı. */
   Settings: undefined;
-  /** Sessiz canlı rehber (Spec 2B). Seçili rota parametre olarak taşınır. */
-  Navigation: { route: Route };
+  /**
+   * Sessiz canlı rehber (Spec 2B). Seçili rota parametre olarak taşınır.
+   * `waypoints`: planlayıcıda eklenen ara duraklar — rota geometrisi onları
+   * zaten içeriyor ama yeniden hesaplama bilmezse düşürüyordu. Kimlikler
+   * (istasyonsa istasyon kimliği) çekmecede "eklendi" işareti ve varışı
+   * rota-üstü listeden ayıklamak için.
+   */
+  Navigation: { route: Route; waypoints?: NavWaypoint[]; destinationId?: string };
 
   /** V2 formSheet'leri (native iOS sayfası). */
   Account: undefined;
