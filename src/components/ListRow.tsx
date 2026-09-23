@@ -55,7 +55,7 @@ export default function ListRow({
       <View style={styles.govde}>
         {/* Ayraç metnin başladığı yerden: önde ikon varsa ikonun sağından (Apple). */}
         {first ? null : <View style={styles.ayrac} />}
-        <View style={styles.metin}>
+        <View style={[styles.metin, value ? styles.metinOncelikli : styles.metinEsnek]}>
           {titleNode ?? (
             <Text
               style={[typeScale.body, destructive && styles.yikici, tint && styles.renkli]}
@@ -70,7 +70,11 @@ export default function ListRow({
             </Text>
           ) : null}
         </View>
-        {value ? <Text style={styles.deger}>{value}</Text> : null}
+        {value ? (
+          <Text style={styles.deger} numberOfLines={1}>
+            {value}
+          </Text>
+        ) : null}
         {trailing}
         {checked ? <Icon name="checkmark" size={17} color={colors.brand} weight="bold" /> : null}
         {chevron ? (
@@ -121,8 +125,19 @@ const styles = StyleSheet.create({
     height: StyleSheet.hairlineWidth,
     backgroundColor: colors.line,
   },
-  metin: { flex: 1, gap: 2 },
-  deger: { ...typeScale.body, color: colors.inkSoft },
+  metin: { gap: 2 },
+  metinEsnek: { flex: 1 },
+  // Değer varken başlık önce yerini alır, uzun değer kırpılır ("Varsayılan
+  // ar… Tesla Model Y RWD" yerine "Varsayılan araç  Tesla Model…"). `flex: 1`
+  // burada OLMAMALI: RN'de taban genişliği 0 yapıyor, başlık yine eziliyor.
+  metinOncelikli: { flexShrink: 0, maxWidth: '65%' },
+  deger: {
+    ...typeScale.body,
+    color: colors.inkSoft,
+    flexGrow: 1,
+    flexShrink: 1,
+    textAlign: 'right',
+  },
   yikici: { color: colors.danger },
   renkli: { color: colors.brand },
 });

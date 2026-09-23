@@ -149,7 +149,7 @@ export default function DirectionsPanel({ planner, corridorVisible, onToggleCorr
               title={durak.name}
               trailing={
                 <CircleButton
-                  icon="minusCircle"
+                  icon="minus"
                   iconColor={colors.danger}
                   accessibilityLabel={`${durak.name} durağını kaldır`}
                   onPress={() => removeStop(durak.id)}
@@ -260,7 +260,7 @@ export default function DirectionsPanel({ planner, corridorVisible, onToggleCorr
                     }
                     trailing={
                       <CircleButton
-                        icon="plusCircle"
+                        icon="plus"
                         iconColor={colors.brand}
                         accessibilityLabel={`${r.station.name} durağa ekle`}
                         onPress={() => planner.addStopFromStation(r.station)}

@@ -35,6 +35,7 @@ const IKONLAR = {
   plusCircle: { ios: 'plus.circle.fill', mci: 'plus-circle' },
   minusCircle: { ios: 'minus.circle.fill', mci: 'minus-circle' },
   plus: { ios: 'plus', mci: 'plus' },
+  minus: { ios: 'minus', mci: 'minus' },
   star: { ios: 'star.fill', mci: 'star' },
   starOutline: { ios: 'star', mci: 'star-outline' },
   clock: { ios: 'clock', mci: 'clock-outline' },
