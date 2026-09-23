@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { colors, type as typeScale } from '@/theme';
+import { colors, radius, spacing, type as typeScale } from '@/theme';
 import type { CurrentType } from '@/types';
 
 const SEÇİSİZ_ÇAP = 30;
@@ -98,12 +98,22 @@ const styles = StyleSheet.create({
     borderRightColor: 'transparent',
     marginTop: -2,
   },
+  // Zemin YOK'tan zemin VAR'a: altta duran harita, bina/yol adı gibi kendi
+  // etiketlerini çiziyor; ikisi aynı noktaya denk gelince metin metnin
+  // içinden geçip okunmaz oluyordu (kullanıcı gerçek cihazda bildirdi,
+  // "Trugo" etiketi "… Fakültesi" yazısının içinden geçiyordu). Kapsül zemin
+  // altındaki her şeyi örtüp okunurluğu garantiliyor.
   etiket: {
     ...typeScale.footnote,
     fontWeight: '600',
     color: colors.ink,
     marginTop: 2,
     maxWidth: 140,
+    backgroundColor: colors.surface,
+    paddingHorizontal: spacing.xs,
+    paddingVertical: 1,
+    borderRadius: radius.pill,
+    overflow: 'hidden',
   },
   etiketSecili: { fontWeight: '700' },
 });
