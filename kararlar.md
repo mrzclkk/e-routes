@@ -3270,6 +3270,12 @@ HomeScreen.tsx`, `src/screens/home/panels/HomePanel.tsx` (eski satır-içi "Hız
   seçimi artık `HomeContext`'ten okunuyor). `src/components/QuickFindButton.tsx`
   silindi (yerini `QuickFindBar`'ın kendi çipi aldı, başka kullanan yok).
   Ayrıntı aşağıda. Selim'e haber verilmeli.
+- **Varış pin'i / istasyon balonu çakışması (Mirza, 2026-09-23), Selim'in
+  katmanında:** `src/screens/home/map/RouteLayer.tsx` — kullanıcının
+  isteğiyle (gerçek cihazda görülen, ekran görüntüsüyle doğrulanan hata)
+  varışa `VARIS_YAKINLIK_ESIGI_M` (80 m, `@/utils/navGuide`) içindeki koridor
+  istasyonları haritadan (listeden DEĞİL) süzüldü. Ayrıntı aşağıda. Selim'e
+  haber verilmeli.
 
 ### Phase 0 teslim (2026-09-17, Selim)
 
@@ -3818,3 +3824,56 @@ kod incelemesiyle güveniliyor, gözle NavScreen'de teyit edilemedi.
 `react-compiler-purity-reviewer` PASS, `repo-conventions-reviewer` PASS (tek
 not: dosyalar zaten Mirza'nın katmanında/istisnasında — yeni bir sahiplik
 sorunu yok). Dört kapı yeşil (232 test).
+
+## 2026-09-23 — Varış pin'i istasyon balonuyla çakışıyordu (Mirza)
+
+Kullanıcı gerçek cihazda (Wi-Fi/hücresel, simülatör değil) iki ekran
+görüntüsü paylaştı: rota önizlemesinde (`RouteLayer`, Home) kırmızı varış
+pin'inin üstünde yeşil "1" yazan bir istasyon küme balonu iç içe geçmiş
+duruyordu — 301 km'lik uzun bir rotada, varışa çok yakın tek bir istasyon
+kümeleniyor ve pin'le aynı noktaya denk geliyordu.
+
+**Önce yanlış iz sürüldü.** Aynı ekran görüntüsünde sürüş sayfasının kapalı
+çekmecesinde de bir "kayma" bildirilmişti; simülatörde saatlerce arandı —
+`kapaliYukseklik`/`icerikStili`/`kirpmaStili`/`SheetBackground` hesapları,
+Home'un `MapSheet`'iyle karşılaştırmalı incelendi, hiçbir kod hatası
+bulunamadı, temiz açılışta hep doğru hizalı çıktı. Bu arada gerçek ama
+alakasız bir şey bulundu: iOS Simülatörü otomatik dokunuşlardan sonra
+ekranda TAKILI KALAN bir dokunuş göstergesi bırakabiliyor (`simctl io
+screenshot` ile doğrulandı — uygulamadan bağımsız, simülatör seviyesinde,
+uygulamayı yeniden başlatınca kayboluyor). Sürüş sayfasının çekmece sorunu
+hâlâ doğrulanmadı; kullanıcının ikinci ekran görüntüsünde (rota önizlemesi)
+net bir hata çıkınca oraya odaklanıldı.
+
+**Gerçek hata — varış pin'i çakışması.** Sebep: `RouteLayer` koridor
+istasyonlarını (`routeStations.map(r => r.station)`) hiç süzmeden
+`StationLayer`'a veriyordu; varışa çok yakın bir istasyon varsa kümeleme
+onu ayrı bir balon olarak varış pin'inin ÜSTÜNE çiziyordu — iki bağımsız
+harita öğesi arasında çakışma önleme yoktu. `NavScreen`de de aynı desen
+(`guide.stationsAhead` hiç süzülmeden koridor pin'lerine veriliyordu) —
+oradaki "Varış" işaretiyle aynı riski taşıyordu, canlı cihazda henüz
+görülmemiş olsa da.
+
+**Düzeltme:** `VARIS_YAKINLIK_ESIGI_M = 80` (m) — `@/utils/navGuide`'a
+eklendi (iki dosya arasında paylaşılan tek kaynak; `routeMetrics`/
+`splitRouteAtProgress` de aynı sebeple oradan geliyor). Varışa bu mesafeden
+yakın istasyonlar yalnız HARİTA PIN'İNDEN düşüyor:
+
+- `RouteLayer.tsx`: `koridorIstasyonlari`, `planner.destination.coords`'a
+  göre süzülüyor.
+- `NavScreen.tsx`: koridor pin'leri `route.points[son]`'a göre süzülüyor.
+  **Çekmecedeki "Rota üstü istasyonlar" LİSTESİ süzülmedi** — orada çakışma
+  yok, bilgiyi gizlemenin faydası olmaz; yalnız harita öğesi değişti.
+
+**Sahiplik notu:** `RouteLayer.tsx` Selim'in katmanında (`src/screens/home/
+map/`) ve isim isim listeli istisnalar arasında değildi — kullanıcının
+açık onayıyla ("yap") doğrudan burada yapıldı, yukarıdaki "Sahiplik
+istisnaları"na işlendi, Selim'e haber verilmeli. `NavScreen.tsx` zaten
+kayıtlı istisna.
+
+`react-compiler-purity-reviewer` PASS, `repo-conventions-reviewer` PASS (ilk
+turda "sabit iki dosyada tekrarlanmış" notu düştü — `VARIS_YAKINLIK_ESIGI_M`
+paylaşılan kaynağa taşınarak giderildi). Dört kapı yeşil (232 test).
+
+**Açık kalan:** Sürüş sayfasının çekmece "kayma"sı hâlâ doğrulanamadı —
+kullanıcıdan ekran kaydı ya da daha net tekrar adımları bekleniyor.

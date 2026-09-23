@@ -40,9 +40,9 @@ import { useMapStations, useNavGuide, useRoutes, useTomTomAttribution, useVehicl
 import { formatDuration, formatDetourLabel } from '@/types';
 import type { RootStackParamList } from '@/navigation/types';
 import type { MapItem, Route, Station } from '@/types';
-import { formatDistance } from '@/utils/geo';
+import { distanceMeters, formatDistance } from '@/utils/geo';
 import { geceMi } from '@/utils/gunes';
-import { routeMetrics, splitRouteAtProgress } from '@/utils/navGuide';
+import { routeMetrics, splitRouteAtProgress, VARIS_YAKINLIK_ESIGI_M } from '@/utils/navGuide';
 import {
   colors,
   elevation,
@@ -382,9 +382,22 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
    * `source`'u STABİL geçmek şart (`useMapStations` şartı) yoksa supercluster
    * indeksi her konum okumasında yeniden kurulur. Kimlik listesi anahtar
    * oluyor (`useNavGuide`'daki connectorTypes deseninin aynısı).
+   *
+   * Varışa `VARIS_YAKINLIK_ESIGI_M`den yakın istasyonlar PİN'DEN düşüyor —
+   * "Varış" işaretiyle aynı noktaya denk gelip üst üste biniyordu (RouteLayer
+   * rota önizlemesinde aynı sebeple aynı eşikle süzüyor, kararlar.md). Liste
+   * (`guide.stationsAhead`, aşağıda) bundan etkilenmiyor — orada çakışma yok,
+   * bilgiyi gizlemenin bir faydası olmaz.
    */
-  const koridorAnahtari = guide.stationsAhead.map((r) => r.station.id).join(',');
-  const koridorHam = guide.stationsAhead.map((r) => r.station);
+  const varisLat = route.points[route.points.length - 1].latitude;
+  const varisLon = route.points[route.points.length - 1].longitude;
+  const pinIcinUzakOlanlar = guide.stationsAhead.filter(
+    (r) =>
+      distanceMeters(r.station.coords, { latitude: varisLat, longitude: varisLon }) >
+      VARIS_YAKINLIK_ESIGI_M,
+  );
+  const koridorAnahtari = pinIcinUzakOlanlar.map((r) => r.station.id).join(',');
+  const koridorHam = pinIcinUzakOlanlar.map((r) => r.station);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const koridorIstasyonlari = useMemo(() => koridorHam, [koridorAnahtari]);
   const viewport = useMemo(
