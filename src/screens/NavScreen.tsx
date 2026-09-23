@@ -35,6 +35,7 @@ import {
   SheetBackground,
   StationMarker,
   collapsedBottomGap,
+  useSheetIcerikYuksekligi,
 } from '@/components';
 import { acikHaritaStili, karanlikHaritaStili } from '@/theme/mapStyle';
 import { useMapStations, useNavGuide, useRoutes, useTomTomAttribution, useVehicles } from '@/hooks';
@@ -529,20 +530,17 @@ function NavRehber({
     ),
   }));
   /**
-   * İçeriği GÖRÜNEN cam zeminin yüksekliğine kırpar (`MapSheet` → `kirpik`).
-   * Zemin altını `altBosluk` kadar yukarı kaldırdığı için sayfanın kabı camın
-   * altında devam ediyor; kırpmazsak istasyon listesi o boşlukta, camın
-   * dışında görünüyor (kullanıcı bildirdi).
+   * İçeriği GÖRÜNEN cam zeminin yüksekliğine kırpar (`MapSheet` → `kirpik`),
+   * `SheetBackground`'ın zeminiyle AYNI kaynaktan (`useSheetIcerikYuksekligi`):
+   * ayrı hesaplanırsa sayfanın kabı camın altında devam ettiği için kırpmadan
+   * istasyon listesi o boşlukta, camın dışında görünüyor (kullanıcı bildirdi;
+   * Home'da "Son Arananlar" ile aynı desen, bkz. `SheetBackground` doc-comment'i).
    */
-  const kirpmaStili = useAnimatedStyle(() => {
-    const alt = interpolate(
-      sayfaIndeksi.get(),
-      [0, 1],
-      [altBosluk, sheet.inset.medium],
-      Extrapolation.CLAMP,
-    );
-    return { height: Math.max(0, height - sayfaKonumu.get() - alt - sheet.handleHeight) };
+  const icerikYuksekligi = useSheetIcerikYuksekligi({
+    animatedIndex: sayfaIndeksi,
+    animatedPosition: sayfaKonumu,
   });
+  const kirpmaStili = useAnimatedStyle(() => ({ height: icerikYuksekligi.get() }));
   const kontrolStili = useAnimatedStyle(() => ({
     transform: [{ translateY: sayfaKonumu.get() - MAP_CONTROL_ITEM_HEIGHT - spacing.md }],
   }));

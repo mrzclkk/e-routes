@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StyleSheet, View } from 'react-native';
 import BottomSheet, { useBottomSheetSpringConfigs } from '@gorhom/bottom-sheet';
 import Animated, {
   Extrapolation,
@@ -9,7 +8,7 @@ import Animated, {
   interpolate,
   useAnimatedStyle,
 } from 'react-native-reanimated';
-import { collapsedBottomGap, SheetBackground } from '@/components';
+import { SheetBackground, useSheetIcerikYuksekligi } from '@/components';
 import { DETENT_INDEX, INDEX_DETENT, panelKey, type PanelEntry } from '@/utils/sheetPanels';
 import { SHEET_HANDLE_HEIGHT, useSheet } from '@/screens/home/SheetContext';
 import { colors, motion, sheet } from '@/theme';
@@ -46,29 +45,21 @@ export default function MapSheet({
   // içeride, büyük sayfada kenara yakın). Yalnız panel kabının yan boşluğu
   // animasyonlu — liste satırları kendi sabit boşluklarını tutuyor.
   //
-  // Yükseklik de zeminin GÖRÜNEN yüksekliğine kırpılıyor: gorhom'un kabı büyük
-  // basamak boyunda, içerik aksi hâlde zeminin yuvarlak alt kenarının altındaki
-  // yüzme boşluğuna taşıyordu (Apple'da kartın kenarında kesiliyor).
-  const { height: ekranYuksekligi } = useWindowDimensions();
-  const altKucuk = collapsedBottomGap(useSafeAreaInsets().bottom);
-  const icerikStili = useAnimatedStyle(() => {
-    const i = animatedIndex.get();
-    const alt = interpolate(
-      i,
+  // Yükseklik de zeminin GÖRÜNEN yüksekliğine kırpılıyor (`useSheetIcerikYuksekligi`,
+  // `SheetBackground`'ın zeminiyle AYNI kaynaktan): gorhom'un kabı büyük basamak
+  // boyunda, içerik aksi hâlde zeminin yuvarlak alt kenarının altındaki yüzme
+  // boşluğuna taşıyordu (Apple'da kartın kenarında kesiliyor) — bu hesap eskiden
+  // burada AYRI çıkarılıyordu, `SheetBackground`'la elle aynı tutulması gerekiyordu.
+  const icerikYuksekligi = useSheetIcerikYuksekligi({ animatedIndex, animatedPosition });
+  const icerikStili = useAnimatedStyle(() => ({
+    paddingHorizontal: interpolate(
+      animatedIndex.get(),
       [0, 1, 2],
-      [altKucuk, sheet.inset.medium, sheet.inset.large],
+      [sheet.contentInset.collapsed, sheet.contentInset.medium, sheet.contentInset.large],
       Extrapolation.CLAMP,
-    );
-    return {
-      paddingHorizontal: interpolate(
-        i,
-        [0, 1, 2],
-        [sheet.contentInset.collapsed, sheet.contentInset.medium, sheet.contentInset.large],
-        Extrapolation.CLAMP,
-      ),
-      height: Math.max(0, ekranYuksekligi - animatedPosition.get() - alt - SHEET_HANDLE_HEIGHT),
-    };
-  });
+    ),
+    height: icerikYuksekligi.get(),
+  }));
 
   // Sayfanın en son bildirdiği basamak. Kullanıcı sürükleyip bıraktığında
   // `onChange` reducer'a yazıyor; reducer'dan dönen aynı basamağı sayfaya
