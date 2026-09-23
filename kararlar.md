@@ -3779,3 +3779,42 @@ bir kod hatası DEĞİL, temiz tekrarlarda panel doğru açık kaldı.)
 `react-compiler-purity-reviewer` PASS, `repo-conventions-reviewer` PASS (tek
 not: dosyalar Selim'in katmanında, yukarıdaki "Sahiplik istisnaları"na
 işlendi). Dört kapı yeşil (224 test).
+
+## 2026-09-23 — Sürüş ekranı: öndeki istasyonlar, geçilen yol, eklenen durak işareti (Mirza)
+
+Kullanıcının üç isteği, `mirza/nav-rota-gorseli` dalında:
+
+- **Rota üstündeki istasyonlar öndekiler, arkadakiler değil.** Kod incelemesi:
+  `NavScreen` zaten yalnız `guide.stationsAhead`'i (hem harita pin'leri hem
+  çekmece listesi) kullanıyordu, o da `aheadStations` (`progressMeters >=
+ilerleme`) ile filtreleniyor. Değişiklik gerekmedi — davranış zaten doğruydu.
+- **Geçilen yol soluklaşsın.** `splitRouteAtProgress` (`src/utils/navGuide.ts`)
+  zaten vardı — `RouteLayer`'ın (Home rota önizlemesi) "geçilen/kalan" ayrımı
+  için yazılmıştı ama `NavScreen`e (canlı sürüş) hiç bağlanmamıştı. `NavGuide`
+  tipine ve `useNavGuide`e `progressMeters` eklendi (`src/types/nav.ts`,
+  `src/hooks/useNavGuide.ts`); `NavScreen` kendi `routeMetrics(canliRota)`'sını
+  hesaplayıp (RouteLayer'daki gibi, hook'a taşımadan) tek `Polyline`'ı ikiye
+  böldü: geçilen `colors.routeTraveled` (soluk gri), kalan `colors.brand`.
+- **Eklenen durak haritada işaretlensin.** `StationMarker`'ın zaten var olan
+  `selected` görünümü (büyük daire + balon ucu + kalın etiket) ödünç alındı —
+  NavScreen'de ayrı bir "seçili istasyon" kavramı yok, çakışma riski taşımıyor.
+  `HaritaOgesi`'ne `eklendi: boolean` eklendi (`eklenenDuraklarKimlikleri`'nden
+  türetiliyor), `Marker` `key`'i buna göre değişiyor (Google'ın marker bitmap
+  tuzağı — `StationMarker`'ın kendi doc-comment'i).
+
+**Doğrulama:** Simülatörde gerçek OSRM rotası üzerinde (`curl .../route/v1/
+driving/...` ile alınan gerçek polyline noktaları, `xcrun simctl location
+start`) sürüş simüle edildi. Rota ilerledi (9,2→8,6 km), takip/otomatik
+yeniden hesaplama çalıştı, "Durağa ekle"den sonra istasyon listede yeşil onay
+işaretiyle göründü (Trugo). **Geçilen/kalan renk ayrımını ekran görüntüsünde
+net yakalayamadım** — kamera `pitch: 45` olduğu için konum imleci ekranın
+alt/orta bir yerinde kalıyor, kısa mesafelerde iki renk aynı karede net
+ayrışmıyor; ayrıca simülatörde swipe/touch_path'in gorhom çekmeceyi güvenilir
+açıp kapatmaması (bkz. hafıza `simulator-tap-koordinatlari.md` — dördüncü
+tuzak) doğru anı yakalamayı zorlaştırdı. `splitRouteAtProgress` zaten testli
+(`tests/navGuide.test.ts`) ve `RouteLayer`de aynı haliyle üretimde çalışıyor;
+kod incelemesiyle güveniliyor, gözle NavScreen'de teyit edilemedi.
+
+`react-compiler-purity-reviewer` PASS, `repo-conventions-reviewer` PASS (tek
+not: dosyalar zaten Mirza'nın katmanında/istisnasında — yeni bir sahiplik
+sorunu yok). Dört kapı yeşil (232 test).
