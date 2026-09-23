@@ -30,6 +30,7 @@ import {
   MapControlStack,
   MAP_CONTROL_ITEM_HEIGHT,
   PressableScale,
+  RouteEndPin,
   RouteStartDot,
   SheetBackground,
   StationMarker,
@@ -601,7 +602,15 @@ function NavRehber({
         >
           <RouteStartDot />
         </Marker>
-        <Marker coordinate={route.points[route.points.length - 1]} title="Varış" />
+        <Marker
+          coordinate={route.points[route.points.length - 1]}
+          anchor={{ x: 0.5, y: 1 }}
+          title="Varış"
+          zIndex={3}
+          tracksViewChanges={false}
+        >
+          <RouteEndPin />
+        </Marker>
       </MapView>
 
       <SafeAreaView style={styles.ust} edges={['top', 'left', 'right']} pointerEvents="box-none">
@@ -728,7 +737,12 @@ function NavRehber({
                 onPress={() => setCikisSor(false)}
                 style={styles.onayBtn}
               />
-              <Button label="Bitir" onPress={onBitir} style={styles.onayBtn} />
+              <Button
+                label="Bitir"
+                variant="destructive"
+                onPress={onBitir}
+                style={styles.onayBtn}
+              />
             </View>
           </View>
         </View>
