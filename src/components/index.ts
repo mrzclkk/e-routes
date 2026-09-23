@@ -51,7 +51,11 @@ export {
 } from '@/components/PressableScale';
 export { default as SearchBar } from '@/components/SearchBar';
 export { default as SectionHeader } from '@/components/SectionHeader';
-export { default as SheetBackground, collapsedBottomGap } from '@/components/SheetBackground';
+export {
+  default as SheetBackground,
+  collapsedBottomGap,
+  useSheetIcerikYuksekligi,
+} from '@/components/SheetBackground';
 export { default as SheetHeader } from '@/components/SheetHeader';
 export { default as ClusterMarker } from '@/components/ClusterMarker';
 export { default as StationMarker } from '@/components/StationMarker';
