@@ -56,3 +56,42 @@ test('limit: merkeze en yakın N öğe', () => {
   expect(ogeler).toHaveLength(5);
   expect(ogeler.every((o) => o.kind === 'station')).toBe(true);
 });
+
+test('il balonları: ekranda üst üste binenler büyüğe katılır, uzak il ayrı kalır', async () => {
+  const { mergeProvinceItems } = await import('@/services/stationClusters');
+  const il = (province: string, latitude: number, longitude: number, count: number) => ({
+    kind: 'province' as const,
+    id: `province:${province}`,
+    coords: { latitude, longitude },
+    count,
+    province,
+    bounds: {
+      north: latitude + 0.3,
+      south: latitude - 0.3,
+      east: longitude + 0.3,
+      west: longitude - 0.3,
+    },
+  });
+  // Türkiye görünümü: 402 pt genişlikte ~19° boylam (zoom ≈ 4,9 → ~21 pt/°).
+  const viewport: MapViewport = {
+    region: { latitude: 39, longitude: 35, latitudeDelta: 12, longitudeDelta: 19 },
+    widthPt: 402,
+  };
+  const out = mergeProvinceItems(
+    [
+      il('Kocaeli', 40.8, 29.9, 200),
+      il('İstanbul', 41.0, 28.9, 1300),
+      il('Ankara', 39.9, 32.8, 700),
+    ],
+    viewport,
+  );
+  expect(out).toHaveLength(2);
+  const istanbul = out.find((o) => o.id === 'province:İstanbul');
+  expect(istanbul?.count).toBe(1500);
+  expect(istanbul?.label).toBe('İstanbul +1');
+  expect(istanbul?.bounds.east).toBeCloseTo(30.2, 5);
+  expect(istanbul?.coords).toEqual({ latitude: 41.0, longitude: 28.9 });
+  const ankara = out.find((o) => o.id === 'province:Ankara');
+  expect(ankara?.count).toBe(700);
+  expect(ankara?.label).toBeUndefined();
+});
