@@ -139,6 +139,26 @@ export function remaining(
   return { meters, seconds };
 }
 
+/**
+ * Yeniden hesaplamada rotanın hâlâ uğraması gereken ara duraklar: `route`
+ * üzerindeki izdüşümü `progressMeters`'in gerisinde kalanlar (geçilmiş)
+ * atılır, kalanlar rota boyunca sıralanır. `waypoints`, `route`'un zaten
+ * geçtiği duraklar (+ koridordan yeni eklenen) olmalı — izdüşüm ancak o
+ * zaman anlamlı.
+ */
+export function remainingWaypoints(
+  route: Route,
+  m: RouteMetrics,
+  progressMeters: number,
+  waypoints: Coords[],
+): Coords[] {
+  return waypoints
+    .map((c) => ({ c, p: projectOntoPolyline(c, route.points, m.cumulative).progressMeters }))
+    .filter((w) => w.p > progressMeters)
+    .sort((a, b) => a.p - b.p)
+    .map((w) => w.c);
+}
+
 /** Histerezis: `wasOff` ise çıkış eşiği, değilse giriş eşiği. */
 export function isOffRoute(perpendicularMeters: number, wasOff: boolean): boolean {
   return wasOff ? perpendicularMeters > OFFROUTE_EXIT_M : perpendicularMeters > OFFROUTE_ENTER_M;

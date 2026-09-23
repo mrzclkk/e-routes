@@ -105,7 +105,12 @@ export default function DirectionsPanel({ planner, corridorVisible, onToggleCorr
         { text: 'Vazgeç', style: 'cancel' },
         {
           text: 'Navigasyonu başlat',
-          onPress: () => navigation.navigate('Navigation', { route: selected }),
+          onPress: () =>
+            navigation.navigate('Navigation', {
+              route: selected,
+              waypoints: stops.map((d) => ({ id: d.id, coords: d.coords })),
+              destinationId: destination?.id,
+            }),
         },
       ],
     );
@@ -144,7 +149,7 @@ export default function DirectionsPanel({ planner, corridorVisible, onToggleCorr
               title={durak.name}
               trailing={
                 <CircleButton
-                  icon="minusCircle"
+                  icon="minus"
                   iconColor={colors.danger}
                   accessibilityLabel={`${durak.name} durağını kaldır`}
                   onPress={() => removeStop(durak.id)}
@@ -255,7 +260,7 @@ export default function DirectionsPanel({ planner, corridorVisible, onToggleCorr
                     }
                     trailing={
                       <CircleButton
-                        icon="plusCircle"
+                        icon="plus"
                         iconColor={colors.brand}
                         accessibilityLabel={`${r.station.name} durağa ekle`}
                         onPress={() => planner.addStopFromStation(r.station)}

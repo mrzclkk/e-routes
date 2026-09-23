@@ -16,6 +16,7 @@ import {
   MapControlStack,
   type MapControlItem,
 } from '@/components';
+import { useStationFilters } from '@/hooks';
 import { useHome } from '@/screens/home/HomeContext';
 import { useSheet } from '@/screens/home/SheetContext';
 import { colors, radius, spacing, type as typeScale } from '@/theme';
@@ -29,7 +30,7 @@ const SOLMA_BITIS = 1.5;
 
 /**
  * Harita üstü yüzen katman (V2, spec K5):
- * - Sağda dikey cam kapsül — harita modları + konum. Sayfanın canlı konumuna
+ * - Sağda dikey cam kapsül — harita modları + filtreler + konum. Sayfanın canlı konumuna
  *   (`animatedPosition`) bağlı: sürükleme anında da sayfayla birlikte akar;
  *   orta basamağın üstüne çıkınca solar ve dokunulmaz olur.
  * - Sol üstte durum çipi (Apple'ın hava durumu yeri): yükleniyor / yakınlaş / hata.
@@ -49,6 +50,11 @@ export default function MapChrome({
   const { location, trackingMode, setTrackingMode, focusCoords } = useHome();
   const { animatedIndex, animatedPosition } = useSheet();
   const [dokunulmaz, setDokunulmaz] = useState(false);
+  // Daraltan bir filtre açıksa tuş vurgulu: yoksa "yalnız DC" seçiliyken
+  // haritada/listede AC'nin neden görünmediği hiçbir yerde anlaşılmıyordu.
+  const filtreAcik = useStationFilters(
+    (s) => s.tiers.size > 0 || s.minPowerKw !== null || s.onlyCompatible,
+  );
 
   // Solma eşiği geçilince JS'e tek sefer haber ver (her karede değil).
   useAnimatedReaction(
@@ -63,6 +69,12 @@ export default function MapChrome({
       icon: 'layers',
       accessibilityLabel: 'Harita modları',
       onPress: () => navigation.navigate('MapModes'),
+    },
+    {
+      icon: 'filter',
+      accessibilityLabel: filtreAcik ? 'İstasyon filtreleri, açık' : 'İstasyon filtreleri',
+      active: filtreAcik,
+      onPress: () => navigation.navigate('StationFilters'),
     },
     {
       icon:

@@ -3877,3 +3877,79 @@ paylaşılan kaynağa taşınarak giderildi). Dört kapı yeşil (232 test).
 
 **Açık kalan:** Sürüş sayfasının çekmece "kayma"sı hâlâ doğrulanamadı —
 kullanıcıdan ekran kaydı ya da daha net tekrar adımları bekleniyor.
+
+## 2026-09-23 — Uygulama denetimi: rota/sürüş, liste ve buton hataları (Selim)
+
+Kod + simülatör turu (Serdivan, gerçek hesap). Düzeltilenler (hepsi Selim'in
+katmanında; `NavScreen` bilinen Track A istisnası):
+
+- **Planlanan şarj durağı sürüşte kayboluyordu.** Yol tarifinde eklenen durak
+  `NavScreen`'e yalnız rota geometrisi olarak gidiyordu; rotadan çıkınca (ya da
+  sürüşte yeni durak eklenince) yeniden hesaplama durağı bilmediği için
+  düşürüyordu (8 dk · 4,2 km → 5 dk · 1,9 km). Artık `Navigation` parametresi
+  `waypoints` (+ `destinationId`) taşıyor; `NavScreen` "bekleyen duraklar"
+  tutuyor, her yeniden hesaplamada `remainingWaypoints` (`utils/navGuide`,
+  testli) geçilmişleri atıp kalanları rota sırasına diziyor. Planlı duraklar
+  çekmecede ✓ ve büyük pinle "eklendi" sayılıyor.
+- **Başarısız yeniden hesaplama rotayı parametreye geri düşürüyordu**
+  (`useRoutes` hata anında seçimi `null`'a çekiyor). `canliRota` artık en son
+  BAŞARILI rota — render'da koşullu `setState` (React'in "önceki render'dan
+  bilgi saklama" deseni; lint kabul ediyor).
+- **Varış istasyonu "rota üstü aday" olarak listeleniyordu** ("+27 m sapma ·
+  durağa ekle") ve haritada varış iğnesinin altında ikinci pin oluyordu.
+  `useRoutePlanner` başlangıç/varış/durak kimliklerini, `NavScreen` varışı
+  süzüyor.
+- **Manevra bandında "Düz devam" yedeği** isimsiz yolda "174 m sonra sağa"nın
+  altında ters yön söylüyordu — satır artık hiç çizilmiyor.
+- **Tüm devre dışı butonlar etkin görünüyordu:** `PressableScale`'in
+  animasyonlu `opacity: 1`'i `Button`'ın pasif `opacity: 0.45`'ini eziyordu.
+  Statik opaklık artık çarpan.
+- **`ListRow` değerli satırda başlığı kırpıyordu** ("Varsayılan ar… Tesla
+  Model Y RWD"): başlık öncelikli, değer kırpılır. Tuzak: `flex: 1` +
+  `flexBasis: 'auto'` üzerine yazmak Yoga'da işe yaramıyor; değerli satırda
+  başlık kutusunda `flex` hiç olmamalı.
+- **Ana sayfa "Yakındaki İstasyonlar" önizlemesi ortak filtreyi yok
+  sayıyordu** (yalnız DC seçiliyken AC çıkıyordu; "›" ile açılan tam liste
+  süzüyordu). Aynı `passesStationFilters`.
+- **Operatör adı istasyon adıyla aynıysa tekrar ediyordu** ("ZES · 2,4 km ·
+  ZES"): `distinctOperator` (`utils/text`, testli).
+- Daire içinde daire "ekle/kaldır" ikonları (13 pt'lik dolu nokta) düz
+  `plus`/`minus` glifine çevrildi.
+
+### İkinci tur — Mirza'nın katmanı + görsel cila (kullanıcı talimatıyla)
+
+**Sahiplik istisnası:** kullanıcı "Mirza'nın katmanındakileri de yap" dedi;
+aşağıdakiler Selim tarafından Mirza'nın klasörlerinde yapıldı, Mirza'ya
+haber verilmeli: `services/{routeMatrix,routeStations,stationClusters}.ts`,
+`hooks/{useNavGuide,useMapStations}.ts`, `types/{nav,map}.ts`,
+`firestore.rules`.
+
+- **Rota-üstü sapma yanlış ölçülüyordu.** OSRM ölçümü 15 km'lik dilimin
+  ortasından başlıyordu: kısa rotada o nokta rota SONUNA kırpılıyor (1,9 km
+  rotada "+5,3 km"; gerçek fark 2,3 km), uzun rotada dilim kenarındaki
+  istasyon 7 km öteden ölçülüp şişiyor ya da 10 dk sınırından düşüyordu.
+  Artık kaynak istasyonun rotadaki KENDİ izdüşümü (`pointAtProgress`).
+  Kaynaklar böylece çoğunlukla farklı → `routeMatrix` tek `/table`
+  isteğinde çoklu kaynak×hedef (≤ 100 koordinat/parça, OSRM
+  `--max-table-size` varsayılanı) çalışıyor; istek `fetchJson`'un 15 sn
+  sınırıyla (eskiden zaman aşımı yoktu), OSRM URL'si yoksa ağa çıkmıyor.
+- **"Rotaya git" fazı (`NavPhase: 'toRoute'`).** Sürücü rotaya hiç
+  oturmamışken ≤ 300 m yakınsa sapma sayılmıyor: koyu bantta "Rotaya git ·
+  95 m ötede", yeniden hesaplama yok (yeni rota da aynı en yakın yoldan
+  başlardı). Oturma bir mandal (varış mandalıyla aynı desen). Daha uzaktan
+  başlayan sürüş eskisi gibi `offRoute` → güncel konumdan yeniden hesap.
+- **İl balonları birleşiyor** (`mergeProvinceItems`, saf + testli): ekranda
+  64 pt'den yakın balonlar büyükten küçüğe büyük olana katılır, sayı
+  toplanır, sınırlar birleşir, etiket "İstanbul +8".
+- **Firestore kuralları:** `createdAt`/`updatedAt` artık `== request.time`
+  (`isNow`). Bütün istemci yazmaları zaten `serverTimestamp()`.
+  **Console → Firestore → Rules'a yapıştırılmalı** — yapıştırılmadan
+  önceki kurallar da yazmaları kabul ettiği için sıra önemli değil.
+- **Görsel:** varış noktasında Google'ın kırmızı damlası yerine
+  `RouteEndPin` (koyu balon + bayrak); "Navigasyonu bitir?" onayındaki
+  "Bitir" artık kırmızı (`Button` `destructive` varyantı); harita kontrol
+  kapsülünde filtre tuşu — daraltan filtre açıkken vurgulu.
+
+Test notu: filtre ekranı açıkken Fast Refresh gelirse ana sayfanın alt
+sayfası kayboluyor gibi görünebiliyor — gerçek hata değil, temiz
+başlatmada tekrarlanmadı.

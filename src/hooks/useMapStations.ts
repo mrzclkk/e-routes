@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react';
-import { buildStationIndex, queryMapItems } from '@/services/stationClusters';
+import { buildStationIndex, mergeProvinceItems, queryMapItems } from '@/services/stationClusters';
 import { provincesForBounds, TURKEY_PROVINCES } from '@/data/turkeyProvinces';
 import { ensureProvince, ensureProvinceCounts, useStationStore } from '@/store/stationStore';
 import { categoryPredicate, passesStationFilters, useStationFilters } from '@/store/stationFilters';
@@ -110,7 +110,7 @@ export function useMapStations(
     const zoom = viewport ? zoomForViewport(viewport) : 0;
 
     if (cokGenis) {
-      const items: MapItem[] = [];
+      const items: Extract<MapItem, { kind: 'province' }>[] = [];
       for (const name of iller) {
         const il = PROVINCE_BY_NAME.get(name);
         if (!il) continue;
@@ -139,7 +139,13 @@ export function useMapStations(
           bounds: boundingBox,
         });
       }
-      return { items, loading: false, error: null, zoom, scope: 'provinces' };
+      return {
+        items: viewport ? mergeProvinceItems(items, viewport) : items,
+        loading: false,
+        error: null,
+        zoom,
+        scope: 'provinces',
+      };
     }
 
     if (!viewport) {

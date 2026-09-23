@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { Marker, Polyline } from 'react-native-maps';
+import RouteEndPin from '@/components/RouteEndPin';
 import RouteLabelMarker from '@/components/RouteLabelMarker';
 import RouteStartDot from '@/components/RouteStartDot';
 import { useHome } from '@/screens/home/HomeContext';
@@ -141,7 +142,15 @@ export default function RouteLayer({
         </Marker>
       ) : null}
       {planner.destination ? (
-        <Marker coordinate={planner.destination.coords} title={planner.destination.name} />
+        <Marker
+          coordinate={planner.destination.coords}
+          title={planner.destination.name}
+          anchor={{ x: 0.5, y: 1 }}
+          zIndex={3}
+          tracksViewChanges={false}
+        >
+          <RouteEndPin />
+        </Marker>
       ) : null}
 
       {showCorridorStations ? (

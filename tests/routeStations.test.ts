@@ -177,3 +177,17 @@ test('showRestricted=false → özel istasyon aday değil', async () => {
   const out = await findStationsAlongRoute(rota);
   expect(out.map((r) => r.station.id)).toEqual(['acik']);
 });
+
+test('OSRM kaynağı istasyonun rotadaki kendi izdüşümü — dilim ortası/rota sonu değil', async () => {
+  vi.mocked(ensureProvince).mockResolvedValue('ready');
+  vi.mocked(getStations).mockReturnValue([
+    // ~4,2 km'de, ~333 m dik (belirsiz bölge). Eski kod 7,5 km'deki dilim
+    // ortasından (bu iki köşeli rotada başlangıç köşesinden) ölçüyordu.
+    st({ id: 'erken', coords: { latitude: 40.003, longitude: 30.05 } }),
+  ]);
+  vi.mocked(routeMatrixLegs).mockResolvedValue([{ seconds: 60, meters: 700, snapMeters: 20 }]);
+  await findStationsAlongRoute(rota);
+  const [[pairs]] = vi.mocked(routeMatrixLegs).mock.calls;
+  expect(pairs[0].from.latitude).toBeCloseTo(40, 4);
+  expect(pairs[0].from.longitude).toBeCloseTo(30.05, 3);
+});

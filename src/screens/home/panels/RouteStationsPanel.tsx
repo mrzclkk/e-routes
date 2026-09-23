@@ -82,7 +82,7 @@ export default function RouteStationsPanel({ planner }: { planner: UseRoutePlann
                 }
                 trailing={
                   <CircleButton
-                    icon="plusCircle"
+                    icon="plus"
                     iconColor={colors.brand}
                     accessibilityLabel={`${r.station.name} durağa ekle`}
                     onPress={() => addStopFromStation(r.station)}

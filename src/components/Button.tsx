@@ -2,7 +2,8 @@ import { ActivityIndicator, StyleSheet, Text, View, type ViewStyle } from 'react
 import PressableScale from '@/components/PressableScale';
 import { colors, HIT_SLOP_MIN, radius, spacing, type as typeScale } from '@/theme';
 
-type Variant = 'primary' | 'secondary' | 'quiet';
+/** `destructive`: geri alınamaz ya da oturumu bitiren eylem ("Navigasyonu bitir"). */
+type Variant = 'primary' | 'secondary' | 'quiet' | 'destructive';
 type Size = 'md' | 'lg';
 
 type Props = {
@@ -29,13 +30,14 @@ export default function Button({
   style,
 }: Props) {
   const isInactive = disabled || loading;
+  const dolu = variant === 'primary' || variant === 'destructive';
 
   return (
     <PressableScale
       // V2: basılı geri bildirimi ölçek + solma + haptic (spec K8). Birincil
-      // eylem hafif titreşir; ikincil/sessiz butonlar yalnız animasyon.
-      feedback="tile"
-      haptic={variant === 'primary'}
+      // eylem hafif, yıkıcı eylem orta titreşir; ikincil/sessiz yalnız animasyon.
+      feedback={variant === 'destructive' ? 'critical' : 'tile'}
+      haptic={dolu}
       accessibilityRole="button"
       accessibilityState={{ disabled: isInactive, busy: loading }}
       disabled={isInactive}
@@ -53,7 +55,7 @@ export default function Button({
         {loading ? (
           <ActivityIndicator
             size="small"
-            color={variant === 'primary' ? colors.onInk : colors.ink}
+            color={dolu ? colors.onInk : colors.ink}
             style={styles.spinner}
           />
         ) : null}
@@ -91,6 +93,7 @@ const styles = StyleSheet.create({
   // dolgulu kalıyor — bare renkli metin tıklanabilir görünmüyordu (2026-09-10).
   variant_secondary: { backgroundColor: colors.fill },
   variant_quiet: { backgroundColor: colors.tintSoft },
+  variant_destructive: { backgroundColor: colors.danger },
 
   inactive: { opacity: 0.45 },
 
@@ -103,4 +106,5 @@ const styles = StyleSheet.create({
   label_primary: { color: colors.onInk },
   label_secondary: { color: colors.ink },
   label_quiet: { color: colors.brand },
+  label_destructive: { color: colors.onInk },
 });

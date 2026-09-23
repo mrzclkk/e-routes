@@ -5,6 +5,7 @@ import { useHome } from '@/screens/home/HomeContext';
 import { useSheet } from '@/screens/home/SheetContext';
 import type { Station } from '@/types';
 import { distanceMeters } from '@/utils/geo';
+import { distinctOperator } from '@/utils/text';
 import { spacing } from '@/theme';
 
 /** "DC · 180 kW · ZES" — kart başlığının alt satırı. */
@@ -12,7 +13,7 @@ function altBaslik(station: Station): string {
   return [
     station.currentType === 'unknown' ? null : station.currentType.toUpperCase(),
     station.maxPowerKw !== null ? `${Math.round(station.maxPowerKw)} kW` : null,
-    station.operator,
+    distinctOperator(station),
   ]
     .filter(Boolean)
     .join(' · ');

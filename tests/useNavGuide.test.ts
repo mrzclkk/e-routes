@@ -174,3 +174,55 @@ test('stationsLoading: istek sürerken true, çözülünce false', async () => {
   expect(hook.result.stationsLoading).toBe(false);
   await hook.unmount();
 });
+
+// 40. enlemde 1° boylam ≈ 85 km; 80 m dik ≈ 0,00072° enlem.
+const SEKSEN_M_DIK = { latitude: 40.00072, longitude: 30.01 };
+
+test('rotaya hiç oturmadan yakında (otopark/orman yolu) → toRoute; sönümleme dolsa da offRoute değil', async () => {
+  vi.useFakeTimers();
+  vi.mocked(findStationsAlongRoute).mockResolvedValue([]);
+  vi.mocked(useLocation).mockReturnValue(konum({ coords: SEKSEN_M_DIK }) as never);
+  const hook = await renderHook(() => useNavGuide(rota, undefined, false), undefined);
+  expect(hook.result.phase).toBe('toRoute');
+  expect(hook.result.offsetMeters).toBeGreaterThan(60);
+  expect(hook.result.offsetMeters).toBeLessThan(100);
+  expect(hook.result.nextManeuver).toBeNull();
+  await act(async () => {
+    vi.advanceTimersByTime(6000);
+  });
+  expect(hook.result.phase).toBe('toRoute');
+  await hook.unmount();
+  vi.useRealTimers();
+});
+
+test('rotaya oturduktan sonra 80 m sapma → sönümleme sonrası offRoute', async () => {
+  vi.useFakeTimers();
+  vi.mocked(findStationsAlongRoute).mockResolvedValue([]);
+  vi.mocked(useLocation).mockReturnValue(konum({}) as never);
+  const hook = await renderHook(() => useNavGuide(rota, undefined, false), 0);
+  expect(hook.result.phase).toBe('guiding');
+  vi.mocked(useLocation).mockReturnValue(konum({ coords: SEKSEN_M_DIK }) as never);
+  await hook.rerender(1);
+  expect(hook.result.phase).toBe('guiding');
+  await act(async () => {
+    vi.advanceTimersByTime(6000);
+  });
+  expect(hook.result.phase).toBe('offRoute');
+  await hook.unmount();
+  vi.useRealTimers();
+});
+
+test('rotaya uzak (>300 m) başlangıç → toRoute değil, sönümleme sonrası offRoute', async () => {
+  vi.useFakeTimers();
+  vi.mocked(findStationsAlongRoute).mockResolvedValue([]);
+  vi.mocked(useLocation).mockReturnValue(
+    konum({ coords: { latitude: 40.01, longitude: 30.5 } }) as never,
+  ); // ~1,1 km dik
+  const hook = await renderHook(() => useNavGuide(rota, undefined, false), undefined);
+  await act(async () => {
+    vi.advanceTimersByTime(6000);
+  });
+  expect(hook.result.phase).toBe('offRoute');
+  await hook.unmount();
+  vi.useRealTimers();
+});
