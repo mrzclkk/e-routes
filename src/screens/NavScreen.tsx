@@ -42,6 +42,7 @@ import type { RootStackParamList } from '@/navigation/types';
 import type { MapItem, Route, Station } from '@/types';
 import { formatDistance } from '@/utils/geo';
 import { geceMi } from '@/utils/gunes';
+import { routeMetrics, splitRouteAtProgress } from '@/utils/navGuide';
 import {
   colors,
   elevation,
@@ -393,6 +394,25 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
   const { items: haritaOgeleri } = useMapStations(viewport, { source: koridorIstasyonlari });
 
   /**
+   * Rota çizgisi geçilen/kalan diye ikiye bölünüyor — RouteLayer'ın (Home
+   * rota önizlemesi) zaten kullandığı aynı saf hesap. Geçilen kısım soluk
+   * gri (`colors.routeTraveled`): sürücü hangi yoldan geldiğini görebilsin.
+   * `routeMetrics` ucuz (yalnız kümülatif mesafe), `canliRota` değişmedikçe
+   * yeniden hesaplanmaz.
+   */
+  const rotaMetrikleri = useMemo(() => routeMetrics(canliRota), [canliRota]);
+  const rotaBolumleri = useMemo(
+    () =>
+      splitRouteAtProgress(
+        canliRota.points,
+        rotaMetrikleri.cumulative,
+        guide.progressMeters,
+        guide.snapped,
+      ),
+    [canliRota, rotaMetrikleri, guide.progressMeters, guide.snapped],
+  );
+
+  /**
    * Çekmecenin küçük basamağı: `sheet.collapsedContentHeight` (Home'un
    * arama satırı yüksekliğiyle aynı token, V2 tutarlılığı) + alt güvenli
    * alan. `MapView.mapPadding` de aynı sayıyı kullanır ki harita ortası
@@ -475,16 +495,37 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
         onRegionChangeComplete={setCerceve}
       >
         {/* `canliRota`: durak eklenmediyse `route` ile aynı referans, eklendiyse
-            yeniden hesaplanmış güncel yol. */}
-        <Polyline coordinates={canliRota.points} strokeColor={colors.brand} strokeWidth={6} />
+            yeniden hesaplanmış güncel yol. Geçilen kesim soluk, kalan marka
+            yeşili — ikisi `snapped` noktasında buluşuyor, arada boşluk yok. */}
+        {rotaBolumleri.gecilen.length >= 2 ? (
+          <Polyline
+            coordinates={rotaBolumleri.gecilen}
+            strokeColor={colors.routeTraveled}
+            strokeWidth={6}
+          />
+        ) : null}
+        {rotaBolumleri.kalan.length >= 2 ? (
+          <Polyline coordinates={rotaBolumleri.kalan} strokeColor={colors.brand} strokeWidth={6} />
+        ) : null}
 
         {/* Önümüzdeki istasyonlar rota çizgisinin üstünde. B7'nin
             StationMarker/ClusterMarker'ı henüz yok (Selim) — tek istasyon
             mevcut StationPin'le, seyrek görülecek küme öğesi basit bir
             yedekle çiziliyor. */}
-        {haritaOgeleri.map((oge) => (
-          <HaritaOgesi key={oge.id} oge={oge} onPress={detaya} />
-        ))}
+        {haritaOgeleri.map((oge) => {
+          const eklendi = oge.kind === 'station' && eklenenDuraklarKimlikleri.has(oge.station.id);
+          return (
+            // Google marker'ı bitmap'e çeviriyor — `eklendi` değişince görünüm
+            // de değişsin diye `key`'e katılıyor (StationMarker'ın kendi tuzak
+            // notu: "marker bitmap tuzağı").
+            <HaritaOgesi
+              key={`${oge.id}:${eklendi}`}
+              oge={oge}
+              eklendi={eklendi}
+              onPress={detaya}
+            />
+          );
+        })}
 
         {/* Rotanın iki ucu. İşaretsizken çizgi haritada "boşlukta başlayıp
             boşlukta biten" bir şerit gibi duruyordu (kullanıcı geri
@@ -642,20 +683,36 @@ function BitirKapsulu({ onPress }: { onPress: () => void }) {
 }
 
 /** Rota üstü istasyon/küme pinleri — B7'nin `StationMarker`/`ClusterMarker`'ı
- *  (harita ekranlarıyla birebir görünüm). */
-function HaritaOgesi({ oge, onPress }: { oge: MapItem; onPress: (s: Station) => void }) {
+ *  (harita ekranlarıyla birebir görünüm). `eklendi`: bu istasyon "Durağa
+ *  ekle" ile rotaya durak olarak eklenmiş — `StationMarker`'ın zaten var olan
+ *  `selected` görünümünü (büyük daire + balon ucu + kalın etiket) ödünç alıp
+ *  "seçili" değil "eklenmiş durak" anlamında kullanıyoruz; NavScreen'de ayrıca
+ *  bir "seçili istasyon" kavramı yok, çakışma riski taşımıyor. */
+function HaritaOgesi({
+  oge,
+  eklendi,
+  onPress,
+}: {
+  oge: MapItem;
+  eklendi: boolean;
+  onPress: (s: Station) => void;
+}) {
   if (oge.kind === 'station') {
     return (
       <Marker
         coordinate={oge.station.coords}
-        anchor={{ x: 0.5, y: 0.5 }}
+        anchor={{ x: 0.5, y: eklendi ? 1 : 0.5 }}
         tracksViewChanges={false}
         onPress={(olay) => {
           olay.stopPropagation();
           onPress(oge.station);
         }}
       >
-        <StationMarker currentType={oge.station.currentType} />
+        <StationMarker
+          currentType={oge.station.currentType}
+          selected={eklendi}
+          label={eklendi ? oge.station.name : undefined}
+        />
       </Marker>
     );
   }
