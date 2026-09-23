@@ -3276,6 +3276,10 @@ HomeScreen.tsx`, `src/screens/home/panels/HomePanel.tsx` (eski satır-içi "Hız
   varışa `VARIS_YAKINLIK_ESIGI_M` (80 m, `@/utils/navGuide`) içindeki koridor
   istasyonları haritadan (listeden DEĞİL) süzüldü. Ayrıntı aşağıda. Selim'e
   haber verilmeli.
+- **Harita pin'i gölge lekesi + kW taşması (Mirza, 2026-09-23), Selim'in
+  katmanında:** `src/components/{StationMarker,ClusterMarker,RouteEndPin}.tsx`,
+  `src/screens/home/panels/SearchResultRow.tsx` — yine gerçek cihazda görülen,
+  fotoğrafla doğrulanan hatalar. Ayrıntı aşağıda. Selim'e haber verilmeli.
 
 ### Phase 0 teslim (2026-09-17, Selim)
 
@@ -3953,3 +3957,42 @@ haber verilmeli: `services/{routeMatrix,routeStations,stationClusters}.ts`,
 Test notu: filtre ekranı açıkken Fast Refresh gelirse ana sayfanın alt
 sayfası kayboluyor gibi görünebiliyor — gerçek hata değil, temiz
 başlatmada tekrarlanmadı.
+
+## 2026-09-23 — Harita pin'lerinde gölge lekesi, kW değeri taşabiliyordu (Mirza)
+
+Kullanıcı gerçek cihazda (telefona kurulan ilk Release build) iki şey daha
+bildirdi:
+
+**Harita pin'lerinin altında saydam köşeli kare.** Sebep:
+`StationMarker.tsx`/`ClusterMarker.tsx`/`RouteEndPin.tsx`'teki yuvarlak
+`View`e doğrudan `shadowColor`/`shadowOpacity`/`shadowRadius`/`shadowOffset`
+verilmişti. `react-native-maps` her `Marker`'ın React ağacını native
+haritaya koymadan önce BİTMAP'E çeviriyor (üç dosyanın da kendi doc-comment'i
+zaten bunu söylüyor); gölge dairenin sınırlarının dışına taşan yarı saydam
+bir alan bırakıyor, bu alan bitmap'e köşeli/donuk bir leke olarak giriyor —
+normal uygulama içi kullanımda (gölge harita dışı bir yüzeyde) göze
+çarpmayan bir şey, haritada düz zemine karşı belirgin oluyor. Üçünden de
+gölge kaldırıldı; beyaz kenarlık (`borderWidth`) zeminden ayrışmaya yetiyor.
+
+**"120 kW" gibi değerler kartın dışına taşabiliyordu.**
+`SearchResultRow.tsx`, istasyon gücünü `ListRow`'un `trailing` yuvasına düz
+bir `<Text>` olarak veriyordu. React Native'de flex öğeleri CSS'in aksine
+`flexShrink: 0` ile başlıyor — `trailing`e hiç büzülme payı verilmemişti;
+büyük yazı tipi ayarında ya da uzun istasyon adıyla esnek orta sütun
+(`metinEsnek`) yeterince daralamazsa değer kartın dışına taşabilir.
+`numberOfLines={1}` + `flexShrink: 1` eklendi. **Not:** simülatörde aynı
+senaryo (120/180/240 kW, "Trugo" — kullanıcının fotoğrafındaki istasyonun
+aynısı) tekrar tekrar denendi, taşma gözle görülemedi; bu yüzden "doğrulanıp
+düzeltildi" değil, kod okumasıyla bulunan gerçek bir yapısal boşluğa karşı
+önlem — muhtemelen kullanıcının cihazındaki büyük metin/erişilebilirlik
+ayarına bağlı. `ListRow.tsx`'in kendisi (onlarca yerde kullanılan paylaşılan
+bileşen) bilinçli olarak DOKUNULMADI — test edilmemiş çağrı yerlerinde geniş
+bir davranış değişikliği riski almamak için.
+
+**Sahiplik notu:** dört dosya da Selim'in katmanında
+(`src/components/`, `src/screens/home/panels/`) ve isim isim listeli
+istisnalar arasında değildi — kullanıcının gösterdiği gerçek hatalar
+olduğu için doğrudan burada yapıldı, yukarıdaki "Sahiplik istisnaları"na
+işlendi, Selim'e haber verilmeli.
+
+`react-compiler-purity-reviewer` PASS. Dört kapı yeşil (245 test).
