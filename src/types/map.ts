@@ -46,6 +46,8 @@ export type MapItem =
       count: number;
       province: string;
       bounds: GeoBounds;
+      /** Komşu illerle birleşmişse görünen ad ("İstanbul +3"); yoksa `province`. */
+      label?: string;
     };
 
 /** HPC eşiği: bu gücün (kW) üzerindeki DC soketler. */

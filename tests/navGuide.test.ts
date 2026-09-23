@@ -7,6 +7,7 @@ import {
   OFFROUTE_ENTER_M,
   progressOnRoute,
   remaining,
+  remainingWaypoints,
   routeMetrics,
   splitRouteAtProgress,
   travelHeading,
@@ -181,4 +182,25 @@ test('travelHeading: pusula da yokken GPS gidiş yönüne düşülüyor', () => 
 
 test('travelHeading: ikisi de yokken kuzey (0)', () => {
   expect(travelHeading(null, null, null)).toBe(0);
+});
+
+// `rota` 30.0→31.0 boylamında düz; 30.2 ≈ 17 km, 30.4 ≈ 34 km, 30.8 ≈ 68 km.
+const durakA = { latitude: 40, longitude: 30.2 };
+const durakB = { latitude: 40, longitude: 30.4 };
+const durakC = { latitude: 40.001, longitude: 30.8 };
+
+test('remainingWaypoints: geçilen duraklar düşer, kalanlar korunur', () => {
+  const m = routeMetrics(rota);
+  // 25 km'deyiz: A (17 km) geride, B (34 km) ve C (68 km) önde.
+  expect(remainingWaypoints(rota, m, 25_000, [durakA, durakB, durakC])).toEqual([durakB, durakC]);
+});
+
+test('remainingWaypoints: sonradan eklenen durak rota sırasına yerleşir', () => {
+  const m = routeMetrics(rota);
+  // Sürüşte eklenen C listenin sonunda değil, B'den önce geliyorsa öne alınır.
+  expect(remainingWaypoints(rota, m, 0, [durakC, durakB])).toEqual([durakB, durakC]);
+});
+
+test('remainingWaypoints: durak yoksa boş', () => {
+  expect(remainingWaypoints(rota, routeMetrics(rota), 10_000, [])).toEqual([]);
 });

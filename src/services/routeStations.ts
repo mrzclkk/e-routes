@@ -32,8 +32,6 @@ import type { ConnectorType, Coords, Route, RouteStation, Station } from '@/type
 export const DEFAULT_CORRIDOR_M = 600;
 /** Bunun altındaki dik mesafe apaçık yol kenarı — OSRM'e sormuyoruz. */
 const CLEAR_ROADSIDE_M = 150;
-/** OSRM `/table` için rota bu uzunlukta dilimlere bölünür. */
-const SEGMENT_M = 15_000;
 /** Yol-kenarı kaba sapma hızı (~29 km/s manevra). */
 const MANEUVER_MPS = 8;
 /** Gidiş-dönüş sapma bunu aşarsa istasyon listeden düşer. */
@@ -86,18 +84,25 @@ interface Aday {
   perpendicularMeters: number;
 }
 
-/** `progressMeters`'e en yakın rota köşesi — OSRM dilim origin'i. */
-function nearestVertex(route: Route, cumulative: number[], progress: number): Coords {
-  let bestI = 0;
-  let bestD = Number.POSITIVE_INFINITY;
-  for (let i = 0; i < cumulative.length; i += 1) {
-    const d = Math.abs(cumulative[i] - progress);
-    if (d < bestD) {
-      bestD = d;
-      bestI = i;
-    }
-  }
-  return route.points[bestI];
+/**
+ * Rotada `progress` metredeki nokta (köşeler arasında doğrusal) — istasyonun
+ * rotadaki izdüşümü, OSRM ölçümünün başlangıcı. Eskiden 15 km'lik dilimin
+ * ortası kullanılıyordu: kısa rotada o nokta rota SONUNA kırpılıyor (1,9 km'lik
+ * rotada "+5,3 km sapma"), uzun rotada dilim kenarındaki istasyon 7 km öteden
+ * ölçülüp şişiyor ya da 10 dk sınırına takılıp düşüyordu.
+ */
+function pointAtProgress(route: Route, cumulative: number[], progress: number): Coords {
+  const noktalar = route.points;
+  let i = 0;
+  while (i + 2 < noktalar.length && cumulative[i + 1] < progress) i += 1;
+  const a = noktalar[i];
+  const b = noktalar[i + 1] ?? a;
+  const uzunluk = cumulative[i + 1] - cumulative[i];
+  const t = uzunluk > 0 ? Math.min(1, Math.max(0, (progress - cumulative[i]) / uzunluk)) : 0;
+  return {
+    latitude: a.latitude + (b.latitude - a.latitude) * t,
+    longitude: a.longitude + (b.longitude - a.longitude) * t,
+  };
 }
 
 export async function findStationsAlongRoute(
@@ -146,16 +151,11 @@ export async function findStationsAlongRoute(
   const legByStation = new Map<string, MatrixLegFor>();
 
   if (belirsiz.length > 0) {
-    const routeLen = cumulative[cumulative.length - 1] ?? 0;
-    const pairs = belirsiz.map((a) => {
-      const dilim = Math.floor(a.progressMeters / SEGMENT_M);
-      const dilimOrta = Math.min((dilim + 0.5) * SEGMENT_M, routeLen);
-      return {
-        from: nearestVertex(route, cumulative, dilimOrta),
-        to: a.station.coords,
-        id: a.station.id,
-      };
-    });
+    const pairs = belirsiz.map((a) => ({
+      from: pointAtProgress(route, cumulative, a.progressMeters),
+      to: a.station.coords,
+      id: a.station.id,
+    }));
     try {
       const legs = await routeMatrixLegs(pairs.map(({ from, to }) => ({ from, to })));
       pairs.forEach((p, i) => legByStation.set(p.id, legs[i]));

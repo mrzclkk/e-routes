@@ -30,6 +30,7 @@ import {
   MapControlStack,
   MAP_CONTROL_ITEM_HEIGHT,
   PressableScale,
+  RouteEndPin,
   RouteStartDot,
   SheetBackground,
   StationMarker,
@@ -38,11 +39,16 @@ import {
 import { acikHaritaStili, karanlikHaritaStili } from '@/theme/mapStyle';
 import { useMapStations, useNavGuide, useRoutes, useTomTomAttribution, useVehicles } from '@/hooks';
 import { formatDuration, formatDetourLabel } from '@/types';
-import type { RootStackParamList } from '@/navigation/types';
-import type { MapItem, Route, Station } from '@/types';
+import type { NavWaypoint, RootStackParamList } from '@/navigation/types';
+import type { Coords, MapItem, Route, Station } from '@/types';
 import { distanceMeters, formatDistance } from '@/utils/geo';
 import { geceMi } from '@/utils/gunes';
-import { routeMetrics, splitRouteAtProgress, VARIS_YAKINLIK_ESIGI_M } from '@/utils/navGuide';
+import {
+  remainingWaypoints,
+  routeMetrics,
+  splitRouteAtProgress,
+  VARIS_YAKINLIK_ESIGI_M,
+} from '@/utils/navGuide';
 import {
   colors,
   elevation,
@@ -102,7 +108,14 @@ export default function NavScreen() {
       />
     );
   }
-  return <NavRehber route={params.route} onBitir={bitir} />;
+  return (
+    <NavRehber
+      route={params.route}
+      planDuraklari={params.waypoints ?? []}
+      varisKimligi={params.destinationId}
+      onBitir={bitir}
+    />
+  );
 }
 
 /** Tam ekran ortalı durum kartı — "Rota geçersiz" ve "Konum gerekli" için ortak. */
@@ -146,7 +159,17 @@ function DurakEkleTusu({ eklendi, onPress }: { eklendi: boolean; onPress: () => 
   );
 }
 
-function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
+function NavRehber({
+  route,
+  planDuraklari,
+  varisKimligi,
+  onBitir,
+}: {
+  route: Route;
+  planDuraklari: NavWaypoint[];
+  varisKimligi: string | undefined;
+  onBitir: () => void;
+}) {
   useKeepAwake();
   const navigation = useNavigation();
   const { defaultVehicle } = useVehicles();
@@ -176,11 +199,27 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
    * (RouteScreen'deki "Durağa ekle" kararıyla aynı sınır, kararlar.md).
    */
   const [duraklar, setDuraklar] = useState<Station[]>([]);
-  const eklenenDuraklarKimlikleri = useMemo(() => new Set(duraklar.map((s) => s.id)), [duraklar]);
+  // Planlayıcıda eklenen duraklar da "eklendi": ✓ işareti, büyük pin, yeniden
+  // eklenemez.
+  const [planKimlikleri] = useState(() => planDuraklari.map((w) => w.id));
+  const eklenenDuraklarKimlikleri = useMemo(
+    () => new Set([...planKimlikleri, ...duraklar.map((s) => s.id)]),
+    [planKimlikleri, duraklar],
+  );
+  // Rotanın henüz uğramadığı ara duraklar (planlayıcıdan gelenler + burada
+  // eklenenler). Her yeniden hesaplama bunları taşır; geçilenler o anda düşer.
+  const [bekleyenDuraklar, setBekleyenDuraklar] = useState<Coords[]>(() =>
+    planDuraklari.map((w) => w.coords),
+  );
   const { selected: hesaplananRota, search: rotaAra, loading: durakHesaplaniyor } = useRoutes();
-  // Sürüşte kullanılan CANLI rota: hiç durak eklenmediyse ekranın aldığı
-  // `route` param'ı, eklendiyse en son başarılı yeniden hesaplamanın sonucu.
-  const canliRota = hesaplananRota ?? route;
+  // Sürüşte kullanılan CANLI rota: ekranın aldığı `route` param'ı, sonra en
+  // son BAŞARILI yeniden hesaplamanın sonucu. Başarısız bir istek `useRoutes`
+  // seçimini `null`'a çekiyor; `hesaplananRota ?? route` o anda param rotasına
+  // (sürüşte eklenen duraklar olmadan) geri düşüyordu. Render'da koşullu
+  // güncelleme: React'in "önceki render'dan bilgi saklama" deseni.
+  const [canliRota, setCanliRota] = useState(route);
+  if (hesaplananRota && hesaplananRota !== canliRota) setCanliRota(hesaplananRota);
+  const rotaMetrikleri = useMemo(() => routeMetrics(canliRota), [canliRota]);
 
   // Konum izni/servisi + sabit + istasyon isteği durumu `useNavGuide`'dan
   // geliyor (Mirza, `695158c`) — NavScreen `useLocation`'a ayrıca abone olmuyor.
@@ -220,7 +259,10 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
    * (`showsUserLocation`) ekran dışında kalıyordu (kullanıcı geri bildirimi:
    * "başlangıç noktası yok"). Sapmışken kamera gerçek okumayı takip ediyor.
    */
-  const kameraHedefi = guide.phase === 'offRoute' ? (guide.coords ?? guide.snapped) : guide.snapped;
+  const kameraHedefi =
+    guide.phase === 'offRoute' || guide.phase === 'toRoute'
+      ? (guide.coords ?? guide.snapped)
+      : guide.snapped;
 
   // "Durağa ekle" en GÜNCEL konumdan hesaplamalı ama kendi referansı her GPS
   // tikinde değişmemeli (`kameraHedefi` her render'da yeni bir nesne,
@@ -234,6 +276,13 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
     // (aşağıdaki kamera efektiyle aynı desen).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [kameraHedefi.latitude, kameraHedefi.longitude]);
+
+  // Aynı gerekçe: geçilen durakları ayıklamak için ilerleme yalnız yeniden
+  // hesaplama ANINDA okunuyor.
+  const ilerlemeRef = useRef(guide.progressMeters);
+  useEffect(() => {
+    ilerlemeRef.current = guide.progressMeters;
+  }, [guide.progressMeters]);
 
   // Takip kilidi açıkken kamerayı her guide değişiminde konuma + yöne taşı.
   // Render sırasında DEĞİL — `mapRef.current` bir yan etki, effect'e ait.
@@ -295,17 +344,27 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
     (istasyon: Station) => {
       if (eklenenDuraklarKimlikleri.has(istasyon.id)) return;
       const oncekiDuraklar = duraklar;
-      const yeniDuraklar = [...duraklar, istasyon];
-      setDuraklar(yeniDuraklar);
-      void rotaAra(
-        konumRef.current,
-        route.points[route.points.length - 1],
-        yeniDuraklar.map((s) => s.coords),
-      ).then((basarili) => {
-        if (!basarili) setDuraklar(oncekiDuraklar);
-      });
+      setDuraklar([...duraklar, istasyon]);
+      const yeniBekleyen = remainingWaypoints(canliRota, rotaMetrikleri, ilerlemeRef.current, [
+        ...bekleyenDuraklar,
+        istasyon.coords,
+      ]);
+      void rotaAra(konumRef.current, route.points[route.points.length - 1], yeniBekleyen).then(
+        (basarili) => {
+          if (basarili) setBekleyenDuraklar(yeniBekleyen);
+          else setDuraklar(oncekiDuraklar);
+        },
+      );
     },
-    [duraklar, eklenenDuraklarKimlikleri, route, rotaAra],
+    [
+      duraklar,
+      eklenenDuraklarKimlikleri,
+      bekleyenDuraklar,
+      canliRota,
+      rotaMetrikleri,
+      route,
+      rotaAra,
+    ],
   );
 
   /**
@@ -315,8 +374,9 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
    * kalıyordu — bir dönüşü kaçıran sürücünün elinde kullanılamaz bir rota
    * kalıyordu. Artık sapma sürerse rota GÜNCEL konumdan yeniden hesaplanıyor.
    *
-   * Varış DEĞİŞMEZ (`route`'un son noktası) ve eklenmiş duraklar korunur —
-   * `durakEkle` ile birebir aynı çağrı, tek fark tetikleyicisi.
+   * Varış DEĞİŞMEZ (`route`'un son noktası). Ara duraklar — planlayıcıdan
+   * gelenler dahil — korunur, geçilmiş olanlar düşer (`remainingWaypoints`);
+   * `durakEkle` ile aynı çağrı, tek fark tetikleyicisi.
    *
    * Zamanlama: `useNavGuide` zaten `offRoute` GİRİŞİNİ 5 sn sönümlüyor, bu
    * onun üstüne biniyor. Tek `setInterval` hem "önce bekle" hem "başarısızsa
@@ -355,16 +415,22 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
       }
       rerouteDenemesi.current += 1;
       yenidenHesapUcusta.current = true;
-      void rotaAra(
-        konumRef.current,
-        varis,
-        duraklar.map((s) => s.coords),
-      ).finally(() => {
-        yenidenHesapUcusta.current = false;
-      });
+      const kalan = remainingWaypoints(
+        canliRota,
+        rotaMetrikleri,
+        ilerlemeRef.current,
+        bekleyenDuraklar,
+      );
+      void rotaAra(konumRef.current, varis, kalan)
+        .then((basarili) => {
+          if (basarili) setBekleyenDuraklar(kalan);
+        })
+        .finally(() => {
+          yenidenHesapUcusta.current = false;
+        });
     }, REROUTE_MS);
     return () => clearInterval(id);
-  }, [guide.phase, route, duraklar, rotaAra]);
+  }, [guide.phase, route, canliRota, rotaMetrikleri, bekleyenDuraklar, rotaAra]);
 
   const detaya = useCallback(
     (s: Station) => navigation.navigate('StationDetail', { station: s }),
@@ -383,15 +449,20 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
    * indeksi her konum okumasında yeniden kurulur. Kimlik listesi anahtar
    * oluyor (`useNavGuide`'daki connectorTypes deseninin aynısı).
    *
-   * Varışa `VARIS_YAKINLIK_ESIGI_M`den yakın istasyonlar PİN'DEN düşüyor —
-   * "Varış" işaretiyle aynı noktaya denk gelip üst üste biniyordu (RouteLayer
-   * rota önizlemesinde aynı sebeple aynı eşikle süzüyor, kararlar.md). Liste
-   * (`guide.stationsAhead`, aşağıda) bundan etkilenmiyor — orada çakışma yok,
-   * bilgiyi gizlemenin bir faydası olmaz.
+   * İki ayrı süzme:
+   * - Varış istasyonunun KENDİSİ (`varisKimligi`) "önümüzdeki istasyon"
+   *   değil — hem listeden hem haritadan düşer ("+27 m sapma · durağa ekle"
+   *   diye çıkıyordu).
+   * - Varışa `VARIS_YAKINLIK_ESIGI_M`den yakın DİĞER istasyonlar yalnız
+   *   PİN'DEN düşer — "Varış" işaretiyle üst üste biniyordu (RouteLayer aynı
+   *   eşikle süzüyor, kararlar.md). Listede kalırlar: orada çakışma yok.
    */
+  const ilerideki = varisKimligi
+    ? guide.stationsAhead.filter((r) => r.station.id !== varisKimligi)
+    : guide.stationsAhead;
   const varisLat = route.points[route.points.length - 1].latitude;
   const varisLon = route.points[route.points.length - 1].longitude;
-  const pinIcinUzakOlanlar = guide.stationsAhead.filter(
+  const pinIcinUzakOlanlar = ilerideki.filter(
     (r) =>
       distanceMeters(r.station.coords, { latitude: varisLat, longitude: varisLon }) >
       VARIS_YAKINLIK_ESIGI_M,
@@ -410,10 +481,8 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
    * Rota çizgisi geçilen/kalan diye ikiye bölünüyor — RouteLayer'ın (Home
    * rota önizlemesi) zaten kullandığı aynı saf hesap. Geçilen kısım soluk
    * gri (`colors.routeTraveled`): sürücü hangi yoldan geldiğini görebilsin.
-   * `routeMetrics` ucuz (yalnız kümülatif mesafe), `canliRota` değişmedikçe
-   * yeniden hesaplanmaz.
+   * `rotaMetrikleri` (yukarıda) `canliRota` değişmedikçe yeniden hesaplanmaz.
    */
-  const rotaMetrikleri = useMemo(() => routeMetrics(canliRota), [canliRota]);
   const rotaBolumleri = useMemo(
     () =>
       splitRouteAtProgress(
@@ -551,7 +620,15 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
         >
           <RouteStartDot />
         </Marker>
-        <Marker coordinate={route.points[route.points.length - 1]} title="Varış" />
+        <Marker
+          coordinate={route.points[route.points.length - 1]}
+          anchor={{ x: 0.5, y: 1 }}
+          title="Varış"
+          zIndex={3}
+          tracksViewChanges={false}
+        >
+          <RouteEndPin />
+        </Marker>
       </MapView>
 
       <SafeAreaView style={styles.ust} edges={['top', 'left', 'right']} pointerEvents="box-none">
@@ -567,6 +644,7 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
                 maneuver={guide.nextManeuver}
                 following={guide.followingManeuver}
                 offRoute={guide.phase === 'offRoute'}
+                toRouteMeters={guide.phase === 'toRoute' ? guide.offsetMeters : null}
                 rerouting={durakHesaplaniyor}
                 rerouteGaveUp={rerouteVazgecti}
               />
@@ -620,16 +698,16 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
             contentContainerStyle={styles.buyukIcerik}
             showsVerticalScrollIndicator={false}
           >
-            {guide.stationsLoading && guide.stationsAhead.length === 0 ? (
+            {guide.stationsLoading && ilerideki.length === 0 ? (
               <View style={styles.araniyor}>
                 <ActivityIndicator color={colors.brand} />
                 <Text style={styles.bos}>İstasyonlar aranıyor…</Text>
               </View>
-            ) : guide.stationsAhead.length === 0 ? (
+            ) : ilerideki.length === 0 ? (
               <Text style={styles.bos}>Rotanın kalanında istasyon görünmüyor.</Text>
             ) : (
               <ListSection>
-                {guide.stationsAhead.map((r) => (
+                {ilerideki.map((r) => (
                   <ListRow
                     key={r.station.id}
                     title={r.station.name}
@@ -651,7 +729,7 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
             <Text style={styles.atif}>
               {/* Liste TomTom+OCM+Google karışık olabilir; atıf yalnız listede
                 gerçekten TomTom kaynaklı istasyon varsa. */}
-              {guide.stationsAhead.some((r) => r.station.source === 'tomtom')
+              {ilerideki.some((r) => r.station.source === 'tomtom')
                 ? `İstasyonlar: ${tomtomAtfi} · `
                 : ''}
               Sapma süreleri: © OpenStreetMap katkıcıları · OSRM
@@ -677,7 +755,12 @@ function NavRehber({ route, onBitir }: { route: Route; onBitir: () => void }) {
                 onPress={() => setCikisSor(false)}
                 style={styles.onayBtn}
               />
-              <Button label="Bitir" onPress={onBitir} style={styles.onayBtn} />
+              <Button
+                label="Bitir"
+                variant="destructive"
+                onPress={onBitir}
+                style={styles.onayBtn}
+              />
             </View>
           </View>
         </View>

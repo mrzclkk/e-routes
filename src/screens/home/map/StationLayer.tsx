@@ -78,7 +78,7 @@ export default function StationLayer({
         }
         return (
           <Marker
-            key={`${oge.id}:${oge.count}`}
+            key={`${oge.id}:${oge.count}:${oge.label ?? ''}`}
             coordinate={oge.coords}
             tracksViewChanges={false}
             onPress={(olay) => {
@@ -86,7 +86,7 @@ export default function StationLayer({
               fitBounds(oge.bounds);
             }}
           >
-            <ClusterMarker count={oge.count} label={oge.province} />
+            <ClusterMarker count={oge.count} label={oge.label ?? oge.province} />
           </Marker>
         );
       })}

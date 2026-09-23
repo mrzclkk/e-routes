@@ -16,6 +16,12 @@ import { distanceMeters } from '@/utils/geo';
 import type { ConnectorType, NavGuide, NavPhase, Route, RouteStation } from '@/types';
 
 const OFFROUTE_DEBOUNCE_MS = 5000;
+/**
+ * Rotaya hiç oturmamış sürücü bundan yakınsa "Rotaya git"; daha uzaksa
+ * (başka bir başlangıçtan planlanmış rota) sapma sayılır ve güncel konumdan
+ * yeniden hesaplanır.
+ */
+const TO_ROUTE_MAX_M = 300;
 const ARRIVE_M = 40;
 const STATIONS_REFRESH_MS = 30_000;
 /** Sabit boş dizi — her render'da yenisi dönerse tüketen memo'lar boşa döner. */
@@ -64,8 +70,18 @@ export function useNavGuide(
   const [offRoute, setOffRoute] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
+  // "Rotaya oturdu" bir MANDAL (varış mandalıyla aynı desen). Oturmadan önce
+  // rotaya yakınsa `toRoute`: sapma sayılmaz, yeniden hesaplama tetiklenmez —
+  // simülatörde görüldü: ormanda başlayan sürüş hemen "Rotadan çıktın" deyip
+  // aynı yoldan başlayan rotayı üç kez boşuna yeniden hesaplıyordu.
+  const [rotayaOturdu, setRotayaOturdu] = useState(false);
+  const rotada = coords !== null && !isOffRoute(p.perpendicularMeters, false);
+  if (rotada && !rotayaOturdu) setRotayaOturdu(true);
+  const oturdu = rotayaOturdu || rotada;
+  const rotayaGit = !oturdu && coords !== null && p.perpendicularMeters <= TO_ROUTE_MAX_M;
+
   // Ham okuma histerezisten (isOffRoute) geçer; yalnız GİRİŞ ertelenir.
-  const rawOff = isOffRoute(p.perpendicularMeters, offRoute);
+  const rawOff = !rotayaGit && isOffRoute(p.perpendicularMeters, offRoute);
   useEffect(() => {
     const id = setTimeout(() => setOffRoute(rawOff), rawOff ? OFFROUTE_DEBOUNCE_MS : 0);
     return () => clearTimeout(id);
@@ -148,7 +164,13 @@ export function useNavGuide(
   if (varisaUlasildi && !arrivedLatch) setArrivedLatch(true);
   const arrived = arrivedLatch || varisaUlasildi;
 
-  const phase: NavPhase = arrived ? 'arrived' : offRoute ? 'offRoute' : 'guiding';
+  const phase: NavPhase = arrived
+    ? 'arrived'
+    : rotayaGit
+      ? 'toRoute'
+      : offRoute
+        ? 'offRoute'
+        : 'guiding';
   const nm = phase === 'guiding' ? nextManeuver(route, p.progressMeters, metrics) : null;
   const nm2 = phase === 'guiding' ? followingManeuver(route, p.progressMeters, metrics) : null;
   const rem = remaining(route, p.progressMeters, metrics);
@@ -161,6 +183,7 @@ export function useNavGuide(
     phase,
     snapped: p.snapped,
     progressMeters: p.progressMeters,
+    offsetMeters: Math.round(p.perpendicularMeters),
     heading: yon,
     nextManeuver: nm,
     followingManeuver: nm2,
