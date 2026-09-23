@@ -78,9 +78,18 @@ export default function ManeuverBanner({
           <Text style={styles.mesafe} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
             {mesafeMetni}
           </Text>
-          <Text style={styles.sokak} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
-            {maneuver.streetName || 'Düz devam'}
-          </Text>
+          {/* İsimsiz yolda satır hiç çizilmez: eski "Düz devam" yedeği
+              "174 m sonra sağa"nın altında sürücüye ters yön söylüyordu. */}
+          {maneuver.streetName ? (
+            <Text
+              style={styles.sokak}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.7}
+            >
+              {maneuver.streetName}
+            </Text>
+          ) : null}
         </View>
       </View>
       {following ? <SonraSatiri manevra={following} /> : null}
