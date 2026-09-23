@@ -118,3 +118,59 @@ export function queryMapItems(
     .slice(0, limit)
     .map((x) => x.o);
 }
+
+/** İl balonlarının birleşme eşiği (pt): balon + altındaki il adı etiketi. */
+export const PROVINCE_MERGE_PT = 64;
+
+type IlOgesi = Extract<MapItem, { kind: 'province' }>;
+
+/** Web Mercator ekran koordinatı (pt); `dunya` = 360°'nin pt karşılığı. */
+function ekranNoktasi(c: { latitude: number; longitude: number }, dunya: number) {
+  const sin = Math.sin((c.latitude * Math.PI) / 180);
+  return {
+    x: ((c.longitude + 180) / 360) * dunya,
+    y: (0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)) * dunya,
+  };
+}
+
+function sinirBirlesimi(a: GeoBounds, b: GeoBounds): GeoBounds {
+  return {
+    north: Math.max(a.north, b.north),
+    south: Math.min(a.south, b.south),
+    east: Math.max(a.east, b.east),
+    west: Math.min(a.west, b.west),
+  };
+}
+
+/**
+ * Türkiye görünümünde il balonları: ekranda birbirine `esikPt`'den yakın
+ * olanlar büyük olana katılır — sayı toplanır, sınırlar birleşir (dokununca
+ * hepsine yakınlaşır), etiket "İstanbul +3". Aksi hâlde batıdaki küçük iller
+ * üst üste binip sayılar okunmuyordu. Büyükten küçüğe açgözlü: en kalabalık
+ * il yerinde kalır, balon denize kaymaz.
+ */
+export function mergeProvinceItems(
+  items: readonly IlOgesi[],
+  viewport: MapViewport,
+  esikPt = PROVINCE_MERGE_PT,
+): IlOgesi[] {
+  const dunya = 256 * 2 ** zoomForViewport(viewport);
+  const gruplar: { oge: IlOgesi; x: number; y: number; ek: number }[] = [];
+  for (const oge of [...items].sort((a, b) => b.count - a.count)) {
+    const { x, y } = ekranNoktasi(oge.coords, dunya);
+    const hedef = gruplar.find((g) => Math.hypot(g.x - x, g.y - y) < esikPt);
+    if (!hedef) {
+      gruplar.push({ oge, x, y, ek: 0 });
+      continue;
+    }
+    hedef.ek += 1;
+    hedef.oge = {
+      ...hedef.oge,
+      count: hedef.oge.count + oge.count,
+      bounds: sinirBirlesimi(hedef.oge.bounds, oge.bounds),
+    };
+  }
+  return gruplar.map(({ oge, ek }) =>
+    ek > 0 ? { ...oge, label: `${oge.province} +${ek}` } : oge,
+  );
+}
