@@ -5,7 +5,13 @@ import RouteStartDot from '@/components/RouteStartDot';
 import { useHome } from '@/screens/home/HomeContext';
 import StationLayer from '@/screens/home/map/StationLayer';
 import type { UseRoutePlannerResult } from '@/screens/home/useRoutePlanner';
-import { progressOnRoute, routeMetrics, splitRouteAtProgress } from '@/utils/navGuide';
+import {
+  progressOnRoute,
+  routeMetrics,
+  splitRouteAtProgress,
+  VARIS_YAKINLIK_ESIGI_M,
+} from '@/utils/navGuide';
+import { distanceMeters } from '@/utils/geo';
 import type { Coords, Route, Station } from '@/types';
 import { colors } from '@/theme';
 
@@ -60,7 +66,14 @@ export default function RouteLayer({
     );
   }, [selected, location.coords]);
 
-  const koridorIstasyonlari = useMemo(() => routeStations.map((r) => r.station), [routeStations]);
+  const hedefLat = planner.destination?.coords.latitude;
+  const hedefLon = planner.destination?.coords.longitude;
+  const koridorIstasyonlari = useMemo(() => {
+    const tumu = routeStations.map((r) => r.station);
+    if (hedefLat === undefined || hedefLon === undefined) return tumu;
+    const hedef = { latitude: hedefLat, longitude: hedefLon };
+    return tumu.filter((s) => distanceMeters(s.coords, hedef) > VARIS_YAKINLIK_ESIGI_M);
+  }, [routeStations, hedefLat, hedefLon]);
   const baslangicNoktasi = planner.origin?.coords ?? location.coords ?? null;
 
   return (
