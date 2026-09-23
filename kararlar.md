@@ -4133,3 +4133,26 @@ teşhis edilemedi, iki turluk kod-okuma temelli düzeltme denemesi
 (zemin/içerik kırpma formülü + mapPadding sabitleme) ikisi de etkisiz oldu.
 Bir sonraki turda kod okumasıyla üçüncü bir tahmin yapmak yerine kullanıcıdan
 daha somut kanıt (video/işaretli fotoğraf) istenecek.
+
+## 2026-09-23 — İstasyon etiketi haritanın kendi yazısının içinden geçiyordu (Mirza)
+
+`mapPadding` geri alındıktan sonra gönderilen taze fotoğrafta ("bu ekranı
+düzelt") "kayma" değil, ayrı ve net bir okunurluk hatası vardı: bir istasyon
+pin'inin "Trugo" etiketi, Google'ın kendi bina/POI yazısının ("… Siyasal
+Bilgiler Fakültesi") TAM ÜSTÜNE denk gelmiş, ikisi de birbirinin içinden
+geçip okunmaz olmuştu. Zemin (harita) kendi etiketini biz kontrol edemeyiz;
+üstteki etiketin ALTINDA HER ZAMAN opak bir zemin olması gerekiyordu.
+
+**Düzeltme:** `StationMarker.tsx` ve `ClusterMarker.tsx`'teki `etiket`
+stiline beyaz kapsül zemin eklendi (`backgroundColor: colors.surface`,
+`paddingHorizontal: spacing.xs`, `borderRadius: radius.pill`) — Apple/Google
+haritalarının kendi POI etiketlerinde kullandığı standart "halo" deseni.
+`StationLayer.tsx`'in `zoom >= 15`'te tüm pinlere isim etiketi gösterme
+kararı (spec K7, kasıtlı) değişmedi; yalnız etiketin okunurluğu garanti
+altına alındı.
+
+**Sahiplik notu:** iki dosya da Selim'in katmanında (`src/components/`,
+önceki turlarda zaten istisna listesine kayıtlı) — gerçek, fotoğrafla
+doğrulanan hata olduğu için doğrudan yapıldı. Selim'e haber verilmeli.
+
+`npm run typecheck`, `lint`, `format:check` yeşil; `npm test` 245/245.
