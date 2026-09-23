@@ -170,7 +170,5 @@ export function mergeProvinceItems(
       bounds: sinirBirlesimi(hedef.oge.bounds, oge.bounds),
     };
   }
-  return gruplar.map(({ oge, ek }) =>
-    ek > 0 ? { ...oge, label: `${oge.province} +${ek}` } : oge,
-  );
+  return gruplar.map(({ oge, ek }) => (ek > 0 ? { ...oge, label: `${oge.province} +${ek}` } : oge));
 }
