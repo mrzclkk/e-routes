@@ -4,6 +4,7 @@ import { mergeSearchResults } from '@/services/unifiedSearch';
 import { provinceForPoint } from '@/data/turkeyProvinces';
 import { ensureProvince, getStations, useStationStore } from '@/store/stationStore';
 import { passesAccessFilter, useStationFilters } from '@/store/stationFilters';
+import { distanceMeters } from '@/utils/geo';
 import { PLACE_QUERY_MIN, type Coords, type SearchSections } from '@/types';
 
 export interface UseUnifiedSearchResult {
@@ -35,6 +36,15 @@ export function useUnifiedSearch(query: string, near: Coords | null): UseUnified
   // `near` her GPS okumasında yeni nesne — aramayı ~1 km hassasiyetle anahtarla.
   const yakinLat = near ? Math.round(near.latitude * 100) / 100 : null;
   const yakinLon = near ? Math.round(near.longitude * 100) / 100 : null;
+  // Aşağıdaki `sections` hesabı da AYNI yuvarlanmış değeri kullanmalı — `near`i
+  // ham hâliyle bağımlılığa koysaydık, GPS her okumada (yaklaşık her 10 m'de
+  // bir) tüm istasyon+yer listesini yeniden sıralardı; liste zaten
+  // `formatDistance` ile yuvarlak gösteriliyor, ~1 km hassasiyet yeterli.
+  const merkezYakin = useMemo(
+    () =>
+      yakinLat !== null && yakinLon !== null ? { latitude: yakinLat, longitude: yakinLon } : null,
+    [yakinLat, yakinLon],
+  );
 
   const [yer, setYer] = useState<{
     metin: string;
@@ -83,17 +93,41 @@ export function useUnifiedSearch(query: string, near: Coords | null): UseUnified
 
   const guncel = yer && yer.metin === metin ? yer : null;
 
-  return useMemo((): UseUnifiedSearchResult => {
+  // Sıralama/süzme yuvarlanmış `merkezYakin` ile ucuzlatıldı (bkz. yukarı) —
+  // ama SONUÇ zaten en fazla `limit*2` öğe (varsayılan 16), bu küçük listeye
+  // TAM konumdan mesafe yeniden yazmak ucuz. Ayrı adım: `mergeSearchResults`in
+  // döndürdüğü `distanceM` yuvarlanmış `near`den geliyordu, gösterilen değer
+  // (`SearchResultRow` → `formatDistance`) 1 km'ye kadar yanlış olabiliyordu —
+  // aynı panelin "Son Arananlar" bölümü (`SearchPanel.tsx`) TAM `merkez`
+  // kullanıyor, tutarsızlık oluşuyordu (purity review bulgusu).
+  const temel = useMemo((): UseUnifiedSearchResult => {
     const sections = mergeSearchResults({
       query: metin,
       stations: havuz,
       places: guncel?.places ?? [],
-      near,
+      near: merkezYakin,
     });
     return {
       sections,
       loading: metin.length >= PLACE_QUERY_MIN && !guncel,
       error: guncel?.error ?? null,
     };
-  }, [metin, havuz, guncel, near]);
+  }, [metin, havuz, guncel, merkezYakin]);
+
+  return useMemo((): UseUnifiedSearchResult => {
+    if (!near) return temel;
+    return {
+      ...temel,
+      sections: {
+        stations: temel.sections.stations.map((r) => ({
+          ...r,
+          distanceM: distanceMeters(near, r.station.coords),
+        })),
+        places: temel.sections.places.map((r) => ({
+          ...r,
+          distanceM: distanceMeters(near, r.place.coords),
+        })),
+      },
+    };
+  }, [temel, near]);
 }

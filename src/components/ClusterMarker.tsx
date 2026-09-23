@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { formatClusterCount } from '@/utils/format';
 import { colors, radius, spacing, type as typeScale } from '@/theme';
@@ -18,7 +19,9 @@ function cap(count: number): number {
  * Google iOS marker'ı bitmap'e çeviriyor — çağıran `key`'e sayıyı katmalı,
  * `tracksViewChanges={false}` vermeli (bkz. `StationLayer`).
  */
-export default function ClusterMarker({ count, label }: { count: number; label?: string }) {
+/** `React.memo`: `StationMarker`'daki aynı gerekçe — harita her yeniden
+ * render olduğunda bu küme pin'inin yeniden hesaplanmasına gerek yok. */
+function ClusterMarker({ count, label }: { count: number; label?: string }) {
   const d = cap(count);
   return (
     <View style={styles.kap}>
@@ -63,3 +66,5 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
 });
+
+export default memo(ClusterMarker);

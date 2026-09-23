@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { colors, radius, spacing, type as typeScale } from '@/theme';
@@ -21,7 +22,14 @@ function tonRengi(currentType: CurrentType): string {
  * değişmesi için `Marker`'ın `key`'ine seçili durum katılmalı (v1 kuralı,
  * `kararlar.md` → "marker bitmap tuzağı"); bu bileşen kendisi anımsamaz.
  */
-export default function StationMarker({
+/**
+ * `React.memo`: harita çerçevesi kaydırıldığında/GPS her güncellendiğinde
+ * üst bileşenler yeniden render oluyor — bu pin'in kendi girdileri
+ * (`currentType`/`selected`/`label`) değişmediği sürece yeniden çalışmasına
+ * gerek yok (`tracksViewChanges={false}` zaten bitmap'i yeniden almıyor,
+ * ama React ağacı yine de boşuna yeniden hesaplanıyordu).
+ */
+function StationMarker({
   currentType,
   selected = false,
   label,
@@ -117,3 +125,5 @@ const styles = StyleSheet.create({
   },
   etiketSecili: { fontWeight: '700' },
 });
+
+export default memo(StationMarker);

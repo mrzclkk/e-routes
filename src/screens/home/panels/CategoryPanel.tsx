@@ -54,8 +54,13 @@ export default function CategoryPanel({
   // harita hâlâ Türkiye geneli il balonlarında) ilgili il boş kalır ve
   // "yakında istasyon bulunamadı" yanlış görünür. `useUnifiedSearch`'teki
   // (A3) aynı desen: merkezin ilini bir kez `ensureProvince` ile yükle.
-  const merkezLat = merkez?.latitude;
-  const merkezLon = merkez?.longitude;
+  //
+  // `merkezLat`/`merkezLon` ~1 km'ye yuvarlanmış: `location.coords` GPS her
+  // okumada (yaklaşık her 10 m'de bir) yeni nesne — yuvarlanmamış olsaydı
+  // aşağıdaki `liste` her okumada TÜM ilin istasyonlarını yeniden sıralardı
+  // (`useUnifiedSearch`'teki `yakinLat`/`yakinLon` ile aynı desen).
+  const merkezLat = merkez ? Math.round(merkez.latitude * 100) / 100 : undefined;
+  const merkezLon = merkez ? Math.round(merkez.longitude * 100) / 100 : undefined;
   useEffect(() => {
     if (merkezLat === undefined || merkezLon === undefined) return;
     const il = provinceForPoint({ latitude: merkezLat, longitude: merkezLon });
@@ -69,13 +74,24 @@ export default function CategoryPanel({
       (s) =>
         kategoriYuklemi(s) && passesStationFilters(s, degerler, defaultVehicle?.connectorTypes),
     );
-    if (!merkez) return havuz.slice(0, EN_FAZLA);
+    if (merkezLat === undefined || merkezLon === undefined) return havuz.slice(0, EN_FAZLA);
+    const merkezYakin = { latitude: merkezLat, longitude: merkezLon };
     return havuz
-      .map((s) => ({ s, d: distanceMeters(merkez, s.coords) }))
+      .map((s) => ({ s, d: distanceMeters(merkezYakin, s.coords) }))
       .sort((a, b) => a.d - b.d)
       .slice(0, EN_FAZLA)
       .map((x) => x.s);
-  }, [category, defaultVehicle, tiers, minPowerKw, showRestricted, onlyCompatible, iller, merkez]);
+  }, [
+    category,
+    defaultVehicle,
+    tiers,
+    minPowerKw,
+    showRestricted,
+    onlyCompatible,
+    iller,
+    merkezLat,
+    merkezLon,
+  ]);
 
   return (
     <View style={styles.kap}>
