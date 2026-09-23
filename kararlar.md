@@ -3285,7 +3285,13 @@ HomeScreen.tsx`, `src/screens/home/panels/HomePanel.tsx` (eski satır-içi "Hız
   `src/screens/home/MapSheet.tsx`, `src/screens/NavScreen.tsx` — gerçek
   cihazda görülen, fotoğrafla doğrulanan hata; kararlar.md'nin kendi
   "Ders"iyle (aşağıda link) örtüşen, daha önce bir kez yaşanmış bir kopyalanmış-
-  formül sorunu. Ayrıntı aşağıda. Selim'e haber verilmeli.
+  formül sorunu. Ayrıntı aşağıda. Selim'e haber verilmeli. **Not: bu düzeltme
+  asıl sorunu çözmedi** — gerçek kök neden ayrı bir girdide (aşağıda,
+  "Ana sayfa haritası çekmece basamağında sıçrıyordu").
+- **Ana sayfa haritası çekmece basamağında sıçrıyordu (Mirza, 2026-09-23),
+  Selim'in katmanında:** `src/screens/home/HomeScreen.tsx` — gerçek cihazda
+  görülen, fotoğrafla doğrulanan hata. Ayrıntı aşağıda. Selim'e haber
+  verilmeli.
 
 ### Phase 0 teslim (2026-09-17, Selim)
 
@@ -4059,3 +4065,55 @@ verilmeli.
 `react-compiler-purity-reviewer` PASS: yeni kancalar `.get()`'i yalnız
 worklet içinde okuyor, render sırasında değil; hook çağrı grafiğinde koşullu/
 döngülü çağrı yok.
+
+## 2026-09-23 — Ana sayfa haritası çekmece basamağında sıçrıyordu (Mirza)
+
+Yukarıdaki düzeltme telefonda test edildi, kullanıcı **"düzelmedi"** dedi;
+iki taze fotoğraf istendi. Biri (`çekmeceyi aşağıya kaydırırken` çekilmiş)
+haritada dağınık/parçalı bina şekilleri ve bir istasyon pin'inin üstteki
+filtre çip şeridinin ARKASINDAN taştığını gösteriyordu — statik bir yerleşim
+hatası değil, SÜRÜKLEME SIRASINDA yakalanmış bir render aksaklığı.
+
+**Gerçek kök neden:** `HomeScreen.tsx`'teki `altPay` — `MapView`'e verilen
+`mapPadding.bottom` — çekmece basamağına göre İKİ FARKLI değer arasında
+anlık geçiş yapıyordu (`top.detent === 'collapsed' ? snapPoints[0] :
+snapPoints[1]`). `mapPadding` her değiştiğinde Google Maps SDK'sı görünür
+alanı YENİDEN hesaplayıp haritayı o alana göre ortalıyor — ekrandaki
+bina/yol/pin içeriği bu yüzden anlık olarak "sıçrıyor". Basamak sınırı
+(kapalı ↔ orta/büyük) her geçildiğinde bu oluyor; sürüklerken en sık o sınırı
+geçtiğin için "çekmeceyi aşağı çekerken oluyor" izlenimi doğru bir gözlem.
+
+Önceki tur (`SheetBackground`/`MapSheet` kırpma formülü) BOŞ yere kod
+değiştirmedi — o kod gerçekten kararlar.md'nin öngördüğü riske uyuyordu ve
+tek kaynağa indirmek doğruydu — ama BU ekranda görülen asıl semptomun nedeni
+o değildi; iki ayrı sorun aynı anda bildirilmiş, biri (formül kopyası) gerçek
+ama görünmez bir risk, öteki (mapPadding sıçraması) fotoğraflarda yakalanan
+asıl semptommuş.
+
+**Düzeltme:** `altPay` artık SABİT: her zaman `metrics.snapPoints[0]`
+(kapalı basamağın yüksekliği) — kararlar.md'nin zaten kayıtlı olan asıl
+kuralına dönüş ("Kural — `mapPadding.bottom` = çekmecenin KAPALI
+yüksekliği", RouteScreen/MapScreen/NavScreen'de üç kez düşülmüş bir tuzak).
+`NavScreen` zaten bu kuralı SABİT `kapaliYukseklik` ile uyguluyordu, hiç
+sıçramıyordu — yalnız `HomeScreen`, üç basamaklı çekmeceye özel bir istisna
+olarak (büyük basamakta logo ortada asılı kalmasın diye) bu kuralı ihlal
+ediyordu; bu istisna ta ilk V2 ana sayfa commit'inden (`e8a1a0b`) beri
+buradaydı. **Bilinen ödün** (kullanıcı onayladı): büyük basamakta Google
+logosu artık ekran ortasına eskisinden biraz daha yakın düşebilir — kuralın
+kendisinin de kabul ettiği, "gerçek harita uygulamaları da böyle" denen ödün.
+
+**Sürüş ekranındaki "kayma" hâlâ açık.** `NavScreen`'in `mapPadding`'i zaten
+sabitti, bu düzeltmeyle ilgisi yok. Aynı fotoğraf turunda sürüş ekranında bir
+istasyon pin'inin yakınında soluk, dairesel bir "hayalet" leke fark edildi
+(`docs/evidence` yok, yalnız kullanıcının fotoğrafında); yakın incelemede bu
+markerımızın kendisinden değil, haritanın kendi çizdiği bir yol/kavşak
+ikonuna ait gibi duruyordu (`poi.business` stil dosyasında zaten kapalı) —
+kesin teşhis edilemedi. Sürüş ekranı kayması bu turda ÇÖZÜLMEDİ; kullanıcıdan
+ayrı bir kanıt/tarif istenecek.
+
+**Sahiplik notu:** `HomeScreen.tsx` Selim'in katmanında
+(`src/screens/home/`) — gerçek, fotoğrafla doğrulanan hata olduğu için
+doğrudan yapıldı, yukarıdaki "Sahiplik istisnaları"na işlendi, Selim'e haber
+verilmeli.
+
+`npm run typecheck`, `lint`, `format:check` yeşil; `npm test` 245/245.
