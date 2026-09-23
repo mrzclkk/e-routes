@@ -12,8 +12,9 @@ import {
   SearchBar,
   SectionHeader,
 } from '@/components';
-import { useAuth, useLiveLocation, useTomTomAttribution } from '@/hooks';
+import { useAuth, useLiveLocation, useTomTomAttribution, useVehicles } from '@/hooks';
 import { sonAramalariYukle, type RecentItem } from '@/data/recents';
+import { passesStationFilters, useStationFilters } from '@/store/stationFilters';
 import { useHome } from '@/screens/home/HomeContext';
 import { useSheet } from '@/screens/home/SheetContext';
 import SearchResultRow from '@/screens/home/panels/SearchResultRow';
@@ -126,7 +127,17 @@ export default function HomePanel() {
     focusCoords(station.coords);
   };
 
-  const yakinlar = nearestStations.slice(0, BOLUM_SATIRI);
+  // Önizleme, "›" ile açılan tam listeyle (StationListPanel) aynı ortak
+  // filtreden geçer; yoksa "yalnız DC" seçiliyken burada AC istasyon çıkıyordu.
+  const { defaultVehicle } = useVehicles();
+  const tiers = useStationFilters((s) => s.tiers);
+  const minPowerKw = useStationFilters((s) => s.minPowerKw);
+  const showRestricted = useStationFilters((s) => s.showRestricted);
+  const onlyCompatible = useStationFilters((s) => s.onlyCompatible);
+  const filtre = { tiers, minPowerKw, showRestricted, onlyCompatible };
+  const yakinlar = nearestStations
+    .filter(({ station }) => passesStationFilters(station, filtre, defaultVehicle?.connectorTypes))
+    .slice(0, BOLUM_SATIRI);
   const merkez = location.coords;
 
   return (

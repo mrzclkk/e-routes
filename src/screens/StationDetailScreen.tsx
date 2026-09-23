@@ -4,6 +4,7 @@ import { SheetHeader, StationDetailContent } from '@/components';
 import { useLocation } from '@/hooks';
 import type { RootStackParamList } from '@/navigation/types';
 import { distanceMeters } from '@/utils/geo';
+import { distinctOperator } from '@/utils/text';
 import { colors, spacing } from '@/theme';
 
 /**
@@ -22,7 +23,7 @@ export default function StationDetailScreen() {
       <SheetHeader
         layout="centered"
         title={station.name}
-        subtitle={station.operator ?? undefined}
+        subtitle={distinctOperator(station) ?? undefined}
         onClose={() => navigation.goBack()}
       />
       <StationDetailContent
