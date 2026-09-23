@@ -83,7 +83,13 @@ export default function SearchResultRow({
         subtitle={alt || 'Operatör bilinmiyor'}
         trailing={
           station.maxPowerKw !== null ? (
-            <Text style={typeScale.data}>{Math.round(station.maxPowerKw)} kW</Text>
+            // `flexShrink`: satırdaki tek öğe grubu (`ListRow.govde`) bunu
+            // varsayılan olarak büzmüyor (RN'de flex öğeleri `flexShrink: 0`
+            // ile başlar, CSS'in aksine) — büyük metin boyutunda ya da uzun
+            // istasyon adında kW değeri kartın dışına taşabiliyordu.
+            <Text style={[typeScale.data, styles.guc]} numberOfLines={1}>
+              {Math.round(station.maxPowerKw)} kW
+            </Text>
           ) : undefined
         }
         onPress={onPress}
@@ -121,4 +127,5 @@ export default function SearchResultRow({
 
 const styles = StyleSheet.create({
   kalin: { fontWeight: '700' },
+  guc: { flexShrink: 1 },
 });
