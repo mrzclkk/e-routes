@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { formatClusterCount } from '@/utils/format';
-import { colors, type as typeScale } from '@/theme';
+import { colors, radius, spacing, type as typeScale } from '@/theme';
 
 /** Çap sayı kademesine göre (spec K7). */
 function cap(count: number): number {
@@ -47,11 +47,19 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   sayi: { ...typeScale.data, fontSize: 15, lineHeight: 18, fontWeight: '700', color: colors.onInk },
+  // Zemin VAR: `StationMarker`deki aynı okunurluk düzeltmesi — altta duran
+  // harita etiketiyle (bina/yol adı) çakışınca metin metnin içinden geçip
+  // okunmaz oluyordu.
   etiket: {
     ...typeScale.footnote,
     fontWeight: '600',
     color: colors.ink,
     marginTop: 2,
     maxWidth: 120,
+    backgroundColor: colors.surface,
+    paddingHorizontal: spacing.xs,
+    paddingVertical: 1,
+    borderRadius: radius.pill,
+    overflow: 'hidden',
   },
 });
