@@ -1,5 +1,6 @@
 import {
   Pressable,
+  StyleSheet,
   type GestureResponderEvent,
   type PressableProps,
   type StyleProp,
@@ -71,11 +72,16 @@ export default function PressableScale({
   const { olcek, opaklik, titresim } = AYAR[feedback];
   const azHareket = useReducedMotion();
   const basili = useSharedValue(0);
+  // Çağıranın statik opaklığı (ör. Button'ın pasif hâli 0.45) çarpan olarak
+  // korunur: `[style, animasyon]`da sonraki kazandığı için animasyonun
+  // `opacity: 1`'i onu eziyor, devre dışı butonlar etkin görünüyordu.
+  const statikOpaklik = StyleSheet.flatten(style)?.opacity;
+  const tabanOpaklik = typeof statikOpaklik === 'number' ? statikOpaklik : 1;
 
   const animasyon = useAnimatedStyle(() => {
     const t = basili.get();
     return {
-      opacity: 1 - (1 - opaklik) * t,
+      opacity: tabanOpaklik * (1 - (1 - opaklik) * t),
       transform: [{ scale: azHareket ? 1 : 1 - (1 - olcek) * t }],
     };
   });
