@@ -20,6 +20,12 @@ export interface NavGuide {
   phase: NavPhase;
   /** Rotaya oturtulmuş konum — kamera merkezi. */
   snapped: Coords;
+  /**
+   * Rota başından `snapped`'e kadar kümülatif mesafe, metre. NavScreen'in
+   * rota çizgisini geçilen/kalan diye ikiye bölmesi (`splitRouteAtProgress`)
+   * için — RouteLayer'ın aynı hesabı zaten kullanıyor.
+   */
+  progressMeters: number;
   /** Gidiş yönü, derece (0 = kuzey). Konum vermiyorsa son bilinen ya da 0. */
   heading: number;
   /** Sıradaki manevra. `arrived` fazında ya da `steps` boşsa `null`. */
