@@ -52,6 +52,8 @@ yapılabiliyor; iOS sürümü bu süreçte hiç bozulmuyor.
 **Eksikler / riskler**
 
 - Mac'te **Android SDK, JDK ve emülatör yok**; `android/` hiç üretilmedi.
+- **`GOOGLE_MAPS_API_KEY_ANDROID` `.env`'de boş** — anahtar hiç oluşturulmamış; boşken
+  `googleMapsAndroidConfigured` `false` olur ve harita yerine uyarı mesajı çıkar.
 - **`BackHandler` hiç yok** — Android geri tuşu/hareketi ana ekranın iç durumlarını
   kapatmıyor; sürüşte onaysız çıkıyor (bugün `navigation.goBack()`).
 - **`android.versionCode` tanımlı değil** — iOS `buildNumber` tuzağının eşi:
@@ -121,8 +123,8 @@ derleme almak ötekini etkilemez.
 
 - [ ] **Mirza:** Play Console kişisel geliştirici hesabı (tek seferlik ücret, kimlik + telefon doğrulaması). Bu hafta.
 - [ ] **Mirza:** Selim'i Play Console'a kullanıcı olarak davet et (mağaza sayfası + sürüm yetkisi).
-- [ ] **Mirza:** Google Cloud → Maps SDK for Android etkin; Android anahtarını `com.eroutes.app` + **debug SHA-1** ile kısıtla (prebuild'in ürettiği `android/app/debug.keystore` iki makinede aynı → tek SHA-1; `cd android && ./gradlew signingReport`).
-- [ ] **İkisi:** Android Studio (SDK Platform 36, Build-Tools 36, platform-tools, Emulator); JDK 17 = Android Studio'nun JBR'si; `~/.zshrc` → `ANDROID_HOME`, `JAVA_HOME`, `PATH` (`platform-tools`, `emulator`).
+- [ ] **Mirza:** Google Cloud → Maps SDK for Android etkin; **Android anahtarını oluştur** (bugün `.env`'de boş) ve `com.eroutes.app` + **debug SHA-1** ile kısıtla (prebuild'in ürettiği `android/app/debug.keystore` iki makinede aynı → tek SHA-1; `keytool -list -v -keystore android/app/debug.keystore -alias androiddebugkey -storepass android`). Değeri iki `.env`'e özel kanaldan.
+- [ ] **İkisi:** Android Studio (SDK Platform 36, Build-Tools 36, platform-tools, Emulator); JDK = **Azul Zulu 17** (`brew install --cask zulu@17` — Expo SDK 57 kurulum belgesi; Android Studio'nun JBR'si değil); `~/.zshrc` → `ANDROID_HOME`, `JAVA_HOME`, `PATH` (`platform-tools`, `emulator`).
 - [ ] **İkisi:** Emülatör (AVD) — Pixel, API 36, **"Google Play" sistem imajı** (düz AOSP imajında Play Services yok → Google harita çizilmez).
 - [ ] **İkisi:** Gerçek telefonda Geliştirici seçenekleri + USB hata ayıklama.
 - [ ] **Ortak küçük commit:** `kararlar.md` → paket adı kararı (`com.eroutes.app`, eski notun geçersizliği); `app.config.ts` → yanlış `com.eroute.app` yorumunu düzelt.
