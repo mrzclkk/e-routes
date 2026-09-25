@@ -4294,3 +4294,48 @@ Faz 0–1 planı: [`docs/superpowers/plans/2026-09-24-android-faz-0-1-ilk-calist
 | Debug (prebuild)   | `5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25` | 2026-09-25        | **bekliyor** — eklenince tarih yazılacak (Selim) |
 | Upload             | _(Faz 3)_                                                     |                   |                                                  |
 | Play imza anahtarı | _(Faz 3)_                                                     |                   |                                                  |
+
+## 2026-09-25 — Android: Google "Konum Doğruluğu" penceresi döngüsü (Selim, Mirza'nın katmanı)
+
+**Sahiplik istisnası:** `src/services/location.ts` Mirza'nın katmanında;
+kullanıcının açık talimatıyla ("Önce hatayı ben düzelteyim") Selim düzeltti.
+**Mirza'ya haber verilmeli.** Değişiklik tek satır + test.
+
+**Belirti:** Android'de konum izni verildikten sonra Google Play Hizmetleri'nin
+"Location Accuracy" penceresi açılıyor; "No thanks" denince ~200 ms içinde
+yeniden açılıyor. Kullanıcı "Turn on" demeden uygulamaya geçemiyor (emülatör,
+logcat: `CHECK_SETTINGS` üç kez, `realCallingUid` = `com.eroutes.app`).
+
+**Kök neden:** `expo-location`'ın Android kodu (`LocationModule.kt`) cihazda ağ
+konum sağlayıcısı kapalıysa (Google Konum Doğruluğu kapalı) ve
+`mayShowUserSettingsDialog` varsayılanı `true` ise her `watchPositionAsync` /
+`getCurrentPositionAsync` çağrısında `startResolutionForResult` ile pencereyi
+açıyor; reddedilince isteği `LocationSettingsUnsatisfiedException` ile düşürüyor.
+Pencere açılınca uygulama arka plana geçiyor, kapanınca `useLocation`'ın
+`AppState 'active'` dinleyicisi `degerlendir(false)` → `dinlemeyeBasla()` →
+`watchCoords()` yolunu yeniden çalıştırıyor → pencere yeniden. Döngü.
+
+**Çözüm (iki parça):**
+
+1. Sürekli dinleme (`watchCoords`, `WATCH_OPTIONS`): `mayShowUserSettingsDialog: false`.
+   Döngüyü yaratan `AppState` yolu yalnız bunu çağırıyor; pencere buradan hiç açılmaz.
+2. "Beni bul" (`getCurrentCoords`, `CURRENT_OPTIONS`): `mayShowUserSettingsDialog: true`.
+   `MapChrome` bunu **yalnız konum henüz hiç gelmemişken** çağırıyor — pencere tam
+   da GPS'in sabit veremediği durumda, kullanıcının kendi dokunuşuyla sunuluyor.
+   Reddedilirse yalnız bu tek okuma hata verir; `AppState` bunu yeniden çağırmaz,
+   döngü olmaz. (İlk sürüm her iki çağrıyı da kapatmıştı; gözden geçirme bulgusu
+   üzerine ayrıldı.)
+
+**Bedel (bilinçli):** Konum Doğruluğu kapalı cihazda sürekli dinleme yalnız GPS'e
+dayanıyor — iç mekânda ilk sabit gecikebilir ya da hiç gelmeyebilir; o durumda
+açma yolu "beni bul"daki pencere. Reddedilince gösterilen mesaj bugün genel
+"Konum alınamadı…" (Android'e özgü metin → fark listesi). iOS'ta bu seçeneğin
+karşılığı yok, davranış değişmedi. Gizlilik açısından da daha iyi: pencere,
+Google'ın kablosuz sinyal verisi toplamasına onay istiyor; artık kullanıcı
+istemeden açılmıyor. **Gerçek telefonda iç mekânda doğrulanmalı** (fark listesi N13).
+
+**Doğrulama:** `tests/locationService.test.ts` (iki test, RED → GREEN);
+emülatörde Konum Doğruluğu kapalıyken açılış + arka plan/ön plan + konum
+biliniyorken "beni bul": `CHECK_SETTINGS` sayısı 0, konum Serdivan'da, yakındaki
+istasyonlar doğru. "Konum yokken beni bul" yolu emülatörde üretilemedi (`geo fix`
+GPS'i anında besliyor) — birim testi + kod okumasıyla doğrulandı.
