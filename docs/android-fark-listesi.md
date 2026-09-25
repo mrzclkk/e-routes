@@ -6,7 +6,7 @@ Faz 1 duman testinin çıktısı; Faz 2a planının girdisi. Yol haritası:
 **Nasıl eklenir:** her gözlem bir satır. **Sahip** = dosyanın katmanı (`src/screens|components|navigation|theme` → Selim,
 `src/services|hooks|store|config` → Mirza, ortak dosya → ikisi). **Öncelik** = `2a` (ilk kapalı testten önce şart) ya da
 `2b` (test sırasında cila). **Durum** = `doğrulanacak` / `var` / `yok` / `düzeltildi (<commit>)`.
-Cihaz sütununda: `emü` (Pixel_9_API_36, debug) · `tel-debug` · `tel-release`.
+Cihaz sütununda: `emü` (Pixel_9_API_36, debug) · `emü-release` · `tel-debug` · `tel-release`.
 
 **Test ortamı (2026-09-25):** `emü` — Pixel 9, API 36, Google Play imajı, debug derleme, Metro 8082, konum `npm run emu:tr`
 (Serdivan), gece saati (sürüş ekranı koyu temada). Misafir oturumu. Telefon yok — `tel-*` satırları telefon bulununca.
@@ -56,6 +56,8 @@ Cihaz sütununda: `emü` (Pixel_9_API_36, debug) · `tel-debug` · `tel-release`
 | N8  | Destek e-postası            | Gmail'den geri tuşu uygulamaya değil Android ana ekranına düşürüyor (iOS'ta e-posta penceresi uygulama içinde açılıyor). Kurulumsuz Gmail'in karşılama ekranından kaynaklanıyor olabilir; kurulu Gmail'le tekrar bakılmalı.                                                                                                                                                                                         | Geri → uygulama                               | Mirza | 2b      | emü   | doğrulanacak                                              |
 | N9  | Form sayfaları              | Hesap sayfasında tutamaç (`sheetGrabberVisible`) görünmüyor; avatarın üstünde ve adın altında fazladan boşluk.                                                                                                                                                                                                                                                                                                  | iOS'taki gibi tutamaç, dengeli boşluk         | Selim | 2b      | emü   | var                                                       |
 | N10 | Uyarılar                    | Android `Alert`'leri ("Sürüş güvenliği" dahil) geri tuşuyla kapanmıyor (React Native varsayılanı `cancelable: false`). Bilinçli mi, karar verilmeli.                                                                                                                                                                                                                                                                | Karar                                         | Selim | 2b      | emü   | var                                                       |
+| N11 | Güvenlik / yedekleme        | Release manifest'inde `android:allowBackup="true"` (Expo şablonu varsayılanı): AsyncStorage'daki Firebase oturumu dahil uygulama verisi Google yedeğine ve cihaz aktarımına giriyor. `app.config.ts` → `android.allowBackup: false` önerilir; Veri güvenliği formundaki yedekleme cevabını da etkiler.                                                                                                                                      | Oturum verisi yedeğe girmez                   | ikisi | 2a      | emü-release | var                                                 |
+| N12 | Release derleme             | Release (`--variant release`, debug keystore ile imzalı) emülatörde açıldı; ana ekran, konum, yakındaki istasyonlar, istasyon detayı, rota, sürüş (gece), "Navigasyonu bitir?" onayı ve bitirme çalıştı; `AndroidRuntime` çökme kaydı yok. Release'e özgü yeni fark görülmedi; debug'daki bulgular (pinler, pusula) aynen duruyor.                                                                                                           | Release'te çökme yok                          | —     | —       | emü-release | yok                                                 |
 
 ## Derleme notları
 
@@ -65,10 +67,35 @@ Cihaz sütununda: `emü` (Pixel_9_API_36, debug) · `tel-debug` · `tel-release`
 - Maps anahtarı manifest'e girmiyordu → düzeltildi (`9d2fa28`, `tests/appConfig.test.ts`).
 - Yalnız geliştirme ortamı: geri tuşuyla kapanan uygulama yeniden açılınca dev client bir an "10.0.2.2:8082'ye bağlanılamıyor" uyarısı verdi (Metro açıktı, `adb reverse` yerindeydi); ilk klavye odağında Gboard "kalemi dene" tanıtımı açıldı (emülatöre özgü).
 
+- Release derleme (`--variant release --no-bundler`) **5 dk 16 sn**; Expo şablonunda release, debug keystore ile imzalanıyor → debug SHA-1 kısıtlı Maps anahtarıyla harita çalışıyor.
+
 ## Manifest izinleri
 
-_(Task 8 — release derlemenin birleştirilmiş manifest'inden; her izin için `tut` / `blokla`)_
+Kaynak: `android/app/build/intermediates/merged_manifests/release/processReleaseManifest/AndroidManifest.xml`;
+kimden geldiği `android/app/build/outputs/logs/manifest-merger-release-report.txt`. Uygulamayı düzeltmek Faz 2a'da
+`app.config.ts` → `android.blockedPermissions` (Mirza).
+
+| İzin                                              | Kimden                                                     | Öneri    | Not                                                                                     |
+| ------------------------------------------------- | ---------------------------------------------------------- | -------- | --------------------------------------------------------------------------------------- |
+| `android.permission.ACCESS_FINE_LOCATION`         | `expo-location` (uygulama manifest'i)                      | tut      | Hassas konum                                                                            |
+| `android.permission.ACCESS_COARSE_LOCATION`       | `expo-location` (uygulama manifest'i)                      | tut      | Yaklaşık konum; Android 12+'da hassasla birlikte istenmeli                              |
+| `android.permission.INTERNET`                     | uygulama manifest'i                                        | tut      |                                                                                         |
+| `android.permission.VIBRATE`                      | uygulama manifest'i (`expo-haptics`)                       | tut      | Normal izin                                                                             |
+| `android.permission.ACCESS_NETWORK_STATE`         | `androidx.work:work-runtime` + `play-services-maps`        | tut      | Normal izin; Maps SDK de istiyor                                                        |
+| `android.permission.WAKE_LOCK`                    | `androidx.work:work-runtime`                               | tut      | Normal izin; WorkManager ihtiyacı                                                       |
+| `android.permission.FOREGROUND_SERVICE`           | `androidx.work:work-runtime`                               | tut      | Normal izin; tipli `FOREGROUND_SERVICE_*` yok → Play ön plan hizmeti beyanı gerekmez     |
+| `android.permission.RECEIVE_BOOT_COMPLETED`       | `androidx.work:work-runtime`                               | tut      | Normal izin; WorkManager işleri yeniden kurmak için. Engellemek WorkManager'ı bozabilir |
+| `com.eroutes.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | androidx core (otomatik)                          | tut      | Uygulamaya özel iç izin, kullanıcıya görünmez                                           |
+| `android.permission.SYSTEM_ALERT_WINDOW`          | Expo şablonu (uygulama manifest'i)                         | **blokla** | "Diğer uygulamaların üstünde göster" — kullanılmıyor, Play'de hassas izin              |
+| `android.permission.READ_EXTERNAL_STORAGE` (≤32)  | Expo şablonu + `expo-file-system`                          | **blokla** | Dosya/medya erişimi kullanılmıyor; Veri güvenliği formunu şişirir                      |
+| `android.permission.WRITE_EXTERNAL_STORAGE` (≤32) | Expo şablonu + `expo-file-system`                          | **blokla** | Aynı                                                                                   |
+
+Spec'teki hedef küme (konum, internet, titreşim, ekranı açık tutma) **WorkManager'ın normal izinleri kadar genişliyor** —
+bunlar kullanıcıya sorulmuyor ve Veri güvenliği formunu etkilemiyor. "Ekranı açık tutma" (`expo-keep-awake`) izin
+gerektirmiyor (pencere bayrağı).
 
 ## Performans (gerçek telefon, release)
 
-_(Task 8 — telefon yok; emülatör ölçümü yanıltıcı olduğu için telefon bulunana kadar ertelendi)_
+_Ertelendi — telefon yok. M serisi Mac'teki emülatör orta segment bir telefondan çok daha hızlı, ölçüm yanıltıcı olur.
+Spec'in Faz 2a bitiş ölçütü ("gerçek telefonda release derleme çökmüyor") için ilk kapalı test sürümünden önce bir
+Android telefonda release denenmeli; ölçüm listesi plandaki Task 8, Step 3._
