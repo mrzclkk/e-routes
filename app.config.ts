@@ -86,6 +86,11 @@ export default ({ config }: ConfigContext): ExpoConfig =>
           'react-native-maps',
           {
             iosGoogleMapsApiKey: process.env.GOOGLE_MAPS_API_KEY_IOS,
+            // Android'de de ZORUNLU: bu eklenti `androidGoogleMapsApiKey`
+            // verilmezse manifest'teki `com.google.android.geo.API_KEY`'i
+            // SİLİYOR -- aşağıdaki `android.config.googleMaps.apiKey`'den
+            // gelen dahil. Olmadan Android'de harita zemini boş (2026-09-24).
+            androidGoogleMapsApiKey: process.env.GOOGLE_MAPS_API_KEY_ANDROID,
           },
         ],
       ],
@@ -95,8 +100,8 @@ export default ({ config }: ConfigContext): ExpoConfig =>
         // bundle kimliği sonradan değiştirilemez. `/ios` .gitignore'da olduğu ve
         // `npm run ios` önce `preios` -> `expo prebuild` çalıştırdığı için Expo
         // her derlemede PRODUCT_BUNDLE_IDENTIFIER'ı BURADAN eziyor; Xcode'da elle
-        // düzeltmek kalıcı olmaz. Android paketi (`com.eroute.app`) ayrı ve
-        // bilinçli olarak farklı -- Play kaydı henüz yok.
+        // düzeltmek kalıcı olmaz. Android paketi de aynı (`com.eroutes.app`,
+        // aşağıdaki `android` bloğu; karar 2026-09-24, kararlar.md → "Android").
         bundleIdentifier: 'com.eroutes.app',
         // Aynı kalıcılık tuzağı `bundleIdentifier` ile: Xcode'da Signing &
         // Capabilities'ten elle Team seçmek `npm run ios`'un tetiklediği bir
@@ -148,6 +153,10 @@ export default ({ config }: ConfigContext): ExpoConfig =>
       },
       android: {
         ...config.android,
+        // DEĞİŞTİRME (Play'e ilk yüklemeden sonra kalıcı). iOS bundle kimliğiyle
+        // bilerek aynı -- karar 2026-09-24, kararlar.md → "Android". Maps Android
+        // anahtarının kısıtı da bu ada + imza SHA-1'lerine bağlı; ad değişirse
+        // harita zemini boş kalır (iOS'ta 2026-09-10'da yaşandı).
         package: 'com.eroutes.app',
         config: {
           ...config.android?.config,
