@@ -23,10 +23,31 @@ import type { Coords, LocationPermission } from '@/types';
  * tetiklenmiyor. Olmasaydı GPS'in doğal gürültüsü yüzünden kullanıcı hiç
  * kımıldamazken bile saniyede birkaç güncelleme gelirdi.
  * (Faz 9'daki throttle/debounce mantığı bunun ÜSTÜNE binecek.)
+ *
+ * `mayShowUserSettingsDialog: false` (yalnız Android): varsayılan `true` iken,
+ * cihazda Google "Konum Doğruluğu" kapalıysa HER istek Google'ın ayar
+ * penceresini açıyor. Kullanıcı "No thanks" deyince uygulama öne dönüyor,
+ * `useLocation` `AppState` ile aboneliği yeniden kuruyor ve pencere tekrar
+ * açılıyor — "Turn on" demeden çıkılamayan bir döngü (2026-09-25, emülatörde
+ * logcat ile doğrulandı). Pencere olmadan konum yalnız GPS'ten geliyor — iç
+ * mekânda ilk sabit gecikebilir ya da hiç gelmeyebilir; açma yolu aşağıdaki
+ * `CURRENT_OPTIONS` ("beni bul"). iOS'ta bu seçeneğin karşılığı yok.
  */
 const WATCH_OPTIONS: Location.LocationOptions = {
   accuracy: Location.Accuracy.High,
   distanceInterval: 10,
+  mayShowUserSettingsDialog: false,
+};
+
+/**
+ * "Beni bul" (tek seferlik okuma) için: pencereye İZİN var. Kullanıcının kendi
+ * dokunuşu olduğu için Konum Doğruluğu kapalı cihazda ona açma yolu bırakıyoruz.
+ * Döngü yapmaz — `AppState` yeniden aboneliği yalnız `watchCoords`'u çağırıyor;
+ * reddedilirse bu tek okuma hata verir, çağıran mesajı gösterir.
+ */
+const CURRENT_OPTIONS: Location.LocationOptions = {
+  accuracy: Location.Accuracy.High,
+  mayShowUserSettingsDialog: true,
 };
 
 function toPermission(response: Location.LocationPermissionResponse): LocationPermission {
@@ -92,7 +113,7 @@ export async function getLastKnownCoords(): Promise<LiveFix | null> {
 
 /** Taze, tek seferlik konum okuması — "beni bul" butonu için. */
 export async function getCurrentCoords(): Promise<LiveFix> {
-  return toFix(await Location.getCurrentPositionAsync(WATCH_OPTIONS));
+  return toFix(await Location.getCurrentPositionAsync(CURRENT_OPTIONS));
 }
 
 /**
