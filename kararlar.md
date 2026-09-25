@@ -4272,7 +4272,10 @@ Faz 0–1 planı: [`docs/superpowers/plans/2026-09-24-android-faz-0-1-ilk-calist
 
 - `GOOGLE_MAPS_API_KEY_ANDROID` `.env`'de **boştu** — anahtar hiç oluşturulmamıştı.
   Boşken `googleMapsAndroidConfigured` `false` → harita yerine uyarı. Selim
-  2026-09-24'te oluşturup `.env`'e yazdı; paket + SHA-1 kısıtı aşağıdaki tabloyla.
+  2026-09-24'te oluşturup `.env`'e yazdı. Paket + SHA-1 kısıtı ve "yalnız Maps SDK
+  for Android" API kısıtı Google Cloud Console'da **henüz doğrulanmadı** — durum
+  aşağıdaki tabloda. Harita çizilmesi kısıtın varlığını kanıtlamaz (kısıtsız anahtar
+  da çizer).
 - Worktree adı tam olarak `android`/`ios` olamaz: `guard-paths.sh` yoldaki
   `android/` klasörünü "üretilen native klasör" sanıp her düzenlemeyi blokluyor.
 - JDK Zulu 17 olmalı (Expo SDK 57 belgesi); Android Studio'nun gömülü JBR'si daha yeni bir sürüm.
@@ -4286,8 +4289,8 @@ Faz 0–1 planı: [`docs/superpowers/plans/2026-09-24-android-faz-0-1-ilk-calist
 
 **SHA-1 listesi** (Maps Android anahtarının kısıtı; SHA-1 gizli değildir):
 
-| Anahtar            | SHA-1                                                         | Eklendiği tarih |
-| ------------------ | ------------------------------------------------------------- | --------------- |
-| Debug (prebuild)   | `5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25` | 2026-09-25      |
-| Upload             | _(Faz 3)_                                                     |                 |
-| Play imza anahtarı | _(Faz 3)_                                                     |                 |
+| Anahtar            | SHA-1                                                         | Çıkarıldığı tarih | Cloud Console'da anahtara eklendi mi?            |
+| ------------------ | ------------------------------------------------------------- | ----------------- | ------------------------------------------------ |
+| Debug (prebuild)   | `5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25` | 2026-09-25        | **bekliyor** — eklenince tarih yazılacak (Selim) |
+| Upload             | _(Faz 3)_                                                     |                   |                                                  |
+| Play imza anahtarı | _(Faz 3)_                                                     |                   |                                                  |
