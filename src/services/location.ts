@@ -23,10 +23,19 @@ import type { Coords, LocationPermission } from '@/types';
  * tetiklenmiyor. Olmasaydı GPS'in doğal gürültüsü yüzünden kullanıcı hiç
  * kımıldamazken bile saniyede birkaç güncelleme gelirdi.
  * (Faz 9'daki throttle/debounce mantığı bunun ÜSTÜNE binecek.)
+ *
+ * `mayShowUserSettingsDialog: false` (yalnız Android): varsayılan `true` iken,
+ * cihazda Google "Konum Doğruluğu" kapalıysa HER istek Google'ın ayar
+ * penceresini açıyor. Kullanıcı "No thanks" deyince uygulama öne dönüyor,
+ * `useLocation` `AppState` ile aboneliği yeniden kuruyor ve pencere tekrar
+ * açılıyor — "Turn on" demeden çıkılamayan bir döngü (2026-09-25, emülatörde
+ * logcat ile doğrulandı). Pencere olmadan konum GPS'ten gelmeye devam ediyor;
+ * iOS'ta bu seçeneğin karşılığı yok.
  */
 const WATCH_OPTIONS: Location.LocationOptions = {
   accuracy: Location.Accuracy.High,
   distanceInterval: 10,
+  mayShowUserSettingsDialog: false,
 };
 
 function toPermission(response: Location.LocationPermissionResponse): LocationPermission {
