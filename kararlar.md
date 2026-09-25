@@ -4315,11 +4315,27 @@ Pencere açılınca uygulama arka plana geçiyor, kapanınca `useLocation`'ın
 `AppState 'active'` dinleyicisi `degerlendir(false)` → `dinlemeyeBasla()` →
 `watchCoords()` yolunu yeniden çalıştırıyor → pencere yeniden. Döngü.
 
-**Çözüm:** `WATCH_OPTIONS`'a `mayShowUserSettingsDialog: false` (her iki çağrı da
-bu seçeneği kullanıyor). Pencere hiç açılmıyor; konum GPS'ten gelmeye devam
-ediyor. iOS'ta karşılığı yok, davranış değişmedi. Gizlilik açısından da daha iyi:
-pencere, Google'ın kablosuz sinyal verisi toplamasına onay istiyordu.
+**Çözüm (iki parça):**
 
-**Doğrulama:** `tests/locationService.test.ts` (iki yeni test, RED → GREEN);
-emülatörde Konum Doğruluğu kapalıyken açılış + arka plan/ön plan + "beni bul":
-`CHECK_SETTINGS` sayısı 0, konum Serdivan'da, yakındaki istasyonlar doğru.
+1. Sürekli dinleme (`watchCoords`, `WATCH_OPTIONS`): `mayShowUserSettingsDialog: false`.
+   Döngüyü yaratan `AppState` yolu yalnız bunu çağırıyor; pencere buradan hiç açılmaz.
+2. "Beni bul" (`getCurrentCoords`, `CURRENT_OPTIONS`): `mayShowUserSettingsDialog: true`.
+   `MapChrome` bunu **yalnız konum henüz hiç gelmemişken** çağırıyor — pencere tam
+   da GPS'in sabit veremediği durumda, kullanıcının kendi dokunuşuyla sunuluyor.
+   Reddedilirse yalnız bu tek okuma hata verir; `AppState` bunu yeniden çağırmaz,
+   döngü olmaz. (İlk sürüm her iki çağrıyı da kapatmıştı; gözden geçirme bulgusu
+   üzerine ayrıldı.)
+
+**Bedel (bilinçli):** Konum Doğruluğu kapalı cihazda sürekli dinleme yalnız GPS'e
+dayanıyor — iç mekânda ilk sabit gecikebilir ya da hiç gelmeyebilir; o durumda
+açma yolu "beni bul"daki pencere. Reddedilince gösterilen mesaj bugün genel
+"Konum alınamadı…" (Android'e özgü metin → fark listesi). iOS'ta bu seçeneğin
+karşılığı yok, davranış değişmedi. Gizlilik açısından da daha iyi: pencere,
+Google'ın kablosuz sinyal verisi toplamasına onay istiyor; artık kullanıcı
+istemeden açılmıyor. **Gerçek telefonda iç mekânda doğrulanmalı** (fark listesi N13).
+
+**Doğrulama:** `tests/locationService.test.ts` (iki test, RED → GREEN);
+emülatörde Konum Doğruluğu kapalıyken açılış + arka plan/ön plan + konum
+biliniyorken "beni bul": `CHECK_SETTINGS` sayısı 0, konum Serdivan'da, yakındaki
+istasyonlar doğru. "Konum yokken beni bul" yolu emülatörde üretilemedi (`geo fix`
+GPS'i anında besliyor) — birim testi + kod okumasıyla doğrulandı.

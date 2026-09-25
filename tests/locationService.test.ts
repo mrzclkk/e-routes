@@ -29,7 +29,11 @@ test('watchCoords: Android Konum Doğruluğu penceresini açtırmaz', async () =
   });
 });
 
-test('getCurrentCoords: Android Konum Doğruluğu penceresini açtırmaz', async () => {
+// "Beni bul" kullanıcının kendi dokunuşu: pencereyi açmasına izin veriyoruz ki
+// Konum Doğruluğu kapalı cihazda (iç mekânda GPS sabiti gelmeyebilir) kullanıcıya
+// açma yolu kalsın. Döngü yapmaz: `AppState` yeniden aboneliği yalnız
+// `watchCoords`'u çağırıyor, `getCurrentCoords`'u değil.
+test('getCurrentCoords ("beni bul"): Konum Doğruluğu penceresine izin verir', async () => {
   vi.mocked(Location.getCurrentPositionAsync).mockResolvedValue({
     coords: { latitude: 40, longitude: 30, heading: null, speed: null },
   } as never);
@@ -37,7 +41,7 @@ test('getCurrentCoords: Android Konum Doğruluğu penceresini açtırmaz', async
   await getCurrentCoords();
 
   expect(vi.mocked(Location.getCurrentPositionAsync).mock.calls[0][0]).toMatchObject({
-    mayShowUserSettingsDialog: false,
+    mayShowUserSettingsDialog: true,
   });
 });
 
