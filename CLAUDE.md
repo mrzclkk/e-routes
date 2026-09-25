@@ -56,9 +56,11 @@ cp .env.example .env  # sonra anahtarları doldur
 npm run ios           # iOS Simulator'da DERLE ve aç (native build)
                       #   pod install boş LANG'de çöker →
                       #   export LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 npm run ios
-npm run android       # Android emülatöründe derle ve aç
+npm run android       # Android emülatöründe/telefonda derle ve aç (önce prebuild)
+                      #   ana klasörde Metro açıksa: npm run android -- --port 8082
 npm start             # derlenmiş uygulama için sunucu (Expo Go DEĞİL)
 npm run sim:tr        # simülatör konumunu Serdivan'a ayarla (her sim açılışında)
+npm run emu:tr        # Android emülatör konumunu Serdivan'a ayarla (adb: önce BOYLAM)
 
 npm run typecheck     # tsc --noEmit
 npm run lint          # ESLint
@@ -153,3 +155,14 @@ da yayın veri yolundan çıkarır.
 - **Ekran dosyalarına doğrudan hex renk yazma.** Renk, boşluk, tipografi
   `src/theme/index.ts` içinden gelir. Turuncu (`colors.dc`) bu uygulamada
   "yüksek gerilim / DC şarj" demektir — dekorasyon olarak kullanma.
+- **Android (2026-09-24).** Yol haritası:
+  `docs/superpowers/specs/2026-09-24-android-yol-haritasi-tasarim.md`. JDK
+  **Azul Zulu 17** (`brew install --cask zulu@17`), Android Studio'nun JBR'si
+  değil. Emülatör imajı **"Google Play"** olmalı — AOSP imajında Play Services
+  yok, Google harita çizilmez. `GOOGLE_MAPS_API_KEY_ANDROID` boşsa harita yerine
+  uyarı çıkar; anahtar `com.eroutes.app` + imza SHA-1'leriyle kısıtlı (liste:
+  `kararlar.md` → "Android"). `react-native-maps` eklentisine
+  `androidGoogleMapsApiKey` verilmezse anahtar manifest'ten **silinir**
+  (`tests/appConfig.test.ts` korur). Android işi ayrı worktree'de
+  (`.claude/worktrees/android-surumu/`); worktree adı tam olarak `android`/`ios`
+  **olamaz** — `guard-paths.sh` yolu native klasör sanıp düzenlemeyi bloklar.
