@@ -1,12 +1,44 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 import * as Location from 'expo-location';
-import { watchCoords } from '@/services/location';
+import { getCurrentCoords, watchCoords } from '@/services/location';
 import type { LiveFix } from '@/services/location';
 
-vi.mock('expo-location', () => ({ Accuracy: { High: 4 }, watchPositionAsync: vi.fn() }));
+vi.mock('expo-location', () => ({
+  Accuracy: { High: 4 },
+  watchPositionAsync: vi.fn(),
+  getCurrentPositionAsync: vi.fn(),
+}));
 
 beforeEach(() => {
   vi.mocked(Location.watchPositionAsync).mockReset();
+  vi.mocked(Location.getCurrentPositionAsync).mockReset();
+});
+
+// Android: `mayShowUserSettingsDialog` varsayılanı `true` — cihazda Google
+// "Konum Doğruluğu" kapalıysa HER konum isteği Google'ın ayar penceresini
+// açıyor. "No thanks" sonrası uygulama öne dönünce `useLocation` aboneliği
+// yeniden kuruyor → pencere yeniden açılıyor → kullanıcı döngüde kalıyor
+// (2026-09-25, emülatörde logcat ile doğrulandı).
+test('watchCoords: Android Konum Doğruluğu penceresini açtırmaz', async () => {
+  vi.mocked(Location.watchPositionAsync).mockResolvedValue({ remove: vi.fn() } as never);
+
+  await watchCoords(() => {});
+
+  expect(vi.mocked(Location.watchPositionAsync).mock.calls[0][0]).toMatchObject({
+    mayShowUserSettingsDialog: false,
+  });
+});
+
+test('getCurrentCoords: Android Konum Doğruluğu penceresini açtırmaz', async () => {
+  vi.mocked(Location.getCurrentPositionAsync).mockResolvedValue({
+    coords: { latitude: 40, longitude: 30, heading: null, speed: null },
+  } as never);
+
+  await getCurrentCoords();
+
+  expect(vi.mocked(Location.getCurrentPositionAsync).mock.calls[0][0]).toMatchObject({
+    mayShowUserSettingsDialog: false,
+  });
 });
 
 test('watchCoords: heading/speed geçerliyse taşınır, -1 ise düşer', async () => {

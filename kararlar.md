@@ -4294,3 +4294,32 @@ Faz 0–1 planı: [`docs/superpowers/plans/2026-09-24-android-faz-0-1-ilk-calist
 | Debug (prebuild)   | `5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25` | 2026-09-25        | **bekliyor** — eklenince tarih yazılacak (Selim) |
 | Upload             | _(Faz 3)_                                                     |                   |                                                  |
 | Play imza anahtarı | _(Faz 3)_                                                     |                   |                                                  |
+
+## 2026-09-25 — Android: Google "Konum Doğruluğu" penceresi döngüsü (Selim, Mirza'nın katmanı)
+
+**Sahiplik istisnası:** `src/services/location.ts` Mirza'nın katmanında;
+kullanıcının açık talimatıyla ("Önce hatayı ben düzelteyim") Selim düzeltti.
+**Mirza'ya haber verilmeli.** Değişiklik tek satır + test.
+
+**Belirti:** Android'de konum izni verildikten sonra Google Play Hizmetleri'nin
+"Location Accuracy" penceresi açılıyor; "No thanks" denince ~200 ms içinde
+yeniden açılıyor. Kullanıcı "Turn on" demeden uygulamaya geçemiyor (emülatör,
+logcat: `CHECK_SETTINGS` üç kez, `realCallingUid` = `com.eroutes.app`).
+
+**Kök neden:** `expo-location`'ın Android kodu (`LocationModule.kt`) cihazda ağ
+konum sağlayıcısı kapalıysa (Google Konum Doğruluğu kapalı) ve
+`mayShowUserSettingsDialog` varsayılanı `true` ise her `watchPositionAsync` /
+`getCurrentPositionAsync` çağrısında `startResolutionForResult` ile pencereyi
+açıyor; reddedilince isteği `LocationSettingsUnsatisfiedException` ile düşürüyor.
+Pencere açılınca uygulama arka plana geçiyor, kapanınca `useLocation`'ın
+`AppState 'active'` dinleyicisi `degerlendir(false)` → `dinlemeyeBasla()` →
+`watchCoords()` yolunu yeniden çalıştırıyor → pencere yeniden. Döngü.
+
+**Çözüm:** `WATCH_OPTIONS`'a `mayShowUserSettingsDialog: false` (her iki çağrı da
+bu seçeneği kullanıyor). Pencere hiç açılmıyor; konum GPS'ten gelmeye devam
+ediyor. iOS'ta karşılığı yok, davranış değişmedi. Gizlilik açısından da daha iyi:
+pencere, Google'ın kablosuz sinyal verisi toplamasına onay istiyordu.
+
+**Doğrulama:** `tests/locationService.test.ts` (iki yeni test, RED → GREEN);
+emülatörde Konum Doğruluğu kapalıyken açılış + arka plan/ön plan + "beni bul":
+`CHECK_SETTINGS` sayısı 0, konum Serdivan'da, yakındaki istasyonlar doğru.
