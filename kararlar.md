@@ -99,7 +99,7 @@ ediyor ve Faz 3'e geçmeden kapanmalı.
 | API anahtarı yönetimi | `.env` (git'te yok) → `app.config.ts` + `src/config/env.ts`                                   | Ayrıntılı açıklama aşağıda                                                                                                                                                                                                                         |
 | Kod kalitesi          | ESLint (`eslint-config-expo`) + Prettier, `eslint-config-prettier` ile çakışmaları kapatılmış | Biçimlendirmeyi Prettier, kural denetimini ESLint yapıyor; ikisi birbirine karışmıyor                                                                                                                                                              |
 | İçe aktarma kısayolu  | `@/` → `src/` (`import Button from '@/components/Button'`)                                    | `../../../` zincirlerinden kaçınmak. Expo SDK 50+ takma adları kendisi çözüyor, ek Metro/Babel ayarı gerekmiyor                                                                                                                                    |
-| Bundle ID / package   | `com.eroute.app`                                                                              | Faz 3'te native harita derlemesi için gerekecek; şimdiden sabitlendi                                                                                                                                                                               |
+| Bundle ID / package   | `com.eroutes.app` (iOS **ve** Android)                                                        | İlk karar `com.eroute.app` idi; App Store kaydı `com.eroutes.app` ile açıldı (2026-09-10), Android de ona eşitlendi (2026-09-24) — bkz. dosya sonundaki "Android" bölümü                                                                           |
 | Prettier kapsamı      | `docs/` biçimlendirmeye **dahil değil**                                                       | Ortak koordinasyon belgeleri; biçim farkı gereksiz merge çakışması üretiyor                                                                                                                                                                        |
 | `LICENSE` dosyası     | Silindi                                                                                       | Expo şablonunun kendi MIT lisansıydı (650 Industries copyright'ı), bizim projemizin lisansı değil                                                                                                                                                  |
 | `.DS_Store`           | Git takibinden çıkarıldı                                                                      | macOS Finder çöpü; `.gitignore`'da zaten vardı ama bir kez commit'lenmiş                                                                                                                                                                           |
@@ -2393,8 +2393,10 @@ ve `npm run ios`, npm'in `pre` kancası yüzünden önce `preios` → `expo preb
 `npm run ios`'ta kayboluyor.** Aynı sebeple `DEVELOPMENT_TEAM` gibi Xcode'da
 elle girilen her ayar geçicidir.
 
-Android paketi `com.eroute.app` olarak **bilerek farklı bırakıldı** — Play
-kaydı henüz yok, iOS'la eşleştirmek gereksiz risk.
+~~Android paketi `com.eroute.app` olarak bilerek farklı bırakıldı.~~
+**Güncellendi (2026-09-24):** kod zaten `com.eroutes.app` kullanıyordu
+(`793da6e`, 2026-09-09) ve Play kaydı hâlâ yok; Android paketi de
+**`com.eroutes.app`** olarak kesinleşti — bkz. dosya sonundaki "Android" bölümü.
 
 **Yan etki (2026-09-10):** kimlik `com.eroute.app` → `com.eroutes.app` olunca
 iOS Google Maps API anahtarı uygulamayı yetkilendirmeyi bıraktı (anahtarın
@@ -4251,3 +4253,44 @@ katmanımda (`src/hooks/`, istisna gerekmiyor). Selim'e haber verilmeli.
 `npm run typecheck`, `lint`, `format:check` yeşil; `npm test` 245/245.
 Canlı doğrulama: simülatörde Release yapılandırmasıyla (dev modu performansı
 yanıltıyor) test edildi.
+
+## 2026-09-24 — Android: kararlar ve çalışma düzeni (Selim)
+
+Yol haritası: [`docs/superpowers/specs/2026-09-24-android-yol-haritasi-tasarim.md`](docs/superpowers/specs/2026-09-24-android-yol-haritasi-tasarim.md) ·
+Faz 0–1 planı: [`docs/superpowers/plans/2026-09-24-android-faz-0-1-ilk-calistirma.md`](docs/superpowers/plans/2026-09-24-android-faz-0-1-ilk-calistirma.md)
+
+| Konu           | Karar                                                                                       |
+| -------------- | ------------------------------------------------------------------------------------------- |
+| Hedef          | Önce Play kapalı test (12 kişi × 14 gün zorunlu), sonra üretim                              |
+| Paket adı      | `com.eroutes.app` — iOS bundle kimliğiyle aynı; **Play'e ilk yüklemeden sonra değişmez**    |
+| Derleme        | Tamamen yerel: Android Studio + **Azul Zulu 17**, `.aab` Gradle ile; EAS yok                |
+| Tasarım        | "Uyarlanmış": düzen iOS'la aynı, bileşenler Android dilinde; dinamik renk yok               |
+| Play hesabı    | Mirza açar (kişisel), Selim'i kullanıcı olarak davet eder                                   |
+| Çalışma düzeni | Android işi `.claude/worktrees/android-surumu/` worktree'sinde; dallar `selim/…`, `mirza/…` |
+
+**Tuzaklar (Faz 0'da bulunanlar):**
+
+- `GOOGLE_MAPS_API_KEY_ANDROID` `.env`'de **boştu** — anahtar hiç oluşturulmamıştı.
+  Boşken `googleMapsAndroidConfigured` `false` → harita yerine uyarı. Selim
+  2026-09-24'te oluşturup `.env`'e yazdı. Paket + SHA-1 kısıtı ve "yalnız Maps SDK
+  for Android" API kısıtı Google Cloud Console'da **henüz doğrulanmadı** — durum
+  aşağıdaki tabloda. Harita çizilmesi kısıtın varlığını kanıtlamaz (kısıtsız anahtar
+  da çizer).
+- Worktree adı tam olarak `android`/`ios` olamaz: `guard-paths.sh` yoldaki
+  `android/` klasörünü "üretilen native klasör" sanıp her düzenlemeyi blokluyor.
+- JDK Zulu 17 olmalı (Expo SDK 57 belgesi); Android Studio'nun gömülü JBR'si daha yeni bir sürüm.
+- Emülatör imajı "Google Play" olmalı; AOSP imajında Play Services yok → Google harita çizilmez.
+- **Anahtar manifest'e hiç girmiyordu** (`9d2fa28`): `react-native-maps` config
+  plugin'i `androidGoogleMapsApiKey` verilmezse `com.google.android.geo.API_KEY`
+  meta-data'sını **siliyor** — `android.config.googleMaps.apiKey`'den gelen dahil.
+  `app.config.ts` eklentiye yalnız iOS anahtarını veriyordu. Doğrulama:
+  prebuild sonrası `grep -c com.google.android.geo.API_KEY android/app/src/main/AndroidManifest.xml` → `1`.
+  Regresyon testi: `tests/appConfig.test.ts`.
+
+**SHA-1 listesi** (Maps Android anahtarının kısıtı; SHA-1 gizli değildir):
+
+| Anahtar            | SHA-1                                                         | Çıkarıldığı tarih | Cloud Console'da anahtara eklendi mi?            |
+| ------------------ | ------------------------------------------------------------- | ----------------- | ------------------------------------------------ |
+| Debug (prebuild)   | `5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25` | 2026-09-25        | **bekliyor** — eklenince tarih yazılacak (Selim) |
+| Upload             | _(Faz 3)_                                                     |                   |                                                  |
+| Play imza anahtarı | _(Faz 3)_                                                     |                   |                                                  |
