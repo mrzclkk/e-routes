@@ -160,8 +160,8 @@ da yayın veri yolundan çıkarır.
   **Azul Zulu 17** (`brew install --cask zulu@17`), Android Studio'nun JBR'si
   değil. Emülatör imajı **"Google Play"** olmalı — AOSP imajında Play Services
   yok, Google harita çizilmez. `GOOGLE_MAPS_API_KEY_ANDROID` boşsa harita yerine
-  uyarı çıkar; anahtar `com.eroutes.app` + imza SHA-1'leriyle kısıtlı (liste:
-  `kararlar.md` → "Android"). `react-native-maps` eklentisine
+  uyarı çıkar; anahtar `com.eroutes.app` + imza SHA-1'leriyle kısıtlanmalı (durum ve
+  liste: `kararlar.md` → "Android"). `react-native-maps` eklentisine
   `androidGoogleMapsApiKey` verilmezse anahtar manifest'ten **silinir**
   (`tests/appConfig.test.ts` korur). Android işi ayrı worktree'de
   (`.claude/worktrees/android-surumu/`); worktree adı tam olarak `android`/`ios`
