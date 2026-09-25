@@ -86,6 +86,11 @@ export default ({ config }: ConfigContext): ExpoConfig =>
           'react-native-maps',
           {
             iosGoogleMapsApiKey: process.env.GOOGLE_MAPS_API_KEY_IOS,
+            // Android'de de ZORUNLU: bu eklenti `androidGoogleMapsApiKey`
+            // verilmezse manifest'teki `com.google.android.geo.API_KEY`'i
+            // SİLİYOR -- aşağıdaki `android.config.googleMaps.apiKey`'den
+            // gelen dahil. Olmadan Android'de harita zemini boş (2026-09-24).
+            androidGoogleMapsApiKey: process.env.GOOGLE_MAPS_API_KEY_ANDROID,
           },
         ],
       ],
