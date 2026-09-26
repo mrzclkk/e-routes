@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'react';
-import { Marker, Polyline } from 'react-native-maps';
+import { Polyline } from 'react-native-maps';
+import HaritaPini from '@/components/HaritaPini';
 import RouteEndPin from '@/components/RouteEndPin';
 import RouteLabelMarker from '@/components/RouteLabelMarker';
 import RouteStartDot from '@/components/RouteStartDot';
@@ -112,12 +113,11 @@ export default function RouteLayer({
       {routes.map((r) => {
         const secili = r.id === selected?.id;
         return (
-          <Marker
+          <HaritaPini
             key={`sure:${r.id}:${secili}`}
             coordinate={noktaYuzdede(r, secili ? 0.4 : 0.6)}
             anchor={{ x: 0.5, y: 1 }}
             zIndex={secili ? 2 : 1}
-            tracksViewChanges={false}
             onPress={(olay) => {
               olay.stopPropagation();
               select(r.id);
@@ -128,30 +128,28 @@ export default function RouteLayer({
               selected={secili}
               label={r.id === routes[0]?.id ? 'En hızlı' : 'Alternatif'}
             />
-          </Marker>
+          </HaritaPini>
         );
       })}
 
       {selected && baslangicNoktasi ? (
-        <Marker
+        <HaritaPini
           coordinate={baslangicNoktasi}
           anchor={{ x: 0.5, y: 0.5 }}
           title={planner.originLabel}
-          tracksViewChanges={false}
         >
           <RouteStartDot />
-        </Marker>
+        </HaritaPini>
       ) : null}
       {planner.destination ? (
-        <Marker
+        <HaritaPini
           coordinate={planner.destination.coords}
           title={planner.destination.name}
           anchor={{ x: 0.5, y: 1 }}
           zIndex={3}
-          tracksViewChanges={false}
         >
           <RouteEndPin />
-        </Marker>
+        </HaritaPini>
       ) : null}
 
       {showCorridorStations ? (

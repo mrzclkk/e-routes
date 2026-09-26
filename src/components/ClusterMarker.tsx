@@ -16,8 +16,8 @@ function cap(count: number): number {
  * sayı. Renk bilinçli olarak DC/AC değil: karışık bir kümeyi turuncuya
  * boyamak "hepsi DC" yalanı olur.
  *
- * Google iOS marker'ı bitmap'e çeviriyor — çağıran `key`'e sayıyı katmalı,
- * `tracksViewChanges={false}` vermeli (bkz. `StationLayer`).
+ * Google marker'ı bitmap'e çeviriyor — çağıran `key`'e sayıyı katmalı ve
+ * `HaritaPini` içinde kullanmalı (bkz. `StationLayer`).
  */
 /** `React.memo`: `StationMarker`'daki aynı gerekçe — harita her yeniden
  * render olduğunda bu küme pin'inin yeniden hesaplanmasına gerek yok. */

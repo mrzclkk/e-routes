@@ -26,8 +26,8 @@ function tonRengi(currentType: CurrentType): string {
  * `React.memo`: harita çerçevesi kaydırıldığında/GPS her güncellendiğinde
  * üst bileşenler yeniden render oluyor — bu pin'in kendi girdileri
  * (`currentType`/`selected`/`label`) değişmediği sürece yeniden çalışmasına
- * gerek yok (`tracksViewChanges={false}` zaten bitmap'i yeniden almıyor,
- * ama React ağacı yine de boşuna yeniden hesaplanıyordu).
+ * gerek yok (`HaritaPini` bitmap'i yalnız ilk çizimde alıyor, ama React
+ * ağacı yine de boşuna yeniden hesaplanıyordu).
  */
 function StationMarker({
   currentType,
