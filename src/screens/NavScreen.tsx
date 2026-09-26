@@ -38,6 +38,8 @@ import {
   useSheetIcerikYuksekligi,
 } from '@/components';
 import { acikHaritaStili, karanlikHaritaStili } from '@/theme/mapStyle';
+import { useGeriTusu } from '@/navigation/useGeriTusu';
+import { surusGeriEylemi } from '@/utils/geriTusu';
 import { useMapStations, useNavGuide, useRoutes, useTomTomAttribution, useVehicles } from '@/hooks';
 import { formatDuration, formatDetourLabel } from '@/types';
 import type { NavWaypoint, RootStackParamList } from '@/navigation/types';
@@ -544,6 +546,37 @@ function NavRehber({
   const kontrolStili = useAnimatedStyle(() => ({
     transform: [{ translateY: sayfaKonumu.get() - MAP_CONTROL_ITEM_HEIGHT - spacing.md }],
   }));
+
+  // Android geri tuşu (fark listesi S2): sürüşte onaysız çıkılmasın — önce
+  // açık kutu/çekmece kapanır, sonra "Navigasyonu bitir?" sorulur. Varışta ve
+  // "Konum gerekli" kartında onay yok.
+  const varildi = guide.phase === 'arrived';
+  const geriTusu = useCallback(() => {
+    switch (
+      surusGeriEylemi({
+        durumKarti: konumYok || konumBekleme,
+        onayAcik: cikisSor,
+        cekmeceAcik,
+        varildi,
+      })
+    ) {
+      case 'onayiKapat':
+        setCikisSor(false);
+        return true;
+      case 'cekmeceyiIndir':
+        sheetRef.current?.snapToIndex(0);
+        return true;
+      case 'bitir':
+        onBitir();
+        return true;
+      case 'onaySor':
+        setCikisSor(true);
+        return true;
+      case null:
+        return false;
+    }
+  }, [konumYok, konumBekleme, cikisSor, cekmeceAcik, varildi, onBitir]);
+  useGeriTusu(geriTusu);
 
   if (konumYok || konumBekleme) {
     return (
