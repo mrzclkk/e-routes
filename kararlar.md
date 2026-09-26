@@ -4415,3 +4415,37 @@ Sınırlı kapsamlı iş: tasarım sohbette onaylandı, spec/plan dosyası yok.
 **iOS kontrolü (simülatör, 2026-09-26):** sürüş ekranında soldan kenar kaydırması ekrandan
 çıkarmıyor — jesti harita alıyor; S2'nin iOS karşılığı yok. Yol Tarifi ✕ (artık `onClose`)
 rotayı silip ana ekrana dönüyor.
+
+## 2026-09-26 — Android harita pinleri (Faz 2a, alt iş C) (Selim)
+
+Fark listesi S5 (istasyon pinleri ikonsuz, seçili balon kesik, küme/il balonları yarım daire) ve
+N5 (rota süre etiketleri ilk çizimde yazısız). Kullanıcı kısıtı: pinler iOS'taki gibi görünsün —
+görünüme dokunulmadı, yalnız bitmap'in **ne zaman** alındığı değişti.
+
+**Kök neden:** `react-native-maps` (1.27, yeni mimari) Android'de özel pini, görünümün ilk alt
+öğesi yerleştiği anda (`MarkerManager.addView` → `onLayoutChange` → `MapMarker.update(w, h)`)
+bitmap'e çeviriyor — yerleşim geçişinin ORTASINDA; daire, şimşek glifi, uç ve etiket metni henüz
+yerleşmemiş. `tracksViewChanges={false}` ile başlayan pin bir daha çizilmiyor. Kanıt: yalnız
+istasyon pininde geçici `tracksViewChanges={true}` → pin ikonuyla, seçili balon ucu ve etiketiyle
+eksiksiz çizildi. iOS'ta bitmap başka yoldan alınıyor, sorun yok. (`4a944b5`'in ikon fontu
+beklemesi gerekli ama Android'e yetmiyordu.)
+
+**Çözüm:** `HaritaPini` (`src/components/HaritaPini.tsx`) — `Marker`'ı sarar; `tracksViewChanges`
+değerini `useIlkCizimIzleme` (`src/components/ilkCizimIzleme.ts`) veriyor: Android'de izleme
+**açık** başlar, bir sonraki render'da (`setTimeout` 0) kapanır. Kütüphane kapanışta son bir kez
+çiziyor ("Let it render one more time", `MapMarker.updateTracksViewChanges`); bu ikinci commit
+ilkinin yerleşimi bittikten sonra uygulandığı için çizim tam yerleşimle oluyor — zamanlama
+tahmini yok. iOS'ta izleme hiç açılmaz. Test: `tests/ilkCizimIzleme.test.ts`.
+
+**Kural:** özel görünümlü her harita pini `HaritaPini` kullanır, `Marker` +
+`tracksViewChanges={false}` değil. Görünüm değişince `key` değişmeye devam eder (yukarıdaki
+"marker bitmap tuzağı" — yeni örnek, yeni ilk çizim).
+
+**Değerlendirilen:** `Marker.redraw()` komutu — her pine ref gerekiyor ve Fabric'te komutun görünüm
+yerleşmeden gidip gitmeyeceği belirsiz. Sürekli `tracksViewChanges={true}` — pahalı (performans
+turu, yukarıda).
+
+**Doğrulama (2026-09-26):** emülatörde istasyon, seçili balon, küme, rota süre etiketleri, bitiş
+pini, sürüş başlangıç noktası; iOS simülatöründe aynı görünümler yan yana — aynı. Ülke ölçeğindeki
+il balonları emülatörde iki parmakla uzaklaştırılamadığı için gözle görülmedi (aynı
+`ClusterMarker` + `HaritaPini` yolu); telefonda bakılacak.
