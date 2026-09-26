@@ -95,6 +95,11 @@ export const colors = {
   onInk: '#FFFFFF',
   /** Modal/overlay arka plan karartması (NavScreen çıkış onayı). */
   scrim: 'rgba(13, 34, 51, 0.45)',
+  /**
+   * Android dokunma dalgası (Material ripple) — mürekkebin %12'si. Yalnız
+   * `PressableScale`'in Android dalı kullanıyor (spec 2026-09-25, alt iş A).
+   */
+  ripple: 'rgba(13, 34, 51, 0.12)',
 
   /**
    * Rotanın GEÇİLMİŞ kısmı (RouteScreen, canlı takip). Saydam gri —
@@ -178,6 +183,8 @@ export const fonts = {
  * Tip ölçeği — Apple'ın iOS ölçeğine hizalandı. Gövde 17 (Apple'ın gövde
  * boyu), başlıklar 34/28 ile belirgin şekilde iri ve sıkı harf aralıklı.
  * Sekiz anahtarın hepsi Faz 1'den beri korunuyor; yalnız değerler değişti.
+ * Android'de negatif harf aralığı 0 (Roboto'da sıkışık duruyor; boyutlar aynı —
+ * spec 2026-09-25, alt iş A).
  */
 export const type = {
   display: {
@@ -185,7 +192,7 @@ export const type = {
     fontSize: 34,
     lineHeight: 41,
     fontWeight: '700',
-    letterSpacing: -0.4,
+    letterSpacing: Platform.select({ ios: -0.4, default: 0 }),
     color: colors.ink,
   },
   title: {
@@ -193,7 +200,7 @@ export const type = {
     fontSize: 28,
     lineHeight: 34,
     fontWeight: '700',
-    letterSpacing: -0.3,
+    letterSpacing: Platform.select({ ios: -0.3, default: 0 }),
     color: colors.ink,
   },
   subtitle: {
@@ -201,7 +208,7 @@ export const type = {
     fontSize: 20,
     lineHeight: 25,
     fontWeight: '600',
-    letterSpacing: -0.2,
+    letterSpacing: Platform.select({ ios: -0.2, default: 0 }),
     color: colors.ink,
   },
   body: {
@@ -234,7 +241,7 @@ export const type = {
     fontSize: 34,
     lineHeight: 41,
     fontWeight: '700',
-    letterSpacing: -0.4,
+    letterSpacing: Platform.select({ ios: -0.4, default: 0 }),
     color: colors.ink,
   },
   /** V2 — bölüm başlığı ("Son Arananlar ›"). */
@@ -243,7 +250,7 @@ export const type = {
     fontSize: 22,
     lineHeight: 28,
     fontWeight: '700',
-    letterSpacing: -0.26,
+    letterSpacing: Platform.select({ ios: -0.26, default: 0 }),
     color: colors.ink,
   },
   /** V2 — liste satırı başlığı. */
