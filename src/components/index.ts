@@ -58,5 +58,6 @@ export {
 } from '@/components/SheetBackground';
 export { default as SheetHeader } from '@/components/SheetHeader';
 export { default as ClusterMarker } from '@/components/ClusterMarker';
+export { default as HaritaPini } from '@/components/HaritaPini';
 export { default as StationMarker } from '@/components/StationMarker';
 export { default as RouteLabelMarker } from '@/components/RouteLabelMarker';
