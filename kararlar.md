@@ -4339,3 +4339,36 @@ emülatörde Konum Doğruluğu kapalıyken açılış + arka plan/ön plan + kon
 biliniyorken "beni bul": `CHECK_SETTINGS` sayısı 0, konum Serdivan'da, yakındaki
 istasyonlar doğru. "Konum yokken beni bul" yolu emülatörde üretilemedi (`geo fix`
 GPS'i anında besliyor) — birim testi + kod okumasıyla doğrulandı.
+
+## 2026-09-25 — Android tasarım dili (Faz 2a, alt iş A) (Selim)
+
+Spec: [`docs/superpowers/specs/2026-09-25-android-tasarim-dili-tasarim.md`](docs/superpowers/specs/2026-09-25-android-tasarim-dili-tasarim.md) ·
+Plan: [`docs/superpowers/plans/2026-09-25-android-tasarim-dili.md`](docs/superpowers/plans/2026-09-25-android-tasarim-dili.md)
+
+| Konu         | Karar                                                                                                                    |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| Yüzey        | Opak Material (`Glass.android.tsx`): beyaz + `colors.line` kenarlık + `elevation.floating`; gece `groupedBackgroundDark` |
+| Seçim menüsü | Android'de alttan açılan sayfa (`actionSheet.android.ts` → `secimDeposu.ts` → `SecimMenusu`, `Sheet` üzerine)            |
+| İkonlar      | MaterialCommunityIcons kalır (Material Symbols'e geçilmedi)                                                              |
+| Dokunma      | Android'de ripple (`colors.ripple`), ölçek/solma yok; titreşim aynı; pasif düğmenin statik opaklığı korunur              |
+| Tipografi    | Boyutlar aynı; Android'de negatif harf aralığı 0                                                                         |
+
+**Sahiplik notu:** `src/components/secimDeposu.ts` biçim olarak bir depo (modül düzeyinde durum +
+`useSyncExternalStore`), ama **bilerek `src/store/`'da (Mirza) değil `src/components/`'ta**: içeriği
+yalnız Android seçim menüsünün geçici görünüm durumu (hangi menü açık, hangi seçenekler) — veri
+katmanıyla ilgisi yok, onu yalnız `actionSheet.android.ts` ve `SecimMenusu` kullanıyor.
+
+**Tuzaklar:**
+
+- Android `Alert` en fazla 3 düğme gösteriyor, fazlası sessizce kayboluyor — Android'de seçim
+  için `secimSor` kullan, `Alert.alert`'e 3'ten fazla düğme verme.
+- **Yeni bir platform dosyası (`X.android.tsx` / `.android.ts`) ekleyince Metro'yu `--clear` ile
+  yeniden başlat.** Çalışan Metro, daha önce çözümlediği içe aktarmayı eski (iOS) dosyaya
+  bağlamayı sürdürüyor; yeni dosya devreye girmiyor (2026-09-26'da yaşandı).
+- Aynı klasörde yalnız büyük/küçük harfle ayrılan iki modül adı (`secimMenusu.ts` +
+  `SecimMenusu.tsx`) macOS'te çakışıyor (TS1149, eslint `import/no-unresolved`) — depo bu yüzden
+  `secimDeposu.ts`.
+- Platform dosyası tipini iOS dosyasından `import type` ile alır; tip denetimi iOS dosyasına göre
+  yapılıyor (TypeScript platform uzantılarını bilmiyor).
+- `Glass.tsx` içindeki eski `Platform.OS === 'android'` dalları artık ölü kod (Android
+  `Glass.android.tsx`'i kullanıyor) — iOS dosyasına dokunmama kuralı gereği temizlenmedi.

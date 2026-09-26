@@ -1,4 +1,11 @@
-import { StyleSheet, View, type ColorValue, type StyleProp, type ViewStyle } from 'react-native';
+import {
+  Platform,
+  StyleSheet,
+  View,
+  type ColorValue,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 import GlassSurface from '@/components/Glass';
 import Icon, { type IconName } from '@/components/Icon';
 import PressableScale from '@/components/PressableScale';
@@ -36,6 +43,27 @@ export default function CircleButton({
   const icerik =
     children ?? (icon ? <Icon name={icon} size={size * 0.4} color={iconColor} /> : null);
   const olcu = { width: size, height: size, borderRadius: size / 2 };
+
+  // Android cam düğmesi: yüzey DIŞARIDA, dokunulan alan İÇERİDE (`BackButton`
+  // düzeni). Ripple yüzeyin yuvarlak kırpmasıyla sınırlanıyor; dokunulan alanı
+  // kırpmak yüzeyin gölgesini de keserdi (son gözden geçirme 2026-09-26). iOS
+  // yolu aşağıda aynen — basma animasyonu bütün düğmeyi küçültmeye devam ediyor.
+  if (Platform.OS === 'android' && variant === 'glass') {
+    return (
+      <GlassSurface radius={radius.pill} strong style={[olcu, style]}>
+        <PressableScale
+          feedback="icon"
+          accessibilityRole="button"
+          accessibilityLabel={accessibilityLabel}
+          onPress={onPress}
+          hitSlop={ek}
+          style={[olcu, styles.orta]}
+        >
+          {icerik}
+        </PressableScale>
+      </GlassSurface>
+    );
+  }
 
   return (
     <PressableScale

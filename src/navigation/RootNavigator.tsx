@@ -1,4 +1,4 @@
-import { ActivityIndicator, View, StyleSheet } from 'react-native';
+import { ActivityIndicator, Platform, View, StyleSheet } from 'react-native';
 import { NavigationContainer, type Theme } from '@react-navigation/native';
 import {
   createNativeStackNavigator,
@@ -13,6 +13,7 @@ import NavScreen from '@/screens/NavScreen';
 import RateStationScreen from '@/screens/RateStationScreen';
 import AccountScreen from '@/screens/AccountScreen';
 import PreferencesScreen from '@/screens/PreferencesScreen';
+import SecimMenusu from '@/components/SecimMenusu';
 import MapModesScreen from '@/screens/MapModesScreen';
 import StationFiltersScreen from '@/screens/StationFiltersScreen';
 import VehiclesScreen from '@/screens/VehiclesScreen';
@@ -147,6 +148,8 @@ export default function RootNavigator() {
           </Stack.Group>
         )}
       </Stack.Navigator>
+      {/* Android seçim menüsü (spec 2026-09-25): `secimSor` Android'de buraya çizer. */}
+      {Platform.OS === 'android' ? <SecimMenusu /> : null}
     </NavigationContainer>
   );
 }
