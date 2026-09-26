@@ -1,5 +1,4 @@
-import { Marker } from 'react-native-maps';
-import { ClusterMarker, StationMarker } from '@/components';
+import { ClusterMarker, HaritaPini, StationMarker } from '@/components';
 import { useMapStations, type UseMapStationsOptions } from '@/hooks';
 import { useHome } from '@/screens/home/HomeContext';
 import type { ConnectorType, Station, StationCategory } from '@/types';
@@ -41,12 +40,11 @@ export default function StationLayer({
         if (oge.kind === 'station') {
           const secili = oge.station.id === selectedStationId;
           return (
-            <Marker
+            <HaritaPini
               key={`${oge.id}${secili ? ':secili' : ''}${etiketliZoom || secili ? ':etiket' : ''}`}
               coordinate={oge.coords}
               anchor={secili ? { x: 0.5, y: 1 } : { x: 0.5, y: 0.5 }}
               zIndex={secili ? 1 : 0}
-              tracksViewChanges={false}
               onPress={(olay) => {
                 olay.stopPropagation();
                 onSelectStation(oge.station);
@@ -57,15 +55,14 @@ export default function StationLayer({
                 selected={secili}
                 label={etiketliZoom || secili ? kisaltIsim(oge.station.name) : undefined}
               />
-            </Marker>
+            </HaritaPini>
           );
         }
         if (oge.kind === 'cluster') {
           return (
-            <Marker
+            <HaritaPini
               key={`${oge.id}:${oge.count}`}
               coordinate={oge.coords}
-              tracksViewChanges={false}
               onPress={(olay) => {
                 olay.stopPropagation();
                 if (oge.bounds) fitBounds(oge.bounds);
@@ -73,21 +70,20 @@ export default function StationLayer({
               }}
             >
               <ClusterMarker count={oge.count} />
-            </Marker>
+            </HaritaPini>
           );
         }
         return (
-          <Marker
+          <HaritaPini
             key={`${oge.id}:${oge.count}:${oge.label ?? ''}`}
             coordinate={oge.coords}
-            tracksViewChanges={false}
             onPress={(olay) => {
               olay.stopPropagation();
               fitBounds(oge.bounds);
             }}
           >
             <ClusterMarker count={oge.count} label={oge.label ?? oge.province} />
-          </Marker>
+          </HaritaPini>
         );
       })}
     </>

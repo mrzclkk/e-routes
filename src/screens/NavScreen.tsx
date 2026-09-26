@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import MapView, { Marker, Polyline, PROVIDER_GOOGLE, type Region } from 'react-native-maps';
+import MapView, { Polyline, PROVIDER_GOOGLE, type Region } from 'react-native-maps';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { useKeepAwake } from 'expo-keep-awake';
 import { StatusBar } from 'expo-status-bar';
@@ -21,6 +21,7 @@ import {
   Button,
   Card,
   ClusterMarker,
+  HaritaPini,
   Icon,
   IconCircle,
   ListRow,
@@ -643,23 +644,21 @@ function NavRehber({
         {/* Rotanın iki ucu. İşaretsizken çizgi haritada "boşlukta başlayıp
             boşlukta biten" bir şerit gibi duruyordu (kullanıcı geri
             bildirimi); Rota ekranındaki işaretin aynısı. */}
-        <Marker
+        <HaritaPini
           coordinate={route.points[0]}
           anchor={{ x: 0.5, y: 0.5 }}
           title="Rota başlangıcı"
-          tracksViewChanges={false}
         >
           <RouteStartDot />
-        </Marker>
-        <Marker
+        </HaritaPini>
+        <HaritaPini
           coordinate={route.points[route.points.length - 1]}
           anchor={{ x: 0.5, y: 1 }}
           title="Varış"
           zIndex={3}
-          tracksViewChanges={false}
         >
           <RouteEndPin />
-        </Marker>
+        </HaritaPini>
       </MapView>
 
       <SafeAreaView style={styles.ust} edges={['top', 'left', 'right']} pointerEvents="box-none">
@@ -826,10 +825,9 @@ function HaritaOgesi({
 }) {
   if (oge.kind === 'station') {
     return (
-      <Marker
+      <HaritaPini
         coordinate={oge.station.coords}
         anchor={{ x: 0.5, y: eklendi ? 1 : 0.5 }}
-        tracksViewChanges={false}
         onPress={(olay) => {
           olay.stopPropagation();
           onPress(oge.station);
@@ -840,14 +838,14 @@ function HaritaOgesi({
           selected={eklendi}
           label={eklendi ? oge.station.name : undefined}
         />
-      </Marker>
+      </HaritaPini>
     );
   }
   if (oge.kind === 'cluster' || oge.kind === 'province') {
     return (
-      <Marker coordinate={oge.coords} anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges={false}>
+      <HaritaPini coordinate={oge.coords} anchor={{ x: 0.5, y: 0.5 }}>
         <ClusterMarker count={oge.count} />
-      </Marker>
+      </HaritaPini>
     );
   }
   return null;
