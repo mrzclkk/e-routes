@@ -88,7 +88,9 @@ const styles = StyleSheet.create({
   dolu: { flex: 1, backgroundColor: colors.groupedBackground },
   icerik: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, gap: spacing.lg },
   karoSatiri: { flexDirection: 'row', gap: spacing.lg, justifyContent: 'center' },
-  karoKap: { alignItems: 'center', gap: spacing.xs },
+  // Yarıçap: Android ripple'ı kutucuk + etiket alanına yuvarlak kırpılsın
+  // (`rippleKirpma`); zemini olmadığı için iOS'ta görünür fark yok.
+  karoKap: { alignItems: 'center', gap: spacing.xs, borderRadius: radius.md },
   karo: {
     width: KARO_BOYUT,
     height: KARO_BOYUT,

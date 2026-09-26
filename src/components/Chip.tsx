@@ -61,6 +61,7 @@ export default function Chip({
       accessibilityState={menu ? undefined : { checked: selected }}
       accessibilityLabel={accessibilityLabel ?? label}
       onPress={onPress}
+      style={styles.dokunma}
     >
       <Animated.View style={[styles.hap, zemin]}>
         {icon ? <Icon name={icon} size={14} color={metinRengi} /> : null}
@@ -74,6 +75,9 @@ export default function Chip({
 }
 
 const styles = StyleSheet.create({
+  // Dokunulan alan da hap kadar yuvarlak: Android ripple'ı buna kırpılıyor
+  // (`rippleKirpma`). Zemini olmadığı için iOS'ta görünür fark yok.
+  dokunma: { borderRadius: radius.pill },
   hap: {
     flexDirection: 'row',
     alignItems: 'center',
