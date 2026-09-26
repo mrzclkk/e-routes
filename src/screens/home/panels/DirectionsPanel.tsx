@@ -35,6 +35,8 @@ type Props = {
   planner: UseRoutePlannerResult;
   corridorVisible: boolean;
   onToggleCorridor: () => void;
+  /** ✕ — rotayı da siler. `HomeScreen`'de: Android geri tuşu aynı yolu kullanıyor. */
+  onClose: () => void;
 };
 
 /**
@@ -42,7 +44,12 @@ type Props = {
  * çipleri, rota kartları, rota üstü istasyonlar önizlemesi. ODbL atfı
  * zorunlu (kararlar.md → rota gösteren her yüzey).
  */
-export default function DirectionsPanel({ planner, corridorVisible, onToggleCorridor }: Props) {
+export default function DirectionsPanel({
+  planner,
+  corridorVisible,
+  onToggleCorridor,
+  onClose,
+}: Props) {
   const navigation = useNavigation();
   const { dispatch } = useSheet();
   const tomtomAtfi = useTomTomAttribution();
@@ -63,7 +70,6 @@ export default function DirectionsPanel({ planner, corridorVisible, onToggleCorr
     swap,
     removeStop,
     select,
-    clear,
   } = planner;
 
   // `Date.now()` render sırasında OKUNMAZ (React Compiler saflık kuralı) —
@@ -75,11 +81,6 @@ export default function DirectionsPanel({ planner, corridorVisible, onToggleCorr
     const id = setTimeout(() => setSimdi(Date.now()), 0);
     return () => clearTimeout(id);
   }, [selected?.id]);
-
-  const kapat = () => {
-    clear();
-    dispatch({ type: 'pop' });
-  };
 
   const aracSec = () => {
     if (vehicles.length === 0) return;
@@ -120,7 +121,7 @@ export default function DirectionsPanel({ planner, corridorVisible, onToggleCorr
 
   return (
     <View style={styles.kap}>
-      <SheetHeader layout="large" title="Yol Tarifi" onClose={kapat} />
+      <SheetHeader layout="large" title="Yol Tarifi" onClose={onClose} />
       <BottomSheetScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.govde}

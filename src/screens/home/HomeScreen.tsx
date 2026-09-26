@@ -22,6 +22,8 @@ import StationPanel from '@/screens/home/panels/StationPanel';
 import RouteLayer from '@/screens/home/map/RouteLayer';
 import StationLayer from '@/screens/home/map/StationLayer';
 import { useRoutePlanner } from '@/screens/home/useRoutePlanner';
+import { useGeriTusu } from '@/navigation/useGeriTusu';
+import { anaEkranGeriEylemi } from '@/utils/geriTusu';
 import type { PanelEntry } from '@/utils/sheetPanels';
 import type { Coords, Station } from '@/types';
 import { colors, spacing, type as typeScale } from '@/theme';
@@ -47,7 +49,7 @@ export default function HomeScreen() {
 function HomeIcerik() {
   const insets = useSafeAreaInsets();
   const { location, viewport, setTrackingMode, focusCoords } = useHome();
-  const { top, dispatch, metrics } = useSheet();
+  const { state, top, dispatch, metrics } = useSheet();
   const { defaultVehicle } = useVehicles();
   const planner = useRoutePlanner();
   // Rota üstü istasyon pinlerini haritada geçici gizleme (DirectionsPanel çipi).
@@ -85,6 +87,32 @@ function HomeIcerik() {
     },
     [dispatch, focusCoords],
   );
+
+  /** Yol tarifini kapatmak rotayı da siler — panelin ✕'i ve Android geri tuşu aynı yol. */
+  const yolTarifiniKapat = useCallback(() => {
+    planner.clear();
+    dispatch({ type: 'pop' });
+  }, [planner, dispatch]);
+
+  // Android geri tuşu (fark listesi S1): en üstteki panel ✕ ile aynı şekilde
+  // kapanır, sonra sayfa kapsüle iner; ikisi de yoksa varsayılan (çıkış).
+  // Konum izni okunurken sayfa henüz çizilmedi — o arada görünmez bir
+  // basamak değişikliği yutmasın, varsayılana bıraksın.
+  const geriTusu = useCallback(() => {
+    if (location.status === 'checking') return false;
+    switch (anaEkranGeriEylemi(state)) {
+      case 'paneliKapat':
+        if (top.panel.kind === 'directions') yolTarifiniKapat();
+        else dispatch({ type: 'pop' });
+        return true;
+      case 'sayfayiIndir':
+        dispatch({ type: 'setDetent', detent: 'collapsed' });
+        return true;
+      case null:
+        return false;
+    }
+  }, [location.status, state, top.panel.kind, yolTarifiniKapat, dispatch]);
+  useGeriTusu(geriTusu);
 
   // Harita üstündeki istasyon katmanı: kategori paneli açıksa o kategoriye
   // süzülmüş, değilse 'all' (yalnızca kullanıcının filtreleri — B7).
@@ -155,6 +183,7 @@ function HomeIcerik() {
               planner={planner}
               corridorVisible={corridorVisible}
               onToggleCorridor={() => setCorridorVisible((v) => !v)}
+              onClose={yolTarifiniKapat}
             />
           );
         case 'routeStations':
@@ -171,7 +200,7 @@ function HomeIcerik() {
           return <StationListPanel onSelectStation={istasyonAc} />;
       }
     },
-    [planner, corridorVisible, yolTarifiIcin, dispatch, istasyonAc],
+    [planner, corridorVisible, yolTarifiIcin, dispatch, istasyonAc, yolTarifiniKapat],
   );
 
   // İzin durumu okunana kadar bekliyoruz: kart "izin gerekli" deyip sonra
