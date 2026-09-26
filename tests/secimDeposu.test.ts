@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-type Depo = typeof import('@/components/secimMenusu');
+type Depo = typeof import('@/components/secimDeposu');
 let depo: Depo;
 
 // Depo modül düzeyinde durum tutuyor; her test taze bir kopyayla başlasın.
 beforeEach(async () => {
   vi.resetModules();
-  depo = await import('@/components/secimMenusu');
+  depo = await import('@/components/secimDeposu');
 });
 
 function istek(onPresler: (() => void)[] = [vi.fn(), vi.fn()]) {
@@ -16,7 +16,7 @@ function istek(onPresler: (() => void)[] = [vi.fn(), vi.fn()]) {
   };
 }
 
-describe('secimMenusu — Android seçim menüsü deposu (spec 2026-09-25)', () => {
+describe('secimDeposu — Android seçim menüsü deposu (spec 2026-09-25)', () => {
   it('secimIste isteği açar ve dinleyiciye haber verir', () => {
     const dinleyici = vi.fn();
     depo.secimAboneOl(dinleyici);
