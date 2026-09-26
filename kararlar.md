@@ -4372,3 +4372,46 @@ katmanıyla ilgisi yok, onu yalnız `actionSheet.android.ts` ve `SecimMenusu` ku
   yapılıyor (TypeScript platform uzantılarını bilmiyor).
 - `Glass.tsx` içindeki eski `Platform.OS === 'android'` dalları artık ölü kod (Android
   `Glass.android.tsx`'i kullanıyor) — iOS dosyasına dokunmama kuralı gereği temizlenmedi.
+
+## 2026-09-26 — Android geri tuşu (Faz 2a, alt iş B) (Selim)
+
+Fark listesi S1 (panel açıkken geri uygulamayı kapatıyordu) ve S2 (sürüşte onaysız çıkış).
+Sınırlı kapsamlı iş: tasarım sohbette onaylandı, spec/plan dosyası yok.
+
+| Konu       | Karar                                                                                                                                                              |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Mekanizma  | `useGeriTusu(dinleyici)` (`src/navigation/`): `BackHandler`'ı yalnız ekran **odaktayken** dinler; `true` tüketir, `false` → React Navigation → Android varsayılanı |
+| Karar yeri | Saf fonksiyonlar `src/utils/geriTusu.ts` (`anaEkranGeriEylemi`, `surusGeriEylemi`), testleri `tests/geriTusu.test.ts`                                              |
+| Ana ekran  | En üst panel kapanır (✕ ile aynı) → panel yoksa sayfa kapsüle iner (açılış orta basamakta) → kapsüldeyse varsayılan (çıkış)                                        |
+| Sürüş      | Açık "Navigasyonu bitir?" kutusu kapanır → açık çekmece iner → varışta onaysız biter → aksi hâlde kutu açılır; "Konum gerekli" kartında varsayılan                 |
+| Yol Tarifi | Kapatma (`planner.clear()` + `pop`) `HomeScreen`'e taşındı, panele `onClose` prop'u — ✕ ve geri tuşu aynı yol                                                      |
+| iOS        | Değişmez: `BackHandler` Android'e özgü, hook Android dışında hiç abone olmuyor                                                                                     |
+
+**Ölçülen (emülatör, 2026-09-26):**
+
+- Android varsayılanı kökte Activity'yi **bitiriyor**, arka plana atmıyor: debug'da da, release
+  APK'da da (başlatıcıdan açılmış görevde bile). Uygulama yeniden açılınca JS yeniden `Running
+"main"`, panel/rota sıfır. S1'in "JS durumu sıfır" kısmı buydu. Kapatılacak bir şey varken geri
+  bu yüzden asla varsayılana düşmüyor; kökte çıkışı arka plana almak native kod ister — yapılmadı.
+- Klavye: geri **jestinde** klavyeyi sistem kapatıyor, dinleyici hiç çağrılmıyor (doğru). Doğrudan
+  `KEYCODE_BACK` (`adb shell input keyevent 4`) klavyeyi atlayıp dinleyiciye geliyor → arama paneli
+  klavyeyle birlikte kapanıyor. `Keyboard.isVisible()` ile ayırmak denendi ve **geri alındı**: 3
+  turdan birinde sistem klavyesi açıkken `false` döndü (RN `keyboardDidShow` yaymadı). Tersi
+  (`keyboardDidHide` kaçarsa takılı `true`) geri tuşunu kilitlerdi — paneli klavyeyle kapatmaktan
+  kötü. Üç düğmeli gezinme hangi yolu izliyor, telefonda doğrulanacak (fark listesi N15).
+
+**Tuzaklar:**
+
+- `BackHandler` en son ekleneni önce çağırıyor ve çocuk effect'ler ebeveynden önce çalışıyor —
+  paneller ayrı ayrı dinlerse sıra montaj zamanlamasına kalır. Ekran başına **tek** dinleyici.
+- React Navigation'ın kendi dinleyicisi (`NavigationContainer`) geri gidecek ekran yoksa `false`
+  döndürüp sıradakine bırakıyor; ana ekranın dinleyicisi ondan önce kaydolsa da çalışıyor.
+- Dinleyiciyi `useFocusEffect` ile bağla: ana ekranın üstünde form sayfası açıkken ana ekran odakta
+  değil, geri o sayfayı kapatmaya devam etsin.
+- Emülatörde geri jestini `adb shell input swipe 2 1200 600 1200 250` taklit ediyor;
+  `input keyevent 4` klavye açıkken farklı davranıyor (yukarıda). Doğrularken Fast Refresh
+  değişikliği her zaman uygulamayabiliyor — şüphede uygulamayı kapatıp yeniden aç.
+
+**iOS kontrolü (simülatör, 2026-09-26):** sürüş ekranında soldan kenar kaydırması ekrandan
+çıkarmıyor — jesti harita alıyor; S2'nin iOS karşılığı yok. Yol Tarifi ✕ (artık `onClose`)
+rotayı silip ana ekrana dönüyor.
