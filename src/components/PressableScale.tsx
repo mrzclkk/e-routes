@@ -1,4 +1,5 @@
 import {
+  Platform,
   Pressable,
   StyleSheet,
   type GestureResponderEvent,
@@ -13,7 +14,7 @@ import Animated, {
   withSpring,
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
-import { motion } from '@/theme';
+import { colors, motion } from '@/theme';
 
 export type PressFeedback = 'row' | 'tile' | 'icon' | 'toggle' | 'critical' | 'none';
 
@@ -38,6 +39,15 @@ function titret(tur: Titresim) {
   else if (tur === 'orta')
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => undefined);
 }
+
+/**
+ * Android (spec 2026-09-25, alt iş A): Material dokunma dalgası; ölçek ve
+ * solma yok. Animasyon hedefleri 1'e sabitleniyor ki çağıranın statik
+ * opaklığı (pasif düğmenin %45'i) aşağıdaki çarpanla aynen korunsun.
+ * Titreşim tablosu iki platformda ortak.
+ */
+const ANDROID = Platform.OS === 'android';
+const RIPPLE = { color: colors.ripple, foreground: true } as const;
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -69,7 +79,10 @@ export default function PressableScale({
   children,
   ...rest
 }: PressableScaleProps) {
-  const { olcek, opaklik, titresim } = AYAR[feedback];
+  const ayar = AYAR[feedback];
+  const olcek = ANDROID ? 1 : ayar.olcek;
+  const opaklik = ANDROID ? 1 : ayar.opaklik;
+  const { titresim } = ayar;
   const azHareket = useReducedMotion();
   const basili = useSharedValue(0);
   // Çağıranın statik opaklığı (ör. Button'ın pasif hâli 0.45) çarpan olarak
@@ -89,6 +102,7 @@ export default function PressableScale({
   return (
     <AnimatedPressable
       {...rest}
+      android_ripple={rest.android_ripple ?? (ANDROID && feedback !== 'none' ? RIPPLE : undefined)}
       style={[style, animasyon]}
       onPressIn={(e: GestureResponderEvent) => {
         basili.set(withSpring(1, motion.pressSpring));
