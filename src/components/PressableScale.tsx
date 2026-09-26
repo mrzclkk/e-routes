@@ -14,6 +14,7 @@ import Animated, {
   withSpring,
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
+import { rippleKirpmasi } from '@/components/rippleKirpma';
 import { colors, motion } from '@/theme';
 
 export type PressFeedback = 'row' | 'tile' | 'icon' | 'toggle' | 'critical' | 'none';
@@ -88,8 +89,11 @@ export default function PressableScale({
   // Çağıranın statik opaklığı (ör. Button'ın pasif hâli 0.45) çarpan olarak
   // korunur: `[style, animasyon]`da sonraki kazandığı için animasyonun
   // `opacity: 1`'i onu eziyor, devre dışı butonlar etkin görünüyordu.
-  const statikOpaklik = StyleSheet.flatten(style)?.opacity;
+  const duzStil = StyleSheet.flatten(style);
+  const statikOpaklik = duzStil?.opacity;
   const tabanOpaklik = typeof statikOpaklik === 'number' ? statikOpaklik : 1;
+  // Android ripple'ı düğmenin yuvarlak köşesine kırpılsın (bkz. `rippleKirpma`).
+  const kirp = rippleKirpmasi(duzStil, ANDROID);
 
   const animasyon = useAnimatedStyle(() => {
     const t = basili.get();
@@ -103,7 +107,7 @@ export default function PressableScale({
     <AnimatedPressable
       {...rest}
       android_ripple={rest.android_ripple ?? (ANDROID && feedback !== 'none' ? RIPPLE : undefined)}
-      style={[style, animasyon]}
+      style={[style, kirp, animasyon]}
       onPressIn={(e: GestureResponderEvent) => {
         basili.set(withSpring(1, motion.pressSpring));
         onPressIn?.(e);
