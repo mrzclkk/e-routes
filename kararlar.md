@@ -4510,3 +4510,27 @@ android.permission.ACCESS_FINE_LOCATION user-fixed`.
 **Kapsam dışı:** N13'ün asıl kısmı (iç mekânda Google Konum Doğruluğu kapalıyken konum gelmemesi,
 `enableNetworkProviderAsync`) — telefon gerekiyor. NavScreen içinde ikinci bir hassasiyet kontrolü
 yok; sürüşe tek giriş "Başlat".
+
+## 2026-09-27 — Android sürüş ekranı kenarları (fark listesi S3, N4) (Selim)
+
+Sınırlı kapsamlı iş: tasarım sohbette onaylandı, spec/plan dosyası yok.
+
+| Konu              | Karar                                                                                                                                                                                                       |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Alt kapsül (S3)   | `collapsedBottomGap` → `sayfaAltBoslugu(inset, os)`: Android'de `inset + spacing.sm` (kapsül gezinme çubuğunun tamamen üstünde), iOS'ta `inset − 6` aynen. **Tek kural**, eşik yok — hareketli gezinmede de |
+| Yerel pusula (N4) | Sürüş ekranında `showsCompass={false}` (ana ekran zaten gizliyordu). Takip modunda işlevsiz; `mapPadding.top` ile indirmek geri düğmesi/manevra şeridiyle çakışıyor ya da kamerayı kaydırıyor               |
+
+**Ölçülen (emülatör, 2026-09-27):** 3 tuşlu gezinmede çubuk 48dp ve opak (Android'in kontrast
+perdesi); iOS formülü sürüşün kapalı kartını çubuğun 6dp içine sokuyordu — "Bitir"in altı ve kartın
+alt köşeleri kesikti. Hareketli gezinmede jest alanı 24dp. Değişiklikten sonra kapsül iki modda da
+çubuğun üstünde ~8dp boşlukla duruyor (hareketli gezinmede eskisinden ~14dp yukarıda); ana ekranın
+kapalı basamağı, harita dolgusu ve Google logosu aynı formülden geldiği için birlikte kaydı.
+
+**Tuzaklar:**
+
+- Gezinme modunu uygulama açıkken değiştirince (`adb shell cmd overlay enable-exclusive --category
+com.android.internal.systemui.navbar.threebutton` / `…gestural`) açık ekran yeni alt boşluğu
+  hemen almayabiliyor ve gezinme tuşları bir süre soluk görünüyor — ekranı yeniden açıp bak.
+- Google'ın iOS pusulası yalnız harita dönünce çıkıyor; simülatörde yön olmadığı için sürüş
+  ekranında hiç görünmez. iOS'taki yerini gerçek cihazda gör.
+- Sürüş ekranının gece hâli 3 tuşlu gezinmede denenmedi (gündüz ölçüldü; fark listesi S10).
