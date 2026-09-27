@@ -7,9 +7,10 @@ import {
   locationErrorMessage,
   requestPermission,
   servicesEnabled,
+  servicesOffMessage,
   watchCoords,
 } from '@/services/location';
-import type { Coords } from '@/types';
+import type { Coords, LocationPermission } from '@/types';
 
 /**
  * Canlı cihaz konumu ve izin akışı.
@@ -59,8 +60,25 @@ export interface UseLocationResult {
    * yerine "Ayarları aç" göstermeli.
    */
   canAskAgain: boolean;
+  /**
+   * Konum hassas mı, yaklaşık mı (Android "Tam konumu kullan" kapalı, iOS
+   * "Tam Konum" kapalı)? Yaklaşıkta konum yine akıyor ama ~1–3 km kayık; ekran bunu
+   * belli eder ve sürüşten önce hassas konum ister. İzin durumu okunana kadar
+   * `true` — açılışta uyarı yanıp sönmesin.
+   */
+  precise: boolean;
   /** İzni iste. Ekrandaki "Konum iznini ver" butonu bunu çağırıyor. */
   request: () => Promise<void>;
+  /**
+   * İzni yeniden ister; sonunda konum hassas mı döner.
+   *
+   * Android 12+'da yaklaşık izin varken bu istek sistemin "hassasa yükselt"
+   * penceresini açıyor. Pencere iki kez reddedilince sistem bir daha açmıyor
+   * (ve `canAskAgain` yine `true` — önceden bilinemiyor); iOS'ta uygulama
+   * içinden yükseltme yok. İkisinde de `false` döner → çağıran Ayarlar'a
+   * yönlendirir. Başka bir istek sürerken `false` döner, pencere açmaz.
+   */
+  requestPrecise: () => Promise<boolean>;
   /**
    * Taze, tek seferlik okuma. Dinleyici zaten güncelliyor; bu elle tazeleme.
    * Sonucu da döndürür (`null` = başarısız) — "canlı konuma dön" gibi bir
@@ -78,6 +96,7 @@ interface State {
   speed: number | null;
   error: string | null;
   canAskAgain: boolean;
+  precise: boolean;
 }
 
 const INITIAL: State = {
@@ -88,10 +107,8 @@ const INITIAL: State = {
   speed: null,
   error: null,
   canAskAgain: true,
+  precise: true,
 };
-
-const SERVICES_OFF =
-  'Cihazının konum servisi kapalı. Ayarlar → Gizlilik ve Güvenlik → Konum Servisleri’nden açman gerekiyor.';
 
 export function useLocation(): UseLocationResult {
   const [state, setState] = useState<State>(INITIAL);
@@ -176,13 +193,18 @@ export function useLocation(): UseLocationResult {
    * `sor` true ise sistem penceresi açılır; false ise yalnızca mevcut durum
    * okunur. Aynı fonksiyonun iki modu olmasının sebebi, iki yolun da tam
    * olarak aynı sonrasını çalıştırması gerekmesi.
+   *
+   * Sistemin verdiği izni döndürür (okunamadıysa `null`) — daha yeni bir
+   * değerlendirme bu cevabı ekrana yansıtmasa bile cevap sistemin güncel
+   * kararı; `requestPrecise` sonucu buradan okuyor.
    */
   const degerlendir = useCallback(
-    async (sor: boolean) => {
+    async (sor: boolean): Promise<LocationPermission | null> => {
       const evaluation = ++evaluationRef.current;
+      let izin: LocationPermission | null = null;
       try {
-        const izin = sor ? await requestPermission() : await getPermission();
-        if (!canlıRef.current || evaluation !== evaluationRef.current) return;
+        izin = sor ? await requestPermission() : await getPermission();
+        if (!canlıRef.current || evaluation !== evaluationRef.current) return izin;
 
         if (!izin.granted) {
           dinlemeyiDurdur();
@@ -195,15 +217,16 @@ export function useLocation(): UseLocationResult {
               speed: null,
               error: null,
               canAskAgain: izin.canAskAgain,
+              precise: false,
             });
           }
-          return;
+          return izin;
         }
 
         // İzin ayrı, cihazın konum servisi ayrı: izin verilmiş olsa bile
         // servis kapalıysa hiçbir sabit gelmez ve ekran sonsuza kadar bekler.
         const enabled = await servicesEnabled();
-        if (!canlıRef.current || evaluation !== evaluationRef.current) return;
+        if (!canlıRef.current || evaluation !== evaluationRef.current) return izin;
         if (!enabled) {
           dinlemeyiDurdur();
           if (canlıRef.current) {
@@ -213,17 +236,26 @@ export function useLocation(): UseLocationResult {
               live: false,
               heading: null,
               speed: null,
-              error: SERVICES_OFF,
+              error: servicesOffMessage(),
               // İzin zaten var; tekrar sormak bu durumu düzeltmez.
               canAskAgain: false,
+              precise: izin.precise,
             });
           }
-          return;
+          return izin;
         }
 
-        if (!canlıRef.current) return;
-        setState((önceki) => ({ ...önceki, status: 'granted', error: null, canAskAgain: true }));
+        if (!canlıRef.current) return izin;
+        const { precise } = izin;
+        setState((önceki) => ({
+          ...önceki,
+          status: 'granted',
+          error: null,
+          canAskAgain: true,
+          precise,
+        }));
         await dinlemeyeBasla();
+        return izin;
       } catch (hata) {
         if (canlıRef.current && evaluation === evaluationRef.current) {
           setState((önceki) => ({
@@ -232,6 +264,7 @@ export function useLocation(): UseLocationResult {
             error: locationErrorMessage(hata),
           }));
         }
+        return izin;
       }
     },
     [dinlemeyeBasla, dinlemeyiDurdur],
@@ -263,15 +296,23 @@ export function useLocation(): UseLocationResult {
     };
   }, [degerlendir]);
 
-  const request = useCallback(async () => {
-    if (izinIstegiRef.current) return;
+  /** Sistem penceresini açan istek; sürerken ikinci çağrı `null` döner. */
+  const izinIste = useCallback(async (): Promise<LocationPermission | null> => {
+    if (izinIstegiRef.current) return null;
     izinIstegiRef.current = true;
     try {
-      await degerlendir(true);
+      return await degerlendir(true);
     } finally {
       izinIstegiRef.current = false;
     }
   }, [degerlendir]);
+
+  const request = useCallback(async () => {
+    await izinIste();
+  }, [izinIste]);
+
+  // `precise` izin yokken zaten `false` (bkz. `toPermission`).
+  const requestPrecise = useCallback(async () => (await izinIste())?.precise ?? false, [izinIste]);
 
   /**
    * Tek seferlik taze okuma. Sonucu DÖNDÜRÜYOR (`Coords | null`) — "canlı
@@ -320,7 +361,9 @@ export function useLocation(): UseLocationResult {
     speed: state.speed,
     error: state.error,
     canAskAgain: state.canAskAgain,
+    precise: state.precise,
     request,
+    requestPrecise,
     refresh,
   };
 }

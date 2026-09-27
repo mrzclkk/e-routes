@@ -25,9 +25,17 @@ vi.mock('@/services/location', () => ({
   servicesEnabled: vi.fn(),
   watchCoords: vi.fn(),
   locationErrorMessage: () => 'Konum alınamadı.',
+  servicesOffMessage: () => 'Konum kapalı.',
 }));
 
-const granted: LocationPermission = { state: 'granted', granted: true, canAskAgain: true };
+const granted: LocationPermission = {
+  state: 'granted',
+  granted: true,
+  canAskAgain: true,
+  precise: true,
+};
+/** Android "Tam konumu kullan" / iOS "Tam Konum" kapalı. */
+const approximate: LocationPermission = { ...granted, precise: false };
 beforeEach(() => {
   vi.resetAllMocks();
   appState.listener = null;
@@ -42,6 +50,7 @@ test('app becoming active during the native prompt does not discard the granted 
     state: 'undetermined',
     granted: false,
     canAskAgain: true,
+    precise: false,
   };
   vi.mocked(location.getPermission).mockResolvedValue(denied);
   const hook = await renderHook(() => useLocation(), undefined);
@@ -83,6 +92,7 @@ test('permission revoked while a GPS subscription is starting stops the late sub
     state: 'denied',
     granted: false,
     canAskAgain: false,
+    precise: false,
   });
   await act(async () => {
     await hook.result.request();
@@ -106,6 +116,7 @@ test('a stale permission response cannot undo the newer permission decision', as
     state: 'denied',
     granted: false,
     canAskAgain: false,
+    precise: false,
   });
   await act(async () => {
     await hook.result.request();
@@ -113,5 +124,79 @@ test('a stale permission response cannot undo the newer permission decision', as
   });
   expect(location.watchCoords).not.toHaveBeenCalled();
   expect(hook.result.status).toBe('denied');
+  await hook.unmount();
+});
+
+test('izin okunurken precise true: yaklaşık konum uyarısı açılışta yanıp sönmez', async () => {
+  vi.mocked(location.getPermission).mockReturnValue(deferred<LocationPermission>().promise);
+  const hook = await renderHook(() => useLocation(), undefined);
+  expect(hook.result.status).toBe('checking');
+  expect(hook.result.precise).toBe(true);
+  await hook.unmount();
+});
+
+test('yaklaşık izin: konum yine akar, precise false', async () => {
+  vi.mocked(location.getPermission).mockResolvedValue(approximate);
+  const hook = await renderHook(() => useLocation(), undefined);
+  expect(hook.result.status).toBe('granted');
+  expect(hook.result.precise).toBe(false);
+  expect(location.watchCoords).toHaveBeenCalledTimes(1);
+  await hook.unmount();
+});
+
+test('requestPrecise: kullanıcı hassasa yükseltirse true, precise güncellenir', async () => {
+  vi.mocked(location.getPermission).mockResolvedValue(approximate);
+  const hook = await renderHook(() => useLocation(), undefined);
+  vi.mocked(location.requestPermission).mockResolvedValue(granted);
+
+  let sonuc!: boolean;
+  await act(async () => {
+    sonuc = await hook.result.requestPrecise();
+  });
+
+  expect(sonuc).toBe(true);
+  expect(hook.result.precise).toBe(true);
+  await hook.unmount();
+});
+
+// Android: pencere iki kez reddedilince sistem bir daha açmıyor ve istek
+// anında yaklaşık döner; iOS'ta uygulama içinden yükseltme yok. İkisinde de
+// çağıran Ayarlar'a yönlendirebilsin diye `false`.
+test('requestPrecise: hâlâ yaklaşıksa false', async () => {
+  vi.mocked(location.getPermission).mockResolvedValue(approximate);
+  const hook = await renderHook(() => useLocation(), undefined);
+  vi.mocked(location.requestPermission).mockResolvedValue(approximate);
+
+  let sonuc!: boolean;
+  await act(async () => {
+    sonuc = await hook.result.requestPrecise();
+  });
+
+  expect(sonuc).toBe(false);
+  expect(hook.result.status).toBe('granted');
+  expect(hook.result.precise).toBe(false);
+  await hook.unmount();
+});
+
+test('requestPrecise: istek zaten sürerken ikinci çağrı pencere açmaz, false döner', async () => {
+  vi.mocked(location.getPermission).mockResolvedValue(approximate);
+  const hook = await renderHook(() => useLocation(), undefined);
+  const pending = deferred<LocationPermission>();
+  vi.mocked(location.requestPermission).mockReturnValue(pending.promise);
+
+  let ilk!: Promise<boolean>;
+  let ikinci!: boolean;
+  await act(async () => {
+    ilk = hook.result.requestPrecise();
+    ikinci = await hook.result.requestPrecise();
+  });
+  await act(async () => {
+    pending.resolve(granted);
+    await ilk;
+  });
+
+  expect(location.requestPermission).toHaveBeenCalledTimes(1);
+  expect(ikinci).toBe(false);
+  expect(await ilk).toBe(true);
   await hook.unmount();
 });
