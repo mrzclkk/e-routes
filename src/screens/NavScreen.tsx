@@ -604,6 +604,14 @@ function NavRehber({
         mapPadding={{ top: 0, bottom: kapaliYukseklik, left: 0, right: 0 }}
         showsUserLocation
         showsMyLocationButton={false}
+        // Yerel pusula gizli (Android fark listesi N4, ana ekranla aynı): üst
+        // güvenli alanı bilmediği için Android'de durum çubuğundaki saatin
+        // üstüne biniyordu. iOS'ta pusula yalnız harita dönünce çıkıyor;
+        // simülatörde yön olmadığı için görülmedi. Takip modunda zaten
+        // işlevsiz — dokununca kuzeye döner, bir sonraki yön güncellemesi geri
+        // çevirir. `mapPadding.top` ile aşağı almak geri düğmesi/manevra
+        // şeridiyle çakışıyor ya da sürüş kamerasının merkezini kaydırıyordu.
+        showsCompass={false}
         toolbarEnabled={false}
         onPanDrag={() => setTakip(false)}
         onRegionChangeComplete={setCerceve}
