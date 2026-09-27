@@ -34,6 +34,10 @@ export default ({ config }: ConfigContext): ExpoConfig =>
         ...(config.plugins ?? []),
         // Özel yazı tiplerini native derlemeye gömer.
         'expo-font',
+        // Play'e giden release'i upload anahtarıyla imzalar (Android Faz 3);
+        // anahtar repoda değil, ~/.gradle/gradle.properties'te. Yoksa release
+        // eskisi gibi debug imzalı. Bkz. plugins/withAndroidReleaseSigning.js.
+        './plugins/withAndroidReleaseSigning',
         // Destek e-postasını uygulamadan çıkmadan iOS'un native e-posta
         // penceresinde hazırlamak için gereken native modül.
         'expo-mail-composer',
@@ -158,6 +162,12 @@ export default ({ config }: ConfigContext): ExpoConfig =>
         // anahtarının kısıtı da bu ada + imza SHA-1'lerine bağlı; ad değişirse
         // harita zemini boş kalır (iOS'ta 2026-09-10'da yaşandı).
         package: 'com.eroutes.app',
+        // Play'e yüklenen HER paket tek kullanımlık ve bir öncekinden büyük
+        // olmalı -- iOS `buildNumber`'ın Android karşılığı, ondan bağımsız
+        // ilerler (`version` iki platformda ortak). Tanımlı olmazsa Expo
+        // prebuild'de 1 yazıyor; `build.gradle`'da elle artırmak kalıcı olmaz.
+        // Her Play yüklemesinden önce artır.
+        versionCode: 1,
         // Expo şablonu `true` veriyor: AsyncStorage'daki Firebase oturumu dahil
         // uygulama verisi Google yedeğine ve cihaz aktarımına giriyordu (Android
         // fark listesi N11). Play'deki Veri güvenliği formunun yedekleme
