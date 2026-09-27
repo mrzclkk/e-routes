@@ -4638,3 +4638,17 @@ konumu getirdi, harita odaklandı, liste yüklendi, satır kalktı.
 **Gözlem (N16 için):** iOS Metro günlüğünde iki kez `@firebase/firestore: WebChannelConnection RPC
 'Listen' stream … transport errored` (11:59 ve 13:41) — canlı dinleyici akışı (`getDoc` değil), ölçülen
 yavaş bir yüklemeyle çakışmadı. N16 yeniden görülürse aynı anda bu uyarı var mı bakılmalı.
+
+## 2026-09-27 — Firestore kuralları prod'a release edildi (Mirza)
+
+`docs/mirza-devir-notu-2026-09-27.md` açık maddesi: son konsol kopyası (2026-09-17) `isNow`
+değişikliğinden (`f20b05a`, 2026-09-23) önceydi — kurallar dosyası ile konsol kopyası arasında fark
+vardı, prod'da güncel olup olmadığı belirsizdi.
+
+`npx firebase-tools deploy --project e-routes --only firestore:rules` çalıştırıldı: "latest version of
+firestore.rules already up to date, skipping upload... released rules firestore.rules to
+cloud.firestore" — içerik zaten yüklüydü (muhtemelen önceki bir deploy'da), bu komut onu **release**
+etti (aktif hale getirdi). Tarihli kopya: `docs/firebase-console-rules-2026-09-27.txt`.
+
+**Sonuç:** prod artık `isNow` kısıtını uyguluyor. `docs/mirza-devir-notu-2026-09-27.md`'deki ilgili
+madde işaretlendi.

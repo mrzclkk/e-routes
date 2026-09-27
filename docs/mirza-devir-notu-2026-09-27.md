@@ -66,11 +66,9 @@ Yol haritası Faz 3'te senin "yapılandırma" maddelerin — kod kısmı yapıld
 
 ## Sana kalan (dış hesap / yetki gerektiren)
 
-- [ ] **Firestore kuralları üretimde mi?** `firestore.rules`'taki `isNow` değişikliği (`f20b05a`, 2026-09-23 —
-      `createdAt`/`updatedAt == request.time`) için son Console kopyası 2026-09-17 tarihli
-      (`docs/firebase-console-rules-2026-09-17.txt`). Üretimde yoksa:
-      `npx firebase-tools deploy --project e-routes --only firestore:rules`, sonra tarihli kopyayı
-      `docs/firebase-console-rules-<tarih>.txt` olarak ekle.
+- [x] **Firestore kuralları üretimde mi?** (2026-09-27, Mirza) `isNow` değişikliği release edildi —
+      ayrıntı `kararlar.md` → "2026-09-27 — Firestore kuralları prod'a release edildi". Tarihli kopya:
+      `docs/firebase-console-rules-2026-09-27.txt`.
 - [ ] **Play Console** kişisel geliştirici hesabı + Selim'i kullanıcı olarak davet (Faz 0).
 - [ ] **Upload keystore** üret (şifreleri sen belirle, şifre yöneticisine koy, dosyayı repo dışında sakla):
 
