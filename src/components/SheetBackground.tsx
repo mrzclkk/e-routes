@@ -1,4 +1,4 @@
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { BottomSheetBackgroundProps } from '@gorhom/bottom-sheet';
 import Animated, {
@@ -9,15 +9,17 @@ import Animated, {
   type SharedValue,
 } from 'react-native-reanimated';
 import GlassSurface from '@/components/Glass';
-import { colors, sheet, spacing } from '@/theme';
+import { sayfaAltBoslugu } from '@/components/sayfaAltBoslugu';
+import { colors, sheet } from '@/theme';
 
 /**
  * Küçük basamakta kapsülün ekranın altından yüksekliği — Apple'da ev çubuğunun
- * hemen üstünde yüzüyor. `SheetContext` kapsül yüksekliğini buna göre kuruyor;
- * iki yer aynı formülü buradan okur.
+ * hemen üstünde yüzüyor, Android'de gezinme çubuğunun tamamen üstünde (formül
+ * ve gerekçe: `sayfaAltBoslugu`). `SheetContext` ve `NavScreen` kapsül
+ * yüksekliğini buna göre kuruyor; hepsi aynı formülü buradan okur.
  */
 export function collapsedBottomGap(bottomInset: number): number {
-  return Math.max(bottomInset - 6, spacing.md);
+  return sayfaAltBoslugu(bottomInset, Platform.OS);
 }
 
 type SheetHareket = {
