@@ -17,6 +17,7 @@ import { sonAramalariYukle, type RecentItem } from '@/data/recents';
 import { passesStationFilters, useStationFilters } from '@/store/stationFilters';
 import { useHome } from '@/screens/home/HomeContext';
 import { useSheet } from '@/screens/home/SheetContext';
+import { hassasKonumIste, yaklasikKonumMu } from '@/screens/home/hassasKonum';
 import SearchResultRow from '@/screens/home/panels/SearchResultRow';
 import type { SearchResult, Station } from '@/types';
 import { distanceMeters } from '@/utils/geo';
@@ -169,6 +170,18 @@ export default function HomePanel() {
                 style={styles.izinButonu}
               />
             </>
+          ) : null}
+
+          {yaklasikKonumMu(location) ? (
+            <ListSection>
+              <ListRow
+                leading={<IconCircle icon="location" tone="neutral" />}
+                title="Yaklaşık konum açık"
+                subtitle="Mesafeler 1–3 km şaşabilir. Hassas konumu açmak için dokun."
+                chevron
+                onPress={() => void hassasKonumIste(location)}
+              />
+            </ListSection>
           ) : null}
 
           {yakinlar.length > 0 ? (
