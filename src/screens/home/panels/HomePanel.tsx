@@ -177,7 +177,7 @@ export default function HomePanel() {
               <ListRow
                 leading={<IconCircle icon="location" tone="neutral" />}
                 title="Yaklaşık konum açık"
-                subtitle="Mesafeler 1–3 km şaşabilir. Hassas konumu açmak için dokun."
+                subtitle="Mesafeler 1–3 km şaşabilir. Tam konumu açmak için dokun."
                 chevron
                 onPress={() => void hassasKonumIste(location)}
               />

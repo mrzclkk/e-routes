@@ -34,7 +34,7 @@ const granted: LocationPermission = {
   canAskAgain: true,
   precise: true,
 };
-/** Android "Yaklaşık" / iOS "Hassas Konum: Kapalı". */
+/** Android "Tam konumu kullan" / iOS "Tam Konum" kapalı. */
 const approximate: LocationPermission = { ...granted, precise: false };
 beforeEach(() => {
   vi.resetAllMocks();
