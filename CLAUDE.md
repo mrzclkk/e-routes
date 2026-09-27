@@ -61,6 +61,8 @@ npm run android       # Android emülatöründe/telefonda derle ve aç (önce pr
 npm start             # derlenmiş uygulama için sunucu (Expo Go DEĞİL)
 npm run sim:tr        # simülatör konumunu Serdivan'a ayarla (her sim açılışında)
 npm run emu:tr        # Android emülatör konumunu Serdivan'a ayarla (adb: önce BOYLAM)
+npm run android:aab   # Play için .aab (temiz prebuild + bundleRelease; android/ silinir)
+                      #   imza: ~/.gradle/gradle.properties → EROUTE_UPLOAD_* (yoksa debug imzalı!)
 
 npm run typecheck     # tsc --noEmit
 npm run lint          # ESLint
