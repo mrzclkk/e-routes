@@ -61,8 +61,8 @@ export interface UseLocationResult {
    */
   canAskAgain: boolean;
   /**
-   * Konum hassas mı, yaklaşık mı (Android "Yaklaşık", iOS "Hassas Konum:
-   * Kapalı")? Yaklaşıkta konum yine akıyor ama ~1–3 km kayık; ekran bunu
+   * Konum hassas mı, yaklaşık mı (Android "Tam konumu kullan" kapalı, iOS
+   * "Tam Konum" kapalı)? Yaklaşıkta konum yine akıyor ama ~1–3 km kayık; ekran bunu
    * belli eder ve sürüşten önce hassas konum ister. İzin durumu okunana kadar
    * `true` — açılışta uyarı yanıp sönmesin.
    */

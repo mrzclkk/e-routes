@@ -106,7 +106,7 @@ test('izin: Android yaklaşık konum (coarse) → precise değil', async () => {
   expect((await getPermission()).precise).toBe(false);
 });
 
-test('izin: iOS "Hassas Konum" kapalı (reduced) → precise değil', async () => {
+test('izin: iOS "Tam Konum" kapalı (reduced) → precise değil', async () => {
   vi.mocked(Location.requestForegroundPermissionsAsync).mockResolvedValue(
     izinCevabi({ ios: { scope: 'whenInUse', accuracy: 'reduced' } }),
   );

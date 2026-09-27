@@ -2,7 +2,7 @@ import { Alert, Linking, Platform } from 'react-native';
 import type { UseLocationResult } from '@/hooks/useLocation';
 
 /**
- * Yaklaşık konum (Android "Yaklaşık", iOS "Hassas Konum: Kapalı") — Android
+ * Yaklaşık konum (Android "Tam konumu kullan" / iOS "Tam Konum" kapalı) — Android
  * fark listesi S6. Konum ~1–3 km kayık geliyor: yakındaki istasyon mesafeleri
  * yanlış, sürüşte "rotadan çıktın" sürekli tetikleniyor. Ana sayfa bunu bir
  * satırla belli ediyor, "Başlat" hassas konum olmadan sürüşe geçmiyor.
@@ -16,12 +16,15 @@ export function yaklasikKonumMu(location: Pick<UseLocationResult, 'status' | 'pr
 
 /**
  * `Linking.openSettings()` uygulamanın kendi ayar sayfasını açıyor; oradan
- * hassas konuma giden yol platforma göre farklı.
+ * giden yol platforma göre farklı. Anahtar adları sistemin Türkçe metniyle
+ * BİREBİR (2026-09-27, cihazda okundu): Android izin denetleyicisi "Tam
+ * konumu kullan", iOS Ayarlar "Tam Konum" — ikisi de "hassas" demiyor.
+ * Uygulamadaki metinler de bu yüzden "tam konum".
  */
 function ayarYolu(): string {
   return Platform.OS === 'android'
-    ? 'Açılan sayfada İzinler → Konum’a girip hassas konumu aç.'
-    : 'Açılan sayfada Konum → Hassas Konum’u aç.';
+    ? 'Açılan sayfada İzinler → Konum’a girip “Tam konumu kullan”ı aç.'
+    : 'Açılan sayfada Konum → “Tam Konum”u aç.';
 }
 
 /**
@@ -38,7 +41,7 @@ export async function hassasKonumIste(
   location: Pick<UseLocationResult, 'requestPrecise'>,
 ): Promise<boolean> {
   if (await location.requestPrecise()) return true;
-  Alert.alert('Hassas konum kapalı', `E-Route yalnızca yaklaşık konumunu görüyor. ${ayarYolu()}`, [
+  Alert.alert('Tam konum kapalı', `E-Route yalnızca yaklaşık konumunu görüyor. ${ayarYolu()}`, [
     { text: 'Vazgeç', style: 'cancel' },
     { text: 'Ayarları aç', onPress: () => void Linking.openSettings() },
   ]);

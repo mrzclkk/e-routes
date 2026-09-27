@@ -45,13 +45,16 @@ test('hâlâ yaklaşıksa Ayarlar yolunu anlatan uyarı açılır, false döner'
   expect(Linking.openSettings).toHaveBeenCalledTimes(1);
 });
 
-test('Ayarlar yolu platforma göre: iOS Hassas Konum', async () => {
+// Anahtar adı sistemin Türkçe metniyle birebir olmalı: kullanıcı ekranda onu arıyor.
+test('Ayarlar yolu platforma göre: iOS "Tam Konum"', async () => {
   await hassasKonumIste({ requestPrecise: vi.fn().mockResolvedValue(false) });
-  expect(vi.mocked(Alert.alert).mock.calls[0][1]).toContain('Hassas Konum');
+  expect(vi.mocked(Alert.alert).mock.calls[0][1]).toContain('Konum → “Tam Konum”');
 });
 
-test('Ayarlar yolu platforma göre: Android İzinler → Konum', async () => {
+test('Ayarlar yolu platforma göre: Android "Tam konumu kullan"', async () => {
   platform.OS = 'android';
   await hassasKonumIste({ requestPrecise: vi.fn().mockResolvedValue(false) });
-  expect(vi.mocked(Alert.alert).mock.calls[0][1]).toContain('İzinler → Konum');
+  const mesaj = vi.mocked(Alert.alert).mock.calls[0][1];
+  expect(mesaj).toContain('İzinler → Konum');
+  expect(mesaj).toContain('“Tam konumu kullan”');
 });

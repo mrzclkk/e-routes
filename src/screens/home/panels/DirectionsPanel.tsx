@@ -131,12 +131,12 @@ export default function DirectionsPanel({
       return;
     }
     Alert.alert(
-      'Navigasyon için hassas konum gerekli',
+      'Navigasyon için tam konum gerekli',
       'Yaklaşık konumla dönüşler ve “rotadan çıktın” uyarısı doğru çalışmaz.',
       [
         { text: 'Vazgeç', style: 'cancel' },
         {
-          text: 'Hassas konumu aç',
+          text: 'Tam konumu aç',
           onPress: () =>
             void hassasKonumIste(location).then((hassas) => {
               if (hassas) guvenlikSor();
