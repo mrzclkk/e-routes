@@ -158,6 +158,23 @@ export default ({ config }: ConfigContext): ExpoConfig =>
         // anahtarının kısıtı da bu ada + imza SHA-1'lerine bağlı; ad değişirse
         // harita zemini boş kalır (iOS'ta 2026-09-10'da yaşandı).
         package: 'com.eroutes.app',
+        // Expo şablonu `true` veriyor: AsyncStorage'daki Firebase oturumu dahil
+        // uygulama verisi Google yedeğine ve cihaz aktarımına giriyordu (Android
+        // fark listesi N11). Play'deki Veri güvenliği formunun yedekleme
+        // cevabı da buna bağlı.
+        allowBackup: false,
+        // Expo şablonu ve `expo-file-system` bu izinleri kendiliğinden ekliyor;
+        // uygulama hiçbirini kullanmıyor. SYSTEM_ALERT_WINDOW ("diğer
+        // uygulamaların üstünde göster") Play'de hassas izin; depolama izinleri
+        // Veri güvenliği formunu gereksiz yere şişiriyor. WorkManager'ın normal
+        // izinleri (WAKE_LOCK, RECEIVE_BOOT_COMPLETED...) BİLEREK engellenmiyor
+        // -- kullanıcıya sorulmuyorlar, engellemek WorkManager'ı bozabilir.
+        // Liste: docs/android-fark-listesi.md → "Manifest izinleri".
+        blockedPermissions: [
+          'android.permission.SYSTEM_ALERT_WINDOW',
+          'android.permission.READ_EXTERNAL_STORAGE',
+          'android.permission.WRITE_EXTERNAL_STORAGE',
+        ],
         config: {
           ...config.android?.config,
           googleMaps: {

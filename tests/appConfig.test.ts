@@ -9,10 +9,14 @@ import appConfig from '../app.config';
  * `android.config.googleMaps.apiKey` ayarından gelen anahtar dahil. Sonuç:
  * Android'de harita zemini boş (2026-09-24, Android Faz 1'de bulundu).
  */
-function haritaEklentisi(): Record<string, unknown> {
-  const config = appConfig({
+function yapilandirma(): ExpoConfig {
+  return appConfig({
     config: { name: 'E-Route', slug: 'e-route' },
   } as Parameters<typeof appConfig>[0]) as ExpoConfig;
+}
+
+function haritaEklentisi(): Record<string, unknown> {
+  const config = yapilandirma();
   const girdi = config.plugins?.find(
     (p): p is [string, Record<string, unknown>] => Array.isArray(p) && p[0] === 'react-native-maps',
   );
@@ -33,5 +37,31 @@ describe('app.config — react-native-maps anahtarları', () => {
   it('iOS anahtarını iletmeye devam eder', () => {
     vi.stubEnv('GOOGLE_MAPS_API_KEY_IOS', 'test-ios-anahtari');
     expect(haritaEklentisi().iosGoogleMapsApiKey).toBe('test-ios-anahtari');
+  });
+});
+
+/**
+ * Android manifest'i (fark listesi N11 + "Manifest izinleri", 2026-09-25):
+ * Expo şablonu `allowBackup="true"` ve kullanılmayan üç izin getiriyor.
+ */
+describe('app.config — Android manifest', () => {
+  it('uygulama verisini (Firebase oturumu dahil) Google yedeğine vermez', () => {
+    expect(yapilandirma().android?.allowBackup).toBe(false);
+  });
+
+  it('kullanılmayan hassas izinleri engeller', () => {
+    expect(yapilandirma().android?.blockedPermissions).toEqual(
+      expect.arrayContaining([
+        'android.permission.SYSTEM_ALERT_WINDOW',
+        'android.permission.READ_EXTERNAL_STORAGE',
+        'android.permission.WRITE_EXTERNAL_STORAGE',
+      ]),
+    );
+  });
+
+  it('konum izinlerini engellemez', () => {
+    const engelli = yapilandirma().android?.blockedPermissions ?? [];
+    expect(engelli).not.toContain('android.permission.ACCESS_FINE_LOCATION');
+    expect(engelli).not.toContain('android.permission.ACCESS_COARSE_LOCATION');
   });
 });
