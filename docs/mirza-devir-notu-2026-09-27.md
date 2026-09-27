@@ -1,0 +1,87 @@
+# Mirza — devir notu (2026-09-27)
+
+Android sürecinde (Faz 1–3) **senin katmanında** (`src/services|hooks|store|config`, `firestore.rules`) ya da
+**sana ayrılmış** yol haritası maddelerinde Selim'in yaptığı işler ve **sana kalan dış adımlar**. Her madde
+`main`'de; ayrıntı ve gerekçe `kararlar.md`'de (bağlantılar aşağıda). Sahiplik değişmedi — bu dosyalar senin,
+yalnız bu işler Selim'in yönlendirmesiyle yapıldı (`kararlar.md` → "Sahiplik" istisnaları).
+
+**Bu belge canlı:** Selim senin maddelerinden birini daha yaparsa buraya eklenir. Okuyup üstlendiğin maddeyi
+"Sana kalan" listesinde işaretle.
+
+## Senin katmanında yapılanlar
+
+### 1. Google "Konum Doğruluğu" penceresi döngüsü (2026-09-25, `selim/android-konum-dogrulugu`)
+
+- `src/services/location.ts`: `watchCoords` artık `mayShowUserSettingsDialog: false`; "beni bul"
+  (`getCurrentCoords`) `true`. Android'de "No thanks" sonrası pencere ~200 ms'de yeniden açılıyordu.
+- Test: `tests/locationService.test.ts`.
+- Bedeli: sürekli dinleme yalnız GPS — iç mekânda ilk sabit gecikebilir (fark listesi **N13**, telefonda
+  doğrulanacak).
+- Ayrıntı: `kararlar.md` → "2026-09-25 — Android: Google Konum Doğruluğu penceresi döngüsü".
+
+### 2. Yaklaşık konum ve izinler — Faz 2a alt iş D (2026-09-27, `selim/android-konum-izinler`, `main` @ `4460a90`)
+
+- `src/types/location.ts`: `LocationPermission.precise` (yeni alan).
+- `src/services/location.ts`: `toPermission` hassasiyeti okuyor (Android `fine`, iOS `full`/`reduced`);
+  yeni `servicesOffMessage()` — "konum kapalı" mesajı Android'de Android yolunu anlatıyor.
+- `src/hooks/useLocation.ts`: `precise` ve yeni `requestPrecise(): Promise<boolean>`.
+- `app.config.ts`: `android.allowBackup: false`; `blockedPermissions` (SYSTEM_ALERT_WINDOW,
+  READ/WRITE_EXTERNAL_STORAGE) — release manifest'te doğrulandı.
+- `tests/setup.ts`: genel `react-native` taklidi `{ Platform: { OS: 'ios' } }` — `@/services` barrel'ı artık
+  `react-native` yüklüyor. Daha zengin taklit gereken test kendi `vi.mock`'unu kurar (ezer).
+- **Bilmen gereken tuzak:** Android'de `canAskAgain` **yaklaşık** izne göre hesaplanıyor; kullanıcı "tam
+  konuma yükselt" penceresini iki kez reddedince pencere bir daha açılmıyor ama `canAskAgain` `true` kalıyor.
+  O yüzden önce istenir, sonuç hâlâ yaklaşıksa Ayarlar'a yönlendirilir.
+- S8 (e-posta yedeği): kod değişmedi, e-postasız cihazda doğrulandı.
+- Ayrıntı: `kararlar.md` → "2026-09-27 — Android yaklaşık konum ve izinler".
+
+### 3. Faz 3 derleme hazırlığı (2026-09-27, `selim/android-yayin-imzasi`)
+
+Yol haritası Faz 3'te senin "yapılandırma" maddelerin — kod kısmı yapıldı, anahtarın kendisi sende:
+
+- `app.config.ts` → `android.versionCode: 1`. **Her Play yüklemesinden önce artır** (iOS `buildNumber`'dan
+  bağımsız).
+- `plugins/withAndroidReleaseSigning.js` — release'i upload anahtarıyla imzalar; değerler
+  `~/.gradle/gradle.properties`'ten. Tanımlı değilse release eskisi gibi **debug** imzalı. Test:
+  `tests/androidImza.test.ts`.
+- `npm run android:aab` → `android/app/build/outputs/bundle/release/app-release.aab`.
+- Doğrulama sonucu: `kararlar.md` → "2026-09-27 — Android yayın imzası".
+
+## Sana kalan (dış hesap / yetki gerektiren)
+
+- [ ] **Firestore kuralları üretimde mi?** `firestore.rules`'taki `isNow` değişikliği (`f20b05a`, 2026-09-23 —
+      `createdAt`/`updatedAt == request.time`) için son Console kopyası 2026-09-17 tarihli
+      (`docs/firebase-console-rules-2026-09-17.txt`). Üretimde yoksa:
+      `npx firebase-tools deploy --project e-routes --only firestore:rules`, sonra tarihli kopyayı
+      `docs/firebase-console-rules-<tarih>.txt` olarak ekle.
+- [ ] **Play Console** kişisel geliştirici hesabı + Selim'i kullanıcı olarak davet (Faz 0).
+- [ ] **Upload keystore** üret (şifreleri sen belirle, şifre yöneticisine koy, dosyayı repo dışında sakla):
+
+  ```bash
+  keytool -genkeypair -v -keystore ~/eroute-upload.keystore -alias eroute-upload \
+    -keyalg RSA -keysize 2048 -validity 10000
+  ```
+
+  `~/.gradle/gradle.properties`'e (repoya DEĞİL):
+
+  ```properties
+  EROUTE_UPLOAD_STORE_FILE=/Users/<sen>/eroute-upload.keystore
+  EROUTE_UPLOAD_STORE_PASSWORD=...
+  EROUTE_UPLOAD_KEY_ALIAS=eroute-upload
+  EROUTE_UPLOAD_KEY_PASSWORD=...
+  ```
+
+  Selim de derleme alabilsin diye keystore + şifreleri özel kanaldan paylaş. Kontrol:
+  `jarsigner -verify -verbose -certs android/app/build/outputs/bundle/release/app-release.aab` → sahibi
+  "Android Debug" DEĞİL, senin anahtarın.
+
+- [ ] **Maps Android anahtarı kısıtı** (Google Cloud Console): paket `com.eroutes.app` + SHA-1'ler, API kısıtı
+      "Maps SDK for Android". Debug SHA-1 `kararlar.md` → "SHA-1 listesi"nde; upload SHA-1'i keystore'dan,
+      **Play imza anahtarı SHA-1'i** ilk dahili test yüklemesinden sonra Play Console → Uygulama bütünlüğü'nden.
+      Eklenmezse Play'den kurulan uygulamada harita zemini boş kalır.
+- [ ] **İlk `.aab`** → dahili test kanalı → ikiniz kurun → harita görünene kadar kapalı teste geçme.
+- [ ] **Uygulama içeriği formları** (gizlilik, erişim, reklam yok, derecelendirme, hedef kitle, **Veri
+      güvenliği**, **hesap silme web adresi**). Veri güvenliği cevap taslağı Selim'den gelecek (bu belgeye
+      eklenecek).
+- [ ] **Cihaz/hesap gerektiren doğrulamalar** (fark listesi): N13 (iç mekânda konum, telefon), S11 (Firestore
+      yazma, kayıtlı hesap), N8 (Gmail'den geri, kurulu Gmail).

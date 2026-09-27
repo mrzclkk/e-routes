@@ -65,3 +65,16 @@ describe('app.config — Android manifest', () => {
     expect(engelli).not.toContain('android.permission.ACCESS_COARSE_LOCATION');
   });
 });
+
+/** Android Play yayını (yol haritası Faz 3). */
+describe('app.config — Android yayın', () => {
+  it('versionCode pozitif bir tam sayı (Play her yüklemede artan değer ister)', () => {
+    const kod = yapilandirma().android?.versionCode;
+    expect(Number.isInteger(kod)).toBe(true);
+    expect(kod).toBeGreaterThan(0);
+  });
+
+  it('release imzası eklentisi bağlı (build.gradle dönüşümü)', () => {
+    expect(yapilandirma().plugins).toContain('./plugins/withAndroidReleaseSigning');
+  });
+});

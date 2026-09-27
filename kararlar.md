@@ -1180,6 +1180,13 @@ Mirza dosyaları: `src/types/location.ts` (`LocationPermission.precise`),
 `react-native` taklidi). Sahiplik değişmiyor; ayrıntı aşağıda "2026-09-27 —
 Android yaklaşık konum ve izinler" kaydında.
 
+**Mirza'ya devir notu (2026-09-27):** Android sürecinde Selim'in Mirza'nın
+katmanında ya da Mirza'ya ayrılmış yol haritası maddelerinde yaptığı işlerin
+tamamı ve Mirza'ya kalan dış adımlar (Firestore kural dağıtımı, Play Console,
+keystore, Maps anahtar kısıtı, formlar) tek yerde:
+[`docs/mirza-devir-notu-2026-09-27.md`](docs/mirza-devir-notu-2026-09-27.md).
+Selim yeni bir Mirza maddesi yaptıkça oraya eklenir.
+
 ---
 
 ## Açık Sorular
@@ -4534,3 +4541,39 @@ com.android.internal.systemui.navbar.threebutton` / `…gestural`) açık ekran 
 - Google'ın iOS pusulası yalnız harita dönünce çıkıyor; simülatörde yön olmadığı için sürüş
   ekranında hiç görünmez. iOS'taki yerini gerçek cihazda gör.
 - Sürüş ekranının gece hâli 3 tuşlu gezinmede denenmedi (gündüz ölçüldü; fark listesi S10).
+
+## 2026-09-27 — Android yayın imzası (Faz 3 derleme hazırlığı) (Selim, Mirza'nın maddesi)
+
+Yol haritası Faz 3'teki Mirza "yapılandırma" maddelerinin kod kısmı; anahtarın kendisi Mirza'da. Devir:
+[`docs/mirza-devir-notu-2026-09-27.md`](docs/mirza-devir-notu-2026-09-27.md).
+
+| Konu          | Karar                                                                                                                                                                                                                      |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `versionCode` | `app.config.ts` → `android.versionCode: 1`; her Play yüklemesinden önce elle artırılır, iOS `buildNumber`'dan bağımsız                                                                                                     |
+| İmza          | `plugins/withAndroidReleaseSigning.js` (`plugins` dizisinde yerel yol): `signingConfigs.release`, değerler `~/.gradle/gradle.properties` → `EROUTE_UPLOAD_STORE_FILE`, `…_STORE_PASSWORD`, `…_KEY_ALIAS`, `…_KEY_PASSWORD` |
+| Yedek         | `EROUTE_UPLOAD_STORE_FILE` yoksa release **debug** imzalı (bugünkü davranış) — keystore'u olmayan makinede `--variant release` bozulmaz                                                                                    |
+| Şablon        | Dönüşüm saf (`imzaEkle`), iki kez uygulanınca değiştirmez; beklenen satırlar yoksa prebuild **hata verir** (sessizce debug imzalı paket üretmek yerine)                                                                    |
+| Paket         | `npm run android:aab` → `expo prebuild --clean` + `./gradlew bundleRelease` → `android/app/build/outputs/bundle/release/app-release.aab`                                                                                   |
+
+**Doğrulama (2026-09-27, `android-surumu` worktree'si):**
+
+- Anahtarsız `npm run android:aab`: 6 dk 15 sn, 67 MB `.aab`; `jarsigner` → `CN=Android Debug`.
+- Tek kullanımlık test keystore'u (scratchpad, rastgele şifre, `ORG_GRADLE_PROJECT_*` ortam
+  değişkenleriyle — `~/.gradle`'a ve repoya girmedi): `jarsigner` → `CN=E-Route Test Upload (gecici)`.
+  Anahtar, şifresi ve bu `.aab` sonra silindi.
+
+**Tuzaklar:**
+
+- Yüklemeden önce **her zaman** `jarsigner -verify -verbose -certs …/app-release.aab`: sahibi "Android
+  Debug" ise `gradle.properties` okunmamış demektir — Play reddeder.
+- `EROUTE_UPLOAD_STORE_FILE` **mutlak yol** olmalı (`file()` göreli yolu `android/app/`'e göre çözer, `~`
+  açılmaz).
+- Gradle, `ORG_GRADLE_PROJECT_<AD>` ortam değişkenlerini de proje özelliği sayar — CI'da ya da tek
+  seferlik denemede `gradle.properties`'e yazmadan kullanılabilir.
+- `bundleRelease` sırasında "NODE_ENV environment variable is required" uyarısı çıkıyor; yalnız hangi
+  `.env*` dosyalarının okunacağını etkiliyor (`.env` okunuyor), zararsız.
+- `npm run android:aab` `--clean` ile `android/`'i siler: ardından geliştirme için `npm run android` tam
+  yerel derleme yapar.
+- Eklenti `plugins` dizisinde yerel yol olarak bağlı (`'./plugins/withAndroidReleaseSigning'`), diğer iki
+  eklenti gibi sarmalanmadı: sarmalamak `app.config.ts`'in tamamını yeniden girintiliyordu (ortak dosyada
+  gürültülü fark).
