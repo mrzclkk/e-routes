@@ -1169,6 +1169,17 @@ ve tekrarlanan bir desen (var olan OSM/OSRM atıf satırlarının yanına
 eklendi ya da aynı stil kopyalandı), yeni bir ekran/bileşen yok — UI
 sahipliği Selim'de kalıyor.
 
+**İstisna — Android Faz 2a alt iş D (2026-09-27, Selim yönlendirdi,
+`selim/android-konum-izinler`):** Mirza'nın katmanındaki D işi (yaklaşık konum,
+N11, izin engelleme, S8) kullanıcının kararıyla Selim'e geçti. Dokunulan
+Mirza dosyaları: `src/types/location.ts` (`LocationPermission.precise`),
+`src/services/location.ts` (`toPermission` hassasiyet eşlemesi,
+`servicesOffMessage`), `src/hooks/useLocation.ts` (`precise`,
+`requestPrecise`). Ortak dosyalar tek amaçlı commit'lerle: `app.config.ts`
+(`allowBackup`, `blockedPermissions`) ve `tests/setup.ts` (genel
+`react-native` taklidi). Sahiplik değişmiyor; ayrıntı aşağıda "2026-09-27 —
+Android yaklaşık konum ve izinler" kaydında.
+
 ---
 
 ## Açık Sorular
@@ -4449,3 +4460,53 @@ turu, yukarıda).
 pini, sürüş başlangıç noktası; iOS simülatöründe aynı görünümler yan yana — aynı. Ülke ölçeğindeki
 il balonları emülatörde iki parmakla uzaklaştırılamadığı için gözle görülmedi (aynı
 `ClusterMarker` + `HaritaPini` yolu); telefonda bakılacak.
+
+## 2026-09-27 — Android yaklaşık konum ve izinler (Faz 2a, alt iş D) (Selim)
+
+Fark listesi S6 (yaklaşık konumda yanlış mesafe, sürüş hassas konum istemeden başlıyor), N11
+(`allowBackup`), izin engelleme, S8 (e-posta yedeği), N13'ün metin kısmı. Sınırlı kapsamlı iş:
+tasarım sohbette onaylandı, spec/plan dosyası yok. Mirza'nın katmanı → Sahiplik'te istisna.
+
+| Konu               | Karar                                                                                                                                                                                    |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kapsam             | **İki platform** (kullanıcı kararı): iOS'ta da "Tam Konum" kapatılabiliyor, sorun aynı. "Android işi iOS'u değiştirmez" kuralına bilinçli istisna — görünüm farkı değil, doğruluk hatası |
+| Hassasiyet bilgisi | `LocationPermission.precise`: Android `accuracy === 'fine'`, iOS `accuracy !== 'reduced'`; platform bilgi vermiyorsa `true`, izin yoksa `false`                                          |
+| Yükseltme          | `useLocation.requestPrecise()`: izni yeniden ister, sonunda hassas mı döner. `false` → Ayarlar'a yönlendiren uyarı (`src/screens/home/hassasKonum.ts`)                                   |
+| Ana sayfa          | İzin var ama yaklaşıksa "Yakındaki İstasyonlar"ın üstünde "Yaklaşık konum açık" satırı; dokununca yükseltme                                                                              |
+| Başlat             | Yaklaşıksa önce "Navigasyon için tam konum gerekli" → yükseltilirse "Sürüş güvenliği"; **tam konum olmadan sürüş başlamaz** (~1–3 km kayma "rotadan çıktın"ı sürekli tetikler)           |
+| Metin              | Sistemin Türkçe adı: Android "Tam konumu kullan", iOS "Tam Konum" — uygulama da "tam konum" diyor, "hassas" değil (cihazda okundu)                                                       |
+| Manifest           | `allowBackup: false`; SYSTEM_ALERT_WINDOW + READ/WRITE_EXTERNAL_STORAGE engelli; WorkManager'ın normal izinleri bilerek kalıyor                                                          |
+| S8                 | Kod değişmedi: e-posta uygulaması yokken `isAvailableAsync` `false` (`<queries>` tanımlı) → adresi gösteren uyarı, çökme yok                                                             |
+| "Konum kapalı"     | `servicesOffMessage()` platforma göre — Android'de iOS'un "Gizlilik ve Güvenlik → Konum Servisleri" yolu yazıyordu                                                                       |
+
+**Ölçülen (emülatör + iOS simülatörü, 2026-09-27):**
+
+- Android'de `canAskAgain` **yaklaşık** izne göre hesaplanıyor (`expo-location`
+  `getForegroundPermissionsAsync` COARSE'un cevabını döndürüyor): kullanıcı "hassasa yükselt"
+  penceresini iki kez reddedince izin `USER_FIXED` oluyor, pencere bir daha açılmıyor, ama
+  `canAskAgain` `true` kalıyor. Bu yüzden önceden sorulamıyor — önce istenir, sonuç hâlâ
+  yaklaşıksa Ayarlar.
+- iOS'ta uygulama içinden yükseltme yok (`expo-location` `requestTemporaryFullAccuracy`
+  sunmuyor); `requestPrecise` pencere açmadan `false` döner, doğrudan Ayarlar uyarısı.
+- Ayarlar'dan dönünce `useLocation`'ın `AppState` yeniden okuması `precise`'ı güncelliyor, satır
+  kendiliğinden kalkıyor (iki platformda görüldü). Liste mesafeleri `useLiveLocation` kısması
+  yüzünden birkaç saniye sonra düzeliyor.
+- Debug manifest'te SYSTEM_ALERT_WINDOW **görünür**: Expo şablonunun `src/debug/AndroidManifest.xml`'i
+  geliştirici menüsü için ekliyor ve debug kaynak kümesi ana manifest'in `tools:node="remove"`'unu
+  eziyor. Release manifest'te yok (`processReleaseManifest` ile doğrulandı) — doğrulamayı release'te yap.
+
+**Tuzaklar:**
+
+- `src/services/location.ts` artık `react-native`'den `Platform` alıyor; `@/services` barrel'ı onu
+  yüklediği için `tests/setup.ts` `react-native`'i genel olarak `{ Platform: { OS: 'ios' } }` ile
+  taklit ediyor. Daha zengin taklit gereken test dosyası kendi `vi.mock('react-native', …)`'ını kurar
+  (ezer).
+- Emülatörde yaklaşık konuma düşmek: `adb shell pm revoke com.eroutes.app
+android.permission.ACCESS_FINE_LOCATION` (uygulamayı kapatır). İki kez reddedilen yükseltmeyi
+  sıfırlamak: `adb shell pm clear-permission-flags com.eroutes.app
+android.permission.ACCESS_FINE_LOCATION user-fixed`.
+- iOS simülatöründe "Tam Konum" anahtarı dokunmayla değişmedi, sürüklemeyle değişti.
+
+**Kapsam dışı:** N13'ün asıl kısmı (iç mekânda Google Konum Doğruluğu kapalıyken konum gelmemesi,
+`enableNetworkProviderAsync`) — telefon gerekiyor. NavScreen içinde ikinci bir hassasiyet kontrolü
+yok; sürüşe tek giriş "Başlat".
