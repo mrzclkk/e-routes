@@ -38,7 +38,18 @@ export async function loadProvince(
   const province = TURKEY_PROVINCES.find((p) => p.name === name);
   if (!province) return { stations: [], source: 'cache' };
 
-  const cached = await getCachedProvinceStations(name).catch(() => null);
+  // Okuma hatası canlı ızgaraya düşüyor — hem yavaş (9 TomTom isteği) hem
+  // eskiden tamamen sessizdi; açılışta istasyonların gecikmesini araştırırken
+  // (fark listesi N16) Firestore'un düşüp düşmediği hiçbir yerde görünmüyordu.
+  // Uyarı geliştirmede LogBox'ta çıkar, release'te cihaz günlüğüne düşer.
+  // Belge hiç yoksa (taranmamış il) uyarı yok: o normal durum.
+  const cached = await getCachedProvinceStations(name).catch((hata: unknown) => {
+    const kod = (hata as { code?: string } | null)?.code ?? String(hata);
+    console.warn(
+      `[istasyon] ${name}: Firestore okunamadı (${kod}), canlı TomTom yedeğine düşülüyor`,
+    );
+    return null;
+  });
   if (cached) return { stations: stampProvince(cached, name), source: 'cache' };
 
   return { stations: stampProvince(await liveGridSearch(province), name), source: 'live' };
