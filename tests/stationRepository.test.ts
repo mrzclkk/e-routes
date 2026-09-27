@@ -10,7 +10,10 @@ vi.mock('@/services/regionSearch', () => ({ liveGridSearch: vi.fn() }));
 const st = (id: string, province: string | null = null): Station =>
   ({ id, coords: { latitude: 40, longitude: 30 }, province }) as Station;
 
-afterEach(() => vi.resetAllMocks());
+afterEach(() => {
+  vi.resetAllMocks();
+  vi.restoreAllMocks();
+});
 
 test('belge varsa önbellekten döner, canlı aramaya gitmez', async () => {
   vi.mocked(getCachedProvinceStations).mockResolvedValue([st('a', 'Ankara')]);
@@ -38,6 +41,31 @@ test('önbellek okuması patlarsa canlı ızgaraya düşer', async () => {
   vi.mocked(liveGridSearch).mockResolvedValue([st('c')]);
   const r = await loadProvince('Ankara');
   expect(r.source).toBe('live');
+});
+
+// N16 araştırması (kararlar.md): bu yol hem yavaş (9 TomTom isteği) hem
+// sessizdi — Firestore'un neden düştüğü hiçbir yerde görünmüyordu.
+test('önbellek okuması patlarsa il adı ve Firestore koduyla uyarı verir', async () => {
+  const uyari = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  vi.mocked(getCachedProvinceStations).mockRejectedValue(
+    Object.assign(new Error('Missing or insufficient permissions.'), {
+      code: 'permission-denied',
+    }),
+  );
+  vi.mocked(liveGridSearch).mockResolvedValue([]);
+  await loadProvince('Ankara');
+  expect(uyari).toHaveBeenCalledTimes(1);
+  expect(uyari.mock.calls[0].join(' ')).toContain('Ankara');
+  expect(uyari.mock.calls[0].join(' ')).toContain('permission-denied');
+});
+
+// Taranmamış il (belge yok) normal durum — uyarı gürültüsü olmasın.
+test('belge yoksa uyarı vermez', async () => {
+  const uyari = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  vi.mocked(getCachedProvinceStations).mockResolvedValue(null);
+  vi.mocked(liveGridSearch).mockResolvedValue([]);
+  await loadProvince('Ankara');
+  expect(uyari).not.toHaveBeenCalled();
 });
 
 test('bilinmeyen il adı boş liste döndürür', async () => {

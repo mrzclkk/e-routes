@@ -4615,3 +4615,26 @@ veri gelince harita hareket etmeden yeniden hesaplanıyor (`useMapStations` → 
 **Yeniden görülürse:** önce Metro terminalinde "Cannot connect"/yeniden bağlanma var mı, konum ayarlı
 mı (`npm run emu:tr` / `sim:tr`), son bilinen konum var mı — sonra bu kayıttaki log noktalarını geri
 koyup zaman çizelgesini al.
+
+## 2026-09-27 — N16 ardından: sessiz yedek yol uyarısı ve "Konumun bekleniyor…" (Selim)
+
+N16 araştırmasının (yukarıda) kök nedeni bulunamadığı için iki hedefli iş; tasarım sohbette onaylandı.
+
+| Konu                | Karar                                                                                                                                                                                               |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sessiz yedek yol    | `stationRepository.loadProvince`: Firestore okuması hata verip canlı TomTom ızgarasına düşülünce `console.warn` (il adı + Firestore kodu). Belge yoksa (taranmamış il) uyarı yok. Mirza'nın katmanı |
+| `console` kullanımı | Kodda ilk `console` çağrısı — bilinçli: yakalanması gereken gerçek bir anormallik. `__DEV__` koşulu yok (Vitest'te tanımsız; release'te cihaz günlüğüne düşmesi zararsız)                           |
+| Konum beklenirken   | `HomePanel`: izin var, konum yok (`konumBekleniyorMu`) → "Konumun bekleniyor…" satırı; alt yazıda konum hatası varsa o. Görünürken "Yaklaşık konum açık" satırı gizli. İki platformda               |
+| Dokununca           | `location.refresh()` — "beni bul" okuması; Android'de Google Konum Doğruluğu penceresini sunabilir (N13'ün kullanıcıya açık yolu)                                                                   |
+
+**Doğrulama (iOS simülatörü, 2026-09-27):** son bilinen konumu ve sürekli dinlemeyi geçici olarak
+boşa çıkaran commit'lenmemiş düzenekle: harita Türkiye genelinde, pin/liste yok ve **"Konumun
+bekleniyor…"** — N16'da tarif edilen ekran, artık açıklamalı. Satıra dokununca tek seferlik okuma
+konumu getirdi, harita odaklandı, liste yüklendi, satır kalktı.
+
+**Tuzak:** `xcrun simctl location booted clear` son bilinen konumu SİLMİYOR (CoreLocation önbelleği) —
+"konum yok" durumu simülatörde bu yolla üretilemiyor.
+
+**Gözlem (N16 için):** iOS Metro günlüğünde iki kez `@firebase/firestore: WebChannelConnection RPC
+'Listen' stream … transport errored` (11:59 ve 13:41) — canlı dinleyici akışı (`getDoc` değil), ölçülen
+yavaş bir yüklemeyle çakışmadı. N16 yeniden görülürse aynı anda bu uyarı var mı bakılmalı.

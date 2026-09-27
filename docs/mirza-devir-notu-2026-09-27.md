@@ -57,6 +57,13 @@ Yol haritası Faz 3'te senin "yapılandırma" maddelerin — kod kısmı yapıld
   **sessizce** düşüyor — tetiklenirse yavaş ve görünmez. Ayrıntı ve yeniden görülürse yapılacaklar:
   `kararlar.md` → "N16 araştırması".
 
+### 5. Sessiz yedek yol uyarısı (2026-09-27, `selim/konum-bekleniyor`)
+
+- `src/services/stationRepository.ts`: `loadProvince` Firestore hatasını yutup canlı ızgaraya düşerken
+  artık `console.warn` veriyor (il adı + Firestore kodu). Belge yoksa uyarı yok. Test:
+  `tests/stationRepository.test.ts`. Kodda ilk `console` çağrısı — bilinçli (kararlar.md).
+- Aynı dalda Selim'in katmanında: konum beklenirken ana sayfada "Konumun bekleniyor…" satırı.
+
 ## Sana kalan (dış hesap / yetki gerektiren)
 
 - [ ] **Firestore kuralları üretimde mi?** `firestore.rules`'taki `isNow` değişikliği (`f20b05a`, 2026-09-23 —
