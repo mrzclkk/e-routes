@@ -47,6 +47,16 @@ Yol haritası Faz 3'te senin "yapılandırma" maddelerin — kod kısmı yapıld
 - `npm run android:aab` → `android/app/build/outputs/bundle/release/app-release.aab`.
 - Doğrulama sonucu: `kararlar.md` → "2026-09-27 — Android yayın imzası".
 
+### 4. N16 araştırması — açılışta istasyon gecikmesi (2026-09-27, `selim/n16-arastirma`)
+
+- Fark listesi N16 (senin maddelerinden, 2b). **Kod değişmedi.** 17 soğuk açılış (emülatör + iOS
+  simülatörü, emülatörün anlık görüntüsüz açılışı ve 2,5 dk bekleme turları dahil), 25 Firestore
+  okuması: 30–50 sn'lik gecikme yeniden üretilemedi (log yokken bir kez 26 sn); Firestore 0 hata, canlı TomTom yedeğine hiç
+  düşülmedi.
+- Senin katmanında dikkat: `stationRepository.loadProvince` Firestore hatasını yutup canlı ızgaraya
+  **sessizce** düşüyor — tetiklenirse yavaş ve görünmez. Ayrıntı ve yeniden görülürse yapılacaklar:
+  `kararlar.md` → "N16 araştırması".
+
 ## Sana kalan (dış hesap / yetki gerektiren)
 
 - [ ] **Firestore kuralları üretimde mi?** `firestore.rules`'taki `isNow` değişikliği (`f20b05a`, 2026-09-23 —
