@@ -15,6 +15,8 @@ import {
   secimSor,
 } from '@/components';
 import { useTomTomAttribution } from '@/hooks';
+import { useHome } from '@/screens/home/HomeContext';
+import { hassasKonumIste, yaklasikKonumMu } from '@/screens/home/hassasKonum';
 import { useSheet } from '@/screens/home/SheetContext';
 import type { UseRoutePlannerResult } from '@/screens/home/useRoutePlanner';
 import { formatDetourLabel, formatDuration } from '@/types';
@@ -52,6 +54,7 @@ export default function DirectionsPanel({
 }: Props) {
   const navigation = useNavigation();
   const { dispatch } = useSheet();
+  const { location } = useHome();
   const tomtomAtfi = useTomTomAttribution();
   const {
     origin,
@@ -97,7 +100,7 @@ export default function DirectionsPanel({
     );
   };
 
-  const baslat = () => {
+  const guvenlikSor = () => {
     if (!selected) return;
     Alert.alert(
       'Sürüş güvenliği',
@@ -111,6 +114,32 @@ export default function DirectionsPanel({
               route: selected,
               waypoints: stops.map((d) => ({ id: d.id, coords: d.coords })),
               destinationId: destination?.id,
+            }),
+        },
+      ],
+    );
+  };
+
+  // Yaklaşık konumla (S6) sürüş bozuk çalışır: ~1–3 km'lik kayma "rotadan
+  // çıktın"ı sürekli tetikler, rota durmadan yeniden hesaplanır. Hassas konum
+  // olmadan sürüşe geçilmez. İzin hiç yoksa bugünkü yol: NavScreen'in
+  // "Konum gerekli" kartı.
+  const baslat = () => {
+    if (!selected) return;
+    if (!yaklasikKonumMu(location)) {
+      guvenlikSor();
+      return;
+    }
+    Alert.alert(
+      'Navigasyon için tam konum gerekli',
+      'Yaklaşık konumla dönüşler ve “rotadan çıktın” uyarısı doğru çalışmaz.',
+      [
+        { text: 'Vazgeç', style: 'cancel' },
+        {
+          text: 'Tam konumu aç',
+          onPress: () =>
+            void hassasKonumIste(location).then((hassas) => {
+              if (hassas) guvenlikSor();
             }),
         },
       ],
