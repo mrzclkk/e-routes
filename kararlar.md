@@ -4577,3 +4577,41 @@ Yol haritası Faz 3'teki Mirza "yapılandırma" maddelerinin kod kısmı; anahta
 - Eklenti `plugins` dizisinde yerel yol olarak bağlı (`'./plugins/withAndroidReleaseSigning'`), diğer iki
   eklenti gibi sarmalanmadı: sarmalamak `app.config.ts`'in tamamını yeniden girintiliyordu (ortak dosyada
   gürültülü fark).
+
+## 2026-09-27 — N16 araştırması: açılışta istasyon gecikmesi yeniden üretilemedi (Selim, Mirza'nın maddesi)
+
+Fark listesi N16: "taze açılışta istasyon pinleri ve Yakındaki İstasyonlar 30–50 sn gelmiyor, haritayı
+kaydırınca geliyor" (2026-09-26, emülatör + iOS simülatörü). **Kod değişikliği yok** — yalnız ölçüm.
+
+**Yöntem:** zincirin her halkasına geçici zaman damgalı log (commit'lenmedi): oturum → son bilinen
+konum → `useLiveLocation` → `ensureProvince` → `getDoc(provinceStations/{il})` → (varsa) canlı TomTom
+yedeği; harita tarafında `useMapStations`'ın il listesi. Loglar Metro terminaline düşüyor (logcat'e
+değil).
+
+**Ölçülen (2026-09-27):**
+
+| Senaryo                                         | Açılış |          Liste (açılıştan) | Not                                                 |
+| ----------------------------------------------- | -----: | -------------------------: | --------------------------------------------------- |
+| Emülatör, ardışık soğuk açılış (dev)            |      6 | 3–4 sn; **bir kez 26 sn**² | Metro paketi önbellekte                             |
+| Emülatör, anlık görüntüsüz soğuk açılış         |      1 |                      16 sn | son bilinen konum **yok**; ilk GPS sabiti ~5 sn     |
+| Emülatör, 2,5 dk kapalı bekleyip açılış (6 tur) |      6 |                   10–15 sn | ~6–7 sn JS başlangıcı (dev paketi) + ~3 sn uygulama |
+| iOS simülatörü, soğuk açılış                    |      4 |                    < 1 sn¹ | konum anında                                        |
+
+¹ JS başladıktan sonra. ² Ölçüm loglarından ÖNCEKİ ilk deneme, emülatör ~10 dk boştayken; o açılışın
+zaman çizelgesi yok — açıklanamamış tek yavaş vaka. **Firestore:** 25 okuma, **0 hata**, canlı TomTom yedeğine **hiç** düşülmedi;
+Android medyan 0,94 sn (en fazla 3,5 sn), iOS medyan 0,28 sn. Pin tarafı depoya doğru abone —
+veri gelince harita hareket etmeden yeniden hesaplanıyor (`useMapStations` → `provinces`).
+
+**Kalan açıklamalar (kanıtı yok, sırayla):**
+
+1. **Geliştirme ortamı:** 2026-09-26'daki tek diğer anormallik ("alt sayfa hiç çizilmedi") dev
+   client'ın Metro'ya bağlanamadığı açılışla birlikteydi. Release'te hiç görülmedi.
+2. **İlk GPS sabitinin gecikmesi:** son bilinen konum yoksa liste ve ilk odaklanma canlı sabiti
+   bekliyor. Android'de N1 düzeltmesinden sonra sürekli dinleme yalnız GPS → gerçek telefonda iç
+   mekânda uzayabilir (N13 ile aynı kök). Beklerken ekranda "konum bekleniyor" gibi bir durum yok.
+3. **Sessiz yedek yol:** `loadProvince` Firestore hatasını `.catch(() => null)` ile yutup canlı TomTom
+   ızgarasına (9 istek) düşüyor — tetiklenirse yavaş VE sessiz. Ölçümlerde hiç tetiklenmedi.
+
+**Yeniden görülürse:** önce Metro terminalinde "Cannot connect"/yeniden bağlanma var mı, konum ayarlı
+mı (`npm run emu:tr` / `sim:tr`), son bilinen konum var mı — sonra bu kayıttaki log noktalarını geri
+koyup zaman çizelgesini al.
