@@ -36,4 +36,13 @@ export interface LocationPermission {
    * buton göstermiş olur.
    */
   canAskAgain: boolean;
+  /**
+   * Konum hassas mı, yoksa yaklaşık mı?
+   *
+   * Android 12+ ve iOS 14+ kullanıcıya "yaklaşık konum" seçeneği sunuyor; o
+   * zaman konum ~1–3 km kayıyor. Yakındaki istasyon mesafeleri yanlış çıkıyor,
+   * sürüşte "rotadan çıktın" sürekli tetikleniyor (Android fark listesi S6).
+   * İzin yokken `false`; platform bilgi vermiyorsa `true`.
+   */
+  precise: boolean;
 }

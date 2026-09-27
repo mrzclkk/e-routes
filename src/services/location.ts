@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import * as Location from 'expo-location';
 import type { Coords, LocationPermission } from '@/types';
 
@@ -50,11 +51,24 @@ const CURRENT_OPTIONS: Location.LocationOptions = {
   mayShowUserSettingsDialog: true,
 };
 
+/**
+ * Hassasiyet platforma göre ayrı alanda geliyor: Android `fine` / `coarse`,
+ * iOS 14+ `full` / `reduced`. İkisi de yoksa (iOS 14 öncesi) konum hep tam.
+ *
+ * Android'de `canAskAgain` YAKLAŞIK izne göre hesaplanıyor: kullanıcı
+ * "hassasa yükselt" penceresini iki kez reddedince sistem bir daha açmıyor ama
+ * `canAskAgain` `true` kalıyor. Pencerenin açılıp açılmayacağı önceden
+ * bilinemez; çağıran önce ister, sonuç hâlâ yaklaşıksa Ayarlar'a yönlendirir.
+ */
 function toPermission(response: Location.LocationPermissionResponse): LocationPermission {
+  const precise = response.android
+    ? response.android.accuracy === 'fine'
+    : response.ios?.accuracy !== 'reduced';
   return {
     state: response.status,
     granted: response.granted,
     canAskAgain: response.canAskAgain,
+    precise: response.granted && precise,
   };
 }
 
@@ -209,6 +223,18 @@ const KNOWN_CODES = [
   'E_NO_PERMISSIONS',
 ] as const;
 
+/**
+ * Cihazın konumu tamamen kapalıyken gösterilen cümle. Açma yolu platforma
+ * göre farklı: iOS'ta Gizlilik altında, Android'de doğrudan Ayarlar → Konum
+ * (ya da hızlı ayarlar). Tek yerde ki `useLocation` ile hata eşlemesi aynı
+ * şeyi söylesin.
+ */
+export function servicesOffMessage(): string {
+  return Platform.OS === 'android'
+    ? 'Cihazının konumu kapalı. Hızlı ayarlardan ya da Ayarlar → Konum’dan aç.'
+    : 'Cihazının konum servisi kapalı. Ayarlar → Gizlilik ve Güvenlik → Konum Servisleri’nden aç.';
+}
+
 export function locationErrorMessage(error: unknown): string {
   // Kod bazen `error.code` alanında, bazen de metnin içinde geliyor:
   // `watchPositionAsync` hata geri çağrısı düz metin veriyor, tek seferlik
@@ -218,7 +244,7 @@ export function locationErrorMessage(error: unknown): string {
 
   switch (code) {
     case 'E_LOCATION_SERVICES_DISABLED':
-      return 'Cihazının konum servisi kapalı. Ayarlar → Gizlilik ve Güvenlik → Konum Servisleri’nden aç.';
+      return servicesOffMessage();
     case 'E_LOCATION_UNAVAILABLE':
       return 'Konum şu an alınamıyor. Açık bir alana çıkıp tekrar dene.';
     case 'E_LOCATION_TIMEOUT':
