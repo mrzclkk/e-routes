@@ -18,6 +18,7 @@ import { passesStationFilters, useStationFilters } from '@/store/stationFilters'
 import { useHome } from '@/screens/home/HomeContext';
 import { useSheet } from '@/screens/home/SheetContext';
 import { hassasKonumIste, yaklasikKonumMu } from '@/screens/home/hassasKonum';
+import { konumBekleniyorMu } from '@/screens/home/konumDurumu';
 import SearchResultRow from '@/screens/home/panels/SearchResultRow';
 import type { SearchResult, Station } from '@/types';
 import { distanceMeters } from '@/utils/geo';
@@ -172,7 +173,18 @@ export default function HomePanel() {
             </>
           ) : null}
 
-          {yaklasikKonumMu(location) ? (
+          {konumBekleniyorMu(location) ? (
+            <ListSection>
+              <ListRow
+                leading={<IconCircle icon="location" tone="neutral" />}
+                title="Konumun bekleniyor…"
+                subtitle={location.error ?? 'Birkaç saniye sürebilir. Yeniden denemek için dokun.'}
+                // "Beni bul" ile aynı tek seferlik okuma: Android'de Google'ın
+                // Konum Doğruluğu penceresini sunabilir (N13'ün açma yolu).
+                onPress={() => void location.refresh()}
+              />
+            </ListSection>
+          ) : yaklasikKonumMu(location) ? (
             <ListSection>
               <ListRow
                 leading={<IconCircle icon="location" tone="neutral" />}
