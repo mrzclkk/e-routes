@@ -52,6 +52,7 @@
     "start": "expo start",
     "preandroid": "expo prebuild --platform android --no-install",
     "android": "expo run:android",
+    "android:aab": "expo prebuild --clean --platform android --no-install && cd android && ./gradlew bundleRelease",
     "preios": "EROUTE_LOCAL_NETWORK_DEBUG=1 expo prebuild --platform ios --no-install",
     "ios": "EROUTE_LOCAL_NETWORK_DEBUG=1 expo run:ios",
     "prebuild:ios:release": "expo prebuild --clean --platform ios --no-install",
