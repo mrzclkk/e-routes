@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 import { ActivityIndicator, Platform, View, StyleSheet } from 'react-native';
 import { NavigationContainer, type Theme } from '@react-navigation/native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import {
   createNativeStackNavigator,
   type NativeStackNavigationOptions,
@@ -57,6 +58,14 @@ const FORM_SHEET_FIT: NativeStackNavigationOptions = {
  * bindirilerek çiziliyor: yer kaplamıyor, ekranların iOS tutamacı için
  * bıraktığı üst boşluğa düşüyor, düzen iki platformda aynı kalıyor.
  * Dokunuş almıyor (sürükleme native sayfanın işi). iOS'ta hiçbir şey çizmez.
+ *
+ * Aynı yerde sayfa içine bir `SafeAreaProvider` (N9, fazla üst boşluk):
+ * Android'de `SafeAreaView` üst boşluğu EN YAKIN sağlayıcının ekrandaki
+ * konumundan hesaplıyor (`windowInsets.top - visibleRect.top`, kütüphanenin
+ * `SafeAreaUtils.kt`'i). Tek sağlayıcı ekranın tepesinde olduğu için
+ * `edges={['top', …]}` kullanan bütün form sayfaları (7 ekran) durum çubuğu
+ * kadar (~50dp) boşlukla açılıyordu. Sayfanın kendi sağlayıcısı sayfa durum
+ * çubuğuna değmedikçe 0 veriyor; iOS'ta sistem sayfası zaten 0 veriyor.
  */
 function formSayfasiDuzeni({
   options,
@@ -67,12 +76,12 @@ function formSayfasiDuzeni({
 }): ReactElement {
   if (Platform.OS !== 'android' || options.presentation !== 'formSheet') return children;
   return (
-    <>
+    <SafeAreaProvider>
       {children}
       <View style={styles.tutamacAlani} pointerEvents="none">
         <View style={styles.tutamac} />
       </View>
-    </>
+    </SafeAreaProvider>
   );
 }
 
