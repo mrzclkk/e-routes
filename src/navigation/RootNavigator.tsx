@@ -1,5 +1,7 @@
+import type { ReactElement } from 'react';
 import { ActivityIndicator, Platform, View, StyleSheet } from 'react-native';
 import { NavigationContainer, type Theme } from '@react-navigation/native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import {
   createNativeStackNavigator,
   type NativeStackNavigationOptions,
@@ -20,7 +22,7 @@ import VehiclesScreen from '@/screens/VehiclesScreen';
 import HomeScreen from '@/screens/home/HomeScreen';
 import type { RootStackParamList } from '@/navigation/types';
 import { useAuth } from '@/hooks';
-import { colors, fonts } from '@/theme';
+import { colors, fonts, radius, spacing } from '@/theme';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
@@ -47,6 +49,41 @@ const FORM_SHEET_FIT: NativeStackNavigationOptions = {
   ...FORM_SHEET,
   sheetAllowedDetents: 'fitToContents',
 };
+
+/**
+ * Android form sayfası tutamacı (fark listesi N9). react-native-screens'in
+ * Android form sayfası `sheetGrabberVisible`'ı alıyor ama çizmiyor (4.26;
+ * tutamaç yalnız deneysel "gamma" uygulamasında var) — Android'de sayfalar
+ * tutamaçsız açılıyordu. Burada JS ile, iOS'taki gibi içeriğin ÜSTÜNE
+ * bindirilerek çiziliyor: yer kaplamıyor, ekranların iOS tutamacı için
+ * bıraktığı üst boşluğa düşüyor, düzen iki platformda aynı kalıyor.
+ * Dokunuş almıyor (sürükleme native sayfanın işi). iOS'ta hiçbir şey çizmez.
+ *
+ * Aynı yerde sayfa içine bir `SafeAreaProvider` (N9, fazla üst boşluk):
+ * Android'de `SafeAreaView` üst boşluğu EN YAKIN sağlayıcının ekrandaki
+ * konumundan hesaplıyor (`windowInsets.top - visibleRect.top`, kütüphanenin
+ * `SafeAreaUtils.kt`'i). Tek sağlayıcı ekranın tepesinde olduğu için
+ * `edges={['top', …]}` kullanan bütün form sayfaları (7 ekran) durum çubuğu
+ * kadar (~50dp) boşlukla açılıyordu. Sayfanın kendi sağlayıcısı sayfa durum
+ * çubuğuna değmedikçe 0 veriyor; iOS'ta sistem sayfası zaten 0 veriyor.
+ */
+function formSayfasiDuzeni({
+  options,
+  children,
+}: {
+  options: NativeStackNavigationOptions;
+  children: ReactElement;
+}): ReactElement {
+  if (Platform.OS !== 'android' || options.presentation !== 'formSheet') return children;
+  return (
+    <SafeAreaProvider>
+      {children}
+      <View style={styles.tutamacAlani} pointerEvents="none">
+        <View style={styles.tutamac} />
+      </View>
+    </SafeAreaProvider>
+  );
+}
 
 /**
  * React Navigation'ın kendi renkleri uygulamanınkilerle aynı olsun diye
@@ -104,6 +141,7 @@ export default function RootNavigator() {
   return (
     <NavigationContainer theme={navigationTheme}>
       <Stack.Navigator
+        screenLayout={formSayfasiDuzeni}
         screenOptions={{
           // Hiçbir alt ekran native başlık kullanmıyor; geri tuşu her ekranda
           // ekranın kendi içindeki `<BackButton />` (sol üst, tutarlı).
@@ -161,4 +199,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.paper,
   },
+  tutamacAlani: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+    paddingTop: spacing.sm,
+  },
+  // `Sheet`'teki tutamaçla aynı ölçü ve renk.
+  tutamac: { width: 36, height: 4, borderRadius: radius.pill, backgroundColor: colors.line },
 });
