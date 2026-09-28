@@ -4676,3 +4676,33 @@ istiyor → bir sonraki iOS gönderiminden önce düzeltilmeli (Mirza; devir not
 
 **Tuzak:** gizlilik/veri beyanı yazarken yalnız kendi kodumuza değil, gömülü SDK'ların beyanına da bak — Play
 ("SDK'ların topladığı dahil") ve Apple (gizlilik manifestoları) ikisi de sayıyor.
+
+## 2026-09-28 — Android cila 1: form sayfaları, seçim menüsü, Glass temizliği (fark listesi N9, N14, N7) (Selim)
+
+Sınırlı kapsamlı iş; tasarım sohbette onaylandı. Cihaz gerektirmeyen 2b maddeleri.
+
+| Konu                       | Karar                                                                                                                                                                                                                                   |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Form sayfası tutamacı (N9) | `RootNavigator` `screenLayout` → Android'de `presentation: 'formSheet'` olan her ekrana JS tutamaç, iOS'taki gibi içeriğin **üstüne bindirilmiş** (yer kaplamıyor, düzen aynı). iOS'ta hiçbir şey çizmez                                |
+| Fazla üst boşluk (N9)      | Aynı yerde sayfa içine bir `SafeAreaProvider`: bütün form sayfaları (7 ekran) `edges={['top', …]}` ile durum çubuğu kadar (~50dp) boşlukla açılıyordu                                                                                   |
+| Misafir "Giriş yap" (N9)   | `AccountScreen`: satır ortalanan başlık içinde sıfır genişliğe iniyordu (emülatörde 84 px, yazı yok) → `alignSelf: 'stretch'` sarmalayıcı. Aynı yerleşim iOS'ta da geçerli (misafir iOS'ta gözle görülmedi — simülatör kayıtlı hesapta) |
+| Seçim menüsü (N14)         | `Sheet`'e `closeVariant` (`'primary'` varsayılan / `'quiet'`) + `showCloseIcon`; `SecimMenusu` quiet + × yok. Filtre panelleri değişmedi                                                                                                |
+| `Glass.tsx`                | Hiç doğru olmayan `Platform.OS === 'android'` yıkama koşulları kaldırıldı (Android `Glass.android.tsx`'i yüklüyor)                                                                                                                      |
+| N7                         | Yeniden üretilemedi (Mountain View, soğuk açılış, 12/20/30. sn) — ipucu yalnız açılışta harita Türkiye genelindeyken, doğru                                                                                                             |
+
+**Tuzaklar:**
+
+- **react-native-screens 4.26'nın Android form sayfası `sheetGrabberVisible`'ı alıp hiç çizmiyor** (değer
+  `Screen.isSheetGrabberVisible`'a yazılıyor, kullanılmıyor; tutamaç yalnız deneysel "gamma"
+  `FormSheetContainer`'da). Android'de form sayfası tutamacı JS'in işi.
+- **Android'de `SafeAreaView` boşluğu EN YAKIN `SafeAreaProvider`'ın ekrandaki konumundan hesaplıyor**
+  (`SafeAreaUtils.kt` → `max(windowInsets.top - visibleRect.top, 0)`). Ekranın tepesindeki tek sağlayıcı
+  yüzünden ekranın ortasında açılan bir sayfa da durum çubuğu kadar üst boşluk alıyordu. Sayfanın kendi
+  sağlayıcısı bunu çözüyor; `fitToContents` sayfası (Harita modları) etkilenmedi.
+- Ortalanan (`alignItems: 'center'`) bir kapsayıcıya `ListRow` koyma: metni `flex: 1` olduğu için genişliği
+  sıfıra iniyor. Tam genişlik isteniyorsa `alignSelf: 'stretch'` sarmalayıcı.
+
+**Doğrulama (2026-09-28):** emülatörde hesap sayfası (tutamaç, üst boşluk ~85dp → ~16dp, "Giriş yap veya
+hesap oluştur" görünür), Tercihler, Harita modları, "Sırala" menüsü; iOS simülatöründe hesap sayfası
+değişmedi (tek, sistem tutamacı; üst boşluk aynı). Yeni gözlem: fark listesi N17 (Harita modları alt atıf
+yazısı jest çubuğuna biniyor, önceden de vardı).
