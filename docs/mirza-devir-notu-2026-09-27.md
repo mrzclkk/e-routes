@@ -64,6 +64,14 @@ Yol haritası Faz 3'te senin "yapılandırma" maddelerin — kod kısmı yapıld
   `tests/stationRepository.test.ts`. Kodda ilk `console` çağrısı — bilinçli (kararlar.md).
 - Aynı dalda Selim'in katmanında: konum beklenirken ana sayfada "Konumun bekleniyor…" satırı.
 
+### 6. Play Veri güvenliği cevap taslağı (2026-09-28, `selim/play-veri-guvenligi`)
+
+- [`play-veri-guvenligi-2026-09-28.md`](play-veri-guvenligi-2026-09-28.md): formun her sorusu için cevap +
+  kodda dayanağı. Koddan çıkan veri envanteri, Google'ın Maps SDK ve Firebase beyan rehberleri, Play'in
+  resmî tanımları (toplama/paylaşma, hizmet sağlayıcı istisnası, geçici işleme).
+- Taslaktan çıkan üç yeni dış iş aşağıdaki listede: hesap silme web sayfası, iOS App Privacy düzeltmesi,
+  OSRM günlük sorusu.
+
 ## Sana kalan (dış hesap / yetki gerektiren)
 
 - [x] **Firestore kuralları üretimde mi?** (2026-09-27, Mirza) `isNow` değişikliği release edildi —
@@ -96,7 +104,17 @@ Yol haritası Faz 3'te senin "yapılandırma" maddelerin — kod kısmı yapıld
       Eklenmezse Play'den kurulan uygulamada harita zemini boş kalır.
 - [ ] **İlk `.aab`** → dahili test kanalı → ikiniz kurun → harita görünene kadar kapalı teste geçme.
 - [ ] **Uygulama içeriği formları** (gizlilik, erişim, reklam yok, derecelendirme, hedef kitle, **Veri
-      güvenliği**, **hesap silme web adresi**). Veri güvenliği cevap taslağı Selim'den gelecek (bu belgeye
-      eklenecek).
+      güvenliği**, **hesap silme web adresi**). **Veri güvenliği cevap taslağı hazır:**
+      [`play-veri-guvenligi-2026-09-28.md`](play-veri-guvenligi-2026-09-28.md) — Google Maps SDK'nın
+      topladığı ve Google'la paylaştığı veriler (cihaz kimlikleri, çökme/teşhis, harita etkileşimi) dahil.
+- [ ] **Hesap silme web sayfası** — `https://eroute.tr/hesap-silme` yok (404). Play uygulama içi silmeye EK
+      olarak istiyor; içerik önerisi taslağın §4'ünde. Aynı anda gizlilik sözleşmesindeki eski yol
+      ("Profil → Ayarlar → Hesabı sil" → V2'de "Profil dairesi → Hesap Ayarları → Hesabı sil") düzeltilmeli
+      (siteyi Cihat yayınlıyor).
+- [ ] **iOS App Privacy düzeltmesi** (App Store Connect, bir sonraki iOS gönderiminden önce): Google Maps iOS
+      SDK'sının gizlilik manifestosu Crash Data, Performance Data, Product Interaction, Device ID, Other Data
+      Types beyan ediyor; 2026-09-15 cevabı bunlara "Hayır" diyor. Ayrıntı: taslağın §5'i.
+- [ ] **OSRM sunucusu günlükleri** (Cihat'a sor): erişim günlüğü rota koordinatlarını tutuyor mu, ne kadar?
+      Cevaba göre Veri güvenliği'nde konum için "geçici işleniyor" Evet olabilir (taslak §2, not ¹).
 - [ ] **Cihaz/hesap gerektiren doğrulamalar** (fark listesi): N13 (iç mekânda konum, telefon), S11 (Firestore
       yazma, kayıtlı hesap), N8 (Gmail'den geri, kurulu Gmail).

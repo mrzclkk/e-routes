@@ -4652,3 +4652,27 @@ etti (aktif hale getirdi). Tarihli kopya: `docs/firebase-console-rules-2026-09-2
 
 **Sonuç:** prod artık `isNow` kısıtını uyguluyor. `docs/mirza-devir-notu-2026-09-27.md`'deki ilgili
 madde işaretlendi.
+
+## 2026-09-28 — Play Veri güvenliği taslağı; iOS App Privacy'de SDK eksikliği (Selim)
+
+Taslak: [`docs/play-veri-guvenligi-2026-09-28.md`](docs/play-veri-guvenligi-2026-09-28.md) (formu Mirza doldurur).
+
+**Karar niteliğindeki cevaplar:**
+
+- **Konum** (yaklaşık + hassas) toplanıyor — rota başlangıcı OSRM'e, yer aramasında yakınlık TomTom'a gidiyor;
+  Firestore'a yazılmıyor. İsteğe bağlı (izinsiz de kullanılabiliyor). "Geçici işleme" OSRM/TomTom istek
+  günlükleri bilinmediği için **Hayır** (temkinli).
+- **Google Maps SDK** beyana giriyor: cihaz kimlikleri, çökme günlükleri + teşhis, harita etkileşimi —
+  **toplanıyor ve paylaşılıyor** (Google'ın kendi Play beyan rehberi). Kendi analitik/çökme SDK'mız yok.
+- Firebase, TomTom, `osrm.cihatsengun.com` **hizmet sağlayıcı** → paylaşma değil. Yorum/ad diğer kullanıcılara
+  görünüyor ama kullanıcının kendi başlattığı paylaşım → istisna.
+- **Hesap silme web bağlantısı** gerekli, henüz yok (`eroute.tr/hesap-silme` 404); gizlilik sözleşmesindeki
+  uygulama içi yol V2'den önceye ait.
+
+**Bulgu — iOS:** Google Maps iOS SDK'sının gizlilik manifestosu (`PrivacyInfo.xcprivacy`) Crash Data,
+Performance Data, Product Interaction, Device ID, Other Data Types beyan ediyor; App Store Connect App Privacy
+cevabı (2026-09-15) "Diagnostics / Usage Data / Device ID: Hayır" diyor. Apple SDK verisinin de beyanını
+istiyor → bir sonraki iOS gönderiminden önce düzeltilmeli (Mirza; devir notunda).
+
+**Tuzak:** gizlilik/veri beyanı yazarken yalnız kendi kodumuza değil, gömülü SDK'ların beyanına da bak — Play
+("SDK'ların topladığı dahil") ve Apple (gizlilik manifestoları) ikisi de sayıyor.
