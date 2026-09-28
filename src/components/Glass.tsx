@@ -27,9 +27,10 @@ type Props = ViewProps & {
  * Liquid Glass yüzeyi.
  *
  * iOS 26+'da YEREL `GlassView` — Apple'ın gerçek camı, Apple Haritalar'daki
- * kapsül ve sayfalarla birebir (V2, spec K3). Eski iOS ve Android'de v1 yolu:
+ * kapsül ve sayfalarla birebir (V2, spec K3). Eski iOS'ta v1 yolu:
  * `BlurView` + beyaz yıkama + üst parlaklık şeridi. Çağrı yerleri iki yolda da
- * aynı: yalnız yerleşim stili verir.
+ * aynı: yalnız yerleşim stili verir. Android bu dosyayı hiç yüklemiyor —
+ * Metro `Glass.android.tsx`'i seçiyor (opak Material yüzey, spec 2026-09-25).
  *
  * SADECE canlı içeriğin (harita) üstünde YÜZEN katmanlar için. İçeriği tamamen
  * devralan yüzeyler düz kalır (`colors.surface`) — kaydırılan listede her
@@ -62,10 +63,10 @@ export default function GlassSurface({
   }
 
   const yikama = koyu
-    ? strong || Platform.OS === 'android'
+    ? strong
       ? colors.glassDarkStrong
       : colors.glassDark
-    : strong || Platform.OS === 'android'
+    : strong
       ? colors.glassStrong
       : colors.glass;
 

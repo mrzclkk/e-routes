@@ -15,7 +15,16 @@ import { colors, type as typeScale } from '@/theme';
 export default function SecimMenusu() {
   const { istek, acik } = useSecimMenusu();
   return (
-    <Sheet visible={acik} onClose={secimKapat} title={istek?.baslik ?? ''} closeLabel="Vazgeç">
+    <Sheet
+      visible={acik}
+      onClose={secimKapat}
+      title={istek?.baslik ?? ''}
+      closeLabel="Vazgeç"
+      // Vazgeç düşük vurgulu metin düğmesi, × yok: tek, sakin bir kapatma yolu
+      // (fark listesi N14). Geri tuşu ve zemine dokunma da kapatıyor.
+      closeVariant="quiet"
+      showCloseIcon={false}
+    >
       {istek?.mesaj ? <Text style={styles.mesaj}>{istek.mesaj}</Text> : null}
       {istek ? (
         <ListSection>

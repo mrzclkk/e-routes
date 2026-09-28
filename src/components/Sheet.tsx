@@ -14,6 +14,15 @@ type Props = {
   /** Alttaki tam genişlik kapatma butonunun metni. */
   closeLabel: string;
   /**
+   * Alttaki butonun vurgusu. `primary` (varsayılan): marka yeşili dolgu —
+   * filtre panellerinde "Uygula" türü asıl eylem. `quiet`: dolgusuz, marka
+   * renginde metin — yalnız vazgeçmek için (Android seçim menüsü, fark
+   * listesi N14; Material'da iptal düşük vurgulu metin düğmesidir).
+   */
+  closeVariant?: 'primary' | 'quiet';
+  /** Sağ üstteki × — alttaki buton zaten yalnız kapatıyorsa çift yol olmasın diye gizlenebilir. */
+  showCloseIcon?: boolean;
+  /**
    * İçerik kendi kaydırmasını mı yönetiyor?
    *
    * Varsayılan `true`: içerik burada bir `ScrollView` içine sarılıyor.
@@ -44,6 +53,8 @@ export default function Sheet({
   title,
   action,
   closeLabel,
+  closeVariant = 'primary',
+  showCloseIcon = true,
   scrollable = true,
   children,
 }: Props) {
@@ -78,16 +89,18 @@ export default function Sheet({
                 <Text style={styles.eylem}>{action.label}</Text>
               </PressableScale>
             ) : null}
-            <PressableScale
-              feedback="icon"
-              haptic={false}
-              accessibilityRole="button"
-              accessibilityLabel="Kapat"
-              onPress={onClose}
-              hitSlop={8}
-            >
-              <MaterialCommunityIcons name="close" size={22} color={colors.inkSoft} />
-            </PressableScale>
+            {showCloseIcon ? (
+              <PressableScale
+                feedback="icon"
+                haptic={false}
+                accessibilityRole="button"
+                accessibilityLabel="Kapat"
+                onPress={onClose}
+                hitSlop={8}
+              >
+                <MaterialCommunityIcons name="close" size={22} color={colors.inkSoft} />
+              </PressableScale>
+            ) : null}
           </View>
         </View>
 
@@ -104,9 +117,11 @@ export default function Sheet({
           haptic={false}
           accessibilityRole="button"
           onPress={onClose}
-          style={styles.kapatButonu}
+          style={[styles.kapatButonu, closeVariant === 'quiet' && styles.kapatButonuSakin]}
         >
-          <Text style={styles.kapatMetni}>{closeLabel}</Text>
+          <Text style={[styles.kapatMetni, closeVariant === 'quiet' && styles.kapatMetniSakin]}>
+            {closeLabel}
+          </Text>
         </PressableScale>
       </View>
     </Modal>
@@ -145,4 +160,6 @@ const styles = StyleSheet.create({
     marginTop: spacing.md,
   },
   kapatMetni: { ...typeScale.subtitle, color: colors.onInk },
+  kapatButonuSakin: { backgroundColor: 'transparent' },
+  kapatMetniSakin: { color: colors.brand },
 });

@@ -80,7 +80,18 @@ export default function AccountScreen() {
           </View>
           <Text style={typeScale.title2}>{ad}</Text>
           {isGuest ? (
-            <ListRow title="Giriş yap veya hesap oluştur" tint chevron onPress={misafirSil} first />
+            // Başlık içeriği ortalıyor (`alignItems: 'center'`); satırın metni
+            // `flex: 1` olduğu için sarmalanmazsa genişliği sıfıra iniyor ve
+            // "Giriş yap…" hiç görünmüyordu (fark listesi N9, emülatörde 84 px).
+            <View style={styles.misafirGirisi}>
+              <ListRow
+                title="Giriş yap veya hesap oluştur"
+                tint
+                chevron
+                onPress={misafirSil}
+                first
+              />
+            </View>
           ) : (
             <Text style={typeScale.subheadline}>{user?.email}</Text>
           )}
@@ -160,6 +171,7 @@ const styles = StyleSheet.create({
   icerik: { padding: spacing.lg, gap: spacing.lg, paddingBottom: spacing.xxxl },
   ustBaslik: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.lg },
   kapatTusu: { alignSelf: 'flex-end', position: 'absolute', top: 0, right: 0 },
+  misafirGirisi: { alignSelf: 'stretch' },
   avatar: {
     width: 72,
     height: 72,
