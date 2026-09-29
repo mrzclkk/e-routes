@@ -4862,3 +4862,29 @@ kararı ("dc/hpc/ac olsun").
 **Doğrulama (2026-09-29):** iOS'ta çipler, il seçici (düz gri arama kutusu), yol tarifi varış bayrağı (kapsülün solunda), boş
 sonuç, araç formu soket alt yazıları · Android'de çip adları ve 48dp kutular, il seçici. Android'de boş sonuç ve araç formu
 soket alt yazıları ayrıca görülmedi (aynı JS; iOS'ta görüldü).
+
+## 2026-09-29 — Emülatör doğrulaması: canlı yedekle `ready` olan il eksik veriyle kalıyordu (Mirza)
+
+Paket 1'in emülatör doğrulamasında (Pixel 9, API 36, release APK, uçak modu) yeniden deneme ve arayüz beklendiği gibi
+çalıştı — ağ dönünce 15 sn içinde, dokunmadan liste doldu — ama dolan liste **başlangıçtakinden farklıydı**:
+çevrimiçi açılışta solarşarj 1,1 · TEDY 1,2 · Charge Mahal 1,3 km; uçak modundan dönünce Unigarden 1,7 · Q8 Akademi
+2,0 · Eşarj 2,8 km (yakınlar ve DC yok). Sıfırdan yeniden açınca liste yine ilkine döndü, yani doğru veri Firestore'da
+duruyor. Liste 35. saniyede de aynıydı: eksik veri oturum boyunca kalıyordu.
+
+**Neden (günlük zaman çizelgesi + kod; doğrudan gözlem değil, çıkarım):** son Firestore uyarısı 15:40:28'de, ağ
+15:40:33'te döndü. `loadProvince` Firestore okuması patlayınca canlı TomTom ızgarasına düşüyor (`console.warn`
+sonrası); ağ o arama sürerken geldi, 3×3 seyrek arama tamamlandı, depo eksik veriyi `ready` yazdı — ve `ready` iller
+oturum boyunca bir daha yüklenmiyor (`ensureProvince` erken dönüyor). `loadProvince`'un kendi yorumu bunu öngörmüştü
+("canlı geldi, kısa süre sonra tekrar dene"), yapılmamıştı. Selim'in N16 notundaki "sessiz yedek yol"un ikinci yüzü.
+
+| Dosya                                   | Değişiklik                                                                                                                                                                                                                                                                                                                                                                                                            |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/services/stationRepository.ts`     | `loadProvince` yalnız canlı yedeğe **Firestore okuması patladığı için** düşünce `degraded: true` döner (belge yok = taranmamış il = normal durum, işaret yok). Yeni `loadProvinceFromCache`: yalnız Firestore, yedek yok; patlarsa fırlatır, belge yoksa `null`.                                                                                                                                                      |
+| `src/store/stationStore.ts`             | `degraded` il `ready` yazılır (kullanıcı hemen veri görsün) ama arka planda aynı 3→10→30 sn geri çekilmeyle YALNIZ Firestore yeniden denenir (canlı arama tekrarlanmaz); başarınca il verisi `source: 'cache'` ile değiştirilir. Belge çıkmazsa (`null`) bırakılır. `retryErroredProvinces` (uygulama öne gelince, çip) canlı yedekli illeri de bekletmeden dener. `invalidateProvince`/`resetStationStore` temizler. |
+| `src/hooks/useLiveLocation.ts`          | Liste artık arama anındaki kopyadan (`snapshot.list`) değil, hazırsa ilin **depo kaydından** türetiliyor (kayda abone); aksi halde 2 dk / 300 m'ye kadar bayat kalırdı. İl geneli süzme ayrı `useMemo` (her GPS okumasında tekrarlanmasın) ve kimliğe göre tekilleştiriyor (Firestore parçaları yalnız birleştiriyor).                                                                                                |
+| `src/screens/home/panels/HomePanel.tsx` | "Bağlantı bekleniyor…" alt yazısı sabit metin — hata metni "…tekrar dene." ile birleşince iki satıra sığmayıp kesiliyordu (Paket 1 Sahiplik istisnasının kapsamında, tek metin değişikliği).                                                                                                                                                                                                                          |
+
+**Bilinmesi gerekenler:** `ready` bir il, yükseltme başarana kadar `source: 'live'` olabilir; `ProvinceEntry.source`'u
+okuyan bir yer yok (yalnız `station.source`). Yükseltme denemeleri kayıt `degraded` kaldıkça 30 sn'de bir sürer
+(`scheduleRetry` ile aynı politika). "Eksik veri" durumu modül düzeyinde bir küme; arayüze gösterilmiyor — bir
+"eksik veri" ipucu istenirse `ready` kaydına taşınmalı.
