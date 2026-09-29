@@ -66,7 +66,12 @@ export default function Chip({
     >
       <Animated.View style={[styles.hap, zemin]}>
         {icon ? <Icon name={icon} size={14} color={metinRengi} /> : null}
-        <Text style={[styles.etiket, { color: metinRengi }]} numberOfLines={1}>
+        {/* Hap sabit yükseklikte (36); bkz. QuickFindBar çipi (denetim D10). */}
+        <Text
+          style={[styles.etiket, { color: metinRengi }]}
+          numberOfLines={1}
+          maxFontSizeMultiplier={1.3}
+        >
           {label}
         </Text>
         {menu ? <Icon name="chevronDown" size={11} color={metinRengi} weight="bold" /> : null}

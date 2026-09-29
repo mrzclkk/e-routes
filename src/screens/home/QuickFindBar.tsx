@@ -96,7 +96,9 @@ function Chip({
         style={styles.chipIcerik}
       >
         <Icon name={icon} size={15} color={RENK[tone]} />
-        <Text style={styles.chipMetni} numberOfLines={1}>
+        {/* Çip sabit yükseklikte (36): erişilebilirlik boyutlarında yazı dışarı
+            taşıp alttan kesiliyordu (denetim D10). Ölçek 1.3'te sınırlı. */}
+        <Text style={styles.chipMetni} numberOfLines={1} maxFontSizeMultiplier={1.3}>
           {label}
         </Text>
       </PressableScale>
