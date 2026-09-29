@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toUserMessage } from '@/services/errors';
 import { provinceForPoint } from '@/data/turkeyProvinces';
-import { ensureProvince, getStations } from '@/store/stationStore';
+import { ensureProvince, getStations, provinceErrorMessage } from '@/store/stationStore';
 import { passesAccessFilter, useStationFilters } from '@/store/stationFilters';
 import { distanceMeters } from '@/utils/geo';
 import type { Coords, Station } from '@/types';
@@ -32,6 +32,15 @@ const RECOMPUTE_INTERVAL_MS = 2 * 60 * 1000;
 /** Arama yarıçapı. Şehir içi kullanım için düşünüldü; rota koridorundan (Faz 8) ayrı bir sabit. */
 const SEARCH_RADIUS_M = 5_000;
 
+/**
+ * İl yüklemesi hata verince bu kadar sonra kendiliğinden yeniden dene
+ * (uygulama denetimi 2026-09-28, D1/#2). `stationStore` da kendi başına
+ * artan aralıkla (3→10→30 sn) deniyor; bu, kullanıcının BAKTIĞI konumun
+ * daha çabuk toparlanması için — ikisi aynı `ensureProvince`'i çağırdığı
+ * için uçuştaki istek tekilleşiyor (`inFlight`), fazladan ağ isteği olmaz.
+ */
+const RETRY_SOON_MS = 5_000;
+
 export interface NearbyStation {
   station: Station;
   distanceMeters: number;
@@ -43,6 +52,8 @@ export interface UseLiveLocationResult {
   /** İlk arama sonucu henüz gelmedi. */
   loading: boolean;
   error: string | null;
+  /** Elle yeniden dene (D2, "Bağlantı bekleniyor…" satırı). Eşiği sıfırlar. */
+  retry: () => void;
 }
 
 const NO_NEAREST: NearbyStation[] = [];
@@ -61,6 +72,8 @@ export function useLiveLocation(coords: Coords | null): UseLiveLocationResult {
   const kusakRef = useRef(0);
   /** Son aramanın merkezi ve zamanı — eşik hesaplarken karşılaştırılıyor. */
   const sonAramaRef = useRef<{ coords: Coords; zaman: number } | null>(null);
+  /** Hata sonrası kısa-süre-sonra-tekrar-dene zamanlayıcısı (`RETRY_SOON_MS`). */
+  const tekrarZamanlayiciRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // `coords` her render'da yeni nesne olabildiği için bağımlılığa sayıları
   // veriyoruz; nesne kimliği değişse de değerler aynıysa yeniden çalışmıyor.
@@ -102,7 +115,17 @@ export function useLiveLocation(coords: Coords | null): UseLiveLocationResult {
           }
           return;
         }
-        await ensureProvince(il);
+        const durum = await ensureProvince(il);
+        if (durum === 'error') {
+          // `ensureProvince` hatayı yutup 'error' döner — `getStations` de
+          // boş dizi verir, yani bunu KONTROL ETMEZSEK bağlantı yokken bile
+          // "sonuç bu, başarılı" sayılıp eşik geri alınmazdı (uygulama
+          // denetimi 2026-09-28, D1/#2 — N16'nın olası kök nedeni).
+          if (canlıRef.current && kusak === kusakRef.current) {
+            hataYaGecKalanEsikGeriAl(provinceErrorMessage(il));
+          }
+          return;
+        }
         const bulunan = getStations([il]).filter(
           (s) => distanceMeters(merkez, s.coords) <= SEARCH_RADIUS_M,
         );
@@ -112,27 +135,49 @@ export function useLiveLocation(coords: Coords | null): UseLiveLocationResult {
         }
       } catch (hata) {
         if (canlıRef.current && kusak === kusakRef.current) {
-          setError(toUserMessage(hata));
-
-          // Eşiği geri alıyoruz. Aksi hâlde başarısız bir arama da "az önce
-          // arandı" sayılıyor ve kullanıcı 300 m yürüyene ya da 2 dakika
-          // geçene kadar bir daha denenmiyordu — bağlantı saniyeler içinde
-          // geri gelse bile liste boş kalırdı.
-          sonAramaRef.current = null;
-
-          // İlk deneme buysa boş bir sonuç yazıyoruz: `loading` aşağıda
-          // "hiç sonuç var mı" diye türetildiği için, yazmazsak ekran hem
-          // hatayı gösterip hem sonsuza kadar yükleniyor kalır. Elde eski bir
-          // liste varsa ona dokunmuyoruz — bayat veri, boş ekrandan iyi.
-          setSnapshot((önceki) => önceki ?? { center: merkez, list: [] });
+          hataYaGecKalanEsikGeriAl(toUserMessage(hata));
         }
       }
     })();
 
+    // Eşiği geri alıp kısa süre sonra yeniden deneyen ortak yol — hem
+    // `ensureProvince` 'error' döndüğünde hem beklenmedik istisnada.
+    function hataYaGecKalanEsikGeriAl(mesaj: string | null) {
+      setError(mesaj ?? 'Bir şeyler ters gitti. Tekrar dene.');
+
+      // Eşiği geri alıyoruz. Aksi hâlde başarısız bir arama da "az önce
+      // arandı" sayılıyor ve kullanıcı 300 m yürüyene ya da 2 dakika
+      // geçene kadar bir daha denenmiyordu — bağlantı saniyeler içinde
+      // geri gelse bile liste boş kalırdı.
+      sonAramaRef.current = null;
+
+      // İlk deneme buysa boş bir sonuç yazıyoruz: `loading` aşağıda
+      // "hiç sonuç var mı" diye türetildiği için, yazmazsak ekran hem
+      // hatayı gösterip hem sonsuza kadar yükleniyor kalır. Elde eski bir
+      // liste varsa ona dokunmuyoruz — bayat veri, boş ekrandan iyi.
+      setSnapshot((önceki) => önceki ?? { center: merkez, list: [] });
+
+      // `RETRY_SOON_MS` sonra kendiliğinden bir deneme daha (kullanıcı
+      // hareket etmese ya da 2 dk beklemese bile).
+      tekrarZamanlayiciRef.current = setTimeout(() => {
+        if (canlıRef.current) setTick((v) => v + 1);
+      }, RETRY_SOON_MS);
+    }
+
     return () => {
       canlıRef.current = false;
+      if (tekrarZamanlayiciRef.current) {
+        clearTimeout(tekrarZamanlayiciRef.current);
+        tekrarZamanlayiciRef.current = null;
+      }
     };
   }, [lat, lon, tick]);
+
+  /** Elle yeniden dene (D2, "Bağlantı bekleniyor…" satırı onPress'i). */
+  const retry = useCallback(() => {
+    sonAramaRef.current = null;
+    setTick((v) => v + 1);
+  }, []);
 
   const showRestricted = useStationFilters((s) => s.showRestricted);
 
@@ -148,5 +193,6 @@ export function useLiveLocation(coords: Coords | null): UseLiveLocationResult {
     nearestStations,
     loading: coords !== null && snapshot === null,
     error,
+    retry,
   };
 }

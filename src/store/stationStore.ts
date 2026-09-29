@@ -1,3 +1,4 @@
+import { AppState } from 'react-native';
 import { create } from 'zustand';
 import { loadProvince } from '@/services/stationRepository';
 import {
@@ -36,6 +37,69 @@ const inFlight = new Map<string, Promise<'ready' | 'error'>>();
 let provinceCountsInFlight: Promise<void> | null = null;
 
 /**
+ * Hata sonrası kendiliğinden yeniden deneme (uygulama denetimi 2026-09-28,
+ * D1 — N16'nın olası kök nedeni): il `error` durumuna düşünce kimse yeniden
+ * denemiyordu, ancak `useMapStations`'ın bağımlı olduğu `iller` değişince
+ * (haritayı kaydırınca) `ensureProvince` tekrar çağrılıyordu — "kaydırınca
+ * düzeliyor" davranışının nedeni bu.
+ *
+ * Artan aralıkla (3 → 10 → 30 sn, sonra 30 sn'de sabit) TEK YERDE yeniden
+ * deniyoruz ki `useMapStations`/`useLiveLocation` gibi tüketiciler
+ * değişmeden otomatik iyileşsin. `provinces` zaten Zustand'da reaktif
+ * (`useStationStore((s) => s.provinces)`) olduğu için abone olan her hook
+ * başarılı yeniden denemeyi kendiliğinden görür.
+ */
+const RETRY_DELAYS_MS = [3_000, 10_000, 30_000];
+const retryAttempts = new Map<string, number>();
+const retryTimers = new Map<string, ReturnType<typeof setTimeout>>();
+
+function clearRetry(name: string): void {
+  const timer = retryTimers.get(name);
+  if (timer) {
+    clearTimeout(timer);
+    retryTimers.delete(name);
+  }
+}
+
+function scheduleRetry(name: string): void {
+  clearRetry(name);
+  const attempt = retryAttempts.get(name) ?? 0;
+  const delay = RETRY_DELAYS_MS[Math.min(attempt, RETRY_DELAYS_MS.length - 1)];
+  retryAttempts.set(name, attempt + 1);
+  retryTimers.set(
+    name,
+    setTimeout(() => {
+      retryTimers.delete(name);
+      void ensureProvince(name);
+    }, delay),
+  );
+}
+
+/** Hata durumundaki bütün illeri hemen yeniden dener (durum çipi "tekrar dene", uygulama öne gelince). */
+export function retryErroredProvinces(): void {
+  for (const [name, entry] of Object.entries(useStationStore.getState().provinces)) {
+    if (entry.status === 'error') void ensureProvince(name);
+  }
+}
+
+/** `entry.status === 'error'` ise kullanıcıya gösterilebilir mesajı verir. */
+export function provinceErrorMessage(name: string): string | null {
+  const entry = useStationStore.getState().provinces[name];
+  return entry?.status === 'error' ? entry.message : null;
+}
+
+// Kullanıcı Ayarlar'dan/uçak modundan dönüp uygulamayı öne getirdiğinde hata
+// durumundaki iller için bir deneme daha (backoff'u beklemeden). `react-native`
+// testlerdeki genel taklit yalnızca `Platform` veriyor (tests/setup.ts) — daha
+// zengin taklit kuran dosyalar etkilenmesin diye yalnızca gerçekten fonksiyon
+// olduğunda abone oluyoruz.
+if (typeof AppState?.addEventListener === 'function') {
+  AppState.addEventListener('change', (durum) => {
+    if (durum === 'active') retryErroredProvinces();
+  });
+}
+
+/**
  * Bir ilin istasyonlarını yükler (zaten yüklüyse/yükleniyorsa bekler).
  *
  * `await ensureProvince(x)` çözüldüğünde x MUTLAKA `ready` ya da `error`
@@ -52,12 +116,17 @@ export async function ensureProvince(name: string): Promise<'ready' | 'error'> {
   const zatenVar = inFlight.get(name);
   if (zatenVar) return zatenVar;
 
+  // Elle (durum çipi "tekrar dene") ya da `AppState` tetikledi — bekleyen
+  // otomatik deneme artık gereksiz.
+  clearRetry(name);
+
   useStationStore.setState((s) => ({
     provinces: { ...s.provinces, [name]: { status: 'loading' } },
   }));
 
   const istek = loadProvince(name)
     .then(({ stations, source }): 'ready' => {
+      retryAttempts.delete(name);
       useStationStore.setState((s) => ({
         provinces: {
           ...s.provinces,
@@ -74,6 +143,7 @@ export async function ensureProvince(name: string): Promise<'ready' | 'error'> {
           [name]: { status: 'error', message: toUserMessage(hata) },
         },
       }));
+      scheduleRetry(name);
       return 'error';
     })
     .finally(() => inFlight.delete(name));
@@ -116,6 +186,8 @@ export function getStations(names: string[]): Station[] {
 
 export function invalidateProvince(name: string): void {
   inFlight.delete(name);
+  clearRetry(name);
+  retryAttempts.delete(name);
   useStationStore.setState((s) => {
     const kopya = { ...s.provinces };
     delete kopya[name];
@@ -127,5 +199,8 @@ export function invalidateProvince(name: string): void {
 export function resetStationStore(): void {
   inFlight.clear();
   provinceCountsInFlight = null;
+  for (const timer of retryTimers.values()) clearTimeout(timer);
+  retryTimers.clear();
+  retryAttempts.clear();
   useStationStore.setState({ provinces: {}, provinceCounts: null });
 }
