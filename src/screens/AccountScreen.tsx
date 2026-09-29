@@ -73,7 +73,9 @@ export default function AccountScreen() {
           />
           <View style={styles.avatar}>
             {harfler ? (
-              <Text style={styles.avatarMetni}>{harfler}</Text>
+              <Text style={styles.avatarMetni} maxFontSizeMultiplier={1.2}>
+                {harfler}
+              </Text>
             ) : (
               <IconCircle icon="personFill" tone="neutral" size={72} />
             )}
