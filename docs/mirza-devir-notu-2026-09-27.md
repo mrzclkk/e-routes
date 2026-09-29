@@ -100,7 +100,8 @@ Arayüz dosyalarına dokunduğun için `kararlar.md` → Sahiplik'e her paket i�
       ayrıntı `kararlar.md` → "2026-09-27 — Firestore kuralları prod'a release edildi". Tarihli kopya:
       `docs/firebase-console-rules-2026-09-27.txt`.
 - [ ] **Play Console** kişisel geliştirici hesabı + Selim'i kullanıcı olarak davet (Faz 0).
-- [ ] **Upload keystore** üret (şifreleri sen belirle, şifre yöneticisine koy, dosyayı repo dışında sakla):
+- [x] **Upload keystore** (2026-09-29, Mirza; `~/eroute-upload.keystore`, `.aab` imzası `jarsigner` ile doğrulandı).
+      **Açık kalan:** Selim de `.aab` derleyecekse keystore + şifreleri ona özel kanaldan iletmek. Üretim yordamı:
 
   ```bash
   keytool -genkeypair -v -keystore ~/eroute-upload.keystore -alias eroute-upload \
@@ -120,11 +121,13 @@ Arayüz dosyalarına dokunduğun için `kararlar.md` → Sahiplik'e her paket i�
   `jarsigner -verify -verbose -certs android/app/build/outputs/bundle/release/app-release.aab` → sahibi
   "Android Debug" DEĞİL, senin anahtarın.
 
-- [ ] **Maps Android anahtarı kısıtı** (Google Cloud Console): paket `com.eroutes.app` + SHA-1'ler, API kısıtı
+- [ ] **Maps Android anahtarı kısıtı — 2/3 tamam:** debug + upload SHA-1 eklendi (2026-09-29, Mirza); **Play imza
+      anahtarı SHA-1'i** ilk yüklemeden sonra eklenecek. (Google Cloud Console): paket `com.eroutes.app` + SHA-1'ler, API kısıtı
       "Maps SDK for Android". Debug SHA-1 `kararlar.md` → "SHA-1 listesi"nde; upload SHA-1'i keystore'dan,
       **Play imza anahtarı SHA-1'i** ilk dahili test yüklemesinden sonra Play Console → Uygulama bütünlüğü'nden.
       Eklenmezse Play'den kurulan uygulamada harita zemini boş kalır.
-- [ ] **İlk `.aab`** → dahili test kanalı → ikiniz kurun → harita görünene kadar kapalı teste geçme.
+- [ ] **İlk `.aab`** → dahili test kanalı → ikiniz kurun → harita görünene kadar kapalı teste geçme. (`.aab`
+      derlendi ve imzası doğrulandı 2026-09-29, `versionCode 1`; yükleme Play Console hesap kurulumuna bağlı.)
 - [ ] **Uygulama içeriği formları** (gizlilik, erişim, reklam yok, derecelendirme, hedef kitle, **Veri
       güvenliği**, **hesap silme web adresi**). **Veri güvenliği cevap taslağı hazır:**
       [`play-veri-guvenligi-2026-09-28.md`](play-veri-guvenligi-2026-09-28.md) — Google Maps SDK'nın
