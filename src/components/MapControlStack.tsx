@@ -26,12 +26,15 @@ export const MAP_CONTROL_ITEM_HEIGHT = HIT_SLOP_MIN + 4;
 export default function MapControlStack({
   items,
   style,
+  koyu = false,
 }: {
   items: MapControlItem[];
   style?: StyleProp<ViewStyle>;
+  /** Gece sürüşü: koyu cam + açık ikon (uygulama denetimi 2026-09-28, D3). */
+  koyu?: boolean;
 }) {
   return (
-    <GlassSurface radius={radius.pill} strong style={[styles.yigin, style]}>
+    <GlassSurface radius={radius.pill} strong koyu={koyu} style={[styles.yigin, style]}>
       {items.map((oge, i) => (
         <Fragment key={oge.accessibilityLabel}>
           {i > 0 ? <View style={styles.ayrac} /> : null}
@@ -43,7 +46,11 @@ export default function MapControlStack({
             onPress={oge.onPress}
             style={styles.tus}
           >
-            <Icon name={oge.icon} size={20} color={oge.active ? colors.brand : colors.ink} />
+            <Icon
+              name={oge.icon}
+              size={20}
+              color={oge.active ? colors.brand : koyu ? colors.onInk : colors.ink}
+            />
           </PressableScale>
         </Fragment>
       ))}
