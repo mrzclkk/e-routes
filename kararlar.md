@@ -4921,6 +4921,12 @@ etki gözle görüldü. Yan bulgu: Selim'in D7 düzeltmesi de görüldü, "Sür�
 çevrilmiyor ("Navigasyonu başlat"). Test artığı: konum Japonya'dayken "Rotadan çıktın" → yeniden hesaplama Türkiye
 extract'ındaki en yakın yola yapışıp "1795 km" gösterdi; gerçek kullanımda olmayan bir durum.
 
-**Doğrulanmadı:** iOS (D3'ün asıl şikâyeti iOS'ta geri okunun görünmemesiydi — `koyu` iOS'ta yerel cam
-`colorScheme: 'dark'` ile birlikte çalışıyor, ama iOS simülatöründe gözle görülmedi), Paket 2'nin gündüz iOS
-piksel karşılaştırması ve TalkBack/VoiceOver.
+**iOS simülatöründe de görüldü (2026-09-29, iPhone 17 Pro, iOS 26.5, `npm run ios` debug; gece = konumu Tokyo'ya
+taşıyarak):** D3'ün asıl şikâyeti — geri okunun koyu camda görünmemesi — giderilmiş: koyu cam düğmede **beyaz geri oku**
+net okunuyor, konum düğmesi koyu camda yeşil ok, durum çubuğu yazıları beyaz, alt kapsül koyu. D5 onay kutusu iOS'ta da
+koyu kart / beyaz başlık / yeşil tonlu "Vazgeç" / kırmızı "Bitir". Gündüz iOS görünümü: açık cam düğmeler, koyu ok.
+
+**Doğrulanmadı:** Paket 2'nin gündüz iOS **piksel** karşılaştırması (değişiklik öncesi derleme alınmadı; kodda gündüz
+yolu aynı: `koyu` varsayılanı `false` → `GlassSurface` ve ikon rengi eskisiyle aynı props), iOS'ta gerçek ağ / gerçek
+gece (yalnız konum taklidi), TalkBack/VoiceOver. Yan bulgu: iOS'ta sayfanın en altına yarı görünen "Başlat" düğmesine
+ilk dokunuş etki etmedi (sayfa ilk basamakta, düğme ekran dibinde) — sürükleyince açıldı; bu turda araştırılmadı.
