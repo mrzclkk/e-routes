@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { Platform, StyleSheet, Text } from 'react-native';
 import Animated, {
   interpolateColor,
   useAnimatedStyle,
@@ -8,7 +8,15 @@ import Animated, {
 } from 'react-native-reanimated';
 import Icon, { type IconName } from '@/components/Icon';
 import PressableScale from '@/components/PressableScale';
-import { colors, dokunmaPayi, motion, radius, spacing, type as typeScale } from '@/theme';
+import {
+  colors,
+  DOKUNMA_MIN,
+  dokunmaPayi,
+  motion,
+  radius,
+  spacing,
+  type as typeScale,
+} from '@/theme';
 
 type Tone = 'brand' | 'dc' | 'ac';
 
@@ -61,8 +69,8 @@ export default function Chip({
       accessibilityState={menu ? undefined : { checked: selected }}
       accessibilityLabel={accessibilityLabel ?? label}
       onPress={onPress}
-      hitSlop={{ top: DOKUNMA_PAYI, bottom: DOKUNMA_PAYI }}
-      style={styles.dokunma}
+      hitSlop={{ top: IOS_DOKUNMA_PAYI, bottom: IOS_DOKUNMA_PAYI }}
+      style={[styles.dokunma, ANDROID && styles.dokunmaAndroid]}
     >
       <Animated.View style={[styles.hap, zemin]}>
         {icon ? <Icon name={icon} size={14} color={metinRengi} /> : null}
@@ -82,12 +90,21 @@ export default function Chip({
 
 /** Hapın yüksekliği; dokunma alanı platform alt sınırına (Android 48dp) tamamlanır, görünüm aynı. */
 const HAP_YUKSEKLIK = 36;
-const DOKUNMA_PAYI = dokunmaPayi(HAP_YUKSEKLIK);
+const ANDROID = Platform.OS === 'android';
+/**
+ * Android'de dokunma alanı GERÇEK kutu (48dp, düzende): `hitSlop` üst öğenin
+ * sınırını aşamaz ve çipin üst öğeleri çoğunlukla dar (yatay `ScrollView`,
+ * `cipSatiri`) — emülatörde çipin payının içine dokunmak çipi açmadı (denetim
+ * D8). iOS yapısı aynen, oradaki pay (44pt) hitSlop'la.
+ */
+const IOS_DOKUNMA_PAYI = ANDROID ? 0 : dokunmaPayi(HAP_YUKSEKLIK);
+const ANDROID_KUTU = Math.max(HAP_YUKSEKLIK, DOKUNMA_MIN);
 
 const styles = StyleSheet.create({
   // Dokunulan alan da hap kadar yuvarlak: Android ripple'ı buna kırpılıyor
   // (`rippleKirpma`). Zemini olmadığı için iOS'ta görünür fark yok.
   dokunma: { borderRadius: radius.pill },
+  dokunmaAndroid: { height: ANDROID_KUTU, justifyContent: 'center' },
   hap: {
     flexDirection: 'row',
     alignItems: 'center',
