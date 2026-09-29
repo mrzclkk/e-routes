@@ -82,9 +82,9 @@ Yol haritası Faz 3'te senin "yapılandırma" maddelerin — kod kısmı yapıld
       eşiği geri alıyor. **Emülatörde uçak modu senaryosuyla doğrulandı** (ağ dönünce dokunmadan ~15 sn'de doluyor) ve
       bu sırada bulunan ikinci hata da düzeltildi: canlı yedekle `ready` olan il eksik veriyle kalıyordu, artık arka
       planda Firestore ile değiştiriliyor. Ayrıntı: `kararlar.md` → "2026-09-29 — Paket 1" ve "Emülatör doğrulaması".
-- [x] **Paket 2 — Gece sürüşü** (2026-09-29, Mirza). D3, D4, D5 **Android emülatöründe gözle doğrulandı**
-      (API 36; gece = konumu Tokyo'ya taşıyarak). **iOS'ta görülmedi** — D3'ün asıl şikâyeti iOS'taki geri oku;
-      iOS simülatöründe gece görünümü ve gündüz piksel karşılaştırması bekliyor. Ayrıntı: `kararlar.md` →
+- [x] **Paket 2 — Gece sürüşü** (2026-09-29, Mirza). D3, D4, D5 **Android emülatöründe** (API 36) ve D3, D5 **iOS
+      simülatöründe** (iPhone 17 Pro) gözle doğrulandı; gece = konumu Tokyo'ya taşıyarak. Kalan: gündüz iOS
+      piksel karşılaştırması (yapılmadı; kodda gündüz yolu aynı), gerçek cihaz. Ayrıntı: `kararlar.md` →
       "2026-09-29 — Paket 2" ve "Paket 2 emülatör doğrulaması".
 
 Arayüz dosyalarına dokunduğun için `kararlar.md` → Sahiplik'e her paket için tek satırlık istisna yaz.
