@@ -5,7 +5,7 @@ import type { MapViewport, Route, Station, StationAvailabilitySummary } from '@/
 import { computeRoutes } from '@/services/routing';
 import { findStationsAlongRoute } from '@/services/routeStations';
 import { fetchAvailability } from '@/services/chargingStations';
-import { loadProvince } from '@/services/stationRepository';
+import { loadProvince, loadProvinceFromCache } from '@/services/stationRepository';
 import { resetStationStore } from '@/store/stationStore';
 import { useRoutes } from '@/hooks/useRoutes';
 import { useRouteStations } from '@/hooks/useRouteStations';
@@ -27,7 +27,10 @@ vi.mock('@/services/chargingStations', () => ({
   fetchAvailability: vi.fn(),
 }));
 // stationStore GERÇEK; yalnızca en alttaki repo çağrısını (Firestore) mock'luyoruz.
-vi.mock('@/services/stationRepository', () => ({ loadProvince: vi.fn() }));
+vi.mock('@/services/stationRepository', () => ({
+  loadProvince: vi.fn(),
+  loadProvinceFromCache: vi.fn(),
+}));
 vi.mock('@/services/providers/tomtom', () => ({
   fetchCopyrightCaption: vi.fn(),
   searchPlaces: vi.fn(),
@@ -175,6 +178,34 @@ test('useLiveLocation il yüklemesi hata verince hatayı gösterir, kısa süre 
 
   expect(hook.result.error).toBeNull();
   expect(hook.result.nearestStations.map((n) => n.station.id)).toEqual(['yakin']);
+  await hook.unmount();
+});
+
+// Emülatör testi 2026-09-29: canlı yedekle yüklenen il sonradan Firestore'dan
+// doğrulanınca liste, kullanıcı hareket etmeden / 2 dk geçmeden güncellenmeliydi.
+test('useLiveLocation canlı yedekle yüklenen il Firestore ile yükseltilince listeyi kendiliğinden günceller', async () => {
+  vi.useFakeTimers();
+  vi.mocked(loadProvince).mockResolvedValue({
+    stations: [{ id: 'uzak', coords: { latitude: 40.03, longitude: 30.03 } }] as Station[],
+    source: 'live',
+    degraded: true,
+  });
+  vi.mocked(loadProvinceFromCache).mockResolvedValue([
+    { id: 'yakin', coords: { latitude: 40.001, longitude: 30.001 } },
+    { id: 'uzak', coords: { latitude: 40.03, longitude: 30.03 } },
+  ] as Station[]);
+
+  const hook = await renderHook(() => useLiveLocation({ latitude: 40, longitude: 30 }), undefined);
+  await act(async () => {
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+  expect(hook.result.nearestStations.map((n) => n.station.id)).toEqual(['uzak']);
+
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(3_000);
+  });
+  expect(hook.result.nearestStations.map((n) => n.station.id)).toEqual(['yakin', 'uzak']);
   await hook.unmount();
 });
 

@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toUserMessage } from '@/services/errors';
 import { provinceForPoint } from '@/data/turkeyProvinces';
-import { ensureProvince, getStations, provinceErrorMessage } from '@/store/stationStore';
+import {
+  ensureProvince,
+  getStations,
+  provinceErrorMessage,
+  useStationStore,
+} from '@/store/stationStore';
 import { passesAccessFilter, useStationFilters } from '@/store/stationFilters';
 import { distanceMeters } from '@/utils/geo';
 import type { Coords, Station } from '@/types';
@@ -57,6 +62,7 @@ export interface UseLiveLocationResult {
 }
 
 const NO_NEAREST: NearbyStation[] = [];
+const NO_STATIONS: Station[] = [];
 
 export function useLiveLocation(coords: Coords | null): UseLiveLocationResult {
   const [snapshot, setSnapshot] = useState<{ center: Coords; list: Station[] } | null>(null);
@@ -181,13 +187,40 @@ export function useLiveLocation(coords: Coords | null): UseLiveLocationResult {
 
   const showRestricted = useStationFilters((s) => s.showRestricted);
 
+  // Arama anındaki liste (`snapshot.list`) bir kopya: depo o ilin verisini
+  // sonradan değiştirirse (canlı yedek → Firestore yükseltmesi, bkz.
+  // `stationStore`) kopya bayatlar ve kullanıcı hareket edene / 2 dk geçene
+  // kadar eksik liste görürdü (emülatör testi 2026-09-29). Bu yüzden ilin
+  // depo kaydına abone oluyoruz; hazırsa listeyi ondan türetiyoruz. Kaydın
+  // kimliği yalnız o il yeniden yazılınca değişir.
+  const merkezIli = useMemo(
+    () => (snapshot ? provinceForPoint(snapshot.center) : null),
+    [snapshot],
+  );
+  const ilKaydi = useStationStore((s) => (merkezIli ? s.provinces[merkezIli] : undefined));
+
+  // İl geneli süzme AYRI memo: `coords` her GPS okumasında (10 m) değişiyor,
+  // ama bu liste yalnız arama merkezi ya da depo kaydı değişince değişmeli
+  // (İstanbul ~2.700 istasyon). Kimliğe göre tekilleştiriyoruz: canlı yol
+  // zaten tekilleştiriyor, Firestore parçaları (`readParts`) ise yalnızca
+  // birleştiriyor; eskiden `getStations` bunu yapıyordu.
+  const yakinda = useMemo(() => {
+    if (!snapshot) return NO_STATIONS;
+    if (ilKaydi?.status !== 'ready') return snapshot.list;
+    const kimlikle = new Map<string, Station>();
+    for (const s of ilKaydi.stations) {
+      if (distanceMeters(snapshot.center, s.coords) <= SEARCH_RADIUS_M) kimlikle.set(s.id, s);
+    }
+    return [...kimlikle.values()];
+  }, [snapshot, ilKaydi]);
+
   const nearestStations = useMemo(() => {
     if (!coords || !snapshot) return NO_NEAREST;
-    return snapshot.list
+    return yakinda
       .filter((station) => passesAccessFilter(station, showRestricted))
       .map((station) => ({ station, distanceMeters: distanceMeters(coords, station.coords) }))
       .sort((a, b) => a.distanceMeters - b.distanceMeters);
-  }, [snapshot, coords, showRestricted]);
+  }, [yakinda, coords, snapshot, showRestricted]);
 
   return {
     nearestStations,
