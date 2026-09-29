@@ -4888,3 +4888,18 @@ oturum boyunca bir daha yüklenmiyor (`ensureProvince` erken dönüyor). `loadPr
 okuyan bir yer yok (yalnız `station.source`). Yükseltme denemeleri kayıt `degraded` kaldıkça 30 sn'de bir sürer
 (`scheduleRetry` ile aynı politika). "Eksik veri" durumu modül düzeyinde bir küme; arayüze gösterilmiyor — bir
 "eksik veri" ipucu istenirse `ready` kaydına taşınmalı.
+
+**Emülatörde doğrulandı (2026-09-29, Pixel 9 API 36, release APK, aynı uçak modu betiği):** hata, ağın döndüğü
+an değiştirilerek yakalandı ve kontrollü karşılaştırıldı.
+
+| Kod                  | Senaryo (uçak modu, ağ dönüşü) | +14 sn                                           | +44 sn                                                      |
+| -------------------- | ------------------------------ | ------------------------------------------------ | ----------------------------------------------------------- |
+| Düzeltmesiz (`main`) | 11 sn sonra                    | Unigarden 1,7 · Q8 Akademi (eksik)               | **hâlâ eksik** — oturum boyunca kalıyor                     |
+| Düzeltmeli           | 11 sn sonra (3 koşu)           | 2 koşuda doğru; **1 koşuda eksik liste görüldü** | 3 koşuda da **doğru** (solarşarj 1,1 · TEDY · Charge Mahal) |
+| Düzeltmeli           | 8 sn ve 16 sn sonra            | doğru                                            | doğru                                                       |
+
+Yani düzeltmeli sürümde hata yolu gerçekten tetiklendi (bir koşuda +14 sn'de eksik liste vardı) ve arka plan yükseltmesi
+listeyi kendiliğinden doğrusuyla değiştirdi. Zamanlama penceresi dar (ağ, canlı arama sürerken dönmeli): düzeltmesiz
+kodda 8 zamanlamadan yalnız 11 sn'lik yakalandı. Paket 1'in "emülatörde elle koşulmadı" notu bu kayıtla giderildi.
+Yan bulgu: ağ dönüşünden sonra çip/satır ilk ~12 sn içinde kalkmayabilir (geri çekilme 30 sn aşamasındaysa); dokunmadan
+kendiliğinden toparlanıyor.

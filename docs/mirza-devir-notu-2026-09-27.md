@@ -79,8 +79,9 @@ Yol haritası Faz 3'te senin "yapılandırma" maddelerin — kod kısmı yapıld
 
 - [x] **Paket 1 — N16 kök neden + çevrimdışı durumlar** (2026-09-29, Mirza). `stationStore` artan aralıkla (3→10→30sn)
       kendiliğinden yeniden dener + `AppState` tetiklemesi; `useLiveLocation` `'error'` dönüşünü artık kontrol edip
-      eşiği geri alıyor. Emülatör/cihazda uçak modu senaryosu elle koşulmadı — ayrıntı `kararlar.md` → "2026-09-29 —
-      Paket 1".
+      eşiği geri alıyor. **Emülatörde uçak modu senaryosuyla doğrulandı** (ağ dönünce dokunmadan ~15 sn'de doluyor) ve
+      bu sırada bulunan ikinci hata da düzeltildi: canlı yedekle `ready` olan il eksik veriyle kalıyordu, artık arka
+      planda Firestore ile değiştiriliyor. Ayrıntı: `kararlar.md` → "2026-09-29 — Paket 1" ve "Emülatör doğrulaması".
 - [x] **Paket 2 — Gece sürüşü** (2026-09-29, Mirza). D3/D5 kod okumasıyla doğrulandı; D4 (Android 3 tuşlu gezinme
       çubuğu, `expo-navigation-bar`) yalnız `expo prebuild` seviyesinde doğrulandı — gerçek emülatör/cihazda görsel
       doğrulama **bekliyor** (Android 15 emülatöründe bilinen bir Expo hatası olabilir). Ayrıntı: `kararlar.md` →
