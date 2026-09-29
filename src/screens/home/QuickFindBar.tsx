@@ -55,9 +55,28 @@ export default function QuickFindBar() {
         style={[styles.kap, { top: insets.top + spacing.xs - CIP_KUTU_PAYI }]}
         contentContainerStyle={styles.icerik}
       >
-        <Chip icon="bolt" label="Hızlı şarj" tone="dc" onPress={() => kategoriAc('dc')} />
-        <Chip icon="bolt" label="Ultra hızlı" tone="brand" onPress={() => kategoriAc('hpc')} />
-        <Chip icon="plug" label="AC şarj" tone="ac" onPress={() => kategoriAc('ac')} />
+        {/* DC / HPC / AC: filtre sayfasıyla aynı kısa adlar (denetim D12; karar 2026-09-29). */}
+        <Chip
+          icon="bolt"
+          label="DC"
+          erisimEtiketi="DC hızlı şarj"
+          tone="dc"
+          onPress={() => kategoriAc('dc')}
+        />
+        <Chip
+          icon="bolt"
+          label="HPC"
+          erisimEtiketi="HPC ultra hızlı şarj"
+          tone="brand"
+          onPress={() => kategoriAc('hpc')}
+        />
+        <Chip
+          icon="plug"
+          label="AC"
+          erisimEtiketi="AC şarj"
+          tone="ac"
+          onPress={() => kategoriAc('ac')}
+        />
         <Chip
           icon="building"
           label={
@@ -86,11 +105,14 @@ export default function QuickFindBar() {
 function Chip({
   icon,
   label,
+  erisimEtiketi,
   tone,
   onPress,
 }: {
   icon: IconName;
   label: string;
+  /** Ekran okuyucu adı; kısa etiket ("DC") tek başına anlamsız kalıyor. Yoksa `label`. */
+  erisimEtiketi?: string;
   tone: Tone;
   onPress: () => void;
 }) {
@@ -112,7 +134,7 @@ function Chip({
       <PressableScale
         feedback="icon"
         accessibilityRole="button"
-        accessibilityLabel={label}
+        accessibilityLabel={erisimEtiketi ?? label}
         onPress={onPress}
         style={styles.chipKutu}
       >
@@ -128,7 +150,7 @@ function Chip({
       <PressableScale
         feedback="icon"
         accessibilityRole="button"
-        accessibilityLabel={label}
+        accessibilityLabel={erisimEtiketi ?? label}
         onPress={onPress}
         style={styles.chipIcerik}
       >
