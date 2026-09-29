@@ -8,7 +8,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import Icon, { type IconName } from '@/components/Icon';
 import PressableScale from '@/components/PressableScale';
-import { colors, motion, radius, spacing, type as typeScale } from '@/theme';
+import { colors, dokunmaPayi, motion, radius, spacing, type as typeScale } from '@/theme';
 
 type Tone = 'brand' | 'dc' | 'ac';
 
@@ -61,6 +61,7 @@ export default function Chip({
       accessibilityState={menu ? undefined : { checked: selected }}
       accessibilityLabel={accessibilityLabel ?? label}
       onPress={onPress}
+      hitSlop={{ top: DOKUNMA_PAYI, bottom: DOKUNMA_PAYI }}
       style={styles.dokunma}
     >
       <Animated.View style={[styles.hap, zemin]}>
@@ -74,6 +75,10 @@ export default function Chip({
   );
 }
 
+/** Hapın yüksekliği; dokunma alanı platform alt sınırına (Android 48dp) tamamlanır, görünüm aynı. */
+const HAP_YUKSEKLIK = 36;
+const DOKUNMA_PAYI = dokunmaPayi(HAP_YUKSEKLIK);
+
 const styles = StyleSheet.create({
   // Dokunulan alan da hap kadar yuvarlak: Android ripple'ı buna kırpılıyor
   // (`rippleKirpma`). Zemini olmadığı için iOS'ta görünür fark yok.
@@ -82,7 +87,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs + 2,
-    height: 36,
+    height: HAP_YUKSEKLIK,
     paddingHorizontal: 14,
     borderRadius: radius.pill,
     borderCurve: 'continuous',

@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import Icon from '@/components/Icon';
 import PressableScale from '@/components/PressableScale';
-import { colors, spacing, type as typeScale } from '@/theme';
+import { colors, dokunmaPayi, spacing, type as typeScale } from '@/theme';
 
 type Props = {
   title: string;
@@ -47,7 +47,8 @@ export default function SectionHeader({ title, onPress, actionLabel, onAction, s
           haptic={false}
           accessibilityRole="button"
           onPress={onAction}
-          hitSlop={spacing.md}
+          // Metin ~22 yüksekliğinde; dokunma alanı platform alt sınırına tamamlanır.
+          hitSlop={dokunmaPayi(22)}
         >
           <Text style={styles.eylem}>{actionLabel}</Text>
         </PressableScale>

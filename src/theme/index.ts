@@ -161,6 +161,23 @@ export const radius = {
 export const HIT_SLOP_MIN = 44;
 
 /**
+ * `hitSlop` hesabı için dokunma alanı alt sınırı: Android'de Material'ın
+ * 48dp'si, iOS'ta Apple'ın 44pt'si (Android denetimi D8). `HIT_SLOP_MIN`
+ * yerleşim ölçüsü olarak da kullanılıyor (`Button`, `MapControlStack`…) —
+ * onu 48 yapmak Android'de her şeyi büyütürdü; görünüm aynı kalsın, yalnız
+ * dokunulan alan büyüsün diye ayrı sabit.
+ */
+export const DOKUNMA_MIN: number = Platform.select({ android: 48, default: 44 });
+
+/**
+ * Görünür boyutu `boyut` olan öğenin dokunma alanını `DOKUNMA_MIN`'e
+ * tamamlayan KENAR BAŞINA pay (`hitSlop` değeri). Yeterince büyükse 0.
+ */
+export function dokunmaPayi(boyut: number): number {
+  return Math.max(0, (DOKUNMA_MIN - boyut) / 2);
+}
+
+/**
  * Tek aile: **sistem yazı tipi** (iOS'ta SF Pro, Android'de Roboto).
  *
  * Faz 1'de başlıklar Barlow Semi Condensed'dı — Kaliforniya trafik
