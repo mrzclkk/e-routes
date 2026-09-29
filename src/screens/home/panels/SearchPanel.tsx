@@ -271,7 +271,12 @@ export default function SearchPanel({ mode, onPick, onDirections }: Props) {
               </View>
             ) : null}
             {error ? <Text style={[styles.durumMetni, styles.hata]}>{error}</Text> : null}
-            {sonucYok ? <Text style={styles.durumMetni}>Sonuç yok</Text> : null}
+            {sonucYok ? (
+              <View style={styles.bosSonuc}>
+                <Text style={styles.bosBaslik}>Sonuç yok</Text>
+                <Text style={styles.durumMetni}>Farklı bir yazım ya da daha kısa bir ad dene.</Text>
+              </View>
+            ) : null}
           </>
         )}
       </BottomSheetScrollView>
@@ -288,4 +293,6 @@ const styles = StyleSheet.create({
   durum: { paddingVertical: spacing.xl, alignItems: 'center' },
   durumMetni: { ...typeScale.subheadline, textAlign: 'center', paddingVertical: spacing.xl },
   hata: { color: colors.danger },
+  bosSonuc: { alignItems: 'center', gap: spacing.xs, paddingVertical: spacing.lg },
+  bosBaslik: { ...typeScale.subtitle, textAlign: 'center' },
 });
