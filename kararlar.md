@@ -4940,3 +4940,22 @@ en dibine itilerek benzer durum kuruldu): ilk dokunuşta 1 sn içinde alert aç�
 olası: iOS alt kenar (ana ekran göstergesi) şeridinde sistem hareketi bekletmesi. Birincil eylemin orta basamakta tam
 görünmesi gerekir (ör. rota kartını sabitlemek ya da orta basamağı yükseltmek) — `DirectionsPanel` Selim'in katmanı,
 karar ona.
+
+## 2026-09-29 — Sürüş çekmecesi: "Varış / Bitir" satırı capsülün ortasına alındı (Mirza, kullanıcı bildirdi)
+
+Rota başlayınca alttaki kapalı çekmecede "Varış …/kalan süre" yazısı ve kırmızı "Bitir" düğmesi capsülün altına doğru
+kaymıştı (üstte geniş boşluk). **Ölçüm:** hem Android hem iOS'ta satır capsül merkezinin ~16 dp aşağısındaydı.
+
+**Neden:** `NavScreen` gorhom'un **varsayılan tutamacını** kullanıyor (24 dp: padding 10 + çubuk 4); oysa kapalı basamağın
+bütün hesabı (`kapaliYukseklik`, `SheetBackground`, `useSheetIcerikYuksekligi`) `sheet.handleHeight` = 16 dp varsayıyor —
+`MapSheet` bunu kendi 16 dp'lik özel tutamacıyla sağlıyor, `NavScreen` sağlamıyordu. 8 dp fark içeriği aşağı itiyor;
+ayrıca satır, tutamacın altındaki 64 dp'nin ortasına konuyordu (camın tamamının değil): 8 dp daha.
+
+| Değişiklik (`src/screens/NavScreen.tsx`)                                             | Etki                                                                                                                                     |
+| ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `handleStyle={{ padding: 0, height: sheet.handleHeight, justifyContent: 'center' }}` | Tutamaç 16 dp, çubuk dikeyde ortada — token gerçek oluyor; `justifyContent` şart: gorhom kabında yok, dolgusuz çubuk en üste yapışıyordu |
+| `kucukIcerik` → `transform: translateY(-handleHeight/2)`                             | Satır tutamacın altındaki alanın değil camın TAMAMININ ortasında (yalnız görsel; yerleşim ve büyük basamak aynı)                         |
+
+**Doğrulama (2026-09-29):** Android emülatör (release) ve iOS simülatör (debug): satır/"Bitir" merkezi = capsül merkezi,
+tutamaç üstte düzgün boşlukta. Ölçüm ekran görüntülerinden (öncesi Android `12-surus-gunduz`). Gece görünümü ayrıca
+bakılmadı (aynı yerleşim; renkler değişmedi). `NavScreen` Spec 2B Track B ile Mirza'nın — yeni Sahiplik istisnası yok.
