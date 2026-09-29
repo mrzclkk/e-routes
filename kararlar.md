@@ -4903,3 +4903,24 @@ listeyi kendiliğinden doğrusuyla değiştirdi. Zamanlama penceresi dar (ağ, c
 kodda 8 zamanlamadan yalnız 11 sn'lik yakalandı. Paket 1'in "emülatörde elle koşulmadı" notu bu kayıtla giderildi.
 Yan bulgu: ağ dönüşünden sonra çip/satır ilk ~12 sn içinde kalkmayabilir (geri çekilme 30 sn aşamasındaysa); dokunmadan
 kendiliğinden toparlanıyor.
+
+## 2026-09-29 — Paket 2 emülatör doğrulaması: D3, D4, D5 Android'de görüldü (Mirza)
+
+Pixel 9, API 36 (Google Play imajı), release APK. Gece için saati değiştirmek yerine (Play imajında root yok)
+emülatör konumu, şu an gecede olan Tokyo'ya taşındı — `geceMi` güneşin konumuna bakıyor, konum değişince tema
+geçiyor. Rota Serdivan'da kuruldu, sürüş başlatıldı, sonra `adb emu geo fix` ile konum değiştirildi.
+
+| Bulgu                                                         | Gündüz (Serdivan)                     | Gece (Tokyo)                                                                                |
+| ------------------------------------------------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------- |
+| D3 geri / "Konumuma dön"                                      | açık cam, koyu ok (eskisi gibi)       | **koyu cam, beyaz geri oku; koyu cam, yeşil konum oku** — okunur                            |
+| D5 "Navigasyonu bitir?"                                       | —                                     | **koyu kart, beyaz başlık; "Vazgeç" yeşil tonlu (`quiet`), "Bitir" kırmızı** — okunur       |
+| D4 3 tuşlu gezinme (`cmd overlay enable …navbar.threebutton`) | simgeler koyu, açık haritanın üstünde | **çubuk şeffaf, simgeler beyaz**, koyu haritanın üstünde; denetimdeki açık renkli şerit yok |
+
+D4'ün "Android 15 emülatöründe `setStyle` etkisiz kalabilir" (Expo belgesi) çekincesi API 36'da geçerli değil —
+etki gözle görüldü. Yan bulgu: Selim'in D7 düzeltmesi de görüldü, "Sürüş güvenliği" uyarısının düğmeleri büyük harfe
+çevrilmiyor ("Navigasyonu başlat"). Test artığı: konum Japonya'dayken "Rotadan çıktın" → yeniden hesaplama Türkiye
+extract'ındaki en yakın yola yapışıp "1795 km" gösterdi; gerçek kullanımda olmayan bir durum.
+
+**Doğrulanmadı:** iOS (D3'ün asıl şikâyeti iOS'ta geri okunun görünmemesiydi — `koyu` iOS'ta yerel cam
+`colorScheme: 'dark'` ile birlikte çalışıyor, ama iOS simülatöründe gözle görülmedi), Paket 2'nin gündüz iOS
+piksel karşılaştırması ve TalkBack/VoiceOver.
