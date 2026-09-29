@@ -136,7 +136,8 @@ Arayüz dosyalarına dokunduğun için `kararlar.md` → Sahiplik'e her paket i�
 - [x] **iOS App Privacy düzeltmesi** (2026-09-29, Mirza). Build gerekmedi, App Store Connect'te anında yayınlandı.
       Google Maps SDK'nın beş türü + canlıda eksik olan Search History ve araç bilgileri (Other Data Types'a
       App Functionality) eklendi — 11 tür. Ayrıntı: `docs/app-store-connect-2026-09-15.md` → "Güncelleme 2026-09-29".
-- [ ] **OSRM sunucusu günlükleri** (Cihat'a sor): erişim günlüğü rota koordinatlarını tutuyor mu, ne kadar?
-      Cevaba göre Veri güvenliği'nde konum için "geçici işleniyor" Evet olabilir (taslak §2, not ¹).
+- [x] **OSRM sunucusu günlükleri** (2026-09-29, Mirza): Cihat da bilmiyor. **Karar:** Veri güvenliği'nde konum
+      için "geçici işleniyor" = **Hayır** (taslak §2, not ¹'deki temkinli cevap kalıcı). Fazla beyan ihlal değil,
+      eksik beyan ihlal. Sonradan günlük tutulmadığı doğrulanırsa "Evet"e çevrilebilir.
 - [ ] **Cihaz/hesap gerektiren doğrulamalar** (fark listesi): N13 (iç mekânda konum, telefon), S11 (Firestore
       yazma, kayıtlı hesap), N8 (Gmail'den geri, kurulu Gmail).
