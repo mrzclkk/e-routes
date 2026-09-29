@@ -4706,3 +4706,36 @@ Sınırlı kapsamlı iş; tasarım sohbette onaylandı. Cihaz gerektirmeyen 2b m
 hesap oluştur" görünür), Tercihler, Harita modları, "Sırala" menüsü; iOS simülatöründe hesap sayfası
 değişmedi (tek, sistem tutamacı; üst boşluk aynı). Yeni gözlem: fark listesi N17 (Harita modları alt atıf
 yazısı jest çubuğuna biniyor, önceden de vardı).
+
+## 2026-09-29 — Uçtan uca denetim (iOS + Android): N16 kök neden, iş bölümü (Selim)
+
+Rapor: [`docs/uygulama-denetimi-2026-09-28.md`](docs/uygulama-denetimi-2026-09-28.md) — 13 bulgu (D1–D13), 4 iş paketi.
+
+| Konu      | Karar                                                                                                                                                                                                                |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| İş bölümü | **Mirza:** Paket 1 (N16 + çevrimdışı) ve 2 (gece sürüşü) · **Selim:** Paket 3 (sayfa/düğme tutarlılığı, dokunma hedefi, büyük yazı) ve 4 (küçük cila). Ölçüt: veri katmanı Mirza'da; sürüş ekranı zaten ona geçmişti |
+| Sahiplik  | Mirza'nın paketleri `BackButton`, `MapControlStack`, durum çipi ve `HomePanel`'e dokunuyor → her biri için `kararlar.md` → Sahiplik'e tek satır istisna yazılacak (işi yapan yazar)                                  |
+| N16       | Eski sonuç ("yeniden üretilemedi", 2026-09-27) **değişti**: olası kök neden bulundu ve üretildi — il yüklemesi hata verince kendiliğinden yeniden deneme yok (D1). Düzeltme Paket 1'de                               |
+| Sıra      | Paket 1 önce (P1); 2, 3, 4 paralel — dosya çakışması yok (raporda tablo)                                                                                                                                             |
+
+**N16 neden ilk denemede yakalanmadı:** o günkü açılışlarda ağ hep sağlıklıydı; sorun ağın açılışta **geçici** bozuk olup
+sonra düzelmesine bağlı. Yeniden üretmek için bilerek bozup geri açmak gerekti (uçak modu). Ders: "N kez denedim,
+görmedim" ile kapatma; belirtideki koşulu (ağ, konum, saat) **bilerek** üret.
+
+**Tuzaklar / ölçüm ipuçları:**
+
+- Ağ kesme (Android): `adb shell cmd connectivity airplane-mode enable|disable`. Emülatörde Wi-Fi'yi kapatıp açmak DNS'i
+  bozabiliyor (`ping` "unknown host"); emülatörü `-dns-server 8.8.8.8,1.1.1.1` ile başlatmak düzeltiyor.
+- Dev derlemede LogBox ("Open debugger to view warnings" / Firestore hatası) alt sayfanın altını örtüp ekran
+  görüntüsünü ve dokunmayı bozuyor; denetimde release derlemesi (`npx expo run:android --variant release --no-bundler`)
+  ve × ile kapatma kullanıldı. Dev derlemede uygulamayı emülatör yeniden başlayınca Metro'ya bağlamayı unutma
+  (`adb reverse tcp:8082 tcp:8082`), yoksa "Unable to load script".
+- Büyük yazı: iOS `xcrun simctl ui booted content_size extra-extra-large` (geri: `large`) · Android
+  `adb shell settings put system font_scale 1.3` (geri: `1.0`) — testten sonra geri almayı unutma.
+- Dokunma hedefi ölçümü: `uiautomator dump` → tıklanabilir düğümlerin `bounds`'u ÷ 2.625 (Pixel 9). `hitSlop` düğüm
+  sınırına yansımaz; görünür boyutu ölçer, etkin alan biraz büyüktür.
+- Android native `Alert` düğmeleri cihaz diliyle büyük harfe çevriliyor (en-US'ta "NAVIGASYONU"); Türkçe dilli cihazda
+  denenmedi.
+
+**Denetimde yapılmayanlar** (bir sonraki tur): gerçek cihaz, küçük ekran, TalkBack/VoiceOver, Türkçe dilli Android,
+kayıtlı hesapla yazma akışları.
