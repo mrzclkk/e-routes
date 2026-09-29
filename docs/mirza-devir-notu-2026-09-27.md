@@ -139,5 +139,10 @@ Arayüz dosyalarına dokunduğun için `kararlar.md` → Sahiplik'e her paket i�
 - [x] **OSRM sunucusu günlükleri** (2026-09-29, Mirza): Cihat da bilmiyor. **Karar:** Veri güvenliği'nde konum
       için "geçici işleniyor" = **Hayır** (taslak §2, not ¹'deki temkinli cevap kalıcı). Fazla beyan ihlal değil,
       eksik beyan ihlal. Sonradan günlük tutulmadığı doğrulanırsa "Evet"e çevrilebilir.
+      **Bulgu (`curl -I`, 2026-09-29):** sunucunun önünde **Cloudflare** var (`server: cloudflare`, `cf-ray`) — istek
+      URL'si (koordinat dahil) Cloudflare'den de geçiyor, yani günlük iki yerde olabilir: Cloudflare paneli ve
+      Cihat'ın kaynak sunucusu (tünel mi doğrudan mı bilinmiyor). Cloudflare kendi sunucumuzun önündeki hizmet
+      sağlayıcı ("paylaşma" değil); gizlilik sözleşmesindeki işleyici listesine eklenmesi düşünülebilir (siteyi Cihat
+      yayınlıyor).
 - [ ] **Cihaz/hesap gerektiren doğrulamalar** (fark listesi): N13 (iç mekânda konum, telefon), S11 (Firestore
       yazma, kayıtlı hesap), N8 (Gmail'den geri, kurulu Gmail).
