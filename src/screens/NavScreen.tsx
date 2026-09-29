@@ -737,6 +737,7 @@ function NavRehber({
         index={0}
         enableDynamicSizing={false}
         backgroundComponent={sayfaZemini}
+        handleStyle={styles.tutamacKap}
         handleIndicatorStyle={gece ? styles.tutamacKoyu : styles.tutamac}
         animatedPosition={sayfaKonumu}
         animatedIndex={sayfaIndeksi}
@@ -910,6 +911,12 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
     justifyContent: 'flex-start',
   },
+  // gorhom'un varsayılan tutamacı 24 dp (padding 10 + 4); kapalı basamağın
+  // bütün hesabı (`kapaliYukseklik`, `SheetBackground`, `useSheetIcerikYuksekligi`)
+  // `sheet.handleHeight` (16) varsayıyor -- `MapSheet` bunu kendi tutamacıyla
+  // sağlıyor. Aradaki 8 dp, "Varış"/"Bitir" satırını camın altına doğru
+  // kaydırıyordu (kullanıcı bildirdi).
+  tutamacKap: { padding: 0, height: sheet.handleHeight, justifyContent: 'center' },
   tutamac: { backgroundColor: colors.fill },
   tutamacKoyu: { backgroundColor: colors.glassDarkEdge },
   geceMetin: { color: colors.onInk },
@@ -921,6 +928,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     // Yatay dolgu animasyonlu (`icerikStili`) — zeminle birlikte daralıyor.
     height: sheet.collapsedContentHeight,
+    // Satır, tutamacın ALTINDAKİ 64 dp'nin değil camın TAMAMININ ortasında
+    // dursun: tutamaç payının yarısı kadar yukarı (yalnız görsel, yerleşim aynı).
+    transform: [{ translateY: -sheet.handleHeight / 2 }],
   },
   bitirKapsul: {
     backgroundColor: colors.danger,
