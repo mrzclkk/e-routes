@@ -1,9 +1,8 @@
 import type { ReactNode } from 'react';
 import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
 import PressableScale from '@/components/PressableScale';
-import { colors, radius, spacing, type as typeScale } from '@/theme';
+import { colors, dokunmaPayi, radius, spacing, type as typeScale } from '@/theme';
 
 type Props = {
   visible: boolean;
@@ -11,17 +10,14 @@ type Props = {
   title: string;
   /** Sağ üstteki ikincil eylem (ör. "Temizle"). Verilmezse gösterilmiyor. */
   action?: { label: string; onPress: () => void };
-  /** Alttaki tam genişlik kapatma butonunun metni. */
-  closeLabel: string;
   /**
-   * Alttaki butonun vurgusu. `primary` (varsayılan): marka yeşili dolgu —
-   * filtre panellerinde "Uygula" türü asıl eylem. `quiet`: dolgusuz, marka
-   * renginde metin — yalnız vazgeçmek için (Android seçim menüsü, fark
-   * listesi N14; Material'da iptal düşük vurgulu metin düğmesidir).
+   * Alttaki vazgeçme düğmesinin metni. Düşük vurgulu metin düğmesi — panelin
+   * asıl eylemi (ör. "Uygula") içeriğin içinde kendi `Button`'ıyla durur; iki
+   * yeşil ana düğme üst üste kalmasın diye (denetim D6, 2026-09-28). Panelin
+   * tek kapatma yolu bu düğme + geri tuşu + zemine dokunma; sağ üstte × YOK
+   * (çift kapatma yolu olmasın).
    */
-  closeVariant?: 'primary' | 'quiet';
-  /** Sağ üstteki × — alttaki buton zaten yalnız kapatıyorsa çift yol olmasın diye gizlenebilir. */
-  showCloseIcon?: boolean;
+  closeLabel: string;
   /**
    * İçerik kendi kaydırmasını mı yönetiyor?
    *
@@ -53,8 +49,6 @@ export default function Sheet({
   title,
   action,
   closeLabel,
-  closeVariant = 'primary',
-  showCloseIcon = true,
   scrollable = true,
   children,
 }: Props) {
@@ -84,21 +78,10 @@ export default function Sheet({
                 haptic={false}
                 accessibilityRole="button"
                 onPress={action.onPress}
-                hitSlop={8}
+                // Metin ~20 yüksekliğinde; dokunma alanı platform alt sınırına tamamlanır.
+                hitSlop={dokunmaPayi(20)}
               >
                 <Text style={styles.eylem}>{action.label}</Text>
-              </PressableScale>
-            ) : null}
-            {showCloseIcon ? (
-              <PressableScale
-                feedback="icon"
-                haptic={false}
-                accessibilityRole="button"
-                accessibilityLabel="Kapat"
-                onPress={onClose}
-                hitSlop={8}
-              >
-                <MaterialCommunityIcons name="close" size={22} color={colors.inkSoft} />
               </PressableScale>
             ) : null}
           </View>
@@ -117,11 +100,9 @@ export default function Sheet({
           haptic={false}
           accessibilityRole="button"
           onPress={onClose}
-          style={[styles.kapatButonu, closeVariant === 'quiet' && styles.kapatButonuSakin]}
+          style={styles.kapatButonu}
         >
-          <Text style={[styles.kapatMetni, closeVariant === 'quiet' && styles.kapatMetniSakin]}>
-            {closeLabel}
-          </Text>
+          <Text style={styles.kapatMetni}>{closeLabel}</Text>
         </PressableScale>
       </View>
     </Modal>
@@ -153,13 +134,8 @@ const styles = StyleSheet.create({
     minHeight: 52,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.brand,
-    // Paylaşılan Button ile aynı yuvarlaklık -- bu, o bileşeni kullanmayan
-    // tek büyük CTA (her Sheet'in altındaki "Uygula" tarzı buton).
     borderRadius: radius.pill,
     marginTop: spacing.md,
   },
-  kapatMetni: { ...typeScale.subtitle, color: colors.onInk },
-  kapatButonuSakin: { backgroundColor: 'transparent' },
-  kapatMetniSakin: { color: colors.brand },
+  kapatMetni: { ...typeScale.subtitle, color: colors.brand },
 });

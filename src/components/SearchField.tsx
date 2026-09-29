@@ -3,7 +3,7 @@ import { StyleSheet, TextInput } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import GlassSurface from '@/components/Glass';
 import PressableScale from '@/components/PressableScale';
-import { colors, HIT_SLOP_MIN, radius, spacing, type as typeScale } from '@/theme';
+import { colors, dokunmaPayi, HIT_SLOP_MIN, radius, spacing, type as typeScale } from '@/theme';
 
 type Props = {
   value: string;
@@ -86,7 +86,7 @@ export default function SearchField({
           accessibilityRole="button"
           accessibilityLabel="Aramadan çık"
           onPress={cik}
-          hitSlop={10}
+          hitSlop={dokunmaPayi(20)}
         >
           <MaterialCommunityIcons name="close-circle" size={20} color={colors.inkMuted} />
         </PressableScale>

@@ -9,7 +9,7 @@ import {
 import GlassSurface from '@/components/Glass';
 import Icon, { type IconName } from '@/components/Icon';
 import PressableScale from '@/components/PressableScale';
-import { colors, HIT_SLOP_MIN, radius } from '@/theme';
+import { colors, dokunmaPayi, HIT_SLOP_MIN, radius } from '@/theme';
 import type { ReactNode } from 'react';
 
 type Props = {
@@ -27,7 +27,8 @@ type Props = {
 
 /**
  * Yuvarlak tuş — Apple Haritalar'daki ✕, profil dairesi, paylaş (V2).
- * Dokunma alanı hiçbir zaman 44 pt'nin altına inmez (`hitSlop` ile tamamlanır).
+ * Dokunma alanı hiçbir zaman platform alt sınırının altına inmez: iOS 44pt,
+ * Android 48dp (`hitSlop` ile tamamlanır, görünüm aynı kalır — bkz. `dokunmaPayi`).
  */
 export default function CircleButton({
   icon,
@@ -39,7 +40,7 @@ export default function CircleButton({
   children,
   style,
 }: Props) {
-  const ek = Math.max(0, (HIT_SLOP_MIN - size) / 2);
+  const ek = dokunmaPayi(size);
   const icerik =
     children ?? (icon ? <Icon name={icon} size={size * 0.4} color={iconColor} /> : null);
   const olcu = { width: size, height: size, borderRadius: size / 2 };
