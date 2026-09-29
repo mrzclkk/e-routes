@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { loadProvince } from '@/services/stationRepository';
+import { loadProvince, loadProvinceFromCache } from '@/services/stationRepository';
 import {
   ensureProvince,
   getStations,
@@ -11,7 +11,10 @@ import {
 } from '@/store/stationStore';
 import type { Station } from '@/types';
 
-vi.mock('@/services/stationRepository', () => ({ loadProvince: vi.fn() }));
+vi.mock('@/services/stationRepository', () => ({
+  loadProvince: vi.fn(),
+  loadProvinceFromCache: vi.fn(),
+}));
 
 const st = (id: string): Station => ({ id, coords: { latitude: 40, longitude: 30 } }) as Station;
 
@@ -147,4 +150,95 @@ test('elle ensureProvince çağrısı bekleyen otomatik yeniden denemeyi iptal e
 
   await vi.advanceTimersByTimeAsync(30_000);
   expect(loadProvince).toHaveBeenCalledTimes(2); // otomatik deneme tetiklenmedi
+});
+
+// Emülatör testi 2026-09-29: Firestore düştüğü için canlı (eksik) veriyle
+// `ready` olan il oturum boyunca öyle kalıyordu.
+const canliYedek = (ids: string[]) => ({
+  stations: ids.map(st),
+  source: 'live' as const,
+  degraded: true as const,
+});
+
+test('canlı yedekle (degraded) yüklenen il, Firestore erişilince doğru veriyle değiştirilir', async () => {
+  vi.useFakeTimers();
+  vi.mocked(loadProvince).mockResolvedValue(canliYedek(['canli']));
+  vi.mocked(loadProvinceFromCache).mockResolvedValue([st('db1'), st('db2')]);
+
+  await ensureProvince('Ankara');
+  expect(useStationStore.getState().provinces.Ankara).toMatchObject({
+    status: 'ready',
+    source: 'live',
+  });
+
+  await vi.advanceTimersByTimeAsync(3_000);
+  expect(useStationStore.getState().provinces.Ankara).toMatchObject({
+    status: 'ready',
+    source: 'cache',
+  });
+  expect(getStations(['Ankara']).map((s) => s.id)).toEqual(['db1', 'db2']);
+  expect(loadProvince).toHaveBeenCalledTimes(1); // canlı arama tekrarlanmadı
+});
+
+test('yükseltme Firestore hâlâ patlıyorsa artan aralıkla yeniden dener', async () => {
+  vi.useFakeTimers();
+  vi.mocked(loadProvince).mockResolvedValue(canliYedek(['canli']));
+  vi.mocked(loadProvinceFromCache)
+    .mockRejectedValueOnce(new Error('unavailable'))
+    .mockResolvedValue([st('db1')]);
+
+  await ensureProvince('Ankara');
+  await vi.advanceTimersByTimeAsync(3_000);
+  expect(loadProvinceFromCache).toHaveBeenCalledTimes(1);
+  expect(useStationStore.getState().provinces.Ankara).toMatchObject({ source: 'live' });
+
+  await vi.advanceTimersByTimeAsync(10_000);
+  expect(loadProvinceFromCache).toHaveBeenCalledTimes(2);
+  expect(useStationStore.getState().provinces.Ankara).toMatchObject({ source: 'cache' });
+});
+
+test('belge yoksa (taranmamış il) canlı yedek yükseltilmez, Firestore hiç sorulmaz', async () => {
+  vi.useFakeTimers();
+  vi.mocked(loadProvince).mockResolvedValue({ stations: [st('canli')], source: 'live' });
+
+  await ensureProvince('Ankara');
+  await vi.advanceTimersByTimeAsync(60_000);
+  expect(loadProvinceFromCache).not.toHaveBeenCalled();
+});
+
+test('yükseltmede belge çıkmazsa (null) bir daha denenmez, canlı veri kalır', async () => {
+  vi.useFakeTimers();
+  vi.mocked(loadProvince).mockResolvedValue(canliYedek(['canli']));
+  vi.mocked(loadProvinceFromCache).mockResolvedValue(null);
+
+  await ensureProvince('Ankara');
+  await vi.advanceTimersByTimeAsync(60_000);
+  expect(loadProvinceFromCache).toHaveBeenCalledTimes(1);
+  expect(useStationStore.getState().provinces.Ankara).toMatchObject({ source: 'live' });
+});
+
+test('invalidateProvince bekleyen yükseltmeyi iptal eder', async () => {
+  vi.useFakeTimers();
+  vi.mocked(loadProvince).mockResolvedValue(canliYedek(['canli']));
+
+  await ensureProvince('Ankara');
+  invalidateProvince('Ankara');
+  await vi.advanceTimersByTimeAsync(60_000);
+  expect(loadProvinceFromCache).not.toHaveBeenCalled();
+  expect(useStationStore.getState().provinces.Ankara).toBeUndefined();
+});
+
+test('retryErroredProvinces canlı yedekli ili de backoff beklemeden yükseltmeyi dener', async () => {
+  vi.useFakeTimers();
+  vi.mocked(loadProvince).mockResolvedValue(canliYedek(['canli']));
+  vi.mocked(loadProvinceFromCache).mockResolvedValue([st('db1')]);
+
+  await ensureProvince('Ankara');
+  retryErroredProvinces(); // 3 sn'lik zamanlayıcıyı beklemiyor
+  await vi.advanceTimersByTimeAsync(0);
+  expect(useStationStore.getState().provinces.Ankara).toMatchObject({ source: 'cache' });
+  expect(loadProvinceFromCache).toHaveBeenCalledTimes(1);
+
+  await vi.advanceTimersByTimeAsync(60_000); // eski zamanlayıcı artık ateşlenmemeli
+  expect(loadProvinceFromCache).toHaveBeenCalledTimes(1);
 });

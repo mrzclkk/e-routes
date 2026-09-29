@@ -1,6 +1,6 @@
 import { AppState } from 'react-native';
 import { create } from 'zustand';
-import { loadProvince } from '@/services/stationRepository';
+import { loadProvince, loadProvinceFromCache } from '@/services/stationRepository';
 import {
   loadProvinceStationCounts,
   type ProvinceStationCounts,
@@ -75,11 +75,79 @@ function scheduleRetry(name: string): void {
   );
 }
 
-/** Hata durumundaki bütün illeri hemen yeniden dener (durum çipi "tekrar dene", uygulama öne gelince). */
+/**
+ * Canlı yedekten Firestore'a yükseltme. `loadProvince`, Firestore okuması
+ * PATLADIĞI için canlı 3×3 ızgaraya düştüyse (`degraded`) il `ready` görünür
+ * ama veri eksiktir — ve `ready` iller oturum boyunca bir daha yüklenmez.
+ * Emülatör testi (2026-09-29): uçak modundan dönerken ağ, canlı arama sürerken
+ * geldi; arama bitti, yakındaki üç istasyon listeden eksik kaldı, liste
+ * oturum boyunca öyle durdu. Burada aynı geri çekilmeyle YALNIZ Firestore
+ * yeniden denenir (canlı arama tekrarlanmaz) ve başarınca il verisi
+ * doğrusuyla değiştirilir; abone hook'lar (`provinces`) kendiliğinden görür.
+ */
+const canliYedekIller = new Set<string>();
+const yukseltmeDenemeleri = new Map<string, number>();
+const yukseltmeZamanlayicilari = new Map<string, ReturnType<typeof setTimeout>>();
+const yukseltmeDevam = new Set<string>();
+
+function clearUpgrade(name: string): void {
+  const timer = yukseltmeZamanlayicilari.get(name);
+  if (timer) {
+    clearTimeout(timer);
+    yukseltmeZamanlayicilari.delete(name);
+  }
+}
+
+function scheduleUpgrade(name: string): void {
+  clearUpgrade(name);
+  const deneme = yukseltmeDenemeleri.get(name) ?? 0;
+  const gecikme = RETRY_DELAYS_MS[Math.min(deneme, RETRY_DELAYS_MS.length - 1)];
+  yukseltmeDenemeleri.set(name, deneme + 1);
+  yukseltmeZamanlayicilari.set(
+    name,
+    setTimeout(() => {
+      yukseltmeZamanlayicilari.delete(name);
+      void tryUpgrade(name);
+    }, gecikme),
+  );
+}
+
+async function tryUpgrade(name: string): Promise<void> {
+  clearUpgrade(name);
+  if (yukseltmeDevam.has(name) || !canliYedekIller.has(name)) return;
+  yukseltmeDevam.add(name);
+  try {
+    const stations = await loadProvinceFromCache(name);
+    // Beklerken il silindiyse (`invalidateProvince`) ya da sıfırlandıysa dokunma.
+    if (!canliYedekIller.has(name)) return;
+    if (stations) {
+      useStationStore.setState((s) => ({
+        provinces: {
+          ...s.provinces,
+          [name]: { status: 'ready', stations, source: 'cache', loadedAt: Date.now() },
+        },
+      }));
+    }
+    // Belge yoksa (`null`) yükseltilecek bir şey yok — o da bitti.
+    canliYedekIller.delete(name);
+    yukseltmeDenemeleri.delete(name);
+  } catch {
+    if (canliYedekIller.has(name)) scheduleUpgrade(name);
+  } finally {
+    yukseltmeDevam.delete(name);
+  }
+}
+
+/**
+ * Hata durumundaki bütün illeri hemen yeniden dener; canlı yedekle yüklenmiş
+ * illerin Firestore yükseltmesini de bekletmeden dener (durum çipi "tekrar
+ * dene", uygulama öne gelince).
+ */
 export function retryErroredProvinces(): void {
   for (const [name, entry] of Object.entries(useStationStore.getState().provinces)) {
     if (entry.status === 'error') void ensureProvince(name);
   }
+  for (const name of [...canliYedekIller]) void tryUpgrade(name);
 }
 
 /** `entry.status === 'error'` ise kullanıcıya gösterilebilir mesajı verir. */
@@ -125,7 +193,7 @@ export async function ensureProvince(name: string): Promise<'ready' | 'error'> {
   }));
 
   const istek = loadProvince(name)
-    .then(({ stations, source }): 'ready' => {
+    .then(({ stations, source, degraded }): 'ready' => {
       retryAttempts.delete(name);
       useStationStore.setState((s) => ({
         provinces: {
@@ -133,6 +201,14 @@ export async function ensureProvince(name: string): Promise<'ready' | 'error'> {
           [name]: { status: 'ready', stations, source, loadedAt: Date.now() },
         },
       }));
+      if (degraded) {
+        canliYedekIller.add(name);
+        yukseltmeDenemeleri.delete(name);
+        scheduleUpgrade(name);
+      } else {
+        canliYedekIller.delete(name);
+        clearUpgrade(name);
+      }
       return 'ready';
     })
     .catch((hata: unknown): 'error' => {
@@ -188,6 +264,9 @@ export function invalidateProvince(name: string): void {
   inFlight.delete(name);
   clearRetry(name);
   retryAttempts.delete(name);
+  canliYedekIller.delete(name);
+  clearUpgrade(name);
+  yukseltmeDenemeleri.delete(name);
   useStationStore.setState((s) => {
     const kopya = { ...s.provinces };
     delete kopya[name];
@@ -202,5 +281,10 @@ export function resetStationStore(): void {
   for (const timer of retryTimers.values()) clearTimeout(timer);
   retryTimers.clear();
   retryAttempts.clear();
+  for (const timer of yukseltmeZamanlayicilari.values()) clearTimeout(timer);
+  yukseltmeZamanlayicilari.clear();
+  yukseltmeDenemeleri.clear();
+  canliYedekIller.clear();
+  yukseltmeDevam.clear();
   useStationStore.setState({ provinces: {}, provinceCounts: null });
 }
