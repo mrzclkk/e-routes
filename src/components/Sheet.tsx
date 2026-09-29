@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import PressableScale from '@/components/PressableScale';
-import { colors, radius, spacing, type as typeScale } from '@/theme';
+import { colors, dokunmaPayi, radius, spacing, type as typeScale } from '@/theme';
 
 type Props = {
   visible: boolean;
@@ -78,7 +78,8 @@ export default function Sheet({
                 haptic={false}
                 accessibilityRole="button"
                 onPress={action.onPress}
-                hitSlop={8}
+                // Metin ~20 yüksekliğinde; dokunma alanı platform alt sınırına tamamlanır.
+                hitSlop={dokunmaPayi(20)}
               >
                 <Text style={styles.eylem}>{action.label}</Text>
               </PressableScale>

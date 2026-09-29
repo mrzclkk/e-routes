@@ -41,3 +41,31 @@ describe('tema — Android tasarım dili (spec 2026-09-25)', () => {
     expect(colors.ripple).toBe('rgba(13, 34, 51, 0.12)');
   });
 });
+
+// Android denetimi D8: dokunma alanı Material'da 48dp, iOS'ta 44pt. `HIT_SLOP_MIN`
+// yerleşim ölçüsü olarak da kullanılıyor (Button, MapControlStack…), o yüzden
+// sabit kalır; yalnız `hitSlop` hesabı platforma göre.
+describe('tema — dokunma alanı alt sınırı', () => {
+  it("Android'de 48, iOS'ta 44", async () => {
+    expect((await temaYukle('android')).DOKUNMA_MIN).toBe(48);
+    expect((await temaYukle('ios')).DOKUNMA_MIN).toBe(44);
+  });
+
+  it('yerleşim ölçüsü HIT_SLOP_MIN platformdan bağımsız 44 kalır', async () => {
+    expect((await temaYukle('android')).HIT_SLOP_MIN).toBe(44);
+  });
+
+  it('dokunmaPayi: küçük öğeyi alt sınıra tamamlayan kenar başına pay', async () => {
+    const android = await temaYukle('android');
+    expect(android.dokunmaPayi(36)).toBe(6); // 36 + 2×6 = 48
+    expect(android.dokunmaPayi(35)).toBe(6.5);
+    const ios = await temaYukle('ios');
+    expect(ios.dokunmaPayi(36)).toBe(4); // 36 + 2×4 = 44
+  });
+
+  it('dokunmaPayi: yeterince büyük öğeye pay vermez (negatif değil)', async () => {
+    const { dokunmaPayi } = await temaYukle('android');
+    expect(dokunmaPayi(48)).toBe(0);
+    expect(dokunmaPayi(60)).toBe(0);
+  });
+});

@@ -2,7 +2,15 @@ import type { Ref } from 'react';
 import { StyleSheet, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
 import Icon from '@/components/Icon';
 import PressableScale from '@/components/PressableScale';
-import { colors, elevation, HIT_SLOP_MIN, radius, spacing, type as typeScale } from '@/theme';
+import {
+  colors,
+  dokunmaPayi,
+  elevation,
+  HIT_SLOP_MIN,
+  radius,
+  spacing,
+  type as typeScale,
+} from '@/theme';
 
 type Props = {
   value: string;
@@ -92,7 +100,7 @@ export default function SearchBar({
           accessibilityRole="button"
           accessibilityLabel="Aramayı temizle"
           onPress={() => onChangeText('')}
-          hitSlop={spacing.md}
+          hitSlop={dokunmaPayi(17)}
         >
           <Icon name="clear" size={17} color={colors.inkMuted} />
         </PressableScale>

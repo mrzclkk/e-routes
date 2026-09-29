@@ -5,7 +5,7 @@ import { GlassSurface, Icon, PressableScale, ProvincePicker, type IconName } fro
 import { useHome } from '@/screens/home/HomeContext';
 import { useSheet } from '@/screens/home/SheetContext';
 import type { StationCategory } from '@/types';
-import { colors, radius, spacing, type as typeScale } from '@/theme';
+import { colors, dokunmaPayi, radius, spacing, type as typeScale } from '@/theme';
 
 type Tone = 'dc' | 'ac' | 'brand';
 const RENK: Record<Tone, string> = { dc: colors.dc, ac: colors.ac, brand: colors.brand };
@@ -13,6 +13,9 @@ const RENK: Record<Tone, string> = { dc: colors.dc, ac: colors.ac, brand: colors
 /** Yığının sayfanın üst kenarından yukarı boşluğu — `MapChrome`'un durum
  *  çipiyle aynı payı kullanır ki ikisi art arda göründüğünde hizalı dursun. */
 export const QUICK_FIND_BAR_HEIGHT = 36;
+
+/** Çipin dokunma alanı platform alt sınırına (Android 48dp) tamamlanır; görünüm aynı. */
+const CIP_DOKUNMA_PAYI = dokunmaPayi(QUICK_FIND_BAR_HEIGHT);
 
 /**
  * Harita üstünde yüzen "Hızlı Bul" şeridi (V2): eskiden `HomePanel`
@@ -89,6 +92,7 @@ function Chip({
         accessibilityRole="button"
         accessibilityLabel={label}
         onPress={onPress}
+        hitSlop={{ top: CIP_DOKUNMA_PAYI, bottom: CIP_DOKUNMA_PAYI }}
         style={styles.chipIcerik}
       >
         <Icon name={icon} size={15} color={RENK[tone]} />

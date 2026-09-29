@@ -55,8 +55,8 @@ import {
 } from '@/utils/navGuide';
 import {
   colors,
+  dokunmaPayi,
   elevation,
-  HIT_SLOP_MIN,
   motion,
   radius,
   sheet,
@@ -70,6 +70,7 @@ const NAV_PITCH = 45;
 const KONUM_BEKLEME_MS = 8000;
 /** Listedeki "Durağa ekle" ikonunun boyutu. */
 const DURAK_IKON = 24;
+const BITIR_PAYI = dokunmaPayi(38);
 /**
  * Sapma sürerse bu aralıkla rota yeniden hesaplanır (başarısızsa yine bu
  * aralıkla tekrar denenir). `useNavGuide`'ın 5 sn'lik `offRoute` sönümlemesinin
@@ -153,9 +154,9 @@ function DurakEkleTusu({ eklendi, onPress }: { eklendi: boolean; onPress: () => 
       feedback="icon"
       accessibilityRole="button"
       accessibilityLabel="Durağa ekle"
-      // 24 pt ikon; dokunma hedefi 44 pt'ye tamamlanır (HIT_SLOP_MIN), yoksa
-      // dokunuş satırın kendisine (istasyon detayı) gidiyor.
-      hitSlop={(HIT_SLOP_MIN - DURAK_IKON) / 2}
+      // 24 pt ikon; dokunma hedefi platform alt sınırına (iOS 44pt, Android
+      // 48dp) tamamlanır, yoksa dokunuş satırın kendisine (istasyon detayı) gidiyor.
+      hitSlop={dokunmaPayi(DURAK_IKON)}
       onPress={onPress}
     >
       <Icon name="plusCircle" size={DURAK_IKON} color={colors.brand} />
@@ -810,7 +811,13 @@ function NavRehber({
 /** "Bitir" kırmızı kapsül — küçük çekmecede ve "Vardınız" kartında ortak. */
 function BitirKapsulu({ onPress }: { onPress: () => void }) {
   return (
-    <PressableScale feedback="critical" onPress={onPress} style={styles.bitirKapsul}>
+    <PressableScale
+      feedback="critical"
+      onPress={onPress}
+      // Kapsül yaklaşık 38 yüksekliğinde; dokunma alanı platform alt sınırına tamamlanır.
+      hitSlop={{ top: BITIR_PAYI, bottom: BITIR_PAYI }}
+      style={styles.bitirKapsul}
+    >
       <Text style={styles.bitirMetin}>Bitir</Text>
     </PressableScale>
   );
