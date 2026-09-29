@@ -133,9 +133,9 @@ Arayüz dosyalarına dokunduğun için `kararlar.md` → Sahiplik'e her paket i�
       olarak istiyor; içerik önerisi taslağın §4'ünde. Aynı anda gizlilik sözleşmesindeki eski yol
       ("Profil → Ayarlar → Hesabı sil" → V2'de "Profil dairesi → Hesap Ayarları → Hesabı sil") düzeltilmeli
       (siteyi Cihat yayınlıyor).
-- [ ] **iOS App Privacy düzeltmesi** (App Store Connect, bir sonraki iOS gönderiminden önce): Google Maps iOS
-      SDK'sının gizlilik manifestosu Crash Data, Performance Data, Product Interaction, Device ID, Other Data
-      Types beyan ediyor; 2026-09-15 cevabı bunlara "Hayır" diyor. Ayrıntı: taslağın §5'i.
+- [x] **iOS App Privacy düzeltmesi** (2026-09-29, Mirza). Build gerekmedi, App Store Connect'te anında yayınlandı.
+      Google Maps SDK'nın beş türü + canlıda eksik olan Search History ve araç bilgileri (Other Data Types'a
+      App Functionality) eklendi — 11 tür. Ayrıntı: `docs/app-store-connect-2026-09-15.md` → "Güncelleme 2026-09-29".
 - [ ] **OSRM sunucusu günlükleri** (Cihat'a sor): erişim günlüğü rota koordinatlarını tutuyor mu, ne kadar?
       Cevaba göre Veri güvenliği'nde konum için "geçici işleniyor" Evet olabilir (taslak §2, not ¹).
 - [ ] **Cihaz/hesap gerektiren doğrulamalar** (fark listesi): N13 (iç mekânda konum, telefon), S11 (Firestore

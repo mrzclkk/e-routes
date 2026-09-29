@@ -96,6 +96,24 @@ Tracking: **No** (reklam/ATT yok, veri başka şirketlerin verisiyle birleştiri
 
 "Location → Precise" için Apple "sunucuya gönderiliyorsa toplama sayılır" der; bu yüzden Evet.
 
+### Güncelleme 2026-09-29 (Mirza) — canlı durum
+
+Yukarıdaki tablo 2026-09-15'in **planıydı**; canlıda yalnız 5 tür vardı (Name, Email, User ID, Precise Location,
+Other User Content) — Search History ve araç bilgileri hiç girilmemişti. Google Maps iOS SDK'sının kendi gizlilik
+manifestosu (`ios/Pods/GoogleMaps/…/GoogleMaps.bundle/PrivacyInfo.xcprivacy`, okundu) da eksikti. App Store
+Connect'te yayınlandı (build gerekmedi, anında canlı). **Canlıdaki 11 tür:**
+
+| Veri türü | Kullanım | Kimliğe bağlı | Takip | Neden |
+|---|---|---|---|---|
+| Name, Email Address, User ID, Other User Content | App Functionality | Evet | Hayır | (değişmedi) |
+| Precise Location | App Functionality | **Evet** | Hayır | (değişmedi — canlıda Evet'ti; bu belgedeki "Hayır"dan farklı, temkinli taraf) |
+| Device ID | Analytics, App Functionality | Evet | Hayır | Google Maps SDK manifestosu |
+| Product Interaction | Analytics | Hayır | Hayır | Google Maps SDK manifestosu |
+| Crash Data | Analytics | Hayır | Hayır | Google Maps SDK manifestosu |
+| Performance Data | Analytics | Hayır | Hayır | Google Maps SDK manifestosu |
+| Other Data Types | Analytics, App Functionality | Evet | Hayır | Google Maps SDK (Analytics) + araç bilgileri (App Functionality) |
+| Search History | App Functionality | Hayır | Hayır | Arama metni TomTom'a gidiyor; Play Veri güvenliği taslağıyla tutarlı |
+
 ## Age Rating (yeni sorular)
 
 - Kullanıcı üretimli içerik (yorumlar): **Evet**
