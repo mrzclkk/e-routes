@@ -39,7 +39,9 @@ export default function ActionTile({
       style={[styles.karo, birincil ? styles.birincil : styles.ikincil, disabled && styles.pasif]}
     >
       <Icon name={icon} size={20} color={renk} />
-      <Text style={[styles.etiket, { color: renk }]} numberOfLines={1}>
+      {/* İki satıra kadar sarar: büyük yazıda "Haritalarda aç" tek satıra
+          sığmıyor ve "Haritalarda…" diye kesiliyordu (denetim D10). */}
+      <Text style={[styles.etiket, { color: renk }]} numberOfLines={2}>
         {label}
       </Text>
     </PressableScale>
