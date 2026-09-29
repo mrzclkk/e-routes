@@ -4309,11 +4309,11 @@ Faz 0–1 planı: [`docs/superpowers/plans/2026-09-24-android-faz-0-1-ilk-calist
 
 **SHA-1 listesi** (Maps Android anahtarının kısıtı; SHA-1 gizli değildir):
 
-| Anahtar            | SHA-1                                                         | Çıkarıldığı tarih | Cloud Console'da anahtara eklendi mi?            |
-| ------------------ | ------------------------------------------------------------- | ----------------- | ------------------------------------------------ |
-| Debug (prebuild)   | `5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25` | 2026-09-25        | **bekliyor** — eklenince tarih yazılacak (Selim) |
-| Upload             | _(Faz 3)_                                                     |                   |                                                  |
-| Play imza anahtarı | _(Faz 3)_                                                     |                   |                                                  |
+| Anahtar            | SHA-1                                                                       | Çıkarıldığı tarih | Cloud Console'da anahtara eklendi mi? |
+| ------------------ | --------------------------------------------------------------------------- | ----------------- | ------------------------------------- |
+| Debug (prebuild)   | `5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25`               | 2026-09-25        | **evet** — 2026-09-29 (Mirza)         |
+| Upload             | `9A:6F:33:0F:AD:3B:FD:EC:7A:99:33:58:81:FC:44:7E:33:50:AA:AE`               | 2026-09-29        | **evet** — 2026-09-29 (Mirza)         |
+| Play imza anahtarı | _(ilk dahili test yüklemesinden sonra — Play Console → Uygulama bütünlüğü)_ |                   |                                       |
 
 ## 2026-09-25 — Android: Google "Konum Doğruluğu" penceresi döngüsü (Selim, Mirza'nın katmanı)
 
