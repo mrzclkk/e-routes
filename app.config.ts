@@ -38,6 +38,9 @@ export default ({ config }: ConfigContext): ExpoConfig =>
         // anahtar repoda değil, ~/.gradle/gradle.properties'te. Yoksa release
         // eskisi gibi debug imzalı. Bkz. plugins/withAndroidReleaseSigning.js.
         './plugins/withAndroidReleaseSigning',
+        // Android `Alert.alert` düğmeleri BÜYÜK HARFE çevrilmesin (en-US cihazda
+        // "NAVIGASYONU BAŞLAT"); bkz. plugins/withAndroidAlertDialog.js.
+        './plugins/withAndroidAlertDialog',
         // Destek e-postasını uygulamadan çıkmadan iOS'un native e-posta
         // penceresinde hazırlamak için gereken native modül.
         'expo-mail-composer',
