@@ -77,11 +77,14 @@ Yol haritası Faz 3'te senin "yapılandırma" maddelerin — kod kısmı yapıld
 İki platformda uçtan uca denetim yapıldı; 13 bulgu, 4 paket. **Paket 1 ve 2 sende, 3 ve 4 Selim'de.** Ayrıntı, nasıl
 üretileceği, dosyalar ve kabul ölçütleri: [`uygulama-denetimi-2026-09-28.md`](uygulama-denetimi-2026-09-28.md).
 
-- [ ] **Paket 1 — N16 kök neden + çevrimdışı durumlar (P1, önce bu).** İl yüklemesi hata verince kendiliğinden yeniden
-      deneme yok (`stationStore`, `useLiveLocation`, `useMapStations`); ağ dönse de harita/liste boş kalıyor. Emülatörde
-      uçak moduyla üretildi. Küçük arayüz dokunuşu (durum çipi, alt sayfa satırı) pakete dahil.
-- [ ] **Paket 2 — Gece sürüşü.** iOS'ta geri düğmesinin oku görünmüyor, Android'de düğmeler parlak beyaz, bitirme kutusu
-      beyaz, 3 tuşlu gezinmede açık çubuk. `NavScreen`, `BackButton`, `MapControlStack`.
+- [x] **Paket 1 — N16 kök neden + çevrimdışı durumlar** (2026-09-29, Mirza). `stationStore` artan aralıkla (3→10→30sn)
+      kendiliğinden yeniden dener + `AppState` tetiklemesi; `useLiveLocation` `'error'` dönüşünü artık kontrol edip
+      eşiği geri alıyor. Emülatör/cihazda uçak modu senaryosu elle koşulmadı — ayrıntı `kararlar.md` → "2026-09-29 —
+      Paket 1".
+- [x] **Paket 2 — Gece sürüşü** (2026-09-29, Mirza). D3/D5 kod okumasıyla doğrulandı; D4 (Android 3 tuşlu gezinme
+      çubuğu, `expo-navigation-bar`) yalnız `expo prebuild` seviyesinde doğrulandı — gerçek emülatör/cihazda görsel
+      doğrulama **bekliyor** (Android 15 emülatöründe bilinen bir Expo hatası olabilir). Ayrıntı: `kararlar.md` →
+      "2026-09-29 — Paket 2".
 
 Arayüz dosyalarına dokunduğun için `kararlar.md` → Sahiplik'e her paket için tek satırlık istisna yaz.
 
