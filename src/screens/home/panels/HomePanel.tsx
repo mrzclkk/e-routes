@@ -105,7 +105,11 @@ function sonucaCevir(oge: RecentItem, merkez: { latitude: number; longitude: num
 export default function HomePanel() {
   const { location, focusCoords } = useHome();
   const { top, dispatch, animatedIndex } = useSheet();
-  const { nearestStations } = useLiveLocation(location.coords);
+  const {
+    nearestStations,
+    error: istasyonHatasi,
+    retry: istasyonlariTekrarDene,
+  } = useLiveLocation(location.coords);
   const tomtomAtfi = useTomTomAttribution();
   const [sonlar, setSonlar] = useState<RecentItem[]>([]);
 
@@ -192,6 +196,18 @@ export default function HomePanel() {
                 subtitle="Mesafeler 1–3 km şaşabilir. Tam konumu açmak için dokun."
                 chevron
                 onPress={() => void hassasKonumIste(location)}
+              />
+            </ListSection>
+          ) : istasyonHatasi && yakinlar.length === 0 ? (
+            // İl yüklemesi hata verdi (uygulama denetimi 2026-09-28, D2):
+            // "Konumun bekleniyor…" satırıyla aynı desen. Depo arka planda
+            // kendiliğinden yeniden deniyor; dokununca hemen dener.
+            <ListSection>
+              <ListRow
+                leading={<IconCircle icon="warning" tone="neutral" />}
+                title="Bağlantı bekleniyor…"
+                subtitle={`${istasyonHatasi} Yeniden denemek için dokun.`}
+                onPress={istasyonlariTekrarDene}
               />
             </ListSection>
           ) : null}

@@ -5,4 +5,9 @@ vi.mock('@/services/firebase', () => ({ getFirebaseAuth: vi.fn(), getDb: vi.fn()
 // `react-native`'i (platforma göre mesaj). Gerçek `react-native` Vitest'te
 // ayrıştırılamıyor (Flow). Kendi taklidini kuran test dosyası bunları ezer.
 vi.mock('expo-location', () => ({ Accuracy: { High: 4 } }));
-vi.mock('react-native', () => ({ Platform: { OS: 'ios' } }));
+// `AppState`: `stationStore`'un hata sonrası "uygulama öne gelince yeniden
+// dene" aboneliği için (bkz. o dosya). Zengin taklit kuran dosya bunu ezer.
+vi.mock('react-native', () => ({
+  Platform: { OS: 'ios' },
+  AppState: { addEventListener: vi.fn(() => ({ remove: vi.fn() })) },
+}));

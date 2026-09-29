@@ -14,6 +14,7 @@ import {
   Icon,
   MAP_CONTROL_ITEM_HEIGHT,
   MapControlStack,
+  PressableScale,
   type MapControlItem,
 } from '@/components';
 import { useStationFilters } from '@/hooks';
@@ -21,7 +22,12 @@ import { useHome } from '@/screens/home/HomeContext';
 import { useSheet } from '@/screens/home/SheetContext';
 import { colors, radius, spacing, type as typeScale } from '@/theme';
 
-export type MapStatus = { text: string; tone: 'info' | 'loading' | 'danger' } | null;
+export type MapStatus = {
+  text: string;
+  tone: 'info' | 'loading' | 'danger';
+  /** Verilirse çip dokunulabilir olur (D2, "tekrar dene" — bkz. uygulama denetimi 2026-09-28). */
+  onPress?: () => void;
+} | null;
 
 /** Kontrol yığınının sayfanın üst kenarından yukarı boşluğu. */
 const SAYFA_PAYI = spacing.md;
@@ -127,22 +133,10 @@ export default function MapChrome({
       {status ? (
         <View
           style={[styles.durum, { top: insets.top + spacing.xs + topOffset }]}
-          pointerEvents="none"
+          pointerEvents={status.onPress ? 'box-none' : 'none'}
         >
           <GlassSurface radius={radius.pill} strong style={styles.durumHap}>
-            {status.tone === 'loading' ? (
-              <ActivityIndicator size="small" color={colors.inkSoft} />
-            ) : status.tone === 'danger' ? (
-              <Icon name="warning" size={14} color={colors.danger} />
-            ) : (
-              <Icon name="info" size={14} color={colors.inkSoft} />
-            )}
-            <Text
-              style={[styles.durumMetni, status.tone === 'danger' && styles.durumHata]}
-              numberOfLines={1}
-            >
-              {status.text}
-            </Text>
+            <DurumIcerik status={status} />
           </GlassSurface>
         </View>
       ) : null}
@@ -150,11 +144,46 @@ export default function MapChrome({
   );
 }
 
+/** Durum çipinin gövdesi — dokunulabilirse `PressableScale`, değilse düz `View` (aynı yerleşim). */
+function DurumIcerik({ status }: { status: NonNullable<MapStatus> }) {
+  const icerik = (
+    <>
+      {status.tone === 'loading' ? (
+        <ActivityIndicator size="small" color={colors.inkSoft} />
+      ) : status.tone === 'danger' ? (
+        <Icon name="warning" size={14} color={colors.danger} />
+      ) : (
+        <Icon name="info" size={14} color={colors.inkSoft} />
+      )}
+      <Text
+        style={[styles.durumMetni, status.tone === 'danger' && styles.durumHata]}
+        numberOfLines={1}
+      >
+        {status.text}
+      </Text>
+    </>
+  );
+
+  if (!status.onPress) return <View style={styles.durumIcerik}>{icerik}</View>;
+
+  return (
+    <PressableScale
+      feedback="icon"
+      accessibilityRole="button"
+      accessibilityLabel={status.text}
+      onPress={status.onPress}
+      style={styles.durumIcerik}
+    >
+      {icerik}
+    </PressableScale>
+  );
+}
+
 const styles = StyleSheet.create({
   yigin: { position: 'absolute', top: 0, right: spacing.lg },
   durum: { position: 'absolute', left: spacing.lg, right: spacing.xxxl + spacing.xl },
-  durumHap: {
-    alignSelf: 'flex-start',
+  durumHap: { alignSelf: 'flex-start', height: 34 },
+  durumIcerik: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,

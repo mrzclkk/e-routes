@@ -38,6 +38,8 @@ vi.mock('@/services/providers/tomtom', () => ({
 vi.mock('react-native', () => ({
   Linking: { openURL: vi.fn() },
   Platform: { OS: 'ios' },
+  // `stationStore`'un "uygulama öne gelince yeniden dene" aboneliği için.
+  AppState: { addEventListener: vi.fn(() => ({ remove: vi.fn() })) },
 }));
 
 const coords = { latitude: 40, longitude: 30 };
@@ -144,6 +146,60 @@ test('useLiveLocation GPS ilinin istasyonlarını 5 km içine süzüp mesafeye g
   await act(async () => {
     await Promise.resolve();
   });
+  expect(hook.result.nearestStations.map((n) => n.station.id)).toEqual(['yakin']);
+  await hook.unmount();
+});
+
+test('useLiveLocation il yüklemesi hata verince hatayı gösterir, kısa süre sonra kendiliğinden yeniden dener (D1)', async () => {
+  vi.useFakeTimers();
+  vi.mocked(loadProvince)
+    .mockRejectedValueOnce(new Error('fetch failed'))
+    .mockResolvedValue({
+      stations: [{ id: 'yakin', coords: { latitude: 40.001, longitude: 30.001 } }] as Station[],
+      source: 'cache',
+    });
+
+  const hook = await renderHook(() => useLiveLocation({ latitude: 40, longitude: 30 }), undefined);
+  await act(async () => {
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+  expect(hook.result.error).toBeTruthy();
+  expect(hook.result.nearestStations).toEqual([]);
+
+  // `RETRY_SOON_MS` (5 sn) + biraz pay — hem hook'un kendi zamanlayıcısı hem
+  // `stationStore`'un 3 sn'lik backoff'u bu aralıkta ateşlenmiş olmalı.
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(6_000);
+  });
+
+  expect(hook.result.error).toBeNull();
+  expect(hook.result.nearestStations.map((n) => n.station.id)).toEqual(['yakin']);
+  await hook.unmount();
+});
+
+test('useLiveLocation retry() eşiği sıfırlayıp elle yeniden dener', async () => {
+  vi.mocked(loadProvince)
+    .mockRejectedValueOnce(new Error('fetch failed'))
+    .mockResolvedValueOnce({
+      stations: [{ id: 'yakin', coords: { latitude: 40.001, longitude: 30.001 } }] as Station[],
+      source: 'cache',
+    });
+
+  const hook = await renderHook(() => useLiveLocation({ latitude: 40, longitude: 30 }), undefined);
+  await act(async () => {
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+  expect(hook.result.error).toBeTruthy();
+
+  await act(async () => {
+    hook.result.retry();
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+
+  expect(hook.result.error).toBeNull();
   expect(hook.result.nearestStations.map((n) => n.station.id)).toEqual(['yakin']);
   await hook.unmount();
 });

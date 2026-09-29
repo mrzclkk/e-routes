@@ -4,6 +4,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { IconCircle, ListRow, ListSection, LoadingOverlay, SheetHeader } from '@/components';
 import { useMapStations, useVehicles } from '@/hooks';
 import { stationToPlace, type PlaceResult } from '@/services';
+import { retryErroredProvinces } from '@/store/stationStore';
 import { env } from '@/config/env';
 import HomeMap from '@/screens/home/HomeMap';
 import { HomeProvider, useHome } from '@/screens/home/HomeContext';
@@ -135,7 +136,10 @@ function HomeIcerik() {
   const haritaDurumu: MapStatus = planner.destination
     ? null
     : istasyonHatasi
-      ? { text: istasyonHatasi, tone: 'danger' }
+      ? // Tek satırlık çip: tam mesaj ("Bağlantını kontrol edip tekrar dene…")
+        // kesiliyordu (uygulama denetimi 2026-09-28, D2). Dokununca hata
+        // durumundaki bütün iller hemen yeniden denenir.
+        { text: 'İnternet yok · Tekrar dene', tone: 'danger', onPress: retryErroredProvinces }
       : istasyonlarYukleniyor
         ? { text: 'İstasyonlar yükleniyor', tone: 'loading' }
         : scope === 'provinces'
