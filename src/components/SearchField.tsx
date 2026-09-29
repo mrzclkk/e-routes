@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react';
-import { StyleSheet, TextInput } from 'react-native';
+import { StyleSheet, TextInput, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import GlassSurface from '@/components/Glass';
 import PressableScale from '@/components/PressableScale';
 import { colors, dokunmaPayi, HIT_SLOP_MIN, radius, spacing, type as typeScale } from '@/theme';
 
@@ -26,7 +25,9 @@ type Props = {
 };
 
 /**
- * Arama kutusu — harita üstünde yüzdüğü için Liquid Glass yüzeyi.
+ * Arama kutusu — sayfa içinde düz gri dolgu (`SearchBar`'ın `dolgu` varyantıyla
+ * aynı; il seçicideki gölgeli beyaz kutu diğer arama kutularından ayrışıyordu,
+ * denetim D13).
  *
  * `Input` bileşenini kullanmıyoruz çünkü o etiketi HER ZAMAN gösteriyor;
  * form alanında doğru olan bu davranış arama kutusunda bir satır boşa
@@ -57,7 +58,7 @@ export default function SearchField({
   };
 
   return (
-    <GlassSurface radius={radius.pill} strong style={styles.kutu}>
+    <View style={styles.kutu}>
       <MaterialCommunityIcons name="magnify" size={20} color={colors.inkMuted} />
       <TextInput
         ref={inputRef}
@@ -91,18 +92,20 @@ export default function SearchField({
           <MaterialCommunityIcons name="close-circle" size={20} color={colors.inkMuted} />
         </PressableScale>
       ) : null}
-    </GlassSurface>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  // Yalnız yerleşim — zemin, kenarlık, yuvarlaklık ve gölge `GlassSurface`'te.
   kutu: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
     minHeight: HIT_SLOP_MIN,
     paddingHorizontal: spacing.lg,
+    backgroundColor: colors.fill,
+    borderRadius: radius.pill,
+    borderCurve: 'continuous',
   },
   /**
    * `lineHeight` BİLEREK dışarıda: `typeScale.body` satır yüksekliği veriyor ve

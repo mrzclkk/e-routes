@@ -38,11 +38,13 @@ export const CONNECTOR_TYPES: readonly ConnectorType[] = [
  */
 export const CONNECTOR_INFO: Record<ConnectorType, { description: string; current: 'ac' | 'dc' }> =
   {
-    'Type 1': { description: 'Type 1 (J1772) — tek fazlı AC', current: 'ac' },
-    'Type 2': { description: 'Type 2 (Mennekes) — Avrupa AC standardı', current: 'ac' },
+    // Açıklama BAŞLIĞI tekrar etmez: araç formunda başlığın altında alt yazı
+    // olarak çıkıyor ("Type 2" / "Type 2 (Mennekes) — …", denetim D13).
+    'Type 1': { description: 'J1772 — tek fazlı AC', current: 'ac' },
+    'Type 2': { description: 'Mennekes — Avrupa AC standardı', current: 'ac' },
     CCS2: { description: 'CCS Combo 2 — Türkiye’deki yaygın DC soketi', current: 'dc' },
-    CHAdeMO: { description: 'CHAdeMO — çoğunlukla Japon üreticiler', current: 'dc' },
-    Tesla: { description: 'Tesla Supercharger', current: 'dc' },
+    CHAdeMO: { description: 'Çoğunlukla Japon üreticiler', current: 'dc' },
+    Tesla: { description: 'Supercharger ağı', current: 'dc' },
   };
 
 export interface Vehicle {
