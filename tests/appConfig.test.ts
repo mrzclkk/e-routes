@@ -77,4 +77,8 @@ describe('app.config — Android yayın', () => {
   it('release imzası eklentisi bağlı (build.gradle dönüşümü)', () => {
     expect(yapilandirma().plugins).toContain('./plugins/withAndroidReleaseSigning');
   });
+
+  it('uyarı düğmelerinin büyük harfe çevrilmesini kapatan eklenti bağlı', () => {
+    expect(yapilandirma().plugins).toContain('./plugins/withAndroidAlertDialog');
+  });
 });

@@ -70,7 +70,9 @@ export function HomeSearchRow() {
       >
         {harfler ? (
           <View style={styles.avatar}>
-            <Text style={styles.avatarMetni}>{harfler}</Text>
+            <Text style={styles.avatarMetni} maxFontSizeMultiplier={1.2}>
+              {harfler}
+            </Text>
           </View>
         ) : undefined}
       </CircleButton>

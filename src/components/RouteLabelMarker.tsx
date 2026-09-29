@@ -18,8 +18,16 @@ type Props = {
 export default function RouteLabelMarker({ seconds, selected, label }: Props) {
   return (
     <View style={[styles.balon, selected ? styles.secili : styles.alternatif]}>
-      <Text style={[styles.sure, selected && styles.sureSecili]}>{formatDuration(seconds)}</Text>
-      <Text style={[styles.etiket, selected && styles.etiketSecili]}>{label}</Text>
+      {/* Harita `Marker`'ı bitmap'e çevriliyor: balonun ölçüsü sabit olmalı.
+          Yazı ölçeği açıkken satır yükseklikleri sabit kalıp "6 dk" üstten
+          kesiliyordu (denetim D10) — Apple Haritalar da harita etiketlerini
+          ölçeklemiyor. */}
+      <Text style={[styles.sure, selected && styles.sureSecili]} allowFontScaling={false}>
+        {formatDuration(seconds)}
+      </Text>
+      <Text style={[styles.etiket, selected && styles.etiketSecili]} allowFontScaling={false}>
+        {label}
+      </Text>
       <View style={[styles.uc, selected ? styles.ucSecili : styles.ucAlternatif]} />
     </View>
   );
