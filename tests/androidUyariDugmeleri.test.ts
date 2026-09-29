@@ -64,8 +64,9 @@ describe('withAndroidAlertDialog — styles.xml dönüşümü', () => {
     const s = stilEkle(stilEkle(sablon()));
     const tema = stilBul(s, 'AppTheme');
     expect(tema?.item?.filter((o) => o.$.name === 'alertDialogTheme')).toHaveLength(1);
-    expect(s.resources.style.filter((x) => x.$.name === 'AppAlertDialog')).toHaveLength(1);
-    expect(s.resources.style.filter((x) => x.$.name === 'AppAlertDialogButton')).toHaveLength(1);
+    const adet = (ad: string) => s.resources.style.filter((x: Stil) => x.$.name === ad).length;
+    expect(adet('AppAlertDialog')).toBe(1);
+    expect(adet('AppAlertDialogButton')).toBe(1);
   });
 
   // Şablon değişirse sessizce eski (büyük harfli) davranışa dönmek yerine
