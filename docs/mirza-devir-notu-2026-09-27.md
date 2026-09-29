@@ -72,6 +72,19 @@ Yol haritası Faz 3'te senin "yapılandırma" maddelerin — kod kısmı yapıld
 - Taslaktan çıkan üç yeni dış iş aşağıdaki listede: hesap silme web sayfası, iOS App Privacy düzeltmesi,
   OSRM günlük sorusu.
 
+### 7. Uygulama denetimi — sana iki iş paketi (2026-09-29)
+
+İki platformda uçtan uca denetim yapıldı; 13 bulgu, 4 paket. **Paket 1 ve 2 sende, 3 ve 4 Selim'de.** Ayrıntı, nasıl
+üretileceği, dosyalar ve kabul ölçütleri: [`uygulama-denetimi-2026-09-28.md`](uygulama-denetimi-2026-09-28.md).
+
+- [ ] **Paket 1 — N16 kök neden + çevrimdışı durumlar (P1, önce bu).** İl yüklemesi hata verince kendiliğinden yeniden
+      deneme yok (`stationStore`, `useLiveLocation`, `useMapStations`); ağ dönse de harita/liste boş kalıyor. Emülatörde
+      uçak moduyla üretildi. Küçük arayüz dokunuşu (durum çipi, alt sayfa satırı) pakete dahil.
+- [ ] **Paket 2 — Gece sürüşü.** iOS'ta geri düğmesinin oku görünmüyor, Android'de düğmeler parlak beyaz, bitirme kutusu
+      beyaz, 3 tuşlu gezinmede açık çubuk. `NavScreen`, `BackButton`, `MapControlStack`.
+
+Arayüz dosyalarına dokunduğun için `kararlar.md` → Sahiplik'e her paket için tek satırlık istisna yaz.
+
 ## Sana kalan (dış hesap / yetki gerektiren)
 
 - [x] **Firestore kuralları üretimde mi?** (2026-09-27, Mirza) `isNow` değişikliği release edildi —
