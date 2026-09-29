@@ -97,6 +97,12 @@ export default ({ config }: ConfigContext): ExpoConfig =>
             androidGoogleMapsApiKey: process.env.GOOGLE_MAPS_API_KEY_ANDROID,
           },
         ],
+        // Android gezinme çubuğu — sürüş ekranı gece koyu haritada varsayılan
+        // açık çubukla çakışıyordu (uygulama denetimi 2026-09-28, D4).
+        // `NavigationBar.setStyle` yalnız `enforceContrast: false` iken
+        // etkili oluyor (Expo SDK 57 belgesi); kontrastı biz `koyu`
+        // durumunda kendi rengimizle sağlıyoruz (bkz. NavScreen).
+        ['expo-navigation-bar', { enforceContrast: false }],
       ],
       ios: {
         ...config.ios,
