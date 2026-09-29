@@ -274,7 +274,7 @@ export default function SearchPanel({ mode, onPick, onDirections }: Props) {
             {sonucYok ? (
               <View style={styles.bosSonuc}>
                 <Text style={styles.bosBaslik}>Sonuç yok</Text>
-                <Text style={styles.durumMetni}>Farklı bir yazım ya da daha kısa bir ad dene.</Text>
+                <Text style={styles.bosIpucu}>Farklı bir yazım ya da daha kısa bir ad dene.</Text>
               </View>
             ) : null}
           </>
@@ -295,4 +295,5 @@ const styles = StyleSheet.create({
   hata: { color: colors.danger },
   bosSonuc: { alignItems: 'center', gap: spacing.xs, paddingVertical: spacing.lg },
   bosBaslik: { ...typeScale.subtitle, textAlign: 'center' },
+  bosIpucu: { ...typeScale.subheadline, textAlign: 'center' },
 });
