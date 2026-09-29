@@ -4928,5 +4928,15 @@ koyu kart / beyaz başlık / yeşil tonlu "Vazgeç" / kırmızı "Bitir". Günd�
 
 **Doğrulanmadı:** Paket 2'nin gündüz iOS **piksel** karşılaştırması (değişiklik öncesi derleme alınmadı; kodda gündüz
 yolu aynı: `koyu` varsayılanı `false` → `GlassSurface` ve ikon rengi eskisiyle aynı props), iOS'ta gerçek ağ / gerçek
-gece (yalnız konum taklidi), TalkBack/VoiceOver. Yan bulgu: iOS'ta sayfanın en altına yarı görünen "Başlat" düğmesine
-ilk dokunuş etki etmedi (sayfa ilk basamakta, düğme ekran dibinde) — sürükleyince açıldı; bu turda araştırılmadı.
+gece (yalnız konum taklidi), TalkBack/VoiceOver.
+
+**Yan bulgu — yol tarifi panelinde "Başlat" iOS'ta ekran dibinde (2026-09-29, araştırıldı, düzeltilmedi):** iPhone 17
+Pro'da, kayıtlı kullanıcı + varsayılan araç varken ("Araç: BYD Atto 2" satırı panele bir satır ekliyor) sayfa ilk
+basamakta açılınca **"Başlat" düğmesi ekranın en dibinde yarı görünüyor** (ana ekran göstergesi şeridi). Oradaki
+dokunuş güvenilir değil: iki denemenin birinde hiç tepki yok (alert 10+ sn beklenince de çıkmadı), diğerinde alert ancak
+gecikmeyle göründü (ekran görüntüsü gecikmesi mi gerçek gecikme mi ayrılamadı). Sayfayı yukarı çekince tam görünen
+"Başlat" anında çalışıyor (kontrol). **Android emülatörde** (misafir, araç satırı yok; yazı ölçeği 2,0× ile düğme sayfanın
+en dibine itilerek benzer durum kuruldu): ilk dokunuşta 1 sn içinde alert açıldı — sorun yok. Kök neden doğrulanmadı;
+olası: iOS alt kenar (ana ekran göstergesi) şeridinde sistem hareketi bekletmesi. Birincil eylemin orta basamakta tam
+görünmesi gerekir (ör. rota kartını sabitlemek ya da orta basamağı yükseltmek) — `DirectionsPanel` Selim'in katmanı,
+karar ona.
