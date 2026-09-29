@@ -1,7 +1,7 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { getCachedProvinceStations } from '@/services/provinceStationsCache';
 import { liveGridSearch } from '@/services/regionSearch';
-import { loadProvince } from '@/services/stationRepository';
+import { loadProvince, loadProvinceFromCache } from '@/services/stationRepository';
 import type { Station } from '@/types';
 
 vi.mock('@/services/provinceStationsCache', () => ({ getCachedProvinceStations: vi.fn() }));
@@ -71,4 +71,37 @@ test('belge yoksa uyarı vermez', async () => {
 test('bilinmeyen il adı boş liste döndürür', async () => {
   const r = await loadProvince('Atlantis');
   expect(r).toEqual({ stations: [], source: 'cache' });
+});
+
+// Emülatör testi 2026-09-29: Firestore düştüğü için canlı (eksik) veriye
+// düşüldüğünü depo bilmeli ki sonradan doğrusuyla değiştirebilsin.
+test('Firestore patlayınca canlı yedek "degraded" işaretli döner', async () => {
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  vi.mocked(getCachedProvinceStations).mockRejectedValue(new Error('unavailable'));
+  vi.mocked(liveGridSearch).mockResolvedValue([st('c')]);
+  const r = await loadProvince('Ankara');
+  expect(r).toMatchObject({ source: 'live', degraded: true });
+});
+
+test('belge yoksa canlı yedek "degraded" değil (taranmamış il normal durum)', async () => {
+  vi.mocked(getCachedProvinceStations).mockResolvedValue(null);
+  vi.mocked(liveGridSearch).mockResolvedValue([st('c')]);
+  const r = await loadProvince('Ankara');
+  expect(r.source).toBe('live');
+  expect(r.degraded).toBeUndefined();
+});
+
+test('loadProvinceFromCache yalnız Firestore okur, il adını damgalar, canlı aramaya gitmez', async () => {
+  vi.mocked(getCachedProvinceStations).mockResolvedValue([st('a', 'Duzce Centre')]);
+  const r = await loadProvinceFromCache('Düzce');
+  expect(r?.map((s) => s.province)).toEqual(['Düzce']);
+  expect(liveGridSearch).not.toHaveBeenCalled();
+});
+
+test('loadProvinceFromCache belge yoksa null, okuma patlarsa hata fırlatır', async () => {
+  vi.mocked(getCachedProvinceStations).mockResolvedValueOnce(null);
+  expect(await loadProvinceFromCache('Ankara')).toBeNull();
+  vi.mocked(getCachedProvinceStations).mockRejectedValueOnce(new Error('unavailable'));
+  await expect(loadProvinceFromCache('Ankara')).rejects.toThrow('unavailable');
+  expect(liveGridSearch).not.toHaveBeenCalled();
 });

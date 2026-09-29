@@ -208,7 +208,9 @@ export default function HomePanel() {
               <ListRow
                 leading={<IconCircle icon="warning" tone="neutral" />}
                 title="Bağlantı bekleniyor…"
-                subtitle={`${istasyonHatasi} Yeniden denemek için dokun.`}
+                // Hata metnini tekrarlamıyoruz: "…tekrar dene." + bu cümle iki
+                // satıra sığmayıp kesiliyordu (emülatör testi 2026-09-29).
+                subtitle="Yakındaki istasyonlar yüklenemedi. Yeniden denemek için dokun."
                 onPress={istasyonlariTekrarDene}
               />
             </ListSection>
