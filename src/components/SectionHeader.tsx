@@ -17,7 +17,7 @@ type Props = {
 export default function SectionHeader({ title, onPress, actionLabel, onAction, style }: Props) {
   const baslik = (
     <View style={styles.baslik}>
-      <Text style={typeScale.title2} accessibilityRole="header">
+      <Text style={[typeScale.title2, styles.baslikMetni]} accessibilityRole="header">
         {title}
       </Text>
       {onPress ? (
@@ -35,6 +35,7 @@ export default function SectionHeader({ title, onPress, actionLabel, onAction, s
           accessibilityRole="button"
           accessibilityLabel={`${title}, tümünü gör`}
           onPress={onPress}
+          style={styles.daralabilir}
         >
           {baslik}
         </PressableScale>
@@ -65,6 +66,9 @@ const styles = StyleSheet.create({
     paddingTop: spacing.xl,
     paddingBottom: spacing.sm,
   },
-  baslik: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  // Büyük yazıda başlık sert kesilmesin, iki satıra sarsın (denetim D10).
+  baslik: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, flexShrink: 1 },
+  daralabilir: { flexShrink: 1 },
+  baslikMetni: { flexShrink: 1 },
   eylem: { ...typeScale.body, color: colors.brand },
 });
