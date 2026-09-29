@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
 import type { RefObject, ReactNode } from 'react';
 import type MapView from 'react-native-maps';
+import { MAP_CONTROL_WIDTH } from '@/components';
 import { useLocation, type ProvinceSelection, type UseLocationResult } from '@/hooks';
 import type { Coords, GeoBounds, MapRegion, MapViewport } from '@/types';
 import { motion, spacing } from '@/theme';
@@ -13,7 +14,10 @@ import { motion, spacing } from '@/theme';
  */
 export const HARITA_KENARI = {
   top: spacing.xxl,
-  right: spacing.xxl,
+  // Sağ pay harita kontrol kapsülünü de kapsıyor (denetim D11): 32 pt yetmiyordu,
+  // sağ kenara yakın bir varış bayrağı kapsülün altında kalıyordu. Kapsül kenardan
+  // `spacing.lg` içeride ve `MAP_CONTROL_WIDTH` geniş; yanına küçük bir nefes payı.
+  right: spacing.lg + MAP_CONTROL_WIDTH + spacing.sm,
   bottom: spacing.xxl,
   left: spacing.xxl,
 };
