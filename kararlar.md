@@ -4836,3 +4836,29 @@ onaylandı ("× kalksın" dahil).
 D8 hızlı bul çipi ve filtre sayfasındaki `Chip` kutusu 48dp ve içi/dışı dokunma, geri düğmesi 47dp, sayfa × ve Bitir `hitSlop` · D10 iOS XXL'de "Haritalarda / aç" iki
 satır, AX-XL'de "Yakındaki İstasyonlar" sarıyor. **Doğrulanmadı:** çip/harf `maxFontSizeMultiplier` görseli AX boyutlarında
 yeniden bakılmadı; durak "+" düğmesinin (`NavScreen`, ListRow içinde kök öğe) `hitSlop`'u ölçülmedi.
+
+## 2026-09-29 — Paket 4: küçük cila (denetim D11–D13) (Selim)
+
+Rapor: [`docs/uygulama-denetimi-2026-09-28.md`](docs/uygulama-denetimi-2026-09-28.md). Sınırlı kapsamlı iş; D12'nin adları Selim'in
+kararı ("dc/hpc/ac olsun").
+
+| Konu                   | Karar                                                                                                                                                                                                                                                                         |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Çip adları (D12)       | Hızlı bul çipleri **DC / HPC / AC** (filtre sayfasıyla aynı kısa adlar). Ekran okuyucu adı açıklayıcı kalır (`erisimEtiketi`: "DC hızlı şarj", "HPC ultra hızlı şarj", "AC şarj"). Kategori paneli başlıkları ("Hızlı şarj (DC)" …) aynen — parantez içinde kısa ad zaten var |
+| Rota çerçevesi (D11)   | `HARITA_KENARI.right` = `spacing.lg + MAP_CONTROL_WIDTH + spacing.sm`: kontrol kapsülü de payın içinde. Yalnız görsel pay; `mapPadding` aynı (çift düşme uyarısı geçerli)                                                                                                     |
+| Boş sonuç (D13)        | "Sonuç yok" + tek satırlık yönlendirme ("Farklı bir yazım ya da daha kısa bir ad dene.")                                                                                                                                                                                      |
+| İl seçici arama (D13)  | `SearchField` (yalnız il seçicide kullanılıyor) gölgeli beyaz cam yerine `SearchBar`'ın düz `colors.fill` dolgusu                                                                                                                                                             |
+| Soket açıklaması (D13) | `CONNECTOR_INFO` açıklamaları alt yazıda başlığı tekrar etmez: "Mennekes — Avrupa AC standardı", "J1772 — tek fazlı AC", "Çoğunlukla Japon üreticiler", "Supercharger ağı". `src/types/vehicle.ts` Mirza'nın; yalnız metin, Selim yönlendirdi                                 |
+| Elenen                 | "iOS Araçlarım başlığı tutamaca yapışık": Araçlarım / Araç düzenle / Hesap Ayarları'nda tutamaç–başlık aralığı aynı (~1 pt fark) → sistem sayfası düzeni, kusur değil                                                                                                         |
+
+**Tuzaklar:**
+
+- Kısa çip adları şeridi kısalttı: iOS'ta "İl/İlçe" artık ekrana sığıyor (önceden "İl/İ…" kırpılıyordu).
+- Ekran okuyucuda "DC" tek başına anlamsız; kısa etiket koyarken `accessibilityLabel`'ı ayrı ver.
+- Başka geliştirici yerel bir native modül eklediyse (`expo-navigation-bar`, Paket 2): `npm ci` + Android'de
+  `npm run android` şart; eski derleme "Unable to load script" / bilinmeyen modül hatası verir. `npm run android`
+  derleme sonrası Metro'yu bırakabiliyor — `npx expo start --port 8082` + `adb reverse tcp:8082 tcp:8082`.
+
+**Doğrulama (2026-09-29):** iOS'ta çipler, il seçici (düz gri arama kutusu), yol tarifi varış bayrağı (kapsülün solunda), boş
+sonuç, araç formu soket alt yazıları · Android'de çip adları ve 48dp kutular, il seçici. Android'de boş sonuç ve araç formu
+soket alt yazıları ayrıca görülmedi (aynı JS; iOS'ta görüldü).

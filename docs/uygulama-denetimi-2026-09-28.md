@@ -71,7 +71,7 @@ dosyası da bu bileşeni kullanır ama satırlara dokunmaz.
 | **D10** | P3     | İkisi       | Büyük yazıda başka kesilmeler: "Rota üzerindeki istasy…" başlığı sert kesiliyor; rota süresi balonu ("6 dk") üstten taşıyor; Android'de "Haritalarda aç" → "Haritalarda…" | 3     |
 | **D11** | P3     | iOS (kod: ikisi) | Yol tarifinde **varış bayrağı sağdaki harita kontrol kapsülünün altında kalabiliyor** (`HARITA_KENARI.right` 32, kapsül kenardan ~64dp)                       | 4     |
 | **D12** | P3     | İkisi       | Filtre adları tutarsız: çipler "Hızlı şarj / Ultra hızlı / AC şarj", filtre sayfası "HPC / DC / AC"                                                                | 4     |
-| **D13** | P3     | Karışık     | Küçük cila: "Sonuç yok" çıplak metin · il seçicinin arama kutusu gölgeli beyaz (diğerleri gri dolgulu) · iOS "Araçlarım" başlığı tutamaca yapışık · araç formunda soket adı alt yazıda tekrar ediyor | 4     |
+| **D13** | P3     | Karışık     | Küçük cila: "Sonuç yok" çıplak metin · il seçicinin arama kutusu gölgeli beyaz (diğerleri gri dolgulu) · ~~iOS "Araçlarım" başlığı tutamaca yapışık~~ (elendi: üç iOS sayfasında aralık aynı, ~1 pt fark) · araç formunda soket adı alt yazıda tekrar ediyor | 4     |
 
 **Değerlendirilip elenenler** (rapor şişmesin, tekrar denenmesin diye): "XXL yazıda 'Başlat' / başlık / çip kesilmesi" (D9 — taze açılışta yok, bkz. tablo) · "açılış göstergesi çok küçük" (yalnız
 geliştirme derlemesinde bir karede görüldü) · aramada "zmit" sonucu (adb ile Türkçe "İ" yazılamadığı için doğrulanamadı)
@@ -154,9 +154,12 @@ font_scale 1.3` — **işten sonra geri al** (`large` / `1.0`). Dokunma hedefi �
 
 ### Paket 4 — Küçük cila (Selim)
 
-D11 (`HARITA_KENARI.right` kontrol kapsülünü kapsayacak şekilde; `fitToCoordinates` çift düşme uyarısı `HomeContext`'te
-yazılı — yalnız görsel pay değişir). **Yalnız iOS'ta görüldü** (TEDY rotasında varış sağ altta kaldı); Android'de İzmit
-rotasında varış solda olduğu için görülmedi, ama aynı sabit → aynı koşulda çakışır. D12 (tek ad seti), D13 (dört küçük madde).
+**Durum: yapıldı ve doğrulandı** (dal `selim/paket-4-cila`, 2026-09-29). Ayrıntı: `kararlar.md` → "2026-09-29 — Paket 4".
+
+- **D11 ✅** `HARITA_KENARI.right` = `lg + MAP_CONTROL_WIDTH + sm`; iOS'ta TEDY rotasında varış bayrağı artık kapsülün solunda.
+- **D12 ✅** çipler **DC / HPC / AC** (karar: Selim, 2026-09-29); ekran okuyucu adları açıklayıcı ("DC hızlı şarj" …).
+- **D13 ✅** boş sonuç yönlendirme cümlesiyle, il seçici arama kutusu düz gri, soket açıklamaları başlığı tekrar etmiyor;
+  "Araçlarım başlığı tutamaca yapışık" elendi.
 
 ## 5. Sağlam çıkanlar
 

@@ -85,6 +85,12 @@ Yol haritası Faz 3'te senin "yapılandırma" maddelerin — kod kısmı yapıld
 
 Arayüz dosyalarına dokunduğun için `kararlar.md` → Sahiplik'e her paket için tek satırlık istisna yaz.
 
+### 8. Denetim Paket 4 — tek dokunuş senin katmanında (2026-09-29, `selim/paket-4-cila`)
+
+- `src/types/vehicle.ts` → `CONNECTOR_INFO` açıklamaları: **yalnız metin** — araç formunda başlığın altında alt yazı olarak
+  başlığı tekrar ediyordu ("Type 2" / "Type 2 (Mennekes) — …"). Artık "Mennekes — Avrupa AC standardı", "J1772 — tek fazlı
+  AC", "Çoğunlukla Japon üreticiler", "Supercharger ağı". Tip ve anahtarlar aynı. Ayrıntı: `kararlar.md` → "Paket 4".
+
 ## Sana kalan (dış hesap / yetki gerektiren)
 
 - [x] **Firestore kuralları üretimde mi?** (2026-09-27, Mirza) `isNow` değişikliği release edildi —
