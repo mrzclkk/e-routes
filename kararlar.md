@@ -4774,3 +4774,41 @@ başka bir hook) tekrar abone olmadan yararlansın. Depo zaten oturum boyunca ya
 deneme → `ready`; `useLiveLocation` hata sonrası yeniden arıyor. Dört kapı yeşil (`/gates`). Emülatör/simülatör
 senaryosu (uçak modu) bu oturumda elle koşulmadı — Selim'in denetim yordamı (`uygulama-denetimi-2026-09-28.md` §4)
 ile bir sonraki turda doğrulanmalı.
+
+## 2026-09-29 — Paket 3: seçici düğmeleri, uyarı büyük harfi, dokunma alanı, büyük yazı (denetim D6–D10) (Selim)
+
+Rapor: [`docs/uygulama-denetimi-2026-09-28.md`](docs/uygulama-denetimi-2026-09-28.md). Sınırlı kapsamlı iş; tasarım sohbette
+onaylandı ("× kalksın" dahil).
+
+| Konu                   | Karar                                                                                                                                                                                               |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Seçici düğmeleri (D6)  | `Sheet`'in alttaki düğmesi HER ZAMAN düşük vurgulu metin; **sağ üst × yok**. N14'te eklenen `closeVariant`/`showCloseIcon` üç tüketici de aynı kullandığı için kaldırıldı. İki platformda           |
+| Uyarı büyük harfi (D7) | `plugins/withAndroidAlertDialog.js` (`stilEkle`, saf, iki kez uygulanınca aynı, `AppTheme` yoksa hata): `alertDialogTheme` + `textAllCaps=false`. 19 `Alert.alert` tek yerden düzelir               |
+| Dokunma alanı (D8)     | `DOKUNMA_MIN` (Android 48 / iOS 44) + `dokunmaPayi(boyut)` `theme`de; `HIT_SLOP_MIN` (44) yerleşim ölçüsü olarak KALDI. Hızlı bul çipleri, genel `Chip` ve `BackButton`: GERÇEK 48dp kutu (Android) |
+| Büyük yazı (D10)       | `ActionTile` 2 satır · `SectionHeader` başlığı sarar · `RouteLabelMarker` ölçeklenmez · sabit yükseklikli çip ve profil harfinde `maxFontSizeMultiplier` 1.3 / 1.2                                  |
+| D9                     | **Yeniden üretilemedi**: denetimdeki "Başlat kesiliyor" bulgusu ölçüm artefaktı (aşağıda)                                                                                                           |
+
+**Tuzaklar:**
+
+- **`hitSlop` üst öğenin sınırını aşamaz** (React Native belgesi). Emülatörde ölçüldü: hızlı bul çipi (üst öğeleri cam yüzey ve
+  yatay `ScrollView`, ikisi de 36) — çipin 12 px üstüne dokunmak HİÇBİR ŞEY yapmadı; sayfa ×'i ve sürüşteki "Bitir"
+  (kökte, üst öğesi geniş) — 8–10 px dışı çalıştı, 33–35 px dışı çalışmadı. Bir dokunma alanı düzeltmesi yazınca
+  **işlevsel test yap**: `uiautomator` `hitSlop`'u göstermez (sınırlar görünür kutuyu verir), yalnız kutuyu büyütünce
+  değişir. Test: görünür kenarın payın içine/dışına düşen noktalarına `adb shell input tap`.
+- Genel `Chip`'te (filtre sayfası `ChipRow`, yol tarifi çipleri) de `hitSlop` etkisizdi (yatay `ScrollView` üst öğe); Android'de
+  `PressableScale` doğrudan 48dp kutu, satırlar 12dp ferahlar — bilinçli, iOS aynen.
+- Gerçek kutu için: dış `PressableScale` 48 (şeffaf, `borderRadius` pill → ripple pill'e kırpılır), içinde 36'lık görsel;
+  kapsayıcının `top`'ı kutu payı kadar yukarı alınır ki görünür konum kalsın. Ripple çipten 6dp taşan hafif bir hale.
+- `CircleButton` `variant="glass"` hiçbir yerde kullanılmıyor — Android cam yolu (yüzey dışarıda, dokunma alanı içeride;
+  `hitSlop` orada işlemez) ölü kod, düzeltilmedi. Kullanılırsa kutuyu doğrudan büyüt.
+- **Yazı boyutunu ekranlar AÇIKKEN değiştirme, sonra ekran görüntüsü alma:** `xcrun simctl ui booted content_size …`
+  sonrası açık ekranlar eski ölçülerle kalıp yazı büyüyor — "Başlat" → "Başla", başlık ve çip kesilmeleri sahte çıktı
+  (denetim D9). Boyutu değiştir, **uygulamayı kapatıp yeniden aç**, sonra bak.
+- Android en-US cihazda `Alert` düğmeleri büyük harfliydi; plugin `styles.xml`'e yazıyor, doğrulama için **yerel derleme**
+  şart (`npm run android`, ~1 dk artımlı). Metin değişikliği JS yenilemeyle görünmez.
+- Erişilebilirlik boyutlarında (iOS AX-XL) ana ekran alt sayfası çok büyür; hedef standart büyük yazı (XXL) ve altı.
+
+**Doğrulama (emülatör en-US + iOS simülatörü, 2026-09-29):** D6 seçici · D7 "Hesap gerekiyor" uyarısı "Vazgeç / Giriş yap" ·
+D8 hızlı bul çipi ve filtre sayfasındaki `Chip` kutusu 48dp ve içi/dışı dokunma, geri düğmesi 47dp, sayfa × ve Bitir `hitSlop` · D10 iOS XXL'de "Haritalarda / aç" iki
+satır, AX-XL'de "Yakındaki İstasyonlar" sarıyor. **Doğrulanmadı:** çip/harf `maxFontSizeMultiplier` görseli AX boyutlarında
+yeniden bakılmadı; durak "+" düğmesinin (`NavScreen`, ListRow içinde kök öğe) `hitSlop`'u ölçülmedi.

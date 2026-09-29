@@ -67,13 +67,13 @@ dosyası da bu bileşeni kullanır ama satırlara dokunmaz.
 | **D6**  | P2     | İkisi       | İl seçici ve araç markası seçicide **iki yeşil ana düğme** ("Uygula" + "İptal") ve ayrıca × — çift kapatma; N14'te yalnız seçim menüsü düzeltilmişti                | 3     |
 | **D7**  | P2     | Android     | Native uyarı düğmeleri büyük harfe çevriliyor: cihaz dili İngilizceyse **"NAVIGASYONU BAŞLAT"** (doğrusu NAVİGASYONU)                                              | 3     |
 | **D8**  | P2     | Android     | Dokunma hedefleri: hızlı bul çipleri **35dp ve `hitSlop` yok**; yuvarlak düğmeler görünürde 36dp, `hitSlop` ile 44 — Material alt sınırı 48dp                       | 3     |
-| **D9**  | P2     | iOS         | Büyük yazıda (XXL) yol tarifi kartındaki **"Başlat" düğmesi "Başla" diye kesiliyor**                                                                               | 3     |
+| **D9**  | ~~P2~~ | iOS         | ~~Büyük yazıda (XXL) yol tarifi kartındaki "Başlat" düğmesi "Başla" diye kesiliyor~~ — **yeniden üretilemedi (2026-09-29):** taze açılışta XXL yazıda "Başlat", "Rota üzerindeki istasyonlar" başlığı ve "Araç: Tesla Model Y RWD" çipi TAM görünüyor. Denetimde yazı boyutunu ekranlar açıkken değiştirmiştim; kesilme ölçüm artefaktıydı (eski ölçülerle kalan düzen) | —     |
 | **D10** | P3     | İkisi       | Büyük yazıda başka kesilmeler: "Rota üzerindeki istasy…" başlığı sert kesiliyor; rota süresi balonu ("6 dk") üstten taşıyor; Android'de "Haritalarda aç" → "Haritalarda…" | 3     |
 | **D11** | P3     | iOS (kod: ikisi) | Yol tarifinde **varış bayrağı sağdaki harita kontrol kapsülünün altında kalabiliyor** (`HARITA_KENARI.right` 32, kapsül kenardan ~64dp)                       | 4     |
 | **D12** | P3     | İkisi       | Filtre adları tutarsız: çipler "Hızlı şarj / Ultra hızlı / AC şarj", filtre sayfası "HPC / DC / AC"                                                                | 4     |
 | **D13** | P3     | Karışık     | Küçük cila: "Sonuç yok" çıplak metin · il seçicinin arama kutusu gölgeli beyaz (diğerleri gri dolgulu) · iOS "Araçlarım" başlığı tutamaca yapışık · araç formunda soket adı alt yazıda tekrar ediyor | 4     |
 
-**Değerlendirilip elenenler** (rapor şişmesin, tekrar denenmesin diye): "açılış göstergesi çok küçük" (yalnız
+**Değerlendirilip elenenler** (rapor şişmesin, tekrar denenmesin diye): "XXL yazıda 'Başlat' / başlık / çip kesilmesi" (D9 — taze açılışta yok, bkz. tablo) · "açılış göstergesi çok küçük" (yalnız
 geliştirme derlemesinde bir karede görüldü) · aramada "zmit" sonucu (adb ile Türkçe "İ" yazılamadığı için doğrulanamadı)
 · harita üstündeki etiketsiz iki küçük düğme (LogBox kapatma × düğmeleri, yalnız geliştirme derlemesi).
 
@@ -137,13 +137,16 @@ görünümü aynı (piksel karşılaştırması) · dört kapı.
 
 ### Paket 3 — Sayfa/düğme tutarlılığı ve erişilebilirlik (Selim)
 
-- **D6:** `Sheet`'e N14'te eklenen `closeVariant="quiet"` + `showCloseIcon={false}` iki seçicide de kullanılacak;
-  "Uygula" tek ana düğme kalır.
-- **D7:** iki yol: (a) `android:textAllCaps=false` — config plugin ile `styles.xml` (yerel derleme gerekir); (b) `Alert`
-  yerine uygulama içi diyalog. Önce (a) denenir.
-- **D8:** `HIT_SLOP_MIN` Android'de 48 (`Platform.select`); `QuickFindBar` `Chip` yüksekliği/`hitSlop`. iOS'ta 44 kalır.
-- **D9/D10:** rota kartındaki "Başlat" kesilmesin (`flexShrink`/en küçük genişlik), başlıklara `numberOfLines`, rota balonu
-  yüksekliği yazı boyutuyla büyüsün, "Haritalarda aç" iki satıra ya da kısa metne.
+**Durum: yapıldı ve emülatörde doğrulandı** (dal `selim/paket-3-sayfa-dugme`, 2026-09-29). Ayrıntı ve tuzaklar:
+`kararlar.md` → "2026-09-29 — Paket 3".
+
+- **D6 ✅** `Sheet`'te alttaki düğme her zaman düşük vurgulu metin, sağ üst × kaldırıldı ("Uygula" tek ana düğme).
+- **D7 ✅** `plugins/withAndroidAlertDialog.js`: uyarı düğmeleri "Vazgeç / Giriş yap" (önceden "VAZGEÇ / GİRİŞ YAP").
+- **D8 ✅** `DOKUNMA_MIN` (Android 48, iOS 44) + `dokunmaPayi`; hızlı bul çipleri, genel `Chip` ve `BackButton` için GERÇEK 48dp kutu.
+  **Uyarı:** `hitSlop` üst öğenin sınırını aşamaz — çiplerde etkisizdi, testle yakalandı.
+- **D9 ⛔** yeniden üretilemedi (yukarıdaki tabloda).
+- **D10 ✅** `ActionTile` iki satır, `SectionHeader` sarar, rota balonu ölçeklenmez, sabit yükseklikli çip ve profil harfi
+  için yazı ölçeği sınırı.
 
 **Doğrulama:** iOS `xcrun simctl ui booted content_size extra-extra-large` · Android `adb shell settings put system
 font_scale 1.3` — **işten sonra geri al** (`large` / `1.0`). Dokunma hedefi ölçümü: `uiautomator dump` → tıklanabilir
