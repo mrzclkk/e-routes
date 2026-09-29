@@ -1,9 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import {
+  ActivityIndicator,
+  Platform,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import MapView, { Polyline, PROVIDER_GOOGLE, type Region } from 'react-native-maps';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { useKeepAwake } from 'expo-keep-awake';
+import { NavigationBar } from 'expo-navigation-bar';
 import { StatusBar } from 'expo-status-bar';
 import BottomSheet, {
   BottomSheetScrollView,
@@ -243,6 +251,20 @@ function NavRehber({
     () => geceMi(new Date(simdiMs), guide.coords ?? route.points[0]),
     [simdiMs, guide.coords, route.points],
   );
+
+  // Android gezinme çubuğu: gündüz açık (koyu ikon), gece koyu (açık ikon) —
+  // varsayılan açık çubuk koyu haritayla çakışıyordu (uygulama denetimi
+  // 2026-09-28, D4; `app.config.ts` → `expo-navigation-bar`, `enforceContrast:
+  // false`). Ekrandan çıkınca uygulamanın geri kalanı için açığa dönülür.
+  // Bilinen sınır: Android 15 emülatöründe bir hata yüzünden etkisiz kalabilir
+  // (Expo belgesi) — gerçek cihazda ya da başka bir API düzeyinde doğrulanmalı.
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    NavigationBar.setStyle(gece ? 'dark' : 'light');
+    return () => {
+      NavigationBar.setStyle('light');
+    };
+  }, [gece]);
 
   // gorhom `backgroundComponent`'i bileşen alıyor, prop değil — `gece`yi
   // geçirmenin yolu sarmalamak. `useCallback` şart: her render'da yeni bir
@@ -672,7 +694,7 @@ function NavRehber({
 
       <SafeAreaView style={styles.ust} edges={['top', 'left', 'right']} pointerEvents="box-none">
         <View style={styles.ustRow}>
-          <BackButton onPress={() => setCikisSor(true)} style={styles.geri} />
+          <BackButton onPress={() => setCikisSor(true)} style={styles.geri} koyu={gece} />
           <View style={styles.bannerSlot}>
             {guide.phase === 'arrived' ? (
               <ListSection style={styles.varisKart}>
@@ -697,6 +719,7 @@ function NavRehber({
           translateY = konum - yığınYüksekliği - 12). */}
       <Animated.View style={[styles.kontrolKatman, kontrolStili]} pointerEvents="box-none">
         <MapControlStack
+          koyu={gece}
           items={[
             {
               icon: takip ? 'locationFill' : 'location',
@@ -785,12 +808,18 @@ function NavRehber({
 
       {cikisSor ? (
         <View style={styles.overlay}>
-          <View style={styles.onayKart}>
-            <Text style={typeScale.subtitle}>Navigasyonu bitir?</Text>
+          <View style={[styles.onayKart, gece && styles.onayKartKoyu]}>
+            <Text style={[typeScale.subtitle, gece && styles.onayBaslikKoyu]}>
+              Navigasyonu bitir?
+            </Text>
             <View style={styles.onayBtnlar}>
               <Button
                 label="Vazgeç"
-                variant="secondary"
+                // Gündüz "secondary" (gri dolgu + koyu metin) aynen kalıyor;
+                // gece kartın zemini koyu olunca gri dolgu/koyu metin neredeyse
+                // görünmez oluyordu — "quiet" (marka rengi dolgu/metin) her
+                // zeminde okunur (D5).
+                variant={gece ? 'quiet' : 'secondary'}
                 onPress={() => setCikisSor(false)}
                 style={styles.onayBtn}
               />
@@ -925,6 +954,11 @@ const styles = StyleSheet.create({
     gap: spacing.lg,
     ...elevation.lifted,
   },
+  // Gece sürüşünde beyaz kutu koyu haritayla çarpışıyordu (uygulama denetimi
+  // 2026-09-28, D5). Butonların kendi zemini (dolgu/kırmızı) zaten okunur —
+  // yalnız kart zemini ve başlık metni değişiyor.
+  onayKartKoyu: { backgroundColor: colors.groupedBackgroundDark },
+  onayBaslikKoyu: { color: colors.onInk },
   onayBtnlar: { flexDirection: 'row', gap: spacing.md },
   onayBtn: { flex: 1 },
   durum: {

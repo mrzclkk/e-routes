@@ -10,6 +10,8 @@ type Props = {
    *  aramadan çıkış (SearchField) kendi handler'ını geçer. */
   onPress?: () => void;
   style?: ViewStyle;
+  /** Gece sürüşü: koyu cam + açık ikon (uygulama denetimi 2026-09-28, D3). */
+  koyu?: boolean;
 };
 
 /**
@@ -19,12 +21,12 @@ type Props = {
  * Görsel dil `MapControls`'un tuşuyla aynı — Liquid Glass pill. Konumlandırma
  * çağıranın işi; bileşen düz akış-içi bir buton, hiçbir şeyin üstüne binmez.
  */
-export default function BackButton({ onPress, style }: Props) {
+export default function BackButton({ onPress, style, koyu = false }: Props) {
   const navigation = useNavigation();
   const geri = onPress ?? (() => navigation.goBack());
 
   return (
-    <GlassSurface radius={radius.pill} strong style={[styles.tus, style]}>
+    <GlassSurface radius={radius.pill} strong koyu={koyu} style={[styles.tus, style]}>
       <PressableScale
         feedback="icon"
         accessibilityRole="button"
@@ -32,7 +34,11 @@ export default function BackButton({ onPress, style }: Props) {
         onPress={geri}
         style={styles.hit}
       >
-        <MaterialCommunityIcons name="chevron-left" size={24} color={colors.ink} />
+        <MaterialCommunityIcons
+          name="chevron-left"
+          size={24}
+          color={koyu ? colors.onInk : colors.ink}
+        />
       </PressableScale>
     </GlassSurface>
   );
