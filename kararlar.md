@@ -897,6 +897,7 @@ olmayan, sonradan doğan dosyalar:
 | `src/components/BackButton.tsx`, `src/components/MapControlStack.tsx`                                                    | Selim              | **Selim**        | Uygulama denetimi 2026-09-28 Paket 2 (gece sürüşü, D3): ikisine de `koyu?: boolean` eklendi — `GlassSurface`'e geçiyor (zaten iki platformda da destekliyor, yalnız bu iki bileşen bağlamıyordu) ve ikon rengini `koyu`ysa `colors.onInk` yapıyor. `NavScreen` (Mirza'nın katmanı, Spec 2B Track B) `koyu={gece}` ile çağırıyor; diğer çağıranlar (`HomeScreen`/`MapChrome`) prop'u hiç vermiyor, davranış değişmedi. Sahiplik Selim'de kalıyor. Ayrıntı: `docs/uygulama-denetimi-2026-09-28.md` §4. |
 | `KlavyeBitti`, `Input`, `ListInputRow`, `VehicleFormScreen`, `SettingsScreen`, `RateStationScreen`                       | Selim              | **Selim**        | 2026-09-30 klavye düzeltmesi: iOS sayı klavyesinde "bitti" tuşu yok, formSheet'te `KeyboardAvoidingView` yanlış ölçüyordu. Mirza (kullanıcının telefonda gördüğü hata üzerine) ortak `KlavyeBitti` çubuğunu ve üç form ekranında `automaticallyAdjustKeyboardInsets`/`keyboardDismissMode` eklerini yaptı. Sahiplik Selim'de kalıyor. Ayrıntı: "2026-09-30 — Klavye kapatılamıyordu".                                                                                                                |
 | `DirectionsPanel`, `useRoutePlanner`, `SortableRows`+`index`, `Icon`, `utils/{reorder,routeOrder}` (yeni)                | Selim / Mirza      | **Selim**        | 2026-09-30 durak sıralama: Mirza (kullanıcı isteğiyle) yol tarifi paneline sürükle-bırak sıralamayı (`SortableRows` + tutamaç), planlayıcıya `moveWaypoint(from, to)`'yu ve saf `reorderRouteChain`/`moveItem`'i (`utils`) ekledi, `components/index.ts`'ten dışa aktardı; `Icon`'a `reorder` girdi; `swap` artık durakları ters çeviriyor. Sahiplik Selim'de kalıyor. Ayrıntı: "2026-09-30 — Yol tarifinde durakları sıralama".                                                                     |
+| `SheetHeader`, `sheetHeaderContext` (yeni), `MapSheet`, `SheetContext`, `theme/index.ts`, `components/index.ts`          | Selim / Mirza      | **Selim**        | 2026-09-30 kapalı çekmece başlığı: Mirza (kullanıcı ekran görüntüsüyle bildirdi) `SheetHeader`'ı çekmece içindeyken basamağa göre kompakt/tam başlık yapar hâle getirdi; `MapSheet` panelleri `animatedIndex` bağlamıyla sarıyor, `SheetContext` kapalı basamak yüksekliğini yeni `sheet.collapsedBodyHeight` tokenından alıyor. Sahiplik Selim'de kalıyor, Selim'e haber verilmeli. Ayrıntı: "2026-09-30 — Kapalı çekmecede başlık".                                                                |
 
 Hatırlatma: `src/types/` tiplerini **Mirza tanımlar**, Selim sadece kullanır.
 
@@ -5105,3 +5106,31 @@ anahtarı + test). **Mirza'ya haber verilmeli.** `app.json` ortak dosya.
 - `location` hâlâ `HomeContext`'te: her 10 m'de tüketiciler yeniden çiziliyor
   (compiler açıkken alt ağaçlar memo'lu, etkisi küçük).
 - Android'de ölçülmedi; aynı düzeltmeler platformdan bağımsız.
+
+## 2026-09-30 — Kapalı çekmecede başlık: büyük başlık kapsülü dolduruyordu (Mirza, kullanıcı bildirdi)
+
+Kullanıcı ekran görüntüsüyle bildirdi: çekmece en küçük basamaktayken "Yol Tarifi" yazısı hoş durmuyor; aynı sorun "İstasyonlar" ve
+diğer panellerde de var. **Ölçüm:** küçük basamak, tutamacın altında yalnız **56 pt** görünür kutu (arama satırı 44 + 12). Panel
+başlığı 34 pt `largeTitle` (41 pt satır) + dikey dolgu ile bu kutuyu doldurup baskın duruyordu; **iki satıra sarılan başlıklar**
+("Rota Üzerindeki İstasyonlar", ~98 pt) kapsülün dışına taşıyordu; ortalı düzende (yer/istasyon kartı) ad + alt başlık de sıkışıyordu.
+
+**Çözüm (`src/components/SheetHeader.tsx`):** başlık **basamağa göre** değişiyor. Kapalıyken tek satırlık kompakt başlık (`large`: 22 pt
+`title2`, sola yaslı; `centered`: ad, ortada, alt başlık gizli), orta/büyük basamakta eski tam başlık. Geçiş gorhom'un
+`animatedIndex`'ine bağlı ve sürekli (sürüklerken de akıyor), `MapSheet`'in içerik boşluğu animasyonuyla aynı desen.
+
+| Parça                                         | Ne yapıyor                                                                                                                                                                                                                                                                                 |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `sheetHeaderContext.ts` (yeni)                | `animatedIndex`'i taşıyan bağlam. `MapSheet` panelleri bununla sarıyor. Neden `SheetContext` değil: o `screens/home`'da, bileşenler ekranlardan içe aktaramaz (katman kuralı)                                                                                                              |
+| Bağlam yoksa (`null`)                         | Başlık HER ZAMAN tam boy: native formSheet ekranları (Tercihler, Araçlarım, Hesap…) çekmece değil, onlara dokunulmadı                                                                                                                                                                      |
+| İki başlık üst üste                           | Tam ve kompakt başlık birlikte çiziliyor, yalnız saydamlık çapraz soluyor: kompakt 0→0.25'te kayboluyor, tam 0.25→0.5'te beliriyor (bitişik pencereler; aralarda boş kare de hayalet de yok)                                                                                               |
+| Satır `maxHeight`                             | Kapalıyken 56 pt'e kırpılıyor, indeks 0.1'e kadar açılıyor. Gerekçe: görünmez iki satırlık tam başlık ✕ düğmesini kapsülün dışına iterdi. 0.1'e kadar çekmece henüz ~95 pt görünür, başlığın altındaki içerik gözükmüyor: büyüme fark edilmez                                              |
+| Kompakt katman SATIR düzeyinde                | Satırın üstüne sabit, 56 pt'lik kutuda ortalı. Tam başlığın kabına bağlı olsaydı satır büyürken aşağı kayardı (incelemede yakalandı)                                                                                                                                                       |
+| Ekran okuyucu                                 | Kompakt başlık a11y'den gizli, `header` rolü tam başlıkta. Tam başlığın opaklığı **0'a inmiyor (0.01)**: Android alfa 0 görünümü "görünmüyor" sayıp TalkBack başlığı atlıyor. 0.01 ölçüldü: en koyu hayalet piksel 253 (zemin 255), gözle görünmüyor                                       |
+| `sheet.collapsedBodyHeight = 44 + spacing.md` | **Tek kaynak.** `SheetContext.snapPoints[0]` artık bunu kullanıyor, eski özel `ARAMA_SATIRI` sabiti silindi. Kopyalanmış formül (NavScreen 2026-09-21, "Son Arananlar" 2026-09-23) tekrarlanmasın. `sheet.collapsedContentHeight` (64) NavScreen'in ayrı sayısı, yorumlarıyla ayrıştırıldı |
+
+**Doğrulama:** iOS simülatör (iPhone 17 Pro, debug): Yol Tarifi, İstasyonlar, Rota Üzerindeki İstasyonlar (iki satırlık başlık → kapalıyken
+tek satır, ✕ hizalı) ve istasyon kartı (ortalı) kapalı hâlde kompakt; orta ve büyük basamakta başlıklar eskisiyle birebir; ev çekmecesi
+kapalı hâli değişmedi. Android emülatör (release): Yol Tarifi ve İstasyonlar kapalı ve büyük basamak doğru. **Görülmeyenler:**
+sürükleme SIRASINDAKİ ara kareler (araç yalnız bırakma sonrası kare alıyor: 0–0.5 arası çapraz solma), kapalı basamaktan ÇEKMECE
+İÇİNDEN yeni panel açma (Yer/İstasyon kartı ilk karelerde kompakt gelip büyüyebilir), TalkBack/VoiceOver okuması, çok büyük yazı
+boyutu (Dynamic Type) — orada iki satırlık başlık orta basamakta `maxHeight` 400 sınırına kadar serbest.

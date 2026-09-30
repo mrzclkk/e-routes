@@ -12,12 +12,10 @@ import {
   type SheetState,
 } from '@/utils/sheetPanels';
 import { collapsedBottomGap } from '@/components';
-import { sheet, spacing } from '@/theme';
+import { sheet } from '@/theme';
 
 /** Sayfanın tutamaç şeridi yüksekliği (`MapSheet` → `Tutamac`). */
 export const SHEET_HANDLE_HEIGHT = sheet.handleHeight;
-/** Arama satırının yüksekliği (SearchBar 44 pt). */
-const ARAMA_SATIRI = 44;
 
 export interface SheetMetrics {
   /** gorhom `snapPoints` — alttan yükseklik, pt: [küçük, orta, büyük]. */
@@ -55,7 +53,7 @@ export function SheetProvider({ children }: { children: ReactNode }) {
     return {
       collapsedBottomGap: altBosluk,
       snapPoints: [
-        SHEET_HANDLE_HEIGHT + ARAMA_SATIRI + spacing.md + altBosluk,
+        SHEET_HANDLE_HEIGHT + sheet.collapsedBodyHeight + altBosluk,
         Math.round(height * sheet.mediumRatio),
         height - (insets.top + sheet.largeTopGap),
       ],
