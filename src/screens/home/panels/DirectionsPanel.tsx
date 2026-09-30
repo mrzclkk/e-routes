@@ -116,7 +116,7 @@ export default function DirectionsPanel({
   useEffect(() => {
     const id = setTimeout(() => setSimdi(Date.now()), 0);
     return () => clearTimeout(id);
-  }, [selected?.id]);
+  }, [selected]);
 
   const aracSec = () => {
     if (vehicles.length === 0) return;
@@ -180,12 +180,23 @@ export default function DirectionsPanel({
   };
 
   const onizlemeIstasyonlar = routeStations.slice(0, ROTA_UZERI_ONIZLEME);
+  // Çekmece kapalıyken başlığın altında görünür: harita açıkken de süre/mesafe/varış elde.
+  const rotaOzeti =
+    destination && selected && !loading && !error
+      ? `${formatDuration(selected.durationSeconds)} · ${formatDistance(selected.distanceMeters)} · Varış ${varisSaati(simdi, selected.durationSeconds)}`
+      : undefined;
   // Duraklar + varış tek sıralanabilir zincir (son satır varış).
   const zincir = destination ? [...stops, destination] : stops;
 
   return (
     <View style={styles.kap}>
-      <SheetHeader layout="large" title="Yol Tarifi" onClose={onClose} />
+      <SheetHeader
+        layout="large"
+        title="Yol Tarifi"
+        // '' (özet yok): kompakt başlık özetli yerleşimde kalsın, rota gelince zıplamasın.
+        compactSubtitle={rotaOzeti ?? ''}
+        onClose={onClose}
+      />
       <BottomSheetScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.govde}
@@ -251,22 +262,6 @@ export default function DirectionsPanel({
           />
         </ListSection>
 
-        <View style={styles.cipSatiri}>
-          {vehicles.length > 0 ? (
-            <Chip
-              label={`Araç: ${effectiveVehicle ? `${effectiveVehicle.make} ${effectiveVehicle.model}` : 'Seç'}`}
-              menu
-              onPress={aracSec}
-            />
-          ) : null}
-          <Chip
-            label="Rota üstü istasyonlar"
-            selected={corridorVisible}
-            icon="bolt"
-            onPress={onToggleCorridor}
-          />
-        </View>
-
         {!destination ? null : loading ? (
           <View style={styles.durum}>
             <ActivityIndicator color={colors.inkSoft} />
@@ -312,6 +307,22 @@ export default function DirectionsPanel({
             })}
           </View>
         ) : null}
+
+        <View style={styles.cipSatiri}>
+          {vehicles.length > 0 ? (
+            <Chip
+              label={`Araç: ${effectiveVehicle ? `${effectiveVehicle.make} ${effectiveVehicle.model}` : 'Seç'}`}
+              menu
+              onPress={aracSec}
+            />
+          ) : null}
+          <Chip
+            label="Rota üstü istasyonlar"
+            selected={corridorVisible}
+            icon="bolt"
+            onPress={onToggleCorridor}
+          />
+        </View>
 
         {selected ? (
           <>
