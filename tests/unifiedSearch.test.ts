@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { mergeSearchResults } from '@/services/unifiedSearch';
 import type { PlaceResult } from '@/services/providers/placeSearch';
 import type { Station } from '@/types';
@@ -65,4 +65,19 @@ test('limit uygulanır', () => {
   expect(
     mergeSearchResults({ query: 'zes', near, places: [], stations: cok, limit: 5 }).stations,
   ).toHaveLength(5);
+});
+
+test('istasyon adları istasyon başına bir kez normalleştirilir (her tuşta değil)', async () => {
+  const text = await import('@/utils/text');
+  const casus = vi.spyOn(text, 'normalizeSearch');
+  const liste = [ist('a', 'Şarj Noktası', 'ZES', 40), ist('b', 'Eşarj', null, 40.1)];
+  for (const q of ['sa', 'sar', 'sarj']) {
+    mergeSearchResults({ query: q, stations: liste, places: [], near });
+  }
+  // 3 sorgu × (anahtar) + her istasyon için ad/operatör ilk seferde — sonra önbellekten.
+  const istasyonCagrisi = casus.mock.calls.filter(
+    ([v]) => v !== 'sa' && v !== 'sar' && v !== 'sarj',
+  );
+  expect(istasyonCagrisi.length).toBeLessThanOrEqual(3);
+  casus.mockRestore();
 });

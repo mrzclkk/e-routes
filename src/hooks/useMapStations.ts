@@ -20,6 +20,13 @@ export interface UseMapStationsOptions {
   vehicleConnectors?: readonly ConnectorType[];
   /** Verilirse il yüklemesi yerine bu liste kümelenir (rota koridoru). STABİL geç. */
   source?: readonly Station[];
+  /**
+   * Yalnız `loading`/`error`/`scope` gerekiyor (ana ekranın durum çipi):
+   * havuz ve supercluster indeksi KURULMAZ, `items` boş. Pinleri çizen
+   * `StationLayer` aynı hook'u zaten tam çağırıyor; çip de tam çağırınca
+   * kategori/il değişiminde indeks iki kez kuruluyordu (telefonda ~100 ms).
+   */
+  statusOnly?: boolean;
 }
 
 export interface UseMapStationsResult {
@@ -30,6 +37,8 @@ export interface UseMapStationsResult {
   /** `'provinces'`: çerçeve çok geniş, il balonları gösteriliyor. */
   scope: 'provinces' | 'stations';
 }
+
+const BOS_HAVUZ: Station[] = [];
 
 const PROVINCE_BY_NAME = new Map(TURKEY_PROVINCES.map((p) => [p.name, p] as const));
 
@@ -58,7 +67,7 @@ export function useMapStations(
   viewport: MapViewport | null,
   options: UseMapStationsOptions = {},
 ): UseMapStationsResult {
-  const { category = 'all', vehicleConnectors, source } = options;
+  const { category = 'all', vehicleConnectors, source, statusOnly = false } = options;
   const showRestricted = useStationFilters((s) => s.showRestricted);
   const tiers = useStationFilters((s) => s.tiers);
   const minPowerKw = useStationFilters((s) => s.minPowerKw);
@@ -98,8 +107,9 @@ export function useMapStations(
   const provinceCounts = useStationStore((s) => s.provinceCounts);
 
   const havuz = useMemo(() => {
+    if (statusOnly) return BOS_HAVUZ;
     if (source) return source.filter(yuklem);
-    if (cokGenis) return [] as Station[];
+    if (cokGenis) return BOS_HAVUZ;
     const byId = new Map<string, Station>();
     for (const name of iller) {
       const entry = provinces[name];
@@ -108,7 +118,7 @@ export function useMapStations(
       }
     }
     return [...byId.values()].filter(yuklem);
-  }, [source, cokGenis, iller, yuklem, provinces]);
+  }, [statusOnly, source, cokGenis, iller, yuklem, provinces]);
 
   const indeks = useMemo(() => buildStationIndex(havuz), [havuz]);
 
