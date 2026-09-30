@@ -7,6 +7,7 @@ import {
   type TextInputProps,
   type ViewStyle,
 } from 'react-native';
+import { useKlavyeBitti } from '@/components/KlavyeBitti';
 import { colors, HIT_SLOP_MIN, radius, spacing, type as typeScale } from '@/theme';
 
 type Props = TextInputProps & {
@@ -25,6 +26,10 @@ type Props = TextInputProps & {
 export default function Input({ label, error, hint, containerStyle, ...inputProps }: Props) {
   const [focused, setFocused] = useState(false);
   const hasError = Boolean(error);
+  const { inputAccessoryViewID, aksesuar } = useKlavyeBitti(
+    inputProps.keyboardType,
+    inputProps.multiline,
+  );
 
   return (
     <View style={[styles.container, containerStyle]}>
@@ -32,6 +37,7 @@ export default function Input({ label, error, hint, containerStyle, ...inputProp
       <TextInput
         accessibilityLabel={label}
         placeholderTextColor={colors.inkMuted}
+        inputAccessoryViewID={inputAccessoryViewID}
         {...inputProps}
         onFocus={(e) => {
           setFocused(true);
@@ -48,6 +54,7 @@ export default function Input({ label, error, hint, containerStyle, ...inputProp
           inputProps.style,
         ]}
       />
+      {aksesuar}
       {hasError ? (
         <Text style={styles.error}>{error}</Text>
       ) : hint ? (

@@ -1,7 +1,14 @@
 import { useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
-import { Button, ListRow, ListSection, SheetHeader, StarRating } from '@/components';
+import {
+  Button,
+  ListRow,
+  ListSection,
+  SheetHeader,
+  StarRating,
+  useKlavyeBitti,
+} from '@/components';
 import { useStationRatings } from '@/hooks';
 import type { RootStackParamList } from '@/navigation/types';
 import type { StationRating } from '@/types';
@@ -28,6 +35,8 @@ export default function RateStationScreen() {
       style={styles.dolu}
       contentContainerStyle={styles.icerik}
       keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
+      automaticallyAdjustKeyboardInsets
     >
       <SheetHeader
         layout="large"
@@ -70,6 +79,8 @@ function PuanFormu({
 }) {
   const [puan, setPuan] = useState(myRating?.score ?? 0);
   const [yorum, setYorum] = useState(myRating?.comment ?? '');
+  // Çok satırlı alanda return satır ekler; klavyeyi kapatan tuş yok — "Bitti" çubuğu.
+  const { inputAccessoryViewID, aksesuar } = useKlavyeBitti(undefined, true);
 
   return (
     <View style={styles.form}>
@@ -91,10 +102,12 @@ function PuanFormu({
             placeholder="İstediğin gibi çalıştı mı? (isteğe bağlı)"
             placeholderTextColor={colors.inkMuted}
             multiline
+            inputAccessoryViewID={inputAccessoryViewID}
             editable={!busy}
             accessibilityLabel="Yorum"
             style={styles.yorum}
           />
+          {aksesuar}
         </View>
       </ListSection>
 
