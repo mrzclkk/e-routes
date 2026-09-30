@@ -41,11 +41,21 @@ export default function SettingsScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+      {/* iOS'ta ekran native formSheet: `KeyboardAvoidingView` sayfanın alt
+          kenarını ekranın altı sanıp yanlış ölçüyor ve odaklanan alan
+          klavyenin altında kalıyordu. iOS'ta bunu ScrollView'ın kendi
+          `automaticallyAdjustKeyboardInsets`'i yapıyor (kararlar.md,
+          2026-09-30); `KeyboardAvoidingView` yalnız Android'de. */}
       <KeyboardAvoidingView
         style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        behavior={Platform.OS === 'ios' ? undefined : 'height'}
       >
-        <ScrollView contentContainerStyle={styles.icerik} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          contentContainerStyle={styles.icerik}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          automaticallyAdjustKeyboardInsets
+        >
           <SheetHeader layout="large" title="Hesap Ayarları" onClose={() => navigation.goBack()} />
           {hazir ? (
             <AyarlarFormu key={user?.uid ?? 'yeni'} user={user} profile={profile} />
@@ -236,7 +246,12 @@ function AyarlarFormu({ user, profile }: { user: AuthUser | null; profile: UserP
           autoComplete="current-password"
           textContentType="password"
           error={silHatasi}
-          onSubmitEditing={hesabiSilOnayla}
+          // Boşken klavyenin "bitti" tuşu yalnız klavyeyi kapatsın; kırmızı
+          // "Şifreni gir." hatası klavyeyi kapatmaya çalışan kullanıcıya
+          // yanlış çıkıyordu. Şifre doluysa yine onay penceresi açılır.
+          onSubmitEditing={() => {
+            if (silSifre) hesabiSilOnayla();
+          }}
           returnKeyType="done"
         />
         <ListRow
