@@ -82,3 +82,16 @@ describe('app.config — Android yayın', () => {
     expect(yapilandirma().plugins).toContain('./plugins/withAndroidAlertDialog');
   });
 });
+
+/**
+ * React Compiler derlemede AÇIK olmalı (performans, 2026-09-30). SDK 57'de
+ * varsayılan kapalı; kod compiler kurallarına göre yazılmış (lint) ama bayrak
+ * olmadan hiçbir bileşen otomatik memoize edilmiyordu — telefonda Release
+ * derlemesinin kasmasının nedenlerinden biri.
+ */
+describe('app.json — React Compiler', () => {
+  it('experiments.reactCompiler açık', async () => {
+    const { default: appJson } = await import('../app.json');
+    expect(appJson.expo.experiments?.reactCompiler).toBe(true);
+  });
+});
