@@ -246,7 +246,12 @@ function AyarlarFormu({ user, profile }: { user: AuthUser | null; profile: UserP
           autoComplete="current-password"
           textContentType="password"
           error={silHatasi}
-          onSubmitEditing={hesabiSilOnayla}
+          // Boşken klavyenin "bitti" tuşu yalnız klavyeyi kapatsın; kırmızı
+          // "Şifreni gir." hatası klavyeyi kapatmaya çalışan kullanıcıya
+          // yanlış çıkıyordu. Şifre doluysa yine onay penceresi açılır.
+          onSubmitEditing={() => {
+            if (silSifre) hesabiSilOnayla();
+          }}
           returnKeyType="done"
         />
         <ListRow
