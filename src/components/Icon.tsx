@@ -19,6 +19,7 @@ const IKONLAR = {
   close: { ios: 'xmark', mci: 'close' },
   clear: { ios: 'xmark.circle.fill', mci: 'close-circle' },
   chevronRight: { ios: 'chevron.right', mci: 'chevron-right' },
+  chevronUp: { ios: 'chevron.up', mci: 'chevron-up' },
   chevronDown: { ios: 'chevron.down', mci: 'chevron-down' },
   location: { ios: 'location', mci: 'navigation-variant-outline' },
   locationFill: { ios: 'location.fill', mci: 'navigation-variant' },
