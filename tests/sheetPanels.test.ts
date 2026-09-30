@@ -84,3 +84,18 @@ test('replaceTop: yığını büyütmeden üst paneli değiştirir', () => {
     detent: 'medium',
   });
 });
+
+test('sayfa bildirimi: programla gönderilen snap beklenirken eski onChange yok sayılır', async () => {
+  const { sayfaDegistiBildirimi, sayfaAnimasyonuBasladi } = await import('@/utils/sheetPanels');
+  // Bekleyen yok: kullanıcı sürüklemesi olduğu gibi kabul.
+  expect(sayfaDegistiBildirimi(null, 0)).toEqual({ kabul: true, bekleyen: null });
+  // Arama açıldı (hedef 2) ama önceki kapanışın gecikmiş onChange(0)'ı geldi → yok say.
+  expect(sayfaDegistiBildirimi(2, 0)).toEqual({ kabul: false, bekleyen: 2 });
+  // Hedefe varıldı → kabul, bekleme biter.
+  expect(sayfaDegistiBildirimi(2, 2)).toEqual({ kabul: true, bekleyen: null });
+  // Klavye 'extend' ya da bizim snap'imiz aynı hedefe animasyon başlatırsa bekleme sürer.
+  expect(sayfaAnimasyonuBasladi(2, 2)).toBe(2);
+  // Kullanıcı başka basamağa sürükledi → bekleme düşer, sonraki onChange kabul.
+  expect(sayfaAnimasyonuBasladi(2, 1)).toBeNull();
+  expect(sayfaAnimasyonuBasladi(null, 1)).toBeNull();
+});

@@ -1,6 +1,6 @@
 import { memo, useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View, type ListRenderItem } from 'react-native';
-import { BottomSheetFlatList } from '@gorhom/bottom-sheet';
+import { BottomSheetFlashList } from '@gorhom/bottom-sheet';
 import {
   Chip,
   CircleButton,
@@ -107,15 +107,12 @@ export default function RouteStationsPanel({ planner }: { planner: UseRoutePlann
         <Chip label={SIRALAMA_ETIKETI[sirala]} menu onPress={siraSec} />
       </View>
       {/* Sanal liste — uzun rotada koridor yüzlerce istasyon (bkz. StationListPanel). */}
-      <BottomSheetFlatList
+      <BottomSheetFlashList
         data={routeStationsLoading || routeStationsError ? [] : siraliListe}
         keyExtractor={anahtarCikar}
         renderItem={satirCiz}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.govde}
-        initialNumToRender={14}
-        maxToRenderPerBatch={10}
-        windowSize={7}
         ListEmptyComponent={
           routeStationsLoading ? (
             <View style={styles.durum}>

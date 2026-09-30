@@ -128,3 +128,30 @@ export function panelKey(panel: Panel): string {
       return panel.kind;
   }
 }
+
+/**
+ * gorhom'un `onChange(i)` bildirimini reducer'a yazmalı mıyız? (2026-09-30)
+ *
+ * `bekleyen`: programla gönderilen (`snapToIndex`) ve henüz varılmamış hedef.
+ * Beklerken hedefle uyuşmayan bildirim, ÖNCEKİ bir animasyonun gecikmiş
+ * sonucudur — yazılırsa reducer'ı eski basamağa çeker. Telefonda görüldü:
+ * aramayı kapatıp hemen yeniden açınca kapanışın `onChange(0)`'ı yeni "arama /
+ * büyük" hedefini ezdi; sayfa küçükte kaldı, klavye açık ("klavye açıldı ama
+ * arama ekranı açılmadı").
+ */
+export function sayfaDegistiBildirimi(
+  bekleyen: number | null,
+  i: number,
+): { kabul: boolean; bekleyen: number | null } {
+  if (bekleyen === null) return { kabul: true, bekleyen: null };
+  if (i === bekleyen) return { kabul: true, bekleyen: null };
+  return { kabul: false, bekleyen };
+}
+
+/**
+ * gorhom `onAnimate(_, hedefIndex)`: başka bir hedefe animasyon başladıysa
+ * (kullanıcı sayfayı sürükledi) bekleme düşer; sonraki bildirim kullanıcınındır.
+ */
+export function sayfaAnimasyonuBasladi(bekleyen: number | null, hedefIndex: number): number | null {
+  return bekleyen !== null && hedefIndex === bekleyen ? bekleyen : null;
+}
