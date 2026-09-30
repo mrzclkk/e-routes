@@ -7,7 +7,7 @@ import { stationToPlace, type PlaceResult } from '@/services';
 import { retryErroredProvinces } from '@/store/stationStore';
 import { env } from '@/config/env';
 import HomeMap from '@/screens/home/HomeMap';
-import { HomeProvider, useHome } from '@/screens/home/HomeContext';
+import { HomeProvider, useHome, useHomeViewport } from '@/screens/home/HomeContext';
 import MapChrome, { type MapStatus } from '@/screens/home/MapChrome';
 import MapSheet from '@/screens/home/MapSheet';
 import QuickFindBar, { QUICK_FIND_BAR_HEIGHT } from '@/screens/home/QuickFindBar';
@@ -26,7 +26,7 @@ import { useRoutePlanner } from '@/screens/home/useRoutePlanner';
 import { useGeriTusu } from '@/navigation/useGeriTusu';
 import { anaEkranGeriEylemi } from '@/utils/geriTusu';
 import type { PanelEntry } from '@/utils/sheetPanels';
-import type { Coords, Station } from '@/types';
+import type { ConnectorType, Coords, Station, StationCategory } from '@/types';
 import { colors, spacing, type as typeScale } from '@/theme';
 
 /**
@@ -49,7 +49,7 @@ export default function HomeScreen() {
 
 function HomeIcerik() {
   const insets = useSafeAreaInsets();
-  const { location, viewport, setTrackingMode, focusCoords } = useHome();
+  const { location, setTrackingMode, focusCoords } = useHome();
   const { state, top, dispatch, metrics } = useSheet();
   const { defaultVehicle } = useVehicles();
   const planner = useRoutePlanner();
@@ -119,32 +119,6 @@ function HomeIcerik() {
   // süzülmüş, değilse 'all' (yalnızca kullanıcının filtreleri — B7).
   const haritaKategorisi = top.panel.kind === 'category' ? top.panel.category : 'all';
   const seciliIstasyonId = top.panel.kind === 'station' ? top.panel.station.id : null;
-
-  // Sol üst durum çipi (spec K5, Apple'ın hava durumu yeri): yükleniyor /
-  // yakınlaş / hata. Rota modunda gösterilmiyor — DirectionsPanel kendi
-  // durumunu (yükleniyor/hata) panelin içinde gösteriyor. `StationLayer`
-  // aynı hook'u kendi içinde de çağırıyor; `stationStore` önbellekli olduğu
-  // için bu ikinci çağrı ağ isteği DEĞİL, yalnızca aynı veriye ikinci abonelik.
-  const {
-    loading: istasyonlarYukleniyor,
-    error: istasyonHatasi,
-    scope,
-  } = useMapStations(viewport, {
-    category: haritaKategorisi,
-    vehicleConnectors: defaultVehicle?.connectorTypes,
-  });
-  const haritaDurumu: MapStatus = planner.destination
-    ? null
-    : istasyonHatasi
-      ? // Tek satırlık çip: tam mesaj ("Bağlantını kontrol edip tekrar dene…")
-        // kesiliyordu (uygulama denetimi 2026-09-28, D2). Dokununca hata
-        // durumundaki bütün iller hemen yeniden denenir.
-        { text: 'İnternet yok · Tekrar dene', tone: 'danger', onPress: retryErroredProvinces }
-      : istasyonlarYukleniyor
-        ? { text: 'İstasyonlar yükleniyor', tone: 'loading' }
-        : scope === 'provinces'
-          ? { text: 'İstasyonları görmek için yakınlaş', tone: 'info' }
-          : null;
 
   const renderPanel = useCallback(
     (entry: PanelEntry) => {
@@ -246,12 +220,56 @@ function HomeIcerik() {
         )}
       </HomeMap>
       <QuickFindBar />
-      {/* Durum çipi `QuickFindBar`'ın altına iner — ikisi de sayfanın üst
-          kenarında, üst üste binmesinler. */}
-      <MapChrome status={haritaDurumu} topOffset={QUICK_FIND_BAR_HEIGHT + spacing.sm} />
+      <HaritaDurumu
+        rotaModu={planner.destination !== null}
+        kategori={haritaKategorisi}
+        vehicleConnectors={defaultVehicle?.connectorTypes}
+      />
       <MapSheet renderPanel={renderPanel} />
     </View>
   );
+}
+
+/**
+ * Sol üst durum çipi (spec K5, Apple'ın hava durumu yeri): yükleniyor /
+ * yakınlaş / hata. Rota modunda gösterilmiyor — DirectionsPanel kendi
+ * durumunu (yükleniyor/hata) panelin içinde gösteriyor. `StationLayer`
+ * aynı hook'u kendi içinde de çağırıyor; `stationStore` önbellekli olduğu
+ * için bu ikinci çağrı ağ isteği DEĞİL, yalnızca aynı veriye ikinci abonelik.
+ *
+ * AYRI bileşen (performans, 2026-09-30): harita çerçevesine abone olan tek
+ * yer burası; `HomeIcerik`'te dururken her kaydırma bitişi bütün ana ekranı
+ * (harita, sayfa, açık panel) yeniden çizdiriyordu.
+ */
+function HaritaDurumu({
+  rotaModu,
+  kategori,
+  vehicleConnectors,
+}: {
+  rotaModu: boolean;
+  kategori: StationCategory;
+  vehicleConnectors: readonly ConnectorType[] | undefined;
+}) {
+  const viewport = useHomeViewport();
+  const { loading, error, scope } = useMapStations(viewport, {
+    category: kategori,
+    vehicleConnectors,
+  });
+  const durum: MapStatus = rotaModu
+    ? null
+    : error
+      ? // Tek satırlık çip: tam mesaj ("Bağlantını kontrol edip tekrar dene…")
+        // kesiliyordu (uygulama denetimi 2026-09-28, D2). Dokununca hata
+        // durumundaki bütün iller hemen yeniden denenir.
+        { text: 'İnternet yok · Tekrar dene', tone: 'danger', onPress: retryErroredProvinces }
+      : loading
+        ? { text: 'İstasyonlar yükleniyor', tone: 'loading' }
+        : scope === 'provinces'
+          ? { text: 'İstasyonları görmek için yakınlaş', tone: 'info' }
+          : null;
+  // Durum çipi `QuickFindBar`'ın altına iner — ikisi de sayfanın üst
+  // kenarında, üst üste binmesinler.
+  return <MapChrome status={durum} topOffset={QUICK_FIND_BAR_HEIGHT + spacing.sm} />;
 }
 
 function HaritaYapilandirilmamis() {

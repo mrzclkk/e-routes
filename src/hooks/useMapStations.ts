@@ -72,10 +72,16 @@ export function useMapStations(
 
   const region = viewport?.region ?? null;
 
-  const iller = useMemo(() => {
-    if (!region) return [] as string[];
-    return provincesForBounds(boundsOf(region));
-  }, [region]);
+  // İl listesi METİN anahtarla önbellekli: `region` her kaydırmada yeni nesne,
+  // `provincesForBounds` de her çağrıda yeni dizi döndürüyor — dizi kimliği
+  // değişince aşağıdaki havuz + supercluster indeksi AYNI iller için her
+  // kaydırmada baştan kuruluyordu (İstanbul ~3.300 nokta; Hermes'te JIT yok,
+  // hook iki yerde çağrılıyor → her kaydırma sonunda JS takılması).
+  const illerAnahtari = region ? provincesForBounds(boundsOf(region)).join('|') : '';
+  const iller = useMemo(
+    () => (illerAnahtari ? illerAnahtari.split('|') : ([] as string[])),
+    [illerAnahtari],
+  );
 
   const cokGenis = !source && iller.length > MAX_PROVINCES_FOR_STATIONS;
 

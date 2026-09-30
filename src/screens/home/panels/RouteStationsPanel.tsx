@@ -1,18 +1,18 @@
-import { useMemo, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
-import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
+import { memo, useCallback, useMemo, useState } from 'react';
+import { ActivityIndicator, StyleSheet, Text, View, type ListRenderItem } from 'react-native';
+import { BottomSheetFlatList } from '@gorhom/bottom-sheet';
 import {
   Chip,
   CircleButton,
   IconCircle,
   ListRow,
-  ListSection,
+  ListSectionItem,
   SheetHeader,
   secimSor,
 } from '@/components';
 import { useSheet } from '@/screens/home/SheetContext';
 import type { UseRoutePlannerResult } from '@/screens/home/useRoutePlanner';
-import { compareRouteStations, formatDetourLabel } from '@/types';
+import { compareRouteStations, formatDetourLabel, type RouteStation, type Station } from '@/types';
 import { colors, spacing, type as typeScale } from '@/theme';
 
 type Sirala = 'progress' | 'detour' | 'power';
@@ -21,6 +21,43 @@ const SIRALAMA_ETIKETI: Record<Sirala, string> = {
   detour: 'Sapmaya göre',
   power: 'Güce göre',
 };
+
+/** Tek satır — `memo`, bkz. `StationListPanel` `IstasyonSatiri`. */
+const RotaIstasyonSatiri = memo(function RotaIstasyonSatiri({
+  r,
+  first,
+  last,
+  onAdd,
+}: {
+  r: RouteStation;
+  first: boolean;
+  last: boolean;
+  onAdd: (station: Station) => void;
+}) {
+  return (
+    <ListSectionItem first={first} last={last}>
+      <ListRow
+        first={first}
+        leading={<IconCircle icon="bolt" tone={r.station.currentType === 'dc' ? 'dc' : 'ac'} />}
+        title={r.station.name}
+        subtitle={
+          formatDetourLabel(r.detour) + (r.connectorMatch === 'match' ? ' · Aracına uygun' : '')
+        }
+        trailing={
+          <CircleButton
+            icon="plus"
+            iconColor={colors.brand}
+            accessibilityLabel={`${r.station.name} durağa ekle`}
+            onPress={() => onAdd(r.station)}
+            size={32}
+          />
+        }
+      />
+    </ListSectionItem>
+  );
+});
+
+const anahtarCikar = (r: RouteStation) => r.station.id;
 
 /**
  * Rota üzerindeki tüm istasyonlar (V2, spec "routeStations") —
@@ -34,6 +71,19 @@ export default function RouteStationsPanel({ planner }: { planner: UseRoutePlann
   const siraliListe = useMemo(
     () => [...routeStations].sort((a, b) => compareRouteStations(a, b, sirala)),
     [routeStations, sirala],
+  );
+
+  const sonIndeks = siraliListe.length - 1;
+  const satirCiz = useCallback<ListRenderItem<RouteStation>>(
+    ({ item, index }) => (
+      <RotaIstasyonSatiri
+        r={item}
+        first={index === 0}
+        last={index === sonIndeks}
+        onAdd={addStopFromStation}
+      />
+    ),
+    [sonIndeks, addStopFromStation],
   );
 
   const siraSec = () =>
@@ -55,45 +105,28 @@ export default function RouteStationsPanel({ planner }: { planner: UseRoutePlann
       <View style={styles.cipSatiri}>
         <Chip label={SIRALAMA_ETIKETI[sirala]} menu onPress={siraSec} />
       </View>
-      <BottomSheetScrollView
+      {/* Sanal liste — uzun rotada koridor yüzlerce istasyon (bkz. StationListPanel). */}
+      <BottomSheetFlatList
+        data={routeStationsLoading || routeStationsError ? [] : siraliListe}
+        keyExtractor={anahtarCikar}
+        renderItem={satirCiz}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.govde}
-      >
-        {routeStationsLoading ? (
-          <View style={styles.durum}>
-            <ActivityIndicator color={colors.inkSoft} />
-          </View>
-        ) : routeStationsError ? (
-          <Text style={styles.hata}>{routeStationsError}</Text>
-        ) : siraliListe.length === 0 ? (
-          <Text style={styles.bos}>Rotanın kalanında istasyon görünmüyor.</Text>
-        ) : (
-          <ListSection>
-            {siraliListe.map((r) => (
-              <ListRow
-                key={r.station.id}
-                leading={
-                  <IconCircle icon="bolt" tone={r.station.currentType === 'dc' ? 'dc' : 'ac'} />
-                }
-                title={r.station.name}
-                subtitle={
-                  formatDetourLabel(r.detour) +
-                  (r.connectorMatch === 'match' ? ' · Aracına uygun' : '')
-                }
-                trailing={
-                  <CircleButton
-                    icon="plus"
-                    iconColor={colors.brand}
-                    accessibilityLabel={`${r.station.name} durağa ekle`}
-                    onPress={() => addStopFromStation(r.station)}
-                    size={32}
-                  />
-                }
-              />
-            ))}
-          </ListSection>
-        )}
-      </BottomSheetScrollView>
+        initialNumToRender={14}
+        maxToRenderPerBatch={10}
+        windowSize={7}
+        ListEmptyComponent={
+          routeStationsLoading ? (
+            <View style={styles.durum}>
+              <ActivityIndicator color={colors.inkSoft} />
+            </View>
+          ) : routeStationsError ? (
+            <Text style={styles.hata}>{routeStationsError}</Text>
+          ) : (
+            <Text style={styles.bos}>Rotanın kalanında istasyon görünmüyor.</Text>
+          )
+        }
+      />
     </View>
   );
 }
