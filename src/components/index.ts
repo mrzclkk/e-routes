@@ -4,6 +4,7 @@ export { default as Button } from '@/components/Button';
 export { default as Card } from '@/components/Card';
 export { default as GlassSurface } from '@/components/Glass';
 export { default as Input } from '@/components/Input';
+export { default as KlavyeBitti, useKlavyeBitti } from '@/components/KlavyeBitti';
 export { default as ListInputRow } from '@/components/ListInputRow';
 export { default as LoadingOverlay } from '@/components/LoadingOverlay';
 export { default as ManeuverBanner } from '@/components/ManeuverBanner';
