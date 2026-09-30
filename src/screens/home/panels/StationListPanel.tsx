@@ -144,9 +144,20 @@ export default function StationListPanel({
       ? `${yakinIl} (yakınım)`
       : 'İl seç';
 
+  // Kapalı çekmecede başlık özeti; "İl seç" bir eylem etiketi, özete girmesin.
+  const ozetEtiketi =
+    bolge || yakinIl
+      ? `${siraliListe.length} istasyon · ${konumEtiketi}`
+      : `${siraliListe.length} istasyon`;
+
   return (
     <View style={styles.kap}>
-      <SheetHeader layout="large" title="İstasyonlar" onClose={() => dispatch({ type: 'pop' })} />
+      <SheetHeader
+        layout="large"
+        title="İstasyonlar"
+        compactSubtitle={loading ? '' : ozetEtiketi}
+        onClose={() => dispatch({ type: 'pop' })}
+      />
       <View style={styles.cipSatiri}>
         <Chip
           label="Filtrele"

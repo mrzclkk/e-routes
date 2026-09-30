@@ -100,6 +100,7 @@ export default function RouteStationsPanel({ planner }: { planner: UseRoutePlann
       <SheetHeader
         layout="large"
         title="Rota Üzerindeki İstasyonlar"
+        compactSubtitle={routeStationsLoading ? '' : `${siraliListe.length} istasyon`}
         onClose={() => dispatch({ type: 'pop' })}
       />
       <View style={styles.cipSatiri}>
