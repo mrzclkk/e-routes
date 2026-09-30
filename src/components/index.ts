@@ -63,6 +63,7 @@ export {
   useSheetIcerikYuksekligi,
 } from '@/components/SheetBackground';
 export { default as SheetHeader } from '@/components/SheetHeader';
+export { SheetHeaderIndexContext } from '@/components/sheetHeaderContext';
 export { default as ClusterMarker } from '@/components/ClusterMarker';
 export { default as HaritaPini } from '@/components/HaritaPini';
 export { default as StationMarker } from '@/components/StationMarker';

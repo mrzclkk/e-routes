@@ -369,8 +369,19 @@ export const motion = {
 
 /** V2 ana sayfa ölçüleri (spec K5). */
 export const sheet = {
-  /** Küçük basamakta görünen içerik (arama satırı) yüksekliği. */
+  /**
+   * NavScreen (sürüş çekmecesi) küçük basamağının içerik yüksekliği. Home
+   * çekmecesinin küçük basamağı FARKLI: bkz. `collapsedBodyHeight`.
+   */
   collapsedContentHeight: 64,
+  /**
+   * Home çekmecesinin küçük basamağında tutamacın ALTINDA görünen içerik
+   * yüksekliği: arama satırı (44) + altındaki boşluk (`spacing.md`).
+   * `SheetContext.snapPoints[0]` DOĞRUDAN bunu kullanıyor (kopyalanmış formül
+   * değil, tek kaynak); panel başlıkları (`SheetHeader`) kapalıyken bu
+   * yüksekliğe sığacak kompakt hâle geçer.
+   */
+  collapsedBodyHeight: 44 + spacing.md,
   /** Sürükleme tutamacının kapladığı yükseklik — kapalı basamak hesabına girer. */
   handleHeight: 16,
   mediumRatio: 0.45,
