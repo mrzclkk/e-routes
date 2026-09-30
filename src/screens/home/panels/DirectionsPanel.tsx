@@ -41,6 +41,62 @@ type Props = {
   onClose: () => void;
 };
 
+const SIRA_DUGMESI = 32;
+
+/**
+ * Durak satırının sağındaki [yukarı][aşağı][kaldır] üçlüsü. Üç yuva HER ZAMAN
+ * yer tutuyor (olmayan düğmenin yerine boşluk): ilk satırda "yukarı", varışta
+ * "aşağı/kaldır" olmayınca sütunlar satırdan satıra kaymasın. Sürükle-bırak
+ * bilerek yok: çekmecenin kendi kaydırma/sürükleme hareketiyle çakışıyor.
+ */
+function SiraKontrolu({
+  ad,
+  onYukari,
+  onAsagi,
+  onKaldir,
+}: {
+  ad: string;
+  onYukari?: () => void;
+  onAsagi?: () => void;
+  onKaldir?: () => void;
+}) {
+  return (
+    <View style={styles.siraKontrolu}>
+      {onYukari ? (
+        <CircleButton
+          icon="chevronUp"
+          accessibilityLabel={`${ad} noktasını yukarı taşı`}
+          onPress={onYukari}
+          size={SIRA_DUGMESI}
+        />
+      ) : (
+        <View style={styles.siraBos} />
+      )}
+      {onAsagi ? (
+        <CircleButton
+          icon="chevronDown"
+          accessibilityLabel={`${ad} noktasını aşağı taşı`}
+          onPress={onAsagi}
+          size={SIRA_DUGMESI}
+        />
+      ) : (
+        <View style={styles.siraBos} />
+      )}
+      {onKaldir ? (
+        <CircleButton
+          icon="minus"
+          iconColor={colors.danger}
+          accessibilityLabel={`${ad} durağını kaldır`}
+          onPress={onKaldir}
+          size={SIRA_DUGMESI}
+        />
+      ) : (
+        <View style={styles.siraBos} />
+      )}
+    </View>
+  );
+}
+
 /**
  * Yol tarifi paneli (V2, spec "directions"): durak kartı, araç/istasyon
  * çipleri, rota kartları, rota üstü istasyonlar önizlemesi. ODbL atfı
@@ -72,6 +128,7 @@ export default function DirectionsPanel({
     setVehicleOverride,
     swap,
     removeStop,
+    moveWaypoint,
     select,
   } = planner;
 
@@ -172,18 +229,19 @@ export default function DirectionsPanel({
               ) : undefined
             }
           />
-          {stops.map((durak) => (
+          {stops.map((durak, i) => (
             <ListRow
               key={durak.id}
               leading={<IconCircle icon="pin" tone="place" />}
               title={durak.name}
               trailing={
-                <CircleButton
-                  icon="minus"
-                  iconColor={colors.danger}
-                  accessibilityLabel={`${durak.name} durağını kaldır`}
-                  onPress={() => removeStop(durak.id)}
-                  size={32}
+                <SiraKontrolu
+                  ad={durak.name}
+                  // Varış yokken taşıma anlamsız (`moveWaypoint` çıkıyor): düğmeler
+                  // dokununca sessizce hiçbir şey yapmasın diye hiç çıkmıyor.
+                  onYukari={destination && i > 0 ? () => moveWaypoint(i, -1) : undefined}
+                  onAsagi={destination ? () => moveWaypoint(i, 1) : undefined}
+                  onKaldir={() => removeStop(durak.id)}
                 />
               }
             />
@@ -193,6 +251,15 @@ export default function DirectionsPanel({
             title={destination?.name ?? 'Varış noktası'}
             onPress={() =>
               dispatch({ type: 'push', panel: { kind: 'search', mode: 'destination' } })
+            }
+            trailing={
+              // Sıralanacak bir şey yoksa (durak yok) denetim hiç çıkmıyor.
+              destination && stops.length > 0 ? (
+                <SiraKontrolu
+                  ad={destination.name}
+                  onYukari={() => moveWaypoint(stops.length, -1)}
+                />
+              ) : undefined
             }
           />
           <ListRow
@@ -319,6 +386,8 @@ export default function DirectionsPanel({
 
 const styles = StyleSheet.create({
   kap: { flex: 1 },
+  siraKontrolu: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  siraBos: { width: SIRA_DUGMESI, height: SIRA_DUGMESI },
   govde: { paddingBottom: spacing.xxxl * 2, gap: spacing.sm },
   // `flexWrap`: "Araç: ..." + "Rota üstü istasyonlar" ikisi bir arada dar
   // ekranda (ya da uzun araç adında) satır genişliğini aşıyordu — çipler

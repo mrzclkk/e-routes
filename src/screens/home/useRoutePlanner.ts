@@ -3,6 +3,7 @@ import { reverseGeocode, stationToPlace, type PlaceResult } from '@/services';
 import { useRouteStations, useRoutes, useVehicles } from '@/hooks';
 import { useHome } from '@/screens/home/HomeContext';
 import type { Coords, Route, RouteStation, Station, Vehicle } from '@/types';
+import { moveInRouteChain } from '@/utils/routeOrder';
 
 /**
  * V2 yol tarifi durumu — v1 `RouteScreen`'in olay-işleyicisi mantığı
@@ -39,6 +40,12 @@ export interface UseRoutePlannerResult {
   setDestination: (place: PlaceResult) => void;
   addStop: (place: PlaceResult) => void;
   removeStop: (id: string) => void;
+  /**
+   * Duraklar + varış zincirinde `index`'teki noktayı yukarı (-1) / aşağı (+1)
+   * taşır; sıra 0 = ilk durak, `stops.length` = varış. En alttaki durak aşağı
+   * inerse varış olur. Rotayı yeniden hesaplar.
+   */
+  moveWaypoint: (index: number, direction: -1 | 1) => void;
   swap: () => void;
   select: (routeId: string) => void;
   clear: () => void;
@@ -126,6 +133,19 @@ export function useRoutePlanner(): UseRoutePlannerResult {
     [recompute, originCoords, destination],
   );
 
+  const moveWaypoint = useCallback(
+    (index: number, direction: -1 | 1) => {
+      if (!destination) return;
+      const yeni = moveInRouteChain({ stops, destination }, index, direction);
+      if (!yeni) return;
+      destinationIdRef.current = yeni.destination.id;
+      setDestinationState(yeni.destination);
+      setStops(yeni.stops);
+      void recompute(originCoords, yeni.destination, yeni.stops);
+    },
+    [stops, destination, originCoords, recompute],
+  );
+
   const swap = useCallback(() => {
     if (!destination) return;
     const yeniBaslangic = destination;
@@ -135,11 +155,15 @@ export function useRoutePlanner(): UseRoutePlannerResult {
       address: '',
       coords: location.coords as Coords,
     };
+    // Yolculuk tersine dönünce duraklar da ters sırayla uğranır (A→1→2→B
+    // takas edilince B→2→1→A); eskiden sıra korunuyor, rota zikzak çiziyordu.
+    const yeniDuraklar = [...stops].reverse();
     setOriginState(yeniBaslangic);
     destinationIdRef.current = yeniVaris.id;
     setDestinationState(yeniVaris);
-    void recompute(yeniBaslangic.coords, yeniVaris);
-  }, [origin, destination, location.coords, recompute]);
+    setStops(yeniDuraklar);
+    void recompute(yeniBaslangic.coords, yeniVaris, yeniDuraklar);
+  }, [origin, destination, stops, location.coords, recompute]);
 
   const clearAll = useCallback(() => {
     clear();
@@ -218,6 +242,7 @@ export function useRoutePlanner(): UseRoutePlannerResult {
       setDestination,
       addStop,
       removeStop,
+      moveWaypoint,
       swap,
       select,
       clear: clearAll,
@@ -245,6 +270,7 @@ export function useRoutePlanner(): UseRoutePlannerResult {
       setDestination,
       addStop,
       removeStop,
+      moveWaypoint,
       swap,
       select,
       clearAll,
