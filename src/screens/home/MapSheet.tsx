@@ -8,7 +8,7 @@ import Animated, {
   interpolate,
   useAnimatedStyle,
 } from 'react-native-reanimated';
-import { SheetBackground, useSheetIcerikYuksekligi } from '@/components';
+import { SheetBackground, SheetHeaderIndexContext, useSheetIcerikYuksekligi } from '@/components';
 import { DETENT_INDEX, INDEX_DETENT, panelKey, type PanelEntry } from '@/utils/sheetPanels';
 import { SHEET_HANDLE_HEIGHT, useSheet } from '@/screens/home/SheetContext';
 import { colors, motion, sheet } from '@/theme';
@@ -105,7 +105,9 @@ export default function MapSheet({
           exiting={FadeOut.duration(motion.duration.fast - 30)}
           style={styles.panel}
         >
-          {renderPanel(top)}
+          <SheetHeaderIndexContext.Provider value={animatedIndex}>
+            {renderPanel(top)}
+          </SheetHeaderIndexContext.Provider>
         </Animated.View>
       </Animated.View>
     </BottomSheet>
