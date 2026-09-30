@@ -234,8 +234,8 @@ function HomeIcerik() {
  * Sol üst durum çipi (spec K5, Apple'ın hava durumu yeri): yükleniyor /
  * yakınlaş / hata. Rota modunda gösterilmiyor — DirectionsPanel kendi
  * durumunu (yükleniyor/hata) panelin içinde gösteriyor. `StationLayer`
- * aynı hook'u kendi içinde de çağırıyor; `stationStore` önbellekli olduğu
- * için bu ikinci çağrı ağ isteği DEĞİL, yalnızca aynı veriye ikinci abonelik.
+ * aynı hook'u pinler için tam çağırıyor; burada `statusOnly` — havuz ve
+ * kümeleme indeksi ikinci kez kurulmuyor (kategori/il değişiminde ~100 ms).
  *
  * AYRI bileşen (performans, 2026-09-30): harita çerçevesine abone olan tek
  * yer burası; `HomeIcerik`'te dururken her kaydırma bitişi bütün ana ekranı
@@ -254,6 +254,7 @@ function HaritaDurumu({
   const { loading, error, scope } = useMapStations(viewport, {
     category: kategori,
     vehicleConnectors,
+    statusOnly: true,
   });
   const durum: MapStatus = rotaModu
     ? null

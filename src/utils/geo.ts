@@ -270,3 +270,64 @@ export function projectOntoPolyline(
   }
   return { progressMeters, perpendicularMeters: nearest, snapped };
 }
+
+/**
+ * Koridor taraması için hızlı izdüşümcü (performans, 2026-09-30). Rota
+ * segmentleri `padMeters` payıyla bir enlem/boylam ızgarasına yerleştirilir;
+ * bir nokta yalnız kendi hücresindeki segmentlere izdüşürülür. Eskiden rota
+ * kutusundaki her istasyon TÜM segmentlere izdüşürülüyordu (İstanbul çıkışlı
+ * rotada ~1 milyon izdüşüm — telefonda sürüş açılışında ~540 ms donma).
+ *
+ * Sonuç, `perpendicularMeters <= padMeters` olan her nokta için
+ * `projectOntoPolyline` ile BİREBİR aynı: koridor içindeki bir noktanın en
+ * yakın segmenti ona en fazla `padMeters` uzaktadır, yani paylı kutusu noktayı
+ * içerir ve aynı hücrededir; adaylar segment sırasıyla tarandığı için eşitlikte
+ * de aynı segment seçilir. Koridor dışı noktada `null` ya da pay üstü bir
+ * mesafe döner — çağıran zaten `padMeters` ile eliyor.
+ */
+export function koridorIzdusumcusu(
+  polyline: Coords[],
+  cumulative: number[],
+  padMeters: number,
+): (point: Coords) => { progressMeters: number; perpendicularMeters: number } | null {
+  const METRE_DERECE = 111_320;
+  // Hücre ~2 × pay: bir segment birkaç hücreye düşer, nokta başına aday az kalır.
+  const hucre = Math.max((2 * padMeters) / METRE_DERECE, 0.005);
+  const izgara = new Map<string, number[]>();
+  for (let i = 1; i < polyline.length; i += 1) {
+    const a = polyline[i - 1];
+    const b = polyline[i];
+    const padLat = padMeters / METRE_DERECE;
+    // Boylamda pay enleme göre genişler; iki ucun kuzeydekini alırız (daha geniş).
+    const cosMin = Math.cos(radyan(Math.max(Math.abs(a.latitude), Math.abs(b.latitude))));
+    const padLon = padMeters / (METRE_DERECE * Math.max(cosMin, 1e-6));
+    const y0 = Math.floor((Math.min(a.latitude, b.latitude) - padLat) / hucre);
+    const y1 = Math.floor((Math.max(a.latitude, b.latitude) + padLat) / hucre);
+    const x0 = Math.floor((Math.min(a.longitude, b.longitude) - padLon) / hucre);
+    const x1 = Math.floor((Math.max(a.longitude, b.longitude) + padLon) / hucre);
+    for (let y = y0; y <= y1; y += 1) {
+      for (let x = x0; x <= x1; x += 1) {
+        const anahtar = `${y}:${x}`;
+        const liste = izgara.get(anahtar);
+        if (liste) liste.push(i);
+        else izgara.set(anahtar, [i]);
+      }
+    }
+  }
+  return (point) => {
+    const adaylar = izgara.get(
+      `${Math.floor(point.latitude / hucre)}:${Math.floor(point.longitude / hucre)}`,
+    );
+    if (!adaylar) return null;
+    let nearest = Number.POSITIVE_INFINITY;
+    let progressMeters = 0;
+    for (const i of adaylar) {
+      const { distance, fraction } = projectToSegment(point, polyline[i - 1], polyline[i]);
+      if (distance < nearest) {
+        nearest = distance;
+        progressMeters = cumulative[i - 1] + fraction * (cumulative[i] - cumulative[i - 1]);
+      }
+    }
+    return { progressMeters, perpendicularMeters: nearest };
+  };
+}

@@ -380,6 +380,25 @@ test('useMapStations aynı iller içinde kaydırınca kümeleme indeksini yenide
   await hook.unmount();
 });
 
+test('useMapStations statusOnly: pin/küme hesaplamaz ama durum aynı', async () => {
+  vi.mocked(loadProvince).mockResolvedValue({ stations: sakaryaStations, source: 'cache' });
+  const cerceve = sakaryaCercevesi(12);
+  vi.mocked(buildStationIndex).mockClear();
+  const hook = await renderHook(
+    (v: MapViewport | null) => useMapStations(v, { statusOnly: true }),
+    cerceve,
+  );
+  await act(async () => {
+    await Promise.resolve();
+  });
+  expect(hook.result.items).toEqual([]);
+  expect(hook.result.scope).toBe('stations');
+  expect(hook.result.loading).toBe(false);
+  // Boş havuzla bile kurulmuyor olmalı ya da yalnız boş diziyle kuruluyor.
+  for (const [liste] of vi.mocked(buildStationIndex).mock.calls) expect(liste).toHaveLength(0);
+  await hook.unmount();
+});
+
 test('useUnifiedSearch: searchPlaces 350 ms sonra döner, loading kapanır, charging yer gelmez, il yüklenir', async () => {
   vi.useFakeTimers();
   vi.mocked(loadProvince).mockResolvedValue({ stations: [], source: 'cache' });
