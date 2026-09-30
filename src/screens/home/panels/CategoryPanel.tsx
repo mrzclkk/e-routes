@@ -98,6 +98,7 @@ export default function CategoryPanel({
       <SheetHeader
         layout="large"
         title={BASLIK[category]}
+        compactSubtitle={`${liste.length} istasyon`}
         onClose={() => dispatch({ type: 'pop' })}
       />
       <BottomSheetScrollView
