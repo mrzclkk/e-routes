@@ -5,7 +5,13 @@ import { provinceForPoint } from '@/data/turkeyProvinces';
 import { ensureProvince, getStations, useStationStore } from '@/store/stationStore';
 import { passesAccessFilter, useStationFilters } from '@/store/stationFilters';
 import { distanceMeters } from '@/utils/geo';
-import { PLACE_QUERY_MIN, type Coords, type SearchSections } from '@/types';
+import {
+  PLACE_QUERY_MIN,
+  STATION_QUERY_MIN,
+  type Coords,
+  type SearchSections,
+  type Station,
+} from '@/types';
 
 export interface UseUnifiedSearchResult {
   sections: SearchSections;
@@ -15,6 +21,7 @@ export interface UseUnifiedSearchResult {
 }
 
 const GECIKME_MS = 350;
+const BOS_HAVUZ: Station[] = [];
 
 /**
  * Tek kutudan istasyon + yer araması (V2).
@@ -86,9 +93,17 @@ export function useUnifiedSearch(query: string, near: Coords | null): UseUnified
     if (il) void ensureProvince(il);
   }, [yakinLat, yakinLon]);
 
+  // Havuz YALNIZ istasyon aranırken kurulur (performans, 2026-09-30): panel
+  // boş sorguyla açılırken yüklü illerin tamamını toplamak (İstanbul yüklüyken
+  // telefonda ~60 ms) tam sayfa animasyonu başlarken JS'i kilitliyordu — boş
+  // sorguda `mergeSearchResults` zaten istasyon döndürmüyor.
+  const istasyonAraniyor = metin.length >= STATION_QUERY_MIN;
   const havuz = useMemo(
-    () => getStations(Object.keys(iller)).filter((s) => passesAccessFilter(s, showRestricted)),
-    [iller, showRestricted],
+    () =>
+      istasyonAraniyor
+        ? getStations(Object.keys(iller)).filter((s) => passesAccessFilter(s, showRestricted))
+        : BOS_HAVUZ,
+    [istasyonAraniyor, iller, showRestricted],
   );
 
   const guncel = yer && yer.metin === metin ? yer : null;

@@ -7,7 +7,7 @@ import {
   boundingBox,
   cumulativeAlong,
   decimatePolyline,
-  projectOntoPolyline,
+  koridorIzdusumcusu,
   withinBoundingBox,
 } from '@/utils/geo';
 import type { ConnectorType, Coords, Route, RouteStation, Station } from '@/types';
@@ -131,15 +131,17 @@ export async function findStationsAlongRoute(
   }
 
   const adaylar: Aday[] = [];
+  // Izgaralı izdüşüm: istasyon yalnız kendi hücresindeki segmentlere bakar —
+  // koridor içi sonuç `projectOntoPolyline` ile birebir aynı (bkz.
+  // `koridorIzdusumcusu`). Eskiden her istasyon TÜM segmentlere izdüşürülüyordu.
+  const izdusur = koridorIzdusumcusu(taramaNoktalari, taramaCumulative, perpGate);
   for (const station of havuz) {
     // Ucuz ön-eleme: kutu dışındaki istasyon `perpGate`'e giremez, pahalı
     // taramaya hiç girmesin (bkz. `BBOX_GUVENLIK_PAYI_M` yorumu).
     if (!withinBoundingBox(station.coords, kutu)) continue;
-    const { progressMeters, perpendicularMeters } = projectOntoPolyline(
-      station.coords,
-      taramaNoktalari,
-      taramaCumulative,
-    );
+    const iz = izdusur(station.coords);
+    if (!iz) continue;
+    const { progressMeters, perpendicularMeters } = iz;
     if (perpendicularMeters <= perpGate) {
       adaylar.push({ station, progressMeters, perpendicularMeters });
     }
