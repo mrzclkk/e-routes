@@ -1,4 +1,5 @@
 import { StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { useKlavyeBitti } from '@/components/KlavyeBitti';
 import ListRow from '@/components/ListRow';
 import { colors, spacing, type as typeScale } from '@/theme';
 
@@ -19,6 +20,8 @@ type Props = Omit<TextInputProps, 'style'> & {
  * `ListSection`'ın verdiği `first`'ü `ListRow`'a iletmek için ayrı bileşen.
  */
 export default function ListInputRow({ label, error, first, ...input }: Props) {
+  // Sayı klavyesinde "bitti" tuşu yok (iOS) — bkz. `KlavyeBitti`.
+  const { inputAccessoryViewID, aksesuar } = useKlavyeBitti(input.keyboardType, input.multiline);
   return (
     <View>
       <ListRow
@@ -31,12 +34,16 @@ export default function ListInputRow({ label, error, first, ...input }: Props) {
         // gibi normal).
         titleLines={2}
         trailing={
-          <TextInput
-            accessibilityLabel={label}
-            placeholderTextColor={colors.inkMuted}
-            {...input}
-            style={[styles.giris, error ? styles.hatali : null]}
-          />
+          <>
+            <TextInput
+              accessibilityLabel={label}
+              placeholderTextColor={colors.inkMuted}
+              inputAccessoryViewID={inputAccessoryViewID}
+              {...input}
+              style={[styles.giris, error ? styles.hatali : null]}
+            />
+            {aksesuar}
+          </>
         }
       />
       {error ? <Text style={styles.hata}>{error}</Text> : null}

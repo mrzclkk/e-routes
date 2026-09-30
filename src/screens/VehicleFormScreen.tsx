@@ -170,11 +170,21 @@ function VehicleEditor({ duzenlenen }: { duzenlenen: Vehicle | undefined }) {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+      {/* iOS'ta ekran native formSheet: `KeyboardAvoidingView` sayfanın alt
+          kenarını ekranın altı sanıp yanlış ölçüyor ve odaklanan alan
+          klavyenin altında kalıyordu. iOS'ta bunu ScrollView'ın kendi
+          `automaticallyAdjustKeyboardInsets`'i yapıyor (kararlar.md,
+          2026-09-30); `KeyboardAvoidingView` yalnız Android'de. */}
       <KeyboardAvoidingView
         style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        behavior={Platform.OS === 'ios' ? undefined : 'height'}
       >
-        <ScrollView contentContainerStyle={styles.icerik} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          contentContainerStyle={styles.icerik}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          automaticallyAdjustKeyboardInsets
+        >
           <SheetHeader
             layout="large"
             title={duzenlemeMi ? 'Aracı düzenle' : 'Araç ekle'}
