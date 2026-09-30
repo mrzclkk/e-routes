@@ -5038,3 +5038,70 @@ gözle görülmedi. Bilinen emülatör tuhaflığı: `adb shell input text` bu u
 tuşlara `input tap` ile basmak çalışıyor — hata uygulamada değil, Gboard/`input text` etkileşimi.
 **Bilinen sınır:** haritaya uzun basınca varışın adı ters-geocode ile birkaç yüz ms sonra geliyor; o pencerede kullanıcı o noktayı
 durağa taşırsa ad "Haritada seçilen nokta" olarak kalır (geç gelen ad yalnız varışı güncelliyor). Nadir ve yalnız görünüşle ilgili.
+
+## 2026-09-30 — Release derlemesi telefonda kasıyordu: uygulama geneli performans (Selim)
+
+**Belirti:** Mirza'nın telefonuna alınan Release derlemesi genel olarak kasıyor;
+en belirgini İstasyonlar listesini kaydırmak. Kullanıcı sorunu yalnız listeyle
+sınırlamadan uygulama geneli ele almamı istedi.
+
+**Ölçüm yöntemi:** iPhone 17 Pro simülatörü, **Release**, konum İstanbul
+(Sultanahmet), filtre yok. Geçici ölçüm kodu (commit'lenmedi): panelin
+render→commit süresi + JS (`requestAnimationFrame`) ve UI (`useFrameCallback`)
+iş parçacığında 5 sn'lik pencerelerde >34 ms süren kare sayısı. Aynı native
+derleme, önce eski JS, sonra yeni JS. Telefonda mutlak sayılar birkaç kat kötü;
+oran önemli.
+
+| Senaryo                                  | Eski                                              | Yeni                               |
+| ---------------------------------------- | ------------------------------------------------- | ---------------------------------- |
+| İstasyonlar paneli açılışı (2.391 satır) | render+commit **892 ms**, JS donması **1.552 ms** | **15 ms**, en uzun JS karesi 39 ms |
+| Listeyi kaydırma (8 hızlı kaydırma)      | UI'da 22 + 11 uzun kare, 300 yerine 240 kare      | **0** uzun kare, 301/301           |
+| Harita kaydırma (6 sürükleme)            | JS'te 307 ms, UI'da 322 ms takılma                | en uzun JS 56 ms                   |
+
+**Kök nedenler ve düzeltmeler:**
+
+1. **İstasyonlar listesi sanal değildi** (2026-09-23 denetiminin 7. maddesi,
+   ertelenmişti). İlin bütün istasyonları `BottomSheetScrollView` + `.map()`
+   ile tek seferde monte ediliyordu — İstanbul binlerce satır, her biri
+   animasyonlu `Pressable` + SF Symbol. `MapSheet` sayfa hareketinde içerik
+   kabının `paddingHorizontal`/`height`'ini her karede değiştirdiği için bu
+   binlerce satır sürükleme sırasında her karede yeniden yerleşiyordu.
+   → `BottomSheetFlatList`; kart görünümü `ListSectionItem` dilimleriyle
+   (ilk/son dilim köşeleri yuvarlar). Satır `memo`. Aynısı
+   `RouteStationsPanel`'de (uzun rotada koridor yüzlerce istasyon).
+   Sıralama `src/utils/stationListSort.ts`'e alındı: mesafe istasyon başına
+   bir kez (eskiden karşılaştırıcıda n·log n × 2 haversine).
+2. **React Compiler hiç çalışmıyordu.** SDK 57'de `experiments.reactCompiler`
+   varsayılan KAPALI; proje compiler lint kurallarına uyuyor ama bayrak yoktu,
+   yani hiçbir bileşen otomatik memoize edilmiyordu. `react-compiler-healthcheck`:
+   112/112 bileşen derleniyor, uyumsuz kütüphane yok → `app.json`'da açıldı.
+   `tests/appConfig.test.ts` korur. `eslint-disable react-hooks/exhaustive-deps`
+   içeren 6 yerde compiler o fonksiyonu atlar (davranış eskisi gibi).
+3. **Harita çerçevesi `HomeContext` içindeydi.** Her kaydırma bitişinde bağlam
+   değeri değişip bütün `useHome()` tüketicilerini — `HomeIcerik` → harita,
+   sayfa, açık panel (eskiden binlerce satırlık liste dahil) — yeniden
+   çiziyordu. `SheetContext`'in yorumu tam bunu önlemeyi amaçlıyordu.
+   → Ayrı `HomeViewportContext` (`useHomeViewport`); abone yalnız
+   `StationLayer` ve yeni `HaritaDurumu` (durum çipi, `HomeScreen` içinde).
+4. **Kümeleme indeksi her kaydırmada iki kez baştan kuruluyordu.**
+   `useMapStations`'ta `iller` her `region` için yeni dizi → havuz +
+   supercluster indeksi aynı iller için yeniden (hook iki yerde çağrılıyor;
+   Hermes'te JIT yok). → İl listesi metin anahtarla önbellekli. Test:
+   `tests/hooks.test.ts` "aynı iller içinde kaydırınca … yeniden kurmaz".
+
+**Sahiplik istisnası:** `src/hooks/useMapStations.ts` Mirza'nın katmanında;
+kullanıcının "uygulama geneli" talimatıyla Selim düzeltti (tek `useMemo`
+anahtarı + test). **Mirza'ya haber verilmeli.** `app.json` ortak dosya.
+
+**Ertelenenler (ölçülmedi/riskli):**
+
+- Sürüş (`NavScreen`) ve rota önizlemesinde rota çizgisi OSRM `overview=full`
+  (İstanbul→Ankara ~5–6 bin nokta) her konum güncellemesinde geçilen/kalan
+  diye bölünüp iki dizi olarak native'e yeniden gönderiliyor. Douglas-Peucker
+  3 m ile yalnız ~2,5× azalıyor; asıl çözüm bölmeyi seyreltmek (ör. her
+  ~20 m ilerlemede) — sürüşte görsel doğrulama gerektiriyor.
+- `MapSheet`'in içerik kabında animasyonlu `paddingHorizontal` her karede
+  yerleşim hesaplatıyor (tasarım kararı; sanal listeyle maliyeti küçüldü).
+- `location` hâlâ `HomeContext`'te: her 10 m'de tüketiciler yeniden çiziliyor
+  (compiler açıkken alt ağaçlar memo'lu, etkisi küçük).
+- Android'de ölçülmedi; aynı düzeltmeler platformdan bağımsız.

@@ -1,6 +1,6 @@
 import { ClusterMarker, HaritaPini, StationMarker } from '@/components';
 import { useMapStations, type UseMapStationsOptions } from '@/hooks';
-import { useHome } from '@/screens/home/HomeContext';
+import { useHome, useHomeViewport } from '@/screens/home/HomeContext';
 import type { ConnectorType, Station, StationCategory } from '@/types';
 
 /** İl adı 18 harften uzunsa "…" ile kes — Apple balon etiketi gibi kısa. */
@@ -29,7 +29,8 @@ export default function StationLayer({
   selectedStationId = null,
   onSelectStation,
 }: Props) {
-  const { viewport, focusCoords, fitBounds } = useHome();
+  const { focusCoords, fitBounds } = useHome();
+  const viewport = useHomeViewport();
   const options: UseMapStationsOptions = { category, vehicleConnectors, source };
   const { items, zoom } = useMapStations(viewport, options);
   const etiketliZoom = zoom >= 15;

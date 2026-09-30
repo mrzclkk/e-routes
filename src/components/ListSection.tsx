@@ -32,7 +32,45 @@ export default function ListSection({ children, footer, style }: Props) {
   );
 }
 
+/**
+ * Sanal listede (`FlatList`) kartın BİR satırlık dilimi. `ListSection` bütün
+ * satırları tek kartta monte eder — binlerce satırlı listede (İstanbul 3.334
+ * istasyon) bu, hepsini aynı anda çizmek demek. Sanal listede her satır kendi
+ * dilimini çizer: ilk dilim üst, son dilim alt köşeleri yuvarlar; yan yana
+ * gelince tek kart görünür. `first`'ü satıra (ayraç için) çağıran verir.
+ */
+export function ListSectionItem({
+  first,
+  last,
+  children,
+}: {
+  first: boolean;
+  last: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <View style={[styles.dilim, first && styles.dilimUst, last && styles.dilimAlt]}>
+      {children}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  dilim: { backgroundColor: colors.surface },
+  // Kırpma yalnız köşeli dilimlerde — basma ölçeği/ripple köşeden taşmasın;
+  // aradaki yüzlerce satırda gereksiz kırpma katmanı açılmıyor.
+  dilimUst: {
+    borderTopLeftRadius: radius.lg,
+    borderTopRightRadius: radius.lg,
+    borderCurve: 'continuous',
+    overflow: 'hidden',
+  },
+  dilimAlt: {
+    borderBottomLeftRadius: radius.lg,
+    borderBottomRightRadius: radius.lg,
+    borderCurve: 'continuous',
+    overflow: 'hidden',
+  },
   kart: {
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
