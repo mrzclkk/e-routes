@@ -895,6 +895,7 @@ olmayan, sonradan doğan dosyalar:
 | `src/screens/StationDetailScreen.tsx` (satır içi)                                                                        | Selim              | **Selim**        | Mirza, kullanıcının sözlü isteğiyle (2026-09-15) "Kullanıcıyı engelle" butonuna "Hesabı sil" (SettingsScreen) ile aynı yıkıcı-eylem deseni uygulandı: `variant="secondary"` + kırmızı çerçeve (`colors.danger`). Tek buton/tek stil değişikliği, sahiplik Selim'de kalıyor.                                                                                                                                                                                                                          |
 | `src/screens/home/HomeScreen.tsx` (satır içi), `src/screens/home/MapChrome.tsx`, `src/screens/home/panels/HomePanel.tsx` | Selim              | **Selim**        | Uygulama denetimi 2026-09-28 Paket 1 (N16 kök nedeni + çevrimdışı durumlar): Mirza durum çipine dokunulabilir "tekrar dene" (`MapChrome`'a `MapStatus.onPress`, `PressableScale`) ve alt sayfaya "Bağlantı bekleniyor…" satırı (`HomePanel`, `konumBekleniyorMu`yla aynı desen) ekledi — asıl düzeltme `stationStore`/`useLiveLocation`'da (Mirza'nın katmanı), bu üçü onun tek satırlık arayüz yansıması. Sahiplik Selim'de kalıyor. Ayrıntı: `docs/uygulama-denetimi-2026-09-28.md` §4.            |
 | `src/components/BackButton.tsx`, `src/components/MapControlStack.tsx`                                                    | Selim              | **Selim**        | Uygulama denetimi 2026-09-28 Paket 2 (gece sürüşü, D3): ikisine de `koyu?: boolean` eklendi — `GlassSurface`'e geçiyor (zaten iki platformda da destekliyor, yalnız bu iki bileşen bağlamıyordu) ve ikon rengini `koyu`ysa `colors.onInk` yapıyor. `NavScreen` (Mirza'nın katmanı, Spec 2B Track B) `koyu={gece}` ile çağırıyor; diğer çağıranlar (`HomeScreen`/`MapChrome`) prop'u hiç vermiyor, davranış değişmedi. Sahiplik Selim'de kalıyor. Ayrıntı: `docs/uygulama-denetimi-2026-09-28.md` §4. |
+| `KlavyeBitti`, `Input`, `ListInputRow`, `VehicleFormScreen`, `SettingsScreen`, `RateStationScreen`                       | Selim              | **Selim**        | 2026-09-30 klavye düzeltmesi: iOS sayı klavyesinde "bitti" tuşu yok, formSheet'te `KeyboardAvoidingView` yanlış ölçüyordu. Mirza (kullanıcının telefonda gördüğü hata üzerine) ortak `KlavyeBitti` çubuğunu ve üç form ekranında `automaticallyAdjustKeyboardInsets`/`keyboardDismissMode` eklerini yaptı. Sahiplik Selim'de kalıyor. Ayrıntı: "2026-09-30 — Klavye kapatılamıyordu".                                                                                                                |
 
 Hatırlatma: `src/types/` tiplerini **Mirza tanımlar**, Selim sadece kullanır.
 
@@ -4959,3 +4960,33 @@ ayrıca satır, tutamacın altındaki 64 dp'nin ortasına konuyordu (camın tama
 **Doğrulama (2026-09-29):** Android emülatör (release) ve iOS simülatör (debug): satır/"Bitir" merkezi = capsül merkezi,
 tutamaç üstte düzgün boşlukta. Ölçüm ekran görüntülerinden (öncesi Android `12-surus-gunduz`). Gece görünümü ayrıca
 bakılmadı (aynı yerleşim; renkler değişmedi). `NavScreen` Spec 2B Track B ile Mirza'nın — yeni Sahiplik istisnası yok.
+
+## 2026-09-30 — Klavye kapatılamıyordu; odaklanan alan klavyenin altında kalıyordu (Mirza, kullanıcı bildirdi)
+
+Kullanıcı telefondan bildirdi (araç ekleme formu, eski tasarım): batarya alanına dokununca iOS'un sayı klavyesi açılıyor,
+**klavyeyi kapatacak hiçbir şey yok**; ayrıca "Maksimum şarj gücü" alanı klavyenin altında kalıyor. Şimdiki formda
+(Apple liste dili, `ListInputRow`) aynı iki hata da vardı — simülatörde (iPhone 17 Pro, iOS 26.5) yeniden üretildi.
+
+**Neden 1 — kapatma yolu yok:** iOS'ta `decimal-pad` / `number-pad` / `phone-pad` klavyelerinde "return/bitti" tuşu
+bulunmuyor; çok satırlı `TextInput`'te (puan yorumu) return satır ekliyor. Forma dokunarak kapatma da yoktu.
+**Çözüm:** ortak `src/components/KlavyeBitti.tsx` — `InputAccessoryView` ile klavyenin üstüne "Bitti" çubuğu.
+`useKlavyeBitti(keyboardType, multiline)` gerekip gerekmediğine bakıyor (yalnız iOS; Android'de sayı klavyesinin onay tuşu
+ve geri tuşu var) ve `Input` ile `ListInputRow` bunu kendiliğinden bağlıyor: yeni bir sayı alanı eklenince ayrıca bir şey
+yapmak gerekmiyor. `RateStationScreen` kendi `TextInput`'ini kullandığı için hook'u elle çağırıyor. Form `ScrollView`'larına
+`keyboardDismissMode="on-drag"` da eklendi (sürükleyince kapanır).
+
+**Neden 2 — alan klavyenin altında:** araç formu, hesap ayarları ve puan ekranı **native `formSheet`** (bkz. navigasyon).
+`KeyboardAvoidingView` (`behavior="padding"`) sayfanın alt kenarını ekranın altı sanıp klavye yüksekliğini yanlış
+ölçüyor; odaklanan alan hiç kaymıyordu. **Çözüm:** iOS'ta `ScrollView` `automaticallyAdjustKeyboardInsets` (native, klavye
+çerçevesini ScrollView'ın pencere konumuna göre hesaplar); `KeyboardAvoidingView` yalnız Android'de (`behavior="height"`)
+kaldı. Tam ekran `AuthLayout` (giriş/kayıt) formSheet değil, oradaki `padding` doğru — dokunulmadı.
+
+**Küçük ek:** Hesap Ayarları'nda "Hesabı sil" şifre alanı boşken klavyenin "bitti" tuşu kırmızı "Şifreni gir." hatası
+gösteriyordu (klavyeyi kapatmak isteyen kullanıcıya hata). Boşken artık yalnız kapatıyor; doluysa yine onay penceresi açılıyor.
+
+**Doğrulama (iOS simülatör, debug + Metro):** araç formu elle giriş — batarya alanında "Bitti" çubuğu görünüyor, dokununca
+klavye kapanıyor; "En yüksek güç" alanı önceden klavyenin altındaydı, şimdi çubuğun üstüne kayıyor. Puan ver yorum alanında
+"Bitti" çıkıyor ve kapatıyor. Hesap Ayarları en alttaki şifre alanı klavyenin üstüne kayıyor. Gezilen ve sorun bulunmayan
+ekranlar: Araçlarım, Tercihler, Filtreler, Harita Modları, arama paneli (yer/istasyon), İl seç, istasyon detayı.
+**Gezilmeyenler:** Giriş/Kayıt (oturum kapatılırsa simülatördeki hesaba geri girilemiyor), Android (bu değişiklik iOS-özel;
+Android tarafı `Platform.OS` ile aynen eski davranışta). Gerçek cihazda (iPhone 13) Release derlemesi henüz yenilenmedi.
