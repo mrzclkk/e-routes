@@ -38,8 +38,6 @@ export interface HomeContextValue {
    * açıyor; paneller bunu bağlamdan okur, kendileri çağırmaz.
    */
   location: UseLocationResult;
-  /** Haritanın şu an görünen çerçevesi + genişliği. İlk kaydırma bitene kadar `null`. */
-  viewport: MapViewport | null;
   /** `onMapReady` geldi mi — öncesinde imperatif kamera çağrıları sessizce düşüyor. */
   mapReady: boolean;
   trackingMode: TrackingMode;
@@ -62,6 +60,15 @@ export interface HomeContextValue {
 }
 
 const HomeContext = createContext<HomeContextValue | null>(null);
+
+/**
+ * Haritanın şu an görünen çerçevesi + genişliği — AYRI bağlam. Her kaydırma
+ * bitişinde değişiyor; `HomeContext`'te dururken bütün `useHome()`
+ * tüketicileri (ana ekran, harita, sayfa, açık panel) her kaydırmada yeniden
+ * çiziliyordu. Yalnız çerçeveye gerçekten bakanlar (`StationLayer`, durum
+ * çipi) buna abone. İlk kaydırma bitene kadar `null`.
+ */
+const HomeViewportContext = createContext<MapViewport | null>(null);
 
 export function HomeProvider({ children }: { children: ReactNode }) {
   const mapRef = useRef<MapView | null>(null);
@@ -102,7 +109,6 @@ export function HomeProvider({ children }: { children: ReactNode }) {
     () => ({
       mapRef,
       location,
-      viewport,
       mapReady,
       trackingMode,
       setTrackingMode,
@@ -117,7 +123,6 @@ export function HomeProvider({ children }: { children: ReactNode }) {
     }),
     [
       location,
-      viewport,
       mapReady,
       trackingMode,
       provinceFilter,
@@ -129,7 +134,16 @@ export function HomeProvider({ children }: { children: ReactNode }) {
     ],
   );
 
-  return <HomeContext.Provider value={value}>{children}</HomeContext.Provider>;
+  return (
+    <HomeContext.Provider value={value}>
+      <HomeViewportContext.Provider value={viewport}>{children}</HomeViewportContext.Provider>
+    </HomeContext.Provider>
+  );
+}
+
+/** Görünen harita çerçevesi — yalnız çerçeveye bağlı çizim yapanlar çağırsın. */
+export function useHomeViewport(): MapViewport | null {
+  return useContext(HomeViewportContext);
 }
 
 export function useHome(): HomeContextValue {
