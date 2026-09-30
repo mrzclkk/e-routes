@@ -5029,7 +5029,12 @@ silinirse `draggingKey` takılı kalmıyor (yoksa sıra bir daha senkronlanmazd�
 Kocaeli'yi Trugo'nun altına sürükleyince sıra Trugo, Kocaeli oldu; solarşarj'ı en üste sürükleyince o durak, Kocaeli varış oldu
 (− düğmesi varıştan kalktı); rota her seferinde yeniden hesaplandı, çekmece yerinde kaldı; bir durağı kaldırınca satırlar
 toparlandı; takas duraklarla birlikte çalıştı. Varış satırının tutamağına dokunmak arama AÇMIYOR, başlığına dokunmak açıyor (simülatörde denendi). **Görülmeyenler:** sürükleme SIRASINDAKİ ara kareler (araç yalnız bırakma sonrası kare
-alıyor: kaldırılmış satır görünümü/haptik kontrol edilmedi), **Android** (RNGH + Reanimated ortak, ama emülatörde denenmedi), gerçek
-cihaz. Bir sonraki cihaz turunda sürükleme hissine (kayma süresi, tutamaç dokunma alanı) bakılmalı.
+alıyor: kaldırılmış satır görünümü/haptik kontrol edilmedi). **Gerçek iPhone (2026-09-30):** kullanıcı denedi, sürükle-bırak
+çalışıyor. **Android emülatör (Pixel_9_API_36, release, 2026-09-30):** Konumunuz → Trugo → Oncharge → solarşarj: Trugo'yu Oncharge'ın
+altına sürükleyince sıra Oncharge, Trugo oldu (rota 5,7 → 5,9 km); varışı (solarşarj) en üste sürükleyince o ilk durak, Trugo varış oldu
+(− düğmesi kalktı, rota 4,6 km); çekmece yerinde kaldı; varış satırının tutamağına dokunmak arama açmadı, başlığına dokunmak açtı;
+logcat'te çökme/`ReactNativeJS` hatası yok. Test aracı `adb input swipe` (tek düz hareket): ara kareler ve sürükleme hissi Android'de de
+gözle görülmedi. Bilinen emülatör tuhaflığı: `adb shell input text` bu uygulamanın arama alanına yazı iletmiyor (alan boş kalıyor);
+tuşlara `input tap` ile basmak çalışıyor — hata uygulamada değil, Gboard/`input text` etkileşimi.
 **Bilinen sınır:** haritaya uzun basınca varışın adı ters-geocode ile birkaç yüz ms sonra geliyor; o pencerede kullanıcı o noktayı
 durağa taşırsa ad "Haritada seçilen nokta" olarak kalır (geç gelen ad yalnız varışı güncelliyor). Nadir ve yalnız görünüşle ilgili.
