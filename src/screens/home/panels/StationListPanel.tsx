@@ -1,7 +1,7 @@
 import { memo, useCallback, useMemo, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { ActivityIndicator, StyleSheet, Text, View, type ListRenderItem } from 'react-native';
-import { BottomSheetFlatList } from '@gorhom/bottom-sheet';
+import { BottomSheetFlashList } from '@gorhom/bottom-sheet';
 import {
   Chip,
   ListSectionItem,
@@ -172,16 +172,18 @@ export default function StationListPanel({
       {/* SANAL liste (performans, 2026-09-30): eskiden ilin BÜTÜN istasyonları
           `ScrollView` içinde tek seferde monte ediliyordu (İstanbul 3.334
           satır) — telefonda kaydırma ve sayfa sürükleme ciddi kasıyordu.
-          Artık yalnız ekrandaki satırlar ve kısa bir tampon çiziliyor. */}
-      <BottomSheetFlatList
+          Artık yalnız ekrandaki satırlar ve kısa bir tampon çiziliyor.
+          FlashList (FlatList değil): satır görünümlerini GERİ DÖNÜŞTÜRÜYOR —
+          FlatList kaydırdıkça her yeni satır için yeni yerel görünümler (SF
+          Symbol, animasyonlu Pressable) kuruyordu; telefonda İstanbul
+          listesinde ana iş parçacığı 34 kare/sn'ye düşüyordu (simülatörde
+          görünmüyor, Mac CPU'su hızlı). */}
+      <BottomSheetFlashList
         data={loading || error ? [] : siraliListe}
         keyExtractor={anahtarCikar}
         renderItem={satirCiz}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.govde}
-        initialNumToRender={14}
-        maxToRenderPerBatch={10}
-        windowSize={7}
         ListEmptyComponent={
           loading ? (
             <View style={styles.durum}>
