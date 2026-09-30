@@ -3,7 +3,7 @@ import { reverseGeocode, stationToPlace, type PlaceResult } from '@/services';
 import { useRouteStations, useRoutes, useVehicles } from '@/hooks';
 import { useHome } from '@/screens/home/HomeContext';
 import type { Coords, Route, RouteStation, Station, Vehicle } from '@/types';
-import { moveInRouteChain } from '@/utils/routeOrder';
+import { reorderRouteChain } from '@/utils/routeOrder';
 
 /**
  * V2 yol tarifi durumu — v1 `RouteScreen`'in olay-işleyicisi mantığı
@@ -41,11 +41,11 @@ export interface UseRoutePlannerResult {
   addStop: (place: PlaceResult) => void;
   removeStop: (id: string) => void;
   /**
-   * Duraklar + varış zincirinde `index`'teki noktayı yukarı (-1) / aşağı (+1)
-   * taşır; sıra 0 = ilk durak, `stops.length` = varış. En alttaki durak aşağı
-   * inerse varış olur. Rotayı yeniden hesaplar.
+   * Duraklar + varış zincirinde `from` sıradaki noktayı `to` sırasına taşır
+   * (sürükle-bırak); sıra 0 = ilk durak, `stops.length` = varış. En alta
+   * bırakılan durak varış olur. Rotayı yeniden hesaplar.
    */
-  moveWaypoint: (index: number, direction: -1 | 1) => void;
+  moveWaypoint: (from: number, to: number) => void;
   swap: () => void;
   select: (routeId: string) => void;
   clear: () => void;
@@ -134,9 +134,9 @@ export function useRoutePlanner(): UseRoutePlannerResult {
   );
 
   const moveWaypoint = useCallback(
-    (index: number, direction: -1 | 1) => {
+    (from: number, to: number) => {
       if (!destination) return;
-      const yeni = moveInRouteChain({ stops, destination }, index, direction);
+      const yeni = reorderRouteChain({ stops, destination }, from, to);
       if (!yeni) return;
       destinationIdRef.current = yeni.destination.id;
       setDestinationState(yeni.destination);

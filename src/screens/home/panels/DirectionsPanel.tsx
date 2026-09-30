@@ -12,6 +12,9 @@ import {
   PressableScale,
   SectionHeader,
   SheetHeader,
+  SortableRows,
+  TUTAMAC_GENISLIGI,
+  TUTAMAC_YUKSEKLIGI,
   secimSor,
 } from '@/components';
 import { useTomTomAttribution } from '@/hooks';
@@ -41,57 +44,30 @@ type Props = {
   onClose: () => void;
 };
 
-const SIRA_DUGMESI = 32;
+const KALDIR_DUGMESI = 32;
+/** Tutamaç satırın üstüne biner (`SortableRows`); sağ kenarı kaldır düğmesinin solunda durur. */
+const TUTAMAC_SAG_BOSLUK = spacing.lg + KALDIR_DUGMESI + spacing.xs;
 
 /**
- * Durak satırının sağındaki [yukarı][aşağı][kaldır] üçlüsü. Üç yuva HER ZAMAN
- * yer tutuyor (olmayan düğmenin yerine boşluk): ilk satırda "yukarı", varışta
- * "aşağı/kaldır" olmayınca sütunlar satırdan satıra kaymasın. Sürükle-bırak
- * bilerek yok: çekmecenin kendi kaydırma/sürükleme hareketiyle çakışıyor.
+ * Durak satırının sağı: [tutamaç yeri][kaldır]. Tutamacın KENDİSİ burada değil,
+ * `SortableRows`'un satır üstü katmanında (dokunuşu satıra sızmasın diye); burada
+ * yalnız yerini boş bırakıyoruz. Varışta "kaldır" yok ama yeri boş — sütunlar
+ * satırdan satıra kaymasın.
  */
-function SiraKontrolu({
-  ad,
-  onYukari,
-  onAsagi,
-  onKaldir,
-}: {
-  ad: string;
-  onYukari?: () => void;
-  onAsagi?: () => void;
-  onKaldir?: () => void;
-}) {
+function SatirDugmeleri({ ad, onKaldir }: { ad: string; onKaldir?: () => void }) {
   return (
-    <View style={styles.siraKontrolu}>
-      {onYukari ? (
-        <CircleButton
-          icon="chevronUp"
-          accessibilityLabel={`${ad} noktasını yukarı taşı`}
-          onPress={onYukari}
-          size={SIRA_DUGMESI}
-        />
-      ) : (
-        <View style={styles.siraBos} />
-      )}
-      {onAsagi ? (
-        <CircleButton
-          icon="chevronDown"
-          accessibilityLabel={`${ad} noktasını aşağı taşı`}
-          onPress={onAsagi}
-          size={SIRA_DUGMESI}
-        />
-      ) : (
-        <View style={styles.siraBos} />
-      )}
+    <View style={styles.satirDugmeleri}>
+      <View style={styles.tutamacYeri} />
       {onKaldir ? (
         <CircleButton
           icon="minus"
           iconColor={colors.danger}
           accessibilityLabel={`${ad} durağını kaldır`}
           onPress={onKaldir}
-          size={SIRA_DUGMESI}
+          size={KALDIR_DUGMESI}
         />
       ) : (
-        <View style={styles.siraBos} />
+        <View style={styles.kaldirBos} />
       )}
     </View>
   );
@@ -204,6 +180,8 @@ export default function DirectionsPanel({
   };
 
   const onizlemeIstasyonlar = routeStations.slice(0, ROTA_UZERI_ONIZLEME);
+  // Duraklar + varış tek sıralanabilir zincir (son satır varış).
+  const zincir = destination ? [...stops, destination] : stops;
 
   return (
     <View style={styles.kap}>
@@ -229,39 +207,42 @@ export default function DirectionsPanel({
               ) : undefined
             }
           />
-          {stops.map((durak, i) => (
-            <ListRow
-              key={durak.id}
-              leading={<IconCircle icon="pin" tone="place" />}
-              title={durak.name}
-              trailing={
-                <SiraKontrolu
-                  ad={durak.name}
-                  // Varış yokken taşıma anlamsız (`moveWaypoint` çıkıyor): düğmeler
-                  // dokununca sessizce hiçbir şey yapmasın diye hiç çıkmıyor.
-                  onYukari={destination && i > 0 ? () => moveWaypoint(i, -1) : undefined}
-                  onAsagi={destination ? () => moveWaypoint(i, 1) : undefined}
-                  onKaldir={() => removeStop(durak.id)}
+          <SortableRows
+            data={zincir}
+            keyOf={(d) => d.id}
+            labelOf={(d) => d.name}
+            // Varış yokken (rota yok) ya da tek nokta varken sıralanacak bir şey yok.
+            enabled={Boolean(destination) && zincir.length > 1}
+            onMove={moveWaypoint}
+            handleInset={TUTAMAC_SAG_BOSLUK}
+            renderRow={(d, i) =>
+              destination && i === zincir.length - 1 ? (
+                <ListRow
+                  leading={<IconCircle icon="pin" tone="place" />}
+                  title={d.name}
+                  onPress={() =>
+                    dispatch({ type: 'push', panel: { kind: 'search', mode: 'destination' } })
+                  }
+                  trailing={<SatirDugmeleri ad={d.name} />}
                 />
-              }
-            />
-          ))}
-          <ListRow
-            leading={<IconCircle icon="pin" tone="place" />}
-            title={destination?.name ?? 'Varış noktası'}
-            onPress={() =>
-              dispatch({ type: 'push', panel: { kind: 'search', mode: 'destination' } })
-            }
-            trailing={
-              // Sıralanacak bir şey yoksa (durak yok) denetim hiç çıkmıyor.
-              destination && stops.length > 0 ? (
-                <SiraKontrolu
-                  ad={destination.name}
-                  onYukari={() => moveWaypoint(stops.length, -1)}
+              ) : (
+                <ListRow
+                  leading={<IconCircle icon="pin" tone="place" />}
+                  title={d.name}
+                  trailing={<SatirDugmeleri ad={d.name} onKaldir={() => removeStop(d.id)} />}
                 />
-              ) : undefined
+              )
             }
           />
+          {destination ? null : (
+            <ListRow
+              leading={<IconCircle icon="pin" tone="place" />}
+              title="Varış noktası"
+              onPress={() =>
+                dispatch({ type: 'push', panel: { kind: 'search', mode: 'destination' } })
+              }
+            />
+          )}
           <ListRow
             title="Durağa Ekle"
             tint
@@ -386,8 +367,9 @@ export default function DirectionsPanel({
 
 const styles = StyleSheet.create({
   kap: { flex: 1 },
-  siraKontrolu: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  siraBos: { width: SIRA_DUGMESI, height: SIRA_DUGMESI },
+  satirDugmeleri: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  tutamacYeri: { width: TUTAMAC_GENISLIGI, height: TUTAMAC_YUKSEKLIGI },
+  kaldirBos: { width: KALDIR_DUGMESI, height: KALDIR_DUGMESI },
   govde: { paddingBottom: spacing.xxxl * 2, gap: spacing.sm },
   // `flexWrap`: "Araç: ..." + "Rota üstü istasyonlar" ikisi bir arada dar
   // ekranda (ya da uzun araç adında) satır genişliğini aşıyordu — çipler

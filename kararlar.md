@@ -896,7 +896,7 @@ olmayan, sonradan doğan dosyalar:
 | `src/screens/home/HomeScreen.tsx` (satır içi), `src/screens/home/MapChrome.tsx`, `src/screens/home/panels/HomePanel.tsx` | Selim              | **Selim**        | Uygulama denetimi 2026-09-28 Paket 1 (N16 kök nedeni + çevrimdışı durumlar): Mirza durum çipine dokunulabilir "tekrar dene" (`MapChrome`'a `MapStatus.onPress`, `PressableScale`) ve alt sayfaya "Bağlantı bekleniyor…" satırı (`HomePanel`, `konumBekleniyorMu`yla aynı desen) ekledi — asıl düzeltme `stationStore`/`useLiveLocation`'da (Mirza'nın katmanı), bu üçü onun tek satırlık arayüz yansıması. Sahiplik Selim'de kalıyor. Ayrıntı: `docs/uygulama-denetimi-2026-09-28.md` §4.            |
 | `src/components/BackButton.tsx`, `src/components/MapControlStack.tsx`                                                    | Selim              | **Selim**        | Uygulama denetimi 2026-09-28 Paket 2 (gece sürüşü, D3): ikisine de `koyu?: boolean` eklendi — `GlassSurface`'e geçiyor (zaten iki platformda da destekliyor, yalnız bu iki bileşen bağlamıyordu) ve ikon rengini `koyu`ysa `colors.onInk` yapıyor. `NavScreen` (Mirza'nın katmanı, Spec 2B Track B) `koyu={gece}` ile çağırıyor; diğer çağıranlar (`HomeScreen`/`MapChrome`) prop'u hiç vermiyor, davranış değişmedi. Sahiplik Selim'de kalıyor. Ayrıntı: `docs/uygulama-denetimi-2026-09-28.md` §4. |
 | `KlavyeBitti`, `Input`, `ListInputRow`, `VehicleFormScreen`, `SettingsScreen`, `RateStationScreen`                       | Selim              | **Selim**        | 2026-09-30 klavye düzeltmesi: iOS sayı klavyesinde "bitti" tuşu yok, formSheet'te `KeyboardAvoidingView` yanlış ölçüyordu. Mirza (kullanıcının telefonda gördüğü hata üzerine) ortak `KlavyeBitti` çubuğunu ve üç form ekranında `automaticallyAdjustKeyboardInsets`/`keyboardDismissMode` eklerini yaptı. Sahiplik Selim'de kalıyor. Ayrıntı: "2026-09-30 — Klavye kapatılamıyordu".                                                                                                                |
-| `DirectionsPanel`, `useRoutePlanner`, `Icon`, `src/utils/routeOrder.ts` (yeni)                                           | Selim / Mirza      | **Selim**        | 2026-09-30 durak sıralama: Mirza (kullanıcı isteğiyle) yol tarifi paneline yukarı/aşağı taşıma düğmelerini, planlayıcıya `moveWaypoint`'i ve saf `moveInRouteChain`'i ekledi; `swap` artık durakları ters çeviriyor. Sahiplik Selim'de kalıyor. Ayrıntı: "2026-09-30 — Yol tarifinde durakları sıralama".                                                                                                                                                                                            |
+| `DirectionsPanel`, `useRoutePlanner`, `SortableRows`+`index`, `Icon`, `utils/{reorder,routeOrder}` (yeni)                | Selim / Mirza      | **Selim**        | 2026-09-30 durak sıralama: Mirza (kullanıcı isteğiyle) yol tarifi paneline sürükle-bırak sıralamayı (`SortableRows` + tutamaç), planlayıcıya `moveWaypoint(from, to)`'yu ve saf `reorderRouteChain`/`moveItem`'i (`utils`) ekledi, `components/index.ts`'ten dışa aktardı; `Icon`'a `reorder` girdi; `swap` artık durakları ters çeviriyor. Sahiplik Selim'de kalıyor. Ayrıntı: "2026-09-30 — Yol tarifinde durakları sıralama".                                                                     |
 
 Hatırlatma: `src/types/` tiplerini **Mirza tanımlar**, Selim sadece kullanır.
 
@@ -4992,29 +4992,44 @@ ekranlar: Araçlarım, Tercihler, Filtreler, Harita Modları, arama paneli (yer/
 **Gezilmeyenler:** Giriş/Kayıt (oturum kapatılırsa simülatördeki hesaba geri girilemiyor), Android (bu değişiklik iOS-özel;
 Android tarafı `Platform.OS` ile aynen eski davranışta). Gerçek cihazda (iPhone 13) Release derlemesi henüz yenilenmedi.
 
-## 2026-09-30 — Yol tarifinde durakları sıralama (Mirza, kullanıcı istedi)
+## 2026-09-30 — Yol tarifinde durakları sıralama: sürükle-bırak (Mirza, kullanıcı istedi)
 
 Yol Tarifi panelinde duraklar yalnız eklenip kaldırılabiliyordu; sıralarını kullanıcı değiştiremiyordu (duraklar
-eklendikleri sırayla uğranıyordu). **Yapılan:** her durak satırına **yukarı / aşağı** taşıma düğmesi (`SiraKontrolu`,
-üçlü: yukarı · aşağı · kaldır), varış satırına **yukarı**.
+eklendikleri sırayla uğranıyordu). **Yapılan:** Google/Apple Haritalar gibi her durak satırının sağında **sürükleme tutamacı**
+(≡) + kaldır (−); tutamaçtan sürükleyip başka sıraya bırakınca satır yerine girer, aradakiler birer kayar, rota yeniden
+hesaplanır. İlk sürüm yukarı/aşağı **ok düğmeleriydi**; kullanıcı Google Haritalar'daki gibi sürükle-bırak istedi, aynı gün
+değiştirildi (ok düğmeleri kaldırıldı).
 
-**Model — duraklar + varış tek zincir:** `[...duraklar, varış]`, zincirin sonu HER ZAMAN varış (Apple Haritalar gibi).
-Bir noktayı taşımak komşusuyla yer değiştirmek; en alttaki durak aşağı inerse varış olur, varış yukarı çıkarsa üstündeki durak
-varış olur. Başlangıç zincirin dışında — onu takas (`swap`) değiştiriyor. Saf mantık `src/utils/routeOrder.ts`
-(`moveInRouteChain`, `tests/routeOrder.test.ts`); planlayıcıda `moveWaypoint(index, yön)` durum + `destinationIdRef` günceller ve
-rotayı yeniden hesaplar (`useRoutes`'un kuşak sayacı art arda dokunuşlardaki geç cevabı zaten eliyor). Durak yokken (yalnız
-varış) hiçbir düğme çıkmıyor; üç yuva her zaman yer tutuyor, sütunlar satırdan satıra kaymıyor.
+**Model — duraklar + varış tek zincir:** `[...duraklar, varış]`, zincirin sonu HER ZAMAN varış. En alta bırakılan durak varış
+olur, varış yukarı çıkarsa üstündeki durak varış olur. Başlangıç zincirin dışında — onu takas (`swap`) değiştiriyor. Saf mantık
+`src/utils/routeOrder.ts` (`reorderRouteChain`) ve `src/utils/reorder.ts` (`moveItem`, `uniqueKeys`), `tests/routeOrder.test.ts`;
+planlayıcıda `moveWaypoint(from, to)` durum + `destinationIdRef` günceller ve rotayı yeniden hesaplar (`useRoutes`'un kuşak
+sayacı art arda bırakmalardaki geç cevabı zaten eliyor). Sıralanacak bir şey yoksa (varış yok ya da tek nokta) tutamaç çıkmıyor.
 
-**Sürükle-bırak bilerek yok:** çekmece (`@gorhom/bottom-sheet`) kendi kaydırma/sürükleme hareketini kullanıyor; içine sürükleme
-sıralaması koymak çakışır ve iki platformda doğrulamak pahalı. Düğmeler erişilebilirlik için de daha sağlam (VoiceOver etiketleri
-"… noktasını yukarı/aşağı taşı"). İleride istenirse ayrı bir iş.
+**Nasıl yapıldı (`src/components/SortableRows.tsx`):** hazır kütüphane eklenmedi (`FlatList` ister, çekmecenin kaydırmasıyla
+çakışır, Reanimated 4 uyumu belirsiz; sürüm matrisini bozma riski — CLAUDE.md). Satırlar `position: absolute` ve yerleri tek bir
+paylaşılan değerden (`order` = anahtarların görsel sırası) geliyor; RNGH `Gesture.Pan` yalnız **tutamaçta**. Sürüklerken `order`
+UI iş parçacığında anında güncelleniyor, diğer satırlar `withTiming` ile kayıyor; bırakınca satır yerine oturuyor ve JS'e yalnız
+`onMove(from, to)` gidiyor. **Neden mutlak konum:** satırlar akışta olsaydı, bırakma anında React sırası değişirken eski dönüşümler
+sürdüğü için bir kare çift kayma (sıçrama) olurdu; mutlak konumda JS sırası görüntüyü etkilemiyor. Satır yüksekliği ölçülüyor
+(en büyük satır; büyük yazı boyutunda taşmasın). Aynı yer hem durak hem varış seçilirse anahtarlar `#2` ile ayrılıyor.
+Çekmece tutamaçtaki sürüklemeyle **oynamıyor** (RNGH, iç içe detector'da içtekini önce çalıştırıyor; simülatörde doğrulandı).
+**Tutamaç satırın İÇİNDE değil, üstüne binen kardeş katman** (`handleInset`): varış satırı dokunulabilir (`ListRow.onPress` →
+varış araması); tutamağa dokunuş satıra sızıp aramayı açıyordu ve `accessible` üst öğe VoiceOver'ı tutamaktan alıyordu.
+Satırın `trailing`'inde tutamaç genişliği kadar BOŞ yer bırakmak çağıranın işi (`TUTAMAC_GENISLIGI`). Erişilebilirlik: tutamaçta
+VoiceOver özel eylemleri "Yukarı taşı / Aşağı taşı".
+**İnceleme bulguları (düzeltildi):** hareket mantığı `onFinalize` yerine `onEnd`'de (tutamağa basıp bırakmak bırakma animasyonunu ve
+`onMove`'u ikinci kez tetikliyordu); ikinci bir satırın aynı anda sürüklenmesi `onStart`/`onUpdate`'te engelleniyor; sürüklenen satır
+silinirse `draggingKey` takılı kalmıyor (yoksa sıra bir daha senkronlanmazdı); `maxPointers(1)`.
 
 **Yan düzeltme — `swap` durakları ters çeviriyor:** A→1→2→B takas edilince B→2→1→A olmalı; eskiden sıra korunuyordu
 (B→1→2→A), rota zikzak çiziyordu.
 
-**Doğrulama (iOS simülatör, debug):** Konumunuz → Trugo (durak) → solarşarj (varış): varışı yukarı taşıyınca solarşarj durak, Trugo
-varış oldu, rota yeniden hesaplandı (farklı geometri, 14 dk); takas düğmesi duraklarla birlikte başlangıç/varışı çevirdi.
+**Doğrulama (iOS simülatör, debug + gerçek dokunuş yolu `touch_path`):** Konumunuz → Kocaeli → Trugo → solarşarj (varış):
+Kocaeli'yi Trugo'nun altına sürükleyince sıra Trugo, Kocaeli oldu; solarşarj'ı en üste sürükleyince o durak, Kocaeli varış oldu
+(− düğmesi varıştan kalktı); rota her seferinde yeniden hesaplandı, çekmece yerinde kaldı; bir durağı kaldırınca satırlar
+toparlandı; takas duraklarla birlikte çalıştı. Varış satırının tutamağına dokunmak arama AÇMIYOR, başlığına dokunmak açıyor (simülatörde denendi). **Görülmeyenler:** sürükleme SIRASINDAKİ ara kareler (araç yalnız bırakma sonrası kare
+alıyor: kaldırılmış satır görünümü/haptik kontrol edilmedi), **Android** (RNGH + Reanimated ortak, ama emülatörde denenmedi), gerçek
+cihaz. Bir sonraki cihaz turunda sürükleme hissine (kayma süresi, tutamaç dokunma alanı) bakılmalı.
 **Bilinen sınır:** haritaya uzun basınca varışın adı ters-geocode ile birkaç yüz ms sonra geliyor; o pencerede kullanıcı o noktayı
 durağa taşırsa ad "Haritada seçilen nokta" olarak kalır (geç gelen ad yalnız varışı güncelliyor). Nadir ve yalnız görünüşle ilgili.
-**Gezilmeyen:** Android (mantık platformdan bağımsız, düğmeler `CircleButton` → MCI ikonları; emülatörde görülmedi), ikiden çok durakla
-sıralama (mantık birim testli).

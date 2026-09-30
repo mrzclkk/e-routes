@@ -13,6 +13,11 @@ export { default as ProvincePicker, type ProvinceSelection } from '@/components/
 export { default as RouteStartDot } from '@/components/RouteStartDot';
 export { default as RouteEndPin } from '@/components/RouteEndPin';
 export { default as SearchField } from '@/components/SearchField';
+export {
+  default as SortableRows,
+  TUTAMAC_GENISLIGI,
+  TUTAMAC_YUKSEKLIGI,
+} from '@/components/SortableRows';
 export { default as Sheet } from '@/components/Sheet';
 export { default as StarRating } from '@/components/StarRating';
 export {
