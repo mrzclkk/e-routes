@@ -5152,3 +5152,56 @@ kapalı hâli değişmedi. Android emülatör (release): Yol Tarifi ve İstasyon
 sürükleme SIRASINDAKİ ara kareler (araç yalnız bırakma sonrası kare alıyor: 0–0.5 arası çapraz solma), kapalı basamaktan ÇEKMECE
 İÇİNDEN yeni panel açma (Yer/İstasyon kartı ilk karelerde kompakt gelip büyüyebilir), TalkBack/VoiceOver okuması, çok büyük yazı
 boyutu (Dynamic Type) — orada iki satırlık başlık orta basamakta `maxHeight` 400 sınırına kadar serbest.
+
+## 2026-09-30 — Arama açılışı ve uygulama geneli ikinci performans turu (Selim, telefonda ölçüldü)
+
+Kullanıcı arama açılırken kasma ve "klavye açıldı ama arama ekranı açılmadı"
+bildirdi, uygulamanın geri kalanının da taranmasını istedi. Ölçüm: iPhone 16,
+Release, geçici ölçüm kodu (commit'lenmedi) — her akış panel etiketiyle, JS ve
+UI iş parçacığında 1 sn'lik pencerelerde >20/34 ms kareler + hesap süreleri.
+
+| Akış                                  | Önce                                 | Sonra                                                             |
+| ------------------------------------- | ------------------------------------ | ----------------------------------------------------------------- |
+| Arama açılışı (çok il yüklü)          | JS 75 ms donma (havuz 44–57 ms)      | JS ~20 ms; UI 2–4 kare kayıp                                      |
+| Aramada her tuş                       | 47–75 ms                             | hissedilmez (normalleştirme önbellekte)                           |
+| Koridor taraması (yol tarifi / sürüş) | sürüş açılışında ~540 ms JS donması  | tarama 1–3 ms (2.500–3.000 istasyon); sürüş açılışı en uzun 90 ms |
+| İstanbul listesi kaydırma (UI)        | 22–35 kare/sn                        | 44–55 kare/sn                                                     |
+| Kategori/il değişimi                  | ~100 ms (indeks iki kez kuruluyordu) | tek kurulum                                                       |
+
+**Düzeltmeler:**
+
+1. `useUnifiedSearch`: istasyon havuzu yalnız istasyon aranırken kurulur —
+   boş sorguyla açılışta yüklü illerin tamamını toplamak sayfa animasyonu
+   başlarken JS'i kilitliyordu.
+2. `unifiedSearch`: ad/operatör normalleştirmesi (`toLocaleLowerCase('tr')` +
+   NFD + Unicode regex — Hermes'te pahalı) istasyon nesnesi başına bir kez,
+   `WeakMap`'te.
+3. `useMapStations({ statusOnly })`: ana ekranın durum çipi kümeleme indeksi
+   kurmuyor; pinleri çizen `StationLayer` zaten kuruyor.
+4. `koridorIzdusumcusu` (`src/utils/geo.ts`): rota segmentleri koridor payıyla
+   ızgaraya; istasyon yalnız kendi hücresindeki segmentlere izdüşürülür.
+   Koridor içi sonuç kaba kuvvetle birebir aynı (`tests/koridorIzdusumu.test.ts`).
+5. **"Klavye açıldı ama arama açılmadı"** — `MapSheet`: gorhom'un önceki
+   animasyondan gecikmiş `onChange(0)`'ı yeni "arama / büyük" hedefini
+   reducer'da eziyor, `index={hedef}` prop'u da bu eski basamağı gorhom'a geri
+   gönderip 2'ye giden animasyonu iptal ediyordu. Artık `index` yalnız ilk
+   açılışta; programla gönderilen snap beklenirken uyuşmayan `onChange` yok
+   sayılır, kullanıcı başka hedefe sürüklerse (`onAnimate`) bekleme düşer —
+   `sayfaDegistiBildirimi`/`sayfaAnimasyonuBasladi` (saf, testli).
+6. İstasyon listeleri `BottomSheetFlashList` (`@shopify/flash-list` 2.0.2, saf
+   JS, `npx expo install`): FlatList kaydırdıkça her yeni satır için yeni yerel
+   görünüm kuruyordu; simülatörde (Mac CPU) görünmüyor, telefonda UI iş
+   parçacığını düşürüyordu. FlashList satırları geri dönüştürüyor.
+
+**Sahiplik istisnası:** `src/services/unifiedSearch.ts`, `src/services/routeStations.ts`,
+`src/hooks/useUnifiedSearch.ts`, `src/hooks/useMapStations.ts` Mirza'nın
+katmanında; kullanıcının "uygulama geneli" talimatıyla Selim düzeltti.
+**Mirza'ya haber verilmeli.** `package.json` ortak (ayrı commit).
+
+**Kalan / ertelenen:** İstanbul listesi hızlı kaydırmada hâlâ 44–55 kare/sn
+(60 değil); aday: harita arkada her karede çiziliyor (konum noktası nabzı),
+satır başına SF Symbol. Hesap ekranı (formSheet) açıkken bir oturumda UI
+iş parçacığı ~40 fps'e düşmüştü; son sürümde yeniden görülmedi, kaynak
+belirlenemedi. İl ilk yüklenirken (İstanbul 3.316) tek seferlik ~170 ms JS.
+Instruments (xctrace) cihaza `--launch` ile bağlanabiliyor, `--attach` süreç
+bulamıyor; simülatörde `--launch` uygulamayı kapattı.
