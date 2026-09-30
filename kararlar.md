@@ -896,6 +896,7 @@ olmayan, sonradan doğan dosyalar:
 | `src/screens/home/HomeScreen.tsx` (satır içi), `src/screens/home/MapChrome.tsx`, `src/screens/home/panels/HomePanel.tsx` | Selim              | **Selim**        | Uygulama denetimi 2026-09-28 Paket 1 (N16 kök nedeni + çevrimdışı durumlar): Mirza durum çipine dokunulabilir "tekrar dene" (`MapChrome`'a `MapStatus.onPress`, `PressableScale`) ve alt sayfaya "Bağlantı bekleniyor…" satırı (`HomePanel`, `konumBekleniyorMu`yla aynı desen) ekledi — asıl düzeltme `stationStore`/`useLiveLocation`'da (Mirza'nın katmanı), bu üçü onun tek satırlık arayüz yansıması. Sahiplik Selim'de kalıyor. Ayrıntı: `docs/uygulama-denetimi-2026-09-28.md` §4.            |
 | `src/components/BackButton.tsx`, `src/components/MapControlStack.tsx`                                                    | Selim              | **Selim**        | Uygulama denetimi 2026-09-28 Paket 2 (gece sürüşü, D3): ikisine de `koyu?: boolean` eklendi — `GlassSurface`'e geçiyor (zaten iki platformda da destekliyor, yalnız bu iki bileşen bağlamıyordu) ve ikon rengini `koyu`ysa `colors.onInk` yapıyor. `NavScreen` (Mirza'nın katmanı, Spec 2B Track B) `koyu={gece}` ile çağırıyor; diğer çağıranlar (`HomeScreen`/`MapChrome`) prop'u hiç vermiyor, davranış değişmedi. Sahiplik Selim'de kalıyor. Ayrıntı: `docs/uygulama-denetimi-2026-09-28.md` §4. |
 | `KlavyeBitti`, `Input`, `ListInputRow`, `VehicleFormScreen`, `SettingsScreen`, `RateStationScreen`                       | Selim              | **Selim**        | 2026-09-30 klavye düzeltmesi: iOS sayı klavyesinde "bitti" tuşu yok, formSheet'te `KeyboardAvoidingView` yanlış ölçüyordu. Mirza (kullanıcının telefonda gördüğü hata üzerine) ortak `KlavyeBitti` çubuğunu ve üç form ekranında `automaticallyAdjustKeyboardInsets`/`keyboardDismissMode` eklerini yaptı. Sahiplik Selim'de kalıyor. Ayrıntı: "2026-09-30 — Klavye kapatılamıyordu".                                                                                                                |
+| `DirectionsPanel`, `useRoutePlanner`, `Icon`, `src/utils/routeOrder.ts` (yeni)                                           | Selim / Mirza      | **Selim**        | 2026-09-30 durak sıralama: Mirza (kullanıcı isteğiyle) yol tarifi paneline yukarı/aşağı taşıma düğmelerini, planlayıcıya `moveWaypoint`'i ve saf `moveInRouteChain`'i ekledi; `swap` artık durakları ters çeviriyor. Sahiplik Selim'de kalıyor. Ayrıntı: "2026-09-30 — Yol tarifinde durakları sıralama".                                                                                                                                                                                            |
 
 Hatırlatma: `src/types/` tiplerini **Mirza tanımlar**, Selim sadece kullanır.
 
@@ -4990,3 +4991,30 @@ klavye kapanıyor; "En yüksek güç" alanı önceden klavyenin altındaydı, ş
 ekranlar: Araçlarım, Tercihler, Filtreler, Harita Modları, arama paneli (yer/istasyon), İl seç, istasyon detayı.
 **Gezilmeyenler:** Giriş/Kayıt (oturum kapatılırsa simülatördeki hesaba geri girilemiyor), Android (bu değişiklik iOS-özel;
 Android tarafı `Platform.OS` ile aynen eski davranışta). Gerçek cihazda (iPhone 13) Release derlemesi henüz yenilenmedi.
+
+## 2026-09-30 — Yol tarifinde durakları sıralama (Mirza, kullanıcı istedi)
+
+Yol Tarifi panelinde duraklar yalnız eklenip kaldırılabiliyordu; sıralarını kullanıcı değiştiremiyordu (duraklar
+eklendikleri sırayla uğranıyordu). **Yapılan:** her durak satırına **yukarı / aşağı** taşıma düğmesi (`SiraKontrolu`,
+üçlü: yukarı · aşağı · kaldır), varış satırına **yukarı**.
+
+**Model — duraklar + varış tek zincir:** `[...duraklar, varış]`, zincirin sonu HER ZAMAN varış (Apple Haritalar gibi).
+Bir noktayı taşımak komşusuyla yer değiştirmek; en alttaki durak aşağı inerse varış olur, varış yukarı çıkarsa üstündeki durak
+varış olur. Başlangıç zincirin dışında — onu takas (`swap`) değiştiriyor. Saf mantık `src/utils/routeOrder.ts`
+(`moveInRouteChain`, `tests/routeOrder.test.ts`); planlayıcıda `moveWaypoint(index, yön)` durum + `destinationIdRef` günceller ve
+rotayı yeniden hesaplar (`useRoutes`'un kuşak sayacı art arda dokunuşlardaki geç cevabı zaten eliyor). Durak yokken (yalnız
+varış) hiçbir düğme çıkmıyor; üç yuva her zaman yer tutuyor, sütunlar satırdan satıra kaymıyor.
+
+**Sürükle-bırak bilerek yok:** çekmece (`@gorhom/bottom-sheet`) kendi kaydırma/sürükleme hareketini kullanıyor; içine sürükleme
+sıralaması koymak çakışır ve iki platformda doğrulamak pahalı. Düğmeler erişilebilirlik için de daha sağlam (VoiceOver etiketleri
+"… noktasını yukarı/aşağı taşı"). İleride istenirse ayrı bir iş.
+
+**Yan düzeltme — `swap` durakları ters çeviriyor:** A→1→2→B takas edilince B→2→1→A olmalı; eskiden sıra korunuyordu
+(B→1→2→A), rota zikzak çiziyordu.
+
+**Doğrulama (iOS simülatör, debug):** Konumunuz → Trugo (durak) → solarşarj (varış): varışı yukarı taşıyınca solarşarj durak, Trugo
+varış oldu, rota yeniden hesaplandı (farklı geometri, 14 dk); takas düğmesi duraklarla birlikte başlangıç/varışı çevirdi.
+**Bilinen sınır:** haritaya uzun basınca varışın adı ters-geocode ile birkaç yüz ms sonra geliyor; o pencerede kullanıcı o noktayı
+durağa taşırsa ad "Haritada seçilen nokta" olarak kalır (geç gelen ad yalnız varışı güncelliyor). Nadir ve yalnız görünüşle ilgili.
+**Gezilmeyen:** Android (mantık platformdan bağımsız, düğmeler `CircleButton` → MCI ikonları; emülatörde görülmedi), ikiden çok durakla
+sıralama (mantık birim testli).
