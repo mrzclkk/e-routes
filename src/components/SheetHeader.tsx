@@ -32,6 +32,11 @@ const SINIR_ASGARI_DEGIL = 400;
  * 0.01 gözle görünmez, erişilebilirlik ağacında kalır (kararlar.md, cam yüzey aynı hile).
  */
 const TAM_ASGARI_OPAKLIK = 0.01;
+/**
+ * Kapalı kapsül 56 pt sabit: 20/24 başlık + 15/20 özet = 44 pt. Yazı boyutu 1.3× üstüne çıkınca
+ * (Chip/QuickFindBar ile aynı sınır) içerik kutuya sığmaz, tutamağa ya da kapsül dışına taşar.
+ */
+const KOMPAKT_YAZI_CARPANI = 1.3;
 
 type Props = {
   title: string;
@@ -41,6 +46,13 @@ type Props = {
    * `centered`: ortada başlık + alt başlık (yer/istasyon kartı).
    */
   layout: 'large' | 'centered';
+  /**
+   * Çekmece KAPALIYKEN başlığın altında görünen tek satırlık özet ("3 dk · 1,4 km",
+   * "24 istasyon"). Verilmezse kompakt başlık tek satır kalır (`subtitle` KULLANILMAZ:
+   * yer/istasyon kartları kapalıyken yalnız adı gösterir). Yüklenirken `''` ver: başlık
+   * özetli yerleşimde kalır, özet gelince zıplamaz. Orta/büyük basamakta görünmez.
+   */
+  compactSubtitle?: string;
   /** Verilirse sağda ✕. */
   onClose?: () => void;
   /** `centered` düzende solda yuvarlak tuş (ör. paylaş). */
@@ -54,8 +66,9 @@ type Props = {
  * Harita çekmecesinin (`MapSheet`) içindeyse başlık BASAMAĞA GÖRE değişir:
  * küçük basamak yalnız 56 pt'lik bir kapsül, 34 pt'lik büyük başlık onu
  * dolduruyor ve iki satıra sarılan başlıklar ("Rota Üzerindeki İstasyonlar")
- * taşıyordu. Kapalıyken tek satırlık kompakt başlık (alt başlık gizli),
- * orta/büyük basamakta eski tam başlık; geçiş `animatedIndex` ile sürekli,
+ * taşıyordu. Kapalıyken tek satırlık kompakt başlık (`subtitle` gizli; yalnız
+ * `compactSubtitle` verilirse altında tek satır özet), orta/büyük basamakta eski
+ * tam başlık; geçiş `animatedIndex` ile sürekli,
  * sürüklerken de akıyor. Çekmece dışında (native formSheet ekranları) hep tam boy.
  */
 export default function SheetHeader(props: Props) {
@@ -121,6 +134,7 @@ function CekmeceBasligi({
   layout,
   onClose,
   leading,
+  compactSubtitle,
   style,
   index,
 }: Props & { index: SharedValue<number> }) {
@@ -145,6 +159,9 @@ function CekmeceBasligi({
   }));
 
   const buyuk = layout === 'large';
+  // Özet YALNIZ `compactSubtitle` verilince (boş dize dahil: yükleniyor, yerleşim sabit kalsın);
+  // `subtitle`a düşülmez — yer/istasyon kartları kapalıyken yalnız adı gösterir.
+  const ozetli = compactSubtitle !== undefined;
 
   return (
     <Animated.View style={[styles.satir, satirStili, style]}>
@@ -156,6 +173,7 @@ function CekmeceBasligi({
               buyuk ? typeScale.largeTitle : [typeScale.headline, styles.ortali, styles.ortaBaslik]
             }
             accessibilityRole="header"
+            accessibilityLabel={compactSubtitle ? `${title}, ${compactSubtitle}` : undefined}
             numberOfLines={2}
           >
             {title}
@@ -187,11 +205,30 @@ function CekmeceBasligi({
         ]}
       >
         <Text
-          style={buyuk ? typeScale.title2 : [typeScale.headline, styles.ortali, styles.ortaBaslik]}
+          style={
+            buyuk
+              ? ozetli
+                ? styles.kompaktBaslikOzetli
+                : typeScale.title2
+              : [typeScale.headline, styles.ortali, styles.ortaBaslik]
+          }
           numberOfLines={1}
+          maxFontSizeMultiplier={KOMPAKT_YAZI_CARPANI}
         >
           {title}
         </Text>
+        {ozetli ? (
+          <Text
+            style={[
+              buyuk ? typeScale.subheadline : [typeScale.subheadline, styles.ortali],
+              styles.kompaktOzet,
+            ]}
+            numberOfLines={1}
+            maxFontSizeMultiplier={KOMPAKT_YAZI_CARPANI}
+          >
+            {compactSubtitle || ' '}
+          </Text>
+        ) : null}
       </Animated.View>
     </Animated.View>
   );
@@ -219,6 +256,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   // Kenar payları: `large` sağında ✕ (36) + boşluk; `centered` iki yanında 44'lük yan kutu + boşluk.
+  // Özetli kompakt başlık: 20/24 + özet 15/20 = 44 pt, 56 pt'lik kutuya sığar.
+  kompaktBaslikOzetli: { ...typeScale.title2, fontSize: 20, lineHeight: 24 },
+  // Özet satırı boşken de 20 pt yer tutar: özet yüklenince başlık yerinden oynamasın.
+  kompaktOzet: { minHeight: 20 },
   kompaktBuyuk: { left: 0, right: 36 + spacing.md },
   kompaktOrtali: { left: HIT_SLOP_MIN + spacing.md, right: HIT_SLOP_MIN + spacing.md },
 });
