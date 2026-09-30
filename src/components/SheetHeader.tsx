@@ -1,7 +1,37 @@
+import { useContext } from 'react';
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import Animated, {
+  Extrapolation,
+  interpolate,
+  useAnimatedStyle,
+  type SharedValue,
+} from 'react-native-reanimated';
 import CircleButton from '@/components/CircleButton';
-import { HIT_SLOP_MIN, spacing, type as typeScale } from '@/theme';
+import { SheetHeaderIndexContext } from '@/components/sheetHeaderContext';
+import { HIT_SLOP_MIN, sheet, spacing, type as typeScale } from '@/theme';
 import type { ReactNode } from 'react';
+
+/**
+ * Çapraz solma pencereleri (`animatedIndex`): kompakt başlık 0→0.25'te kayboluyor,
+ * tam başlık 0.25→0.5'te beliriyor — pencereler bitişik, arada boş kare yok ve
+ * ikisi aynı anda görünüp hayalet yapmıyor (`large`ta iki başlığın boyu farklı).
+ */
+const KOMPAKT_BITIS = 0.25;
+const TAM_BASLANGIC = 0.25;
+const TAM_BITIS = 0.5;
+/**
+ * Satır yüksekliği sınırı ilk %10'da kalkıyor: iki satırlık tam başlık ~98 pt.
+ * Bu aralıkta çekmece henüz ~95 pt görünür, başlığın altındaki içerik daha
+ * gözükmüyor — büyüme fark edilmez; kompakt başlık satırın ÜSTÜNE sabit (aşağıda).
+ */
+const SINIR_KALKIS = 0.1;
+const SINIR_ASGARI_DEGIL = 400;
+/**
+ * Tam başlığın opaklığı 0'a inmiyor: Android alfa 0 görünümü "kullanıcıya
+ * görünmüyor" sayıp TalkBack başlığı atlıyor (kompakt olan a11y'den gizli).
+ * 0.01 gözle görünmez, erişilebilirlik ağacında kalır (kararlar.md, cam yüzey aynı hile).
+ */
+const TAM_ASGARI_OPAKLIK = 0.01;
 
 type Props = {
   title: string;
@@ -18,12 +48,29 @@ type Props = {
   style?: StyleProp<ViewStyle>;
 };
 
-/** Apple Haritalar sayfa başlığı (V2). */
-export default function SheetHeader({ title, subtitle, layout, onClose, leading, style }: Props) {
-  const kapat = onClose ? (
+/**
+ * Apple Haritalar sayfa başlığı (V2).
+ *
+ * Harita çekmecesinin (`MapSheet`) içindeyse başlık BASAMAĞA GÖRE değişir:
+ * küçük basamak yalnız 56 pt'lik bir kapsül, 34 pt'lik büyük başlık onu
+ * dolduruyor ve iki satıra sarılan başlıklar ("Rota Üzerindeki İstasyonlar")
+ * taşıyordu. Kapalıyken tek satırlık kompakt başlık (alt başlık gizli),
+ * orta/büyük basamakta eski tam başlık; geçiş `animatedIndex` ile sürekli,
+ * sürüklerken de akıyor. Çekmece dışında (native formSheet ekranları) hep tam boy.
+ */
+export default function SheetHeader(props: Props) {
+  const index = useContext(SheetHeaderIndexContext);
+  return index ? <CekmeceBasligi {...props} index={index} /> : <DuranBaslik {...props} />;
+}
+
+function Kapat({ onClose }: { onClose?: () => void }) {
+  return onClose ? (
     <CircleButton icon="close" accessibilityLabel="Kapat" onPress={onClose} size={36} />
   ) : null;
+}
 
+/** Çekmece dışı: her zaman tam boy başlık. */
+function DuranBaslik({ title, subtitle, layout, onClose, leading, style }: Props) {
   if (layout === 'large') {
     return (
       <View style={[styles.satir, style]}>
@@ -33,7 +80,7 @@ export default function SheetHeader({ title, subtitle, layout, onClose, leading,
           </Text>
           {subtitle ? <Text style={typeScale.subheadline}>{subtitle}</Text> : null}
         </View>
-        {kapat}
+        <Kapat onClose={onClose} />
       </View>
     );
   }
@@ -55,8 +102,98 @@ export default function SheetHeader({ title, subtitle, layout, onClose, leading,
           </Text>
         ) : null}
       </View>
-      <View style={[styles.yan, styles.sag]}>{kapat}</View>
+      <View style={[styles.yan, styles.sag]}>
+        <Kapat onClose={onClose} />
+      </View>
     </View>
+  );
+}
+
+/**
+ * Çekmece içi: tam başlık ile kompakt başlık üst üste, ikisi de HER ZAMAN
+ * çiziliyor, yalnız saydamlıkları basamağa göre çapraz soluyor (yeniden
+ * yerleşim yok). Satırın yüksekliği kapalıyken kapsüle kırpılıyor (`maxHeight`)
+ * — aksi hâlde iki satırlık görünmez tam başlık ✕ düğmesini kapsülün dışına iter.
+ */
+function CekmeceBasligi({
+  title,
+  subtitle,
+  layout,
+  onClose,
+  leading,
+  style,
+  index,
+}: Props & { index: SharedValue<number> }) {
+  const satirStili = useAnimatedStyle(() => ({
+    maxHeight: interpolate(
+      index.get(),
+      [0, SINIR_KALKIS],
+      [sheet.collapsedBodyHeight, SINIR_ASGARI_DEGIL],
+      Extrapolation.CLAMP,
+    ),
+  }));
+  const kompaktStili = useAnimatedStyle(() => ({
+    opacity: interpolate(index.get(), [0, KOMPAKT_BITIS], [1, 0], Extrapolation.CLAMP),
+  }));
+  const tamStili = useAnimatedStyle(() => ({
+    opacity: interpolate(
+      index.get(),
+      [TAM_BASLANGIC, TAM_BITIS],
+      [TAM_ASGARI_OPAKLIK, 1],
+      Extrapolation.CLAMP,
+    ),
+  }));
+
+  const buyuk = layout === 'large';
+
+  return (
+    <Animated.View style={[styles.satir, satirStili, style]}>
+      {buyuk ? null : <View style={styles.yan}>{leading}</View>}
+      <View style={buyuk ? styles.buyukMetin : styles.ortaMetin}>
+        <Animated.View style={[buyuk ? undefined : styles.ortaMetinIci, tamStili]}>
+          <Text
+            style={
+              buyuk ? typeScale.largeTitle : [typeScale.headline, styles.ortali, styles.ortaBaslik]
+            }
+            accessibilityRole="header"
+            numberOfLines={2}
+          >
+            {title}
+          </Text>
+          {subtitle ? (
+            <Text
+              style={buyuk ? typeScale.subheadline : [typeScale.subheadline, styles.ortali]}
+              numberOfLines={buyuk ? undefined : 1}
+            >
+              {subtitle}
+            </Text>
+          ) : null}
+        </Animated.View>
+      </View>
+      <View style={buyuk ? undefined : [styles.yan, styles.sag]}>
+        <Kapat onClose={onClose} />
+      </View>
+      {/* Kompakt başlık SATIR düzeyinde, üstte sabit ve kapalı basamağın 56 pt'lik
+            kutusunda ortalı: satır büyürken (yukarıdaki sınır kalkarken) yerinden
+            kaymıyor. Ekran okuyucuya çift okunmasın diye gizli. */}
+      <Animated.View
+        pointerEvents="none"
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={[
+          styles.kompaktKatman,
+          buyuk ? styles.kompaktBuyuk : styles.kompaktOrtali,
+          kompaktStili,
+        ]}
+      >
+        <Text
+          style={buyuk ? typeScale.title2 : [typeScale.headline, styles.ortali, styles.ortaBaslik]}
+          numberOfLines={1}
+        >
+          {title}
+        </Text>
+      </Animated.View>
+    </Animated.View>
   );
 }
 
@@ -71,6 +208,17 @@ const styles = StyleSheet.create({
   yan: { width: HIT_SLOP_MIN, alignItems: 'flex-start' },
   sag: { alignItems: 'flex-end' },
   ortaMetin: { flex: 1, alignItems: 'center' },
+  ortaMetinIci: { alignItems: 'center', alignSelf: 'stretch' },
   ortali: { textAlign: 'center' },
   ortaBaslik: { fontSize: 20, lineHeight: 25, fontWeight: '700' },
+  // Satır düzeyinde, üstte sabit; yükseklik kapalı basamağın görünen kutusu.
+  kompaktKatman: {
+    position: 'absolute',
+    top: 0,
+    height: sheet.collapsedBodyHeight,
+    justifyContent: 'center',
+  },
+  // Kenar payları: `large` sağında ✕ (36) + boşluk; `centered` iki yanında 44'lük yan kutu + boşluk.
+  kompaktBuyuk: { left: 0, right: 36 + spacing.md },
+  kompaktOrtali: { left: HIT_SLOP_MIN + spacing.md, right: HIT_SLOP_MIN + spacing.md },
 });
