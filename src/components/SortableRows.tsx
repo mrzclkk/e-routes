@@ -10,7 +10,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import Icon from '@/components/Icon';
-import { colors, HIT_SLOP_MIN } from '@/theme';
+import { colors, HIT_SLOP_MIN, radius, spacing } from '@/theme';
 import { uniqueKeys } from '@/utils/reorder';
 
 /** Ölçüm gelene kadarki satır yüksekliği (`ListRow.minHeight`). */
@@ -161,10 +161,14 @@ function SortableRow({
 }: RowProps) {
   const stil = useAnimatedStyle(() => {
     if (draggingKey.get() === itemKey) {
+      // `ListSection` kartı `overflow: hidden`: gölge ve büyütme kırpılırdı. Kaldırılmış
+      // his kart İÇİNDE veriliyor: yanlardan içeri alınmış, yuvarlak köşeli vurgu.
       return {
         transform: [{ translateY: dragTop.get() }],
         zIndex: 2,
         backgroundColor: colors.surfaceSunken,
+        borderRadius: radius.md,
+        marginHorizontal: withTiming(spacing.xs, { duration: 120 }),
       };
     }
     // Henüz `order`'a girmemiş yeni satır (ekleme anı) kendi sırasında başlar.
@@ -174,8 +178,15 @@ function SortableRow({
       transform: [{ translateY: withTiming(yer, { duration: KAYMA_SURESI }) }],
       zIndex: 0,
       backgroundColor: colors.surface,
+      borderRadius: 0,
+      marginHorizontal: withTiming(0, { duration: 120 }),
     };
   });
+
+  // Tutamak tutulunca arkasında marka tonlu bir daire beliriyor: "yakaladım" geri bildirimi.
+  const tutulduStili = useAnimatedStyle(() => ({
+    opacity: withTiming(draggingKey.get() === itemKey ? 1 : 0, { duration: 120 }),
+  }));
 
   const surukle = Gesture.Pan()
     .enabled(enabled)
@@ -253,7 +264,8 @@ function SortableRow({
               }}
               style={styles.tutamac}
             >
-              <Icon name="reorder" size={18} color={colors.inkMuted} />
+              <Animated.View pointerEvents="none" style={[styles.tutulduDaire, tutulduStili]} />
+              <Icon name="reorder" size={18} color={colors.inkSoft} />
             </View>
           </GestureDetector>
         </View>
@@ -266,6 +278,13 @@ const styles = StyleSheet.create({
   satir: { position: 'absolute', top: 0, left: 0, right: 0 },
   // Satırın üstüne biner, dikeyde ortalı; satırın kendisine dokunuşu engellemez.
   tutamacKatmani: { position: 'absolute', top: 0, bottom: 0, justifyContent: 'center' },
+  tutulduDaire: {
+    position: 'absolute',
+    width: TUTAMAC_YUKSEKLIGI,
+    height: TUTAMAC_YUKSEKLIGI,
+    borderRadius: TUTAMAC_YUKSEKLIGI / 2,
+    backgroundColor: colors.brandSoft,
+  },
   tutamac: {
     width: TUTAMAC_GENISLIGI,
     height: TUTAMAC_YUKSEKLIGI,
