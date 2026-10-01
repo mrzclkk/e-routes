@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Modal, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, {
   Easing,
@@ -8,6 +8,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { scheduleOnRN } from 'react-native-worklets';
 import PressableScale from '@/components/PressableScale';
 import { colors, dokunmaPayi, motion, radius, spacing, type as typeScale } from '@/theme';
 
@@ -35,6 +36,8 @@ type Props = {
    * dönüşüm doğru çalışmıyor).
    */
   scrollable?: boolean;
+  /** Kapanış animasyonu bitti — paneli görünmezken söken çağıranlar bunu bekler. */
+  onClosed?: () => void;
   children: ReactNode;
 };
 
@@ -46,11 +49,14 @@ type Props = {
  * gereksiz. React Native'in kendi `Modal`'ı arkadan kararan zemin ve zemine
  * dokununca kapanma davranışını paketsiz veriyor.
  *
- * Açılış animasyonu İKİ parça (2026-10-01, kullanıcı bildirdi): karartma
- * OLDUĞU YERDE solarak gelir (`Modal animationType="fade"`), panel aşağıdan
- * kayar (aşağıdaki `kayma`). Eskiden `animationType="slide"` karartmayı da
- * panelle birlikte aşağıdan kaydırıyordu: ekranı kaplayan yarı saydam siyah
- * dikdörtgenin düz üst kenarı yukarı doğru çıkıyordu ("siyah bir çizgi").
+ * Animasyon İKİ parça ve ikisi de burada (2026-10-01, kullanıcı bildirdi):
+ * TAM EKRAN karartma olduğu yerde solar, OPAK panel aşağıdan kayar; kapanışta
+ * tersi. `Modal`'ın kendi animasyonu KAPALI (`none`):
+ *  - `slide` karartmayı da panelle kaydırıyordu — ekranı kaplayan siyah
+ *    dikdörtgenin düz üst kenarı yukarı çıkıyordu ("siyah bir çizgi");
+ *  - `fade` paneli de solduruyordu (yarı saydam panel arkadaki içerikle üst
+ *    üste), karartma da yalnız panelin ÜSTÜNDEKİ boşluğu kapladığı için panelin
+ *    oturacağı dikdörtgen baştan parlak görünüyordu.
  *
  * Filtreler ANINDA uygulanıyor: panel açıkken liste arkada güncelleniyor,
  * alttaki buton kaç sonuç kaldığını söylüyor. "Uygula"ya basana kadar hiçbir
@@ -63,88 +69,124 @@ export default function Sheet({
   action,
   closeLabel,
   scrollable = true,
+  onClosed,
   children,
 }: Props) {
   const insets = useSafeAreaInsets();
   const { height: ekranYuksekligi } = useWindowDimensions();
   const azHareket = useReducedMotion();
 
-  // Panel ekranın altından başlar, açılınca yerine kayar; kapanırken geri iner
-  // (çağıran `Sheet`'i hemen söküyorsa yalnız Modal'ın solması görünür).
-  // "Hareketi azalt" açıksa kayma yok — yalnız solma.
-  const kayma = useSharedValue(azHareket ? 0 : ekranYuksekligi);
+  // Modal, kapanış animasyonu BİTENE kadar ekranda kalır: `visible` kapanınca
+  // önce animasyon oynar, sonra `monte` düşer. (Render'da koşullu güncelleme:
+  // React'in "önceki render'dan bilgi saklama" deseni.)
+  const [monte, setMonte] = useState(visible);
+  if (visible && !monte) setMonte(true);
+
+  // 0 = kapalı, 1 = açık. Karartmanın opaklığı ve panelin kayması bundan türer.
+  const acilis = useSharedValue(0);
+  // Panel kendi yüksekliği kadar kayar; ölçülene kadar ekran boyu (ekran dışı).
+  const panelYuksekligi = useSharedValue(ekranYuksekligi);
+
+  const onClosedRef = useRef(onClosed);
   useEffect(() => {
-    if (azHareket) {
-      kayma.set(0);
+    onClosedRef.current = onClosed;
+  }, [onClosed]);
+  const kapandi = useCallback(() => {
+    setMonte(false);
+    onClosedRef.current?.();
+  }, []);
+
+  useEffect(() => {
+    if (!monte) return;
+    if (visible) {
+      acilis.set(
+        withTiming(1, { duration: motion.duration.slow, easing: Easing.out(Easing.cubic) }),
+      );
       return;
     }
-    kayma.set(
-      withTiming(visible ? 0 : ekranYuksekligi, {
-        duration: motion.duration.slow,
-        easing: Easing.out(Easing.cubic),
-      }),
+    acilis.set(
+      withTiming(
+        0,
+        { duration: motion.duration.base, easing: Easing.in(Easing.cubic) },
+        (bitti) => {
+          if (bitti) scheduleOnRN(kapandi);
+        },
+      ),
     );
-  }, [visible, ekranYuksekligi, azHareket, kayma]);
-  const panelStili = useAnimatedStyle(() => ({ transform: [{ translateY: kayma.get() }] }));
+  }, [visible, monte, acilis, kapandi]);
+
+  const zeminStili = useAnimatedStyle(() => ({ opacity: acilis.get() }));
+  // "Hareketi azalt" açıksa kayma yok: panel yerinde belirir.
+  const panelStili = useAnimatedStyle(() =>
+    azHareket
+      ? { opacity: acilis.get() }
+      : { transform: [{ translateY: (1 - acilis.get()) * panelYuksekligi.get() }] },
+  );
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <PressableScale
-        feedback="none"
-        haptic={false}
-        accessibilityRole="button"
-        accessibilityLabel="Paneli kapat"
-        style={styles.zemin}
-        onPress={onClose}
-      />
-      <Animated.View
-        style={[styles.panel, { paddingBottom: Math.max(insets.bottom, spacing.lg) }, panelStili]}
-      >
-        <View style={styles.tutamacAlani}>
-          <View style={styles.tutamac} />
-        </View>
-
-        <View style={styles.baslikSatiri}>
-          <Text style={typeScale.sheetTitle}>{title}</Text>
-          <View style={styles.baslikSag}>
-            {action ? (
-              <PressableScale
-                feedback="icon"
-                haptic={false}
-                accessibilityRole="button"
-                onPress={action.onPress}
-                // Metin ~20 yüksekliğinde; dokunma alanı platform alt sınırına tamamlanır.
-                hitSlop={dokunmaPayi(20)}
-              >
-                <Text style={styles.eylem}>{action.label}</Text>
-              </PressableScale>
-            ) : null}
-          </View>
-        </View>
-
-        {scrollable ? (
-          <ScrollView contentContainerStyle={styles.govde} keyboardShouldPersistTaps="handled">
-            {children}
-          </ScrollView>
-        ) : (
-          <View style={styles.govdeSabit}>{children}</View>
-        )}
-
-        <PressableScale
-          feedback="tile"
-          haptic={false}
-          accessibilityRole="button"
-          onPress={onClose}
-          style={styles.kapatButonu}
+    <Modal visible={monte} transparent animationType="none" onRequestClose={onClose}>
+      <View style={styles.kap}>
+        <Animated.View style={[StyleSheet.absoluteFill, zeminStili]}>
+          <PressableScale
+            feedback="none"
+            haptic={false}
+            accessibilityRole="button"
+            accessibilityLabel="Paneli kapat"
+            style={styles.zemin}
+            onPress={onClose}
+          />
+        </Animated.View>
+        <Animated.View
+          onLayout={(e) => panelYuksekligi.set(e.nativeEvent.layout.height)}
+          style={[styles.panel, { paddingBottom: Math.max(insets.bottom, spacing.lg) }, panelStili]}
         >
-          <Text style={styles.kapatMetni}>{closeLabel}</Text>
-        </PressableScale>
-      </Animated.View>
+          <View style={styles.tutamacAlani}>
+            <View style={styles.tutamac} />
+          </View>
+
+          <View style={styles.baslikSatiri}>
+            <Text style={typeScale.sheetTitle}>{title}</Text>
+            <View style={styles.baslikSag}>
+              {action ? (
+                <PressableScale
+                  feedback="icon"
+                  haptic={false}
+                  accessibilityRole="button"
+                  onPress={action.onPress}
+                  // Metin ~20 yüksekliğinde; dokunma alanı platform alt sınırına tamamlanır.
+                  hitSlop={dokunmaPayi(20)}
+                >
+                  <Text style={styles.eylem}>{action.label}</Text>
+                </PressableScale>
+              ) : null}
+            </View>
+          </View>
+
+          {scrollable ? (
+            <ScrollView contentContainerStyle={styles.govde} keyboardShouldPersistTaps="handled">
+              {children}
+            </ScrollView>
+          ) : (
+            <View style={styles.govdeSabit}>{children}</View>
+          )}
+
+          <PressableScale
+            feedback="tile"
+            haptic={false}
+            accessibilityRole="button"
+            onPress={onClose}
+            style={styles.kapatButonu}
+          >
+            <Text style={styles.kapatMetni}>{closeLabel}</Text>
+          </PressableScale>
+        </Animated.View>
+      </View>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
+  kap: { flex: 1, justifyContent: 'flex-end' },
   zemin: { flex: 1, backgroundColor: colors.scrim },
   panel: {
     backgroundColor: colors.paper,
