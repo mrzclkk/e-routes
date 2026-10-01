@@ -5305,3 +5305,30 @@ dokunma; takipte yalnız merkez).
 **Doğrulama:** Simülatör, Release — harita iki parmakla döndürüldü, tuşa üç
 kez basıldı (takip → pusula → takip): harita kuzeye döndü. Simülatörde
 magnetometre yok; pusulanın döndürdüğü gerçek açıyla **telefonda denenmeli**.
+
+## 2026-10-01 — Alttan açılan panellerde karartma artık kaymıyor, soluyor (Selim, kullanıcı bildirdi)
+
+**Belirti:** Üstteki "İl/İlçe" çipine basınca panel açılırken ekranda siyah,
+düz bir çizgi yukarı doğru çıkıyordu.
+
+**Kök neden:** `src/components/Sheet.tsx` React Native `Modal`'ını
+`transparent` + `animationType="slide"` ile açıyordu. Bu modda Modal'ın BÜTÜN
+içeriği — karartma zemini (`colors.scrim`) dahil — aşağıdan kayar: ekranı
+kaplayan yarı saydam siyah dikdörtgenin düz üst kenarı yukarı ilerler.
+(Simülatörde ara kare yakalandı: üst şerit açık, altı karanlık.)
+
+**Düzeltme:** `animationType="fade"` (karartma olduğu yerde solar) + panelin
+kendisi Reanimated ile aşağıdan kayar (`translateY`: ekran yüksekliği → 0,
+`motion.duration.slow`, `Easing.out(cubic)`). "Hareketi azalt" açıksa kayma
+yok, yalnız solma. Kapanışta Modal solar; `Sheet`'i görünmezken sökmeyen
+çağıranlarda (Android `SecimMenusu`) panel ayrıca aşağı iner.
+
+**Kapsam:** `Sheet`'i kullanan üç yer birden düzeldi — `ProvincePicker`
+(İl/İlçe), `VehiclePicker` (marka/model), Android `SecimMenusu`. Diğer
+yüzeylerde sorun yok: Ayarlar/Hesap/Filtreler yerel `formSheet` (karartmayı
+iOS solduruyor), sürüşteki çıkış onayı animasyonsuz beliriyor.
+
+**Doğrulama (simülatör, Release, video kare analizi):** açılışta ekranın üst
+şeridi ile ortası AYNI karelerde kararıyor (200→122 / 231→141), panel 0,3 sn'de
+yerine kayıyor; kapanışta karartma ~0,35 sn'de eşit soluyor. Android'de ve
+telefonda denenmedi.
