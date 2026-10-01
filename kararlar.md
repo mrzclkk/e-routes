@@ -5470,3 +5470,26 @@ gerekiyor), profil yeniden denemesi, misafir çıkışı, uzun rotada istasyon
 ilerlemesi ve manevra ölçeklemesi — bunlar yalnız testle doğrulandı. Android'de
 varış pininin başlık balonu yanındaki koridor pinini örtüyor (dokunulamıyor);
 bu turda dokunulmadı. Gerçek telefonda DENENMEDİ.
+
+## 2026-10-01 — Harita pinleri yerel bilgi balonu açmıyor (Selim, kullanıcı istedi)
+
+**Belirti:** Yol tarifinde varış bayrağına dokununca Google haritasının kendi
+bilgi balonu ("İstanbul Sabiha Gökçen Havalimanı") açılıyor, yanındaki rota
+üstü istasyon pinini/kümesini örtüyor ve o pin seçilemiyordu. Android
+emülatöründe bulundu; iOS simülatöründe de aynı (balon daha büyük, ekrandan
+taşıyor).
+
+**Neden:** `react-native-maps` pine `title` verilince dokunuşta bilgi balonunu
+açıyor (Android'de her dokunuşta `marker.showInfoWindow()`). Başlığı yalnız
+dört pin taşıyordu: `RouteLayer` ve `NavScreen`'deki başlangıç/varış işaretleri.
+
+| Konu        | Karar                                                                                                                                                                                                             |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Düzeltme    | `HaritaPini` artık `title`/`description` KABUL ETMİYOR (tipten çıkarıldı) — özel görünümlü hiçbir pin yerel balon açamaz. Dört çağrıdaki başlıklar kaldırıldı.                                                    |
+| Ad nerede   | Varış adı zaten Yol Tarifi panelinde. Pinin kendi etiketi gerekirse görünümün içine çizilir (`StationMarker.label` gibi), yerel balonla değil.                                                                    |
+| Kapsam dışı | Android'de pine dokununca harita o pine kayıyor (`moveOnMarkerPress`, kütüphane varsayılanı) — varış bayrağına dokununca rota çerçevesi kayıyor. Eskiden de böyleydi, istasyon pinlerini de etkiler; dokunulmadı. |
+
+**Doğrulama:** iOS simülatörü ve Android emülatörü (konum Levent, varış Sabiha
+Gökçen): varış bayrağına dokununca balon açılmıyor; Android'de bayrağın
+yanındaki Trugo pinine dokununca kartı açılıyor. Dört kapı temiz. Telefonda
+denenmedi.
