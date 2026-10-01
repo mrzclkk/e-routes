@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { reverseGeocode, stationToPlace, type PlaceResult } from '@/services';
 import { useRouteStations, useRoutes, useVehicles } from '@/hooks';
 import { useHome } from '@/screens/home/HomeContext';
@@ -110,27 +110,26 @@ export function useRoutePlanner(): UseRoutePlannerResult {
     [recompute, originCoords],
   );
 
+  // Rota isteği durum güncelleyicisinin (`setStops(onceki => …)`) İÇİNDE
+  // atılmıyor: güncelleyici saf olmalı — React onu render sırasında ve
+  // StrictMode'da iki kez çalıştırabiliyor, her seferinde yeni bir OSRM isteği.
   const addStop = useCallback(
     (place: PlaceResult) => {
-      setStops((onceki) => {
-        if (onceki.some((d) => d.id === place.id)) return onceki;
-        const yeni = [...onceki, place];
-        void recompute(originCoords, destination, yeni);
-        return yeni;
-      });
+      if (stops.some((d) => d.id === place.id)) return;
+      const yeni = [...stops, place];
+      setStops(yeni);
+      void recompute(originCoords, destination, yeni);
     },
-    [recompute, originCoords, destination],
+    [stops, recompute, originCoords, destination],
   );
 
   const removeStop = useCallback(
     (id: string) => {
-      setStops((onceki) => {
-        const yeni = onceki.filter((d) => d.id !== id);
-        void recompute(originCoords, destination, yeni);
-        return yeni;
-      });
+      const yeni = stops.filter((d) => d.id !== id);
+      setStops(yeni);
+      void recompute(originCoords, destination, yeni);
     },
-    [recompute, originCoords, destination],
+    [stops, recompute, originCoords, destination],
   );
 
   const moveWaypoint = useCallback(
@@ -149,12 +148,15 @@ export function useRoutePlanner(): UseRoutePlannerResult {
   const swap = useCallback(() => {
     if (!destination) return;
     const yeniBaslangic = destination;
-    const yeniVaris: PlaceResult = origin ?? {
-      id: 'konum',
-      name: 'Konumunuz',
-      address: '',
-      coords: location.coords as Coords,
-    };
+    // Başlangıç "Konumunuz" ama konum henüz yok (izin reddedilmiş, ilk GPS
+    // sabiti gelmemiş): takas edilecek bir nokta yok. Eskiden `coords: null`
+    // olan bir varış üretiliyor, harita katmanı onu okurken çöküyordu.
+    const yeniVaris: PlaceResult | null =
+      origin ??
+      (location.coords
+        ? { id: 'konum', name: 'Konumunuz', address: '', coords: location.coords }
+        : null);
+    if (!yeniVaris) return;
     // Yolculuk tersine dönünce duraklar da ters sırayla uğranır (A→1→2→B
     // takas edilince B→2→1→A); eskiden sıra korunuyor, rota zikzak çiziyordu.
     const yeniDuraklar = [...stops].reverse();
@@ -164,6 +166,21 @@ export function useRoutePlanner(): UseRoutePlannerResult {
     setStops(yeniDuraklar);
     void recompute(yeniBaslangic.coords, yeniVaris, yeniDuraklar);
   }, [origin, destination, stops, location.coords, recompute]);
+
+  // Varış seçilirken başlangıç koordinatı yoktuysa (`origin` "Konumunuz" ve
+  // ilk GPS sabiti henüz gelmemiş) `recompute` sessizce dönüyor, konum
+  // gelince de kimse yeniden denemiyordu: panel rotasız, yükleme göstergesiz
+  // ve hatasız kalıyordu. Konum geldiği anda BİR kez hesaplıyoruz. Koşul
+  // yükleme/hata/sonuç varken kapalı, yani sürekli konum akışı yeni istek
+  // üretmiyor. `setTimeout`: effect gövdesinde senkron setState yok
+  // (`search` içeride `setLoading` çağırıyor — kararlar.md, React Compiler).
+  const rotaBekliyor =
+    destination !== null && originCoords !== null && routes.length === 0 && !loading && !error;
+  useEffect(() => {
+    if (!rotaBekliyor) return undefined;
+    const id = setTimeout(() => void recompute(originCoords, destination), 0);
+    return () => clearTimeout(id);
+  }, [rotaBekliyor, recompute, originCoords, destination]);
 
   const clearAll = useCallback(() => {
     clear();

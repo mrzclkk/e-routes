@@ -50,11 +50,14 @@ export default function RouteLayer({
   const { location, fitCoordinates } = useHome();
   const { routes, selected, select, routeStations } = planner;
 
+  // Rota NESNESİ değişince (yeni hesap ya da başka alternatif seçimi). Kimliğe
+  // (`selected.id`) bağlanamaz: kimlikler her hesapta `route-0`'dan yeniden
+  // veriliyor (`computeRoutes`), yani varış/başlangıç değişince ya da takasta
+  // yeni rota AYNI kimliği alıyor ve kamera eski bölgede kalıyordu. `selected`
+  // `useRoutes`'ta memo'lu — her render'da değişmez.
   useEffect(() => {
     if (selected && selected.points.length > 0) fitCoordinates(selected.points);
-    // Yalnız rota KİMLİĞİ değişince — `selected` her render'da yeni nesne olabilir.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selected?.id, fitCoordinates]);
+  }, [selected, fitCoordinates]);
 
   const bolumler = useMemo(() => {
     if (!selected || !location.coords) return null;
@@ -114,7 +117,10 @@ export default function RouteLayer({
         const secili = r.id === selected?.id;
         return (
           <HaritaPini
-            key={`sure:${r.id}:${secili}`}
+            // Süre de anahtarda: pin bitmap'i bir kez alınıyor ve yeniden
+            // hesaplanan rota aynı kimliği (`route-0`) taşıyor — süre olmadan
+            // balon eski süreyi göstermeye devam ederdi (marker bitmap tuzağı).
+            key={`sure:${r.id}:${secili}:${Math.round(r.durationSeconds)}`}
             coordinate={noktaYuzdede(r, secili ? 0.4 : 0.6)}
             anchor={{ x: 0.5, y: 1 }}
             zIndex={secili ? 2 : 1}
