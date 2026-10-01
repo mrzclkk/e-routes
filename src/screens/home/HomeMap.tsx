@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import MapView, {
@@ -10,11 +10,15 @@ import MapView, {
 import { useCompassHeading, useMapPreferences } from '@/hooks';
 import { acikHaritaStili } from '@/theme/mapStyle';
 import { ODAK_ZOOM, useHome } from '@/screens/home/HomeContext';
+import { ayniBolge, sinirlardanBolge } from '@/screens/home/haritaBolgesi';
 import { takipKamerasi } from '@/screens/home/takipKamerasi';
 import { yumusakAraDeger } from '@/utils/gecis';
 import { motion } from '@/theme';
 import type { Coords } from '@/types';
 import type { ReactNode } from 'react';
+
+/** İlk odaklanmadan sonra haritanın gerçek bölgesinin okunduğu anlar (ms). */
+const ODAK_ESITLEME_MS = [400, 1500];
 
 /** Konum yokken haritanın açılacağı yer: Türkiye'nin tamamı. */
 const TURKIYE: Region = { latitude: 39.0, longitude: 35.0, latitudeDelta: 12, longitudeDelta: 12 };
@@ -28,6 +32,13 @@ type Props = {
   onPress?: () => void;
   /** Uzun basış — yol tarifinde hedef seçimi (Google/Apple deseni). */
   onLongPress?: (coords: Coords) => void;
+  /**
+   * `false`: ilk konum geldiğinde kamera kullanıcıya ÇEKİLMEZ. Yol tarifi
+   * açıkken veriliyor — konum sonradan gelince (izin yeni verildi, ilk GPS
+   * sabiti gecikti) odaklanma, rotaya sığdırılmış kamerayı eziyordu (Android
+   * emülatöründe görüldü, 2026-10-01). Varsayılan `true`.
+   */
+  focusOnFirstFix?: boolean;
   /** Katmanlar: istasyonlar, rota, pinler. */
   children?: ReactNode;
 };
@@ -91,7 +102,14 @@ function useYumusakPay(hedef: number): number {
  * Harita tipi ve trafik `useMapPreferences`'tan; uydu/hibritte özel stil
  * verilmez (Google uydu karolarında stil yok sayılıyor ama POI ayarı karışıyor).
  */
-export default function HomeMap({ padding, onPanStart, onPress, onLongPress, children }: Props) {
+export default function HomeMap({
+  padding,
+  onPanStart,
+  onPress,
+  onLongPress,
+  focusOnFirstFix = true,
+  children,
+}: Props) {
   const { mapRef, location, mapReady, trackingMode, onRegionChange, onMapLayout, onMapReady } =
     useHome();
   const mapType = useMapPreferences((s) => s.mapType);
@@ -105,13 +123,45 @@ export default function HomeMap({ padding, onPanStart, onPress, onLongPress, chi
   // Sonrası kullanıcının "konum" tuşunun işi — elle kaydırırken altından çekmiyoruz.
   const onizlemeKilidi = useRef(false);
   const canliKilit = useRef(false);
+  /** Haritanın en son bildirdiği (ya da eşitlemeyle okunan) bölge. */
+  const sonBolgeRef = useRef<Region | null>(null);
+  const esitlemeZamanlayicilari = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const bolgeBildir = useCallback(
+    (bolge: Region) => {
+      sonBolgeRef.current = bolge;
+      onRegionChange(bolge);
+    },
+    [onRegionChange],
+  );
+  const bolgeyiEsitle = useCallback(async () => {
+    const sinirlar = await mapRef.current?.getMapBoundaries().catch(() => null);
+    if (!sinirlar) return;
+    const bolge = sinirlardanBolge(sinirlar);
+    if (!ayniBolge(sonBolgeRef.current, bolge)) bolgeBildir(bolge);
+  }, [mapRef, bolgeBildir]);
   useEffect(() => {
     if (!mapReady || !coords) return;
     const kilit = live ? canliKilit : onizlemeKilidi;
     if (kilit.current) return;
     kilit.current = true;
+    // Kilit yine de tüketiliyor: yol tarifi kapandıktan sonra harita kullanıcının
+    // altından çekilmesin (sonrası "konum" tuşunun işi).
+    if (!focusOnFirstFix) return;
     mapRef.current?.animateCamera({ center: coords, zoom: ODAK_ZOOM }, { duration: 0 });
-  }, [mapReady, coords, live, mapRef]);
+    // Bu animasyonsuz odaklanmanın bölge olayı güvenilir gelmiyor (bkz.
+    // `sinirlardanBolge`); haritaya sorup durumu kendimiz eşitliyoruz. İki
+    // deneme: gecikmiş açılış olayı ilk eşitlemeyi ezerse ikincisi düzeltir.
+    for (const gecikme of ODAK_ESITLEME_MS) {
+      esitlemeZamanlayicilari.current.push(setTimeout(() => void bolgeyiEsitle(), gecikme));
+    }
+  }, [mapReady, coords, live, mapRef, bolgeyiEsitle, focusOnFirstFix]);
+
+  // Zamanlayıcılar odaklanma effect'inin temizliğine BAĞLI DEĞİL: `coords` her
+  // GPS okumasında değiştiği için o temizlik eşitlemeyi çalışmadan iptal ederdi.
+  useEffect(() => {
+    const zamanlayicilar = esitlemeZamanlayicilari.current;
+    return () => zamanlayicilar.forEach(clearTimeout);
+  }, []);
 
   // Takip açıkken her yeni konum okumasında kamera kayar; pusuladan takibe
   // dönünce kuzeye de çevrilir (karar `takipKamerasi`'nda — saf, testli).
@@ -143,7 +193,7 @@ export default function HomeMap({ padding, onPanStart, onPress, onLongPress, chi
         showsTraffic={showsTraffic}
         onLayout={(e) => onMapLayout(e.nativeEvent.layout.width)}
         onMapReady={onMapReady}
-        onRegionChangeComplete={onRegionChange}
+        onRegionChangeComplete={bolgeBildir}
         onPanDrag={onPanStart}
         onPress={onPress}
         onLongPress={

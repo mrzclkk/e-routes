@@ -165,7 +165,18 @@ export function useAuth(): UseAuthResult {
         // hesap silme kuralı otomatik açılan misafir hesaplarını da kapsar;
         // bu yüzden "çıkış" misafirde oturumu bırakmakla yetinmez.
         await deleteGuestUserData(currentUser.uid);
-        await deleteCurrentUser();
+        try {
+          await deleteCurrentUser();
+        } catch (hata) {
+          // Firebase hesap silmeyi "yakın zamanda giriş yapılmış" oturuma
+          // bağlıyor. Hesaplı kullanıcı şifresiyle yeniden doğrulanıyor; anonim
+          // kullanıcının doğrulayacak bir şeyi yok — günler önce açılmış bir
+          // misafir oturumu bu hatayla HİÇ çıkamıyor, giriş ekranına
+          // ulaşamıyordu. Veri yukarıda silindi; oturumu kapatıp bırakıyoruz
+          // (geriye yalnız boş anonim Auth kaydı kalır).
+          if (toAuthError(hata).code !== 'auth/requires-recent-login') throw hata;
+          await authSignOut();
+        }
         return;
       }
       await authSignOut();
