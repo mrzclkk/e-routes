@@ -1,5 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 import MapView, {
   PROVIDER_GOOGLE,
   type EdgePadding,
@@ -9,6 +10,8 @@ import MapView, {
 import { useCompassHeading, useMapPreferences } from '@/hooks';
 import { acikHaritaStili } from '@/theme/mapStyle';
 import { ODAK_ZOOM, useHome } from '@/screens/home/HomeContext';
+import { yumusakAraDeger } from '@/utils/gecis';
+import { motion } from '@/theme';
 import type { Coords } from '@/types';
 import type { ReactNode } from 'react';
 
@@ -44,6 +47,44 @@ function PusulaTakibi() {
 }
 
 /**
+ * Haritanın alt payını hedefe YUMUŞAKÇA götürür (2026-10-01, kullanıcı
+ * bildirdi: "çekmeceyi kaydırınca harita bir anda atıyor").
+ *
+ * Alt pay sayfanın basamağına bağlı; `mapPadding` değişince Google haritası
+ * görünür merkezi animasyonsuz kaydırıyor — küçük↔orta arasında tek karede
+ * ~150 pt sıçrama. `react-native-maps`'te payı animasyonla verme yolu yok
+ * (iOS'ta yerel `UIView.animate` gerekir); bu yüzden payı JS'te kare kare
+ * ilerletiyoruz: her kare birkaç pt'lik kayma, göze sürekli hareket.
+ *
+ * "Hareketi azalt" açıksa geçiş tek adımda (animasyon yok).
+ */
+function useYumusakPay(hedef: number): number {
+  const azHareket = useReducedMotion();
+  const [pay, setPay] = useState(hedef);
+  // Animasyonun o anki değeri: yarıda kesilirse yenisi buradan başlar.
+  const suankiRef = useRef(hedef);
+
+  useEffect(() => {
+    const bas = suankiRef.current;
+    if (bas === hedef) return undefined;
+    const sure = azHareket ? 0 : motion.duration.slow;
+    const t0 = performance.now();
+    let id = 0;
+    const adim = () => {
+      const oran = sure === 0 ? 1 : (performance.now() - t0) / sure;
+      const deger = Math.round(yumusakAraDeger(bas, hedef, oran));
+      suankiRef.current = deger;
+      setPay(deger);
+      if (oran < 1) id = requestAnimationFrame(adim);
+    };
+    id = requestAnimationFrame(adim);
+    return () => cancelAnimationFrame(id);
+  }, [hedef, azHareket]);
+
+  return pay;
+}
+
+/**
  * V2 ana ekranın haritası — Google zemini (kullanıcı kararı), tam ekran.
  *
  * Harita tipi ve trafik `useMapPreferences`'tan; uydu/hibritte özel stil
@@ -55,6 +96,7 @@ export default function HomeMap({ padding, onPanStart, onPress, onLongPress, chi
   const mapType = useMapPreferences((s) => s.mapType);
   const showsTraffic = useMapPreferences((s) => s.showsTraffic);
   const { coords, live, status } = location;
+  const altPay = useYumusakPay(padding.bottom ?? 0);
 
   // İlk konuma en fazla İKİ odaklanma: önbellekten gelen (bayat olabilir)
   // değere hızlı önizleme, gerçek GPS sabiti gelince bir kez daha. Tek kilit
@@ -108,7 +150,7 @@ export default function HomeMap({ padding, onPanStart, onPress, onLongPress, chi
             ? (olay: LongPressEvent) => onLongPress(olay.nativeEvent.coordinate)
             : undefined
         }
-        mapPadding={padding}
+        mapPadding={{ ...padding, bottom: altPay }}
         // İzin verilmemişken `showsUserLocation` iOS izin penceresini kendiliğinden
         // açardı — kullanıcı nedenini okumadan. İzin akışı sayfadaki kartın işi.
         showsUserLocation={status === 'granted'}
