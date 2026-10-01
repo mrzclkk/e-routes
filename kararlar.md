@@ -5366,3 +5366,27 @@ yeniden açıyordu. Filtreyi kaldırmanın tek yolu paneldeki ✕'ti.
 paneli; AC → DC söner, AC teal dolar, panel "AC şarj"; AC tekrar → çip söner,
 ana sayfa paneli. Android'de ve telefonda denenmedi (Android'de dolu çip düz
 `View`, cam değil — görünümü emülatörde kontrol edilmeli).
+
+## 2026-10-01 — İstasyon satırında ve kartında tür etiketleri: AC / DC / HPC (Selim, kullanıcı istedi)
+
+**Belirti:** "HPC filtresinde hep DC'ler gözüküyor." Veri doğruydu (hepsi
+150 kW+), sorun görseldi: satırdaki tek ikon yalnız akım tipini söylüyor
+(turuncu şimşek = DC), HPC listesi DC listesinden ayırt edilemiyordu; hem AC
+hem DC soketi olan istasyon da tek türmüş gibi görünüyordu.
+
+| Konu             | Karar                                                                                                                                                                                                                                                                                                                                      |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Tür hesabı       | `stationTiers` (`src/store/stationFilters.ts`): her soket TEK sınıfa düşer — AC, DC (150 kW altı ya da gücü bilinmeyen), HPC (150 kW+). Yalnız 180 kW soketi olan istasyon "HPC"; 60 + 180 kW olan "DC" ve "HPC". Sıra sabit: AC, DC, HPC. Soket bilgisi yoksa akım tipi + en yüksek güçten tek tür; o da yoksa etiket yok (uydurmuyoruz). |
+| Filtreyle ilişki | Etiketlenen her tür o türün filtresinden de geçer (testte). Tersi doğru değil ve bilinçli: DC filtresi HPC'leri de gösterir (HPC de DC), yalnız "HPC" etiketli bir istasyon DC listesinde çıkabilir.                                                                                                                                       |
+| Liste satırı     | `SearchResultRow`: sağ sütunda güç, altında etiketler (`TurEtiketleri`). Satır yüksekliği değişmedi. Bütün istasyon listeleri bu satırı kullanıyor (ana panel, İstasyonlar, kategori, arama).                                                                                                                                              |
+| Kart başlığı     | `StationPanel`: "AC + HPC · 200 kW · operatör" (eskiden yalnız akım tipi: "DC · 200 kW").                                                                                                                                                                                                                                                  |
+| Renk             | AC teal, DC turuncu, HPC marka yeşili — üstteki hızlı filtre çipleriyle aynı anlam.                                                                                                                                                                                                                                                        |
+| Kapsam dışı      | Satır ikonu ve harita pini hâlâ akım tipine göre (turuncu/teal). Rota üstü istasyonlar listesi ve sürüş çekmecesi kendi satırlarını çiziyor, etiket eklenmedi.                                                                                                                                                                             |
+
+**Sahiplik istisnası:** `src/store/stationFilters.ts` Mirza'nın katmanında;
+DC soket kümesi ve HPC eşiği orada olduğu için `stationTiers` oraya,
+`stationMatchesTier`'ın yanına eklendi (tek kaynak). **Mirza'ya haber verilmeli.**
+
+**Doğrulama (simülatör, Release):** HPC listesinde ovolt "HPC", U-ŞARJ
+"AC HPC"; ana panelde 22 kW'lıklar "AC", Geta Charge "DC"; U-ŞARJ kartı
+"AC + HPC · 200 kW". Android'de ve telefonda denenmedi.
