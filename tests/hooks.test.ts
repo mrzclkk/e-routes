@@ -14,10 +14,16 @@ import { useLiveLocation } from '@/hooks/useLiveLocation';
 import { useProvinceStations } from '@/hooks/useProvinceStations';
 import { filterToViewport, useAreaStations } from '@/hooks/useAreaStations';
 import { useMapStations } from '@/hooks/useMapStations';
+import { buildStationIndex } from '@/services/stationClusters';
 import { useUnifiedSearch } from '@/hooks/useUnifiedSearch';
 import { searchPlaces } from '@/services/providers/tomtom';
 
 vi.mock('@/services/routing', () => ({ computeRoutes: vi.fn() }));
+// Gerçek kümeleme, yalnız çağrı sayısı izleniyor (indeks yeniden kurulumu testi).
+vi.mock('@/services/stationClusters', async (asil) => {
+  const gercek = await asil<typeof import('@/services/stationClusters')>();
+  return { ...gercek, buildStationIndex: vi.fn(gercek.buildStationIndex) };
+});
 vi.mock('@/services/routeStations', () => ({
   DEFAULT_CORRIDOR_M: 1000,
   findStationsAlongRoute: vi.fn(),
@@ -356,6 +362,40 @@ test('useMapStations zoom 17de kümeleme yapmaz, iki ayrı istasyon döner', asy
   });
   expect(hook.result.items.every((o) => o.kind === 'station')).toBe(true);
   expect(hook.result.items.map((o) => o.id).sort()).toEqual(['a', 'b']);
+  await hook.unmount();
+});
+
+test('useMapStations aynı iller içinde kaydırınca kümeleme indeksini yeniden kurmaz', async () => {
+  vi.mocked(loadProvince).mockResolvedValue({ stations: sakaryaStations, source: 'cache' });
+  const ilk = sakaryaCercevesi(12);
+  const hook = await renderHook((v: MapViewport | null) => useMapStations(v), ilk);
+  await act(async () => {
+    await Promise.resolve();
+  });
+  const kurulum = vi.mocked(buildStationIndex).mock.calls.length;
+  // Hafif kaydırma: yeni `region` nesnesi, aynı il (Sakarya) kümesi.
+  await hook.rerender({ ...ilk, region: { ...ilk.region, latitude: 40.761 } });
+  await hook.rerender({ ...ilk, region: { ...ilk.region, longitude: 30.341 } });
+  expect(vi.mocked(buildStationIndex).mock.calls.length).toBe(kurulum);
+  await hook.unmount();
+});
+
+test('useMapStations statusOnly: pin/küme hesaplamaz ama durum aynı', async () => {
+  vi.mocked(loadProvince).mockResolvedValue({ stations: sakaryaStations, source: 'cache' });
+  const cerceve = sakaryaCercevesi(12);
+  vi.mocked(buildStationIndex).mockClear();
+  const hook = await renderHook(
+    (v: MapViewport | null) => useMapStations(v, { statusOnly: true }),
+    cerceve,
+  );
+  await act(async () => {
+    await Promise.resolve();
+  });
+  expect(hook.result.items).toEqual([]);
+  expect(hook.result.scope).toBe('stations');
+  expect(hook.result.loading).toBe(false);
+  // Boş havuzla bile kurulmuyor olmalı ya da yalnız boş diziyle kuruluyor.
+  for (const [liste] of vi.mocked(buildStationIndex).mock.calls) expect(liste).toHaveLength(0);
   await hook.unmount();
 });
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import BottomSheet, { useBottomSheetSpringConfigs } from '@gorhom/bottom-sheet';
 import Animated, {
@@ -9,7 +9,14 @@ import Animated, {
   useAnimatedStyle,
 } from 'react-native-reanimated';
 import { SheetBackground, SheetHeaderIndexContext, useSheetIcerikYuksekligi } from '@/components';
-import { DETENT_INDEX, INDEX_DETENT, panelKey, type PanelEntry } from '@/utils/sheetPanels';
+import {
+  DETENT_INDEX,
+  INDEX_DETENT,
+  panelKey,
+  sayfaAnimasyonuBasladi,
+  sayfaDegistiBildirimi,
+  type PanelEntry,
+} from '@/utils/sheetPanels';
 import { SHEET_HANDLE_HEIGHT, useSheet } from '@/screens/home/SheetContext';
 import { colors, motion, sheet } from '@/theme';
 import type { ReactNode } from 'react';
@@ -67,16 +74,24 @@ export default function MapSheet({
   // kesebiliyordu — yalnız gerçekten farklıysa gönderiyoruz.
   const bildirilenRef = useRef<number>(DETENT_INDEX[top.detent]);
   const hedef = DETENT_INDEX[top.detent];
+  // Programla gönderilen, henüz varılmamış hedef (bkz. `sayfaDegistiBildirimi`):
+  // beklerken gelen uyuşmayan `onChange` önceki animasyonun gecikmiş sonucu.
+  const bekleyenRef = useRef<number | null>(null);
   useEffect(() => {
     if (bildirilenRef.current === hedef) return;
     bildirilenRef.current = hedef;
+    bekleyenRef.current = hedef;
     sayfaRef.current?.snapToIndex(hedef);
   }, [hedef]);
+  // `index` prop'u YALNIZ ilk açılış için: sonraki basamaklar `snapToIndex`le.
+  // İkisi birden verilince reducer'a sızan eski bir basamak `index` üzerinden
+  // gorhom'a geri dönüp süren animasyonu iptal ediyordu (sayfa küçükte takılı).
+  const [ilkIndex] = useState(hedef);
 
   return (
     <BottomSheet
       ref={sayfaRef}
-      index={hedef}
+      index={ilkIndex}
       snapPoints={metrics.snapPoints}
       enableDynamicSizing={false}
       enablePanDownToClose={false}
@@ -89,8 +104,14 @@ export default function MapSheet({
       keyboardBehavior="extend"
       keyboardBlurBehavior="none"
       android_keyboardInputMode="adjustResize"
+      onAnimate={(_, hedefIndex) => {
+        bekleyenRef.current = sayfaAnimasyonuBasladi(bekleyenRef.current, hedefIndex);
+      }}
       onChange={(i) => {
         if (i < 0) return;
+        const karar = sayfaDegistiBildirimi(bekleyenRef.current, i);
+        bekleyenRef.current = karar.bekleyen;
+        if (!karar.kabul) return;
         bildirilenRef.current = i;
         dispatch({ type: 'setDetent', detent: INDEX_DETENT[i] });
       }}
