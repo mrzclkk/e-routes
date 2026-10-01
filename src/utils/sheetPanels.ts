@@ -166,3 +166,27 @@ export function sayfaErkenBildirimi(
   if (hedefIndex < 0 || hedefIndex >= INDEX_DETENT.length) return null;
   return hedefIndex === bildirilen ? null : hedefIndex;
 }
+
+/**
+ * Üstteki hızlı filtre çiplerinden (DC / HPC / AC) hangisi AKTİF? Harita
+ * süzgeciyle AYNI kaynak: en üstteki panel kategori paneliyse onun kategorisi
+ * (`HomeScreen` → `haritaKategorisi`). Üstte başka bir panel varsa (ör.
+ * listeden açılan istasyon kartı) harita da süzülmüyor, çip de sönük.
+ */
+export function aktifKategori(state: SheetState): StationCategory | null {
+  const { panel } = topEntry(state);
+  return panel.kind === 'category' ? panel.category : null;
+}
+
+/**
+ * Hızlı filtre çipine dokunuş (2026-10-01, kullanıcı istedi): aktif çipe
+ * tekrar dokunmak filtreyi KALDIRIR (kategori paneli kapanır, önceki panele
+ * dönülür); başka bir çip kategoriyi değiştirir. Eskiden aktif çip her
+ * dokunuşta aynı paneli yeniden açıyordu — filtrenin açık olduğu da, nasıl
+ * kapanacağı da belli değildi.
+ */
+export function kategoriCipiEylemi(state: SheetState, category: StationCategory): SheetAction {
+  return aktifKategori(state) === category
+    ? { type: 'pop' }
+    : { type: 'push', panel: { kind: 'category', category, center: null } };
+}
