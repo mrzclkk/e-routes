@@ -5345,3 +5345,24 @@ animasyonsuz.
 ekranda eşit (ara karede panelin üstü de altı da karanlık), panel 0,27 sn'de
 yerine kayıyor (y 598 → 415 → 308 → 262 → 231 → 203); kapanışta tersi.
 Android'de ve telefonda denenmedi.
+
+## 2026-10-01 — Hızlı filtre çipleri (DC / HPC / AC) aç/kapa: aktif çip belli, tekrar dokununca kalkar (Selim, kullanıcı istedi)
+
+**İstek:** Üstteki DC/HPC/AC çiplerine dokununca filtrenin aktif olduğu belli
+olsun; tekrar dokununca kalktığı da anlaşılsın.
+
+**Önce:** Çip kategori panelini açıyor ve haritayı o kategoriye süzüyordu ama
+çipin görünümü hiç değişmiyordu; aktif çipe tekrar dokunmak aynı paneli
+yeniden açıyordu. Filtreyi kaldırmanın tek yolu paneldeki ✕'ti.
+
+| Konu             | Karar                                                                                                                                                                                                                                   |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Aktiflik kaynağı | Harita süzgeciyle AYNI: en üstteki panel kategori paneliyse onun kategorisi (`aktifKategori`, `HomeScreen.haritaKategorisi` ile aynı kural). Listeden bir istasyon kartı açılınca harita da süzülmüyor, çip de sönük — ikisi ayrışamaz. |
+| Dokunuş          | `kategoriCipiEylemi`: aktif çipe tekrar → `pop` (filtre kalkar, önceki panele dönülür); başka çip → kategori değişir (yığın derinleşmez). Saf, `tests/sheetPanels.test.ts`.                                                             |
+| Görünüm          | Aktif çip cam yerine KENDİ anlam rengiyle dolar (DC turuncu, HPC marka yeşili, AC teal — renk burada da anlam taşıyor, dekorasyon değil), ikon ve yazı beyaz. Sönükken eskisi gibi cam + renkli ikon.                                   |
+| Erişilebilirlik  | Aç/kapa çipleri `accessibilityState.selected` taşıyor. İl/İlçe çipi aç/kapa değil (seçici açar), durumu duyurulmuyor.                                                                                                                   |
+
+**Doğrulama (simülatör, Release):** DC → turuncu dolu + "Hızlı şarj (DC)"
+paneli; AC → DC söner, AC teal dolar, panel "AC şarj"; AC tekrar → çip söner,
+ana sayfa paneli. Android'de ve telefonda denenmedi (Android'de dolu çip düz
+`View`, cam değil — görünümü emülatörde kontrol edilmeli).
