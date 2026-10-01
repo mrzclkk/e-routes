@@ -197,8 +197,17 @@ export const fonts = {
 } as const;
 
 /**
+ * "Yarı kalın" başlık ağırlığı. iOS'ta SF Pro 600 gerçekten yarı kalın; Android'de
+ * `sans-serif` ailesi yalnız 400 ve 700'ü ayırıyor — 500 ve 600 NORMAL çiziliyor
+ * (emülatörde ölçüldü, 2026-10-01: bölüm başlığı satır metniyle aynı kalınlıkta
+ * çıkıp hiyerarşiyi siliyordu). Bu yüzden Android'de 700. Yeni başlık stillerinde
+ * `'600'` yazma, bunu kullan.
+ */
+const YARI_KALIN: TextStyle['fontWeight'] = Platform.select({ ios: '600', default: '700' });
+
+/**
  * Tip ölçeği — Apple'ın iOS ölçeğine hizalandı. Gövde 17 (Apple'ın gövde
- * boyu), başlıklar 34/28 ile belirgin şekilde iri ve sıkı harf aralıklı.
+ * boyu), vurgu başlıkları 34/28, panel başlığı 28 (`sheetTitle`) ve sıkı harf aralıklı.
  * Sekiz anahtarın hepsi Faz 1'den beri korunuyor; yalnız değerler değişti.
  * Android'de negatif harf aralığı 0 (Roboto'da sıkışık duruyor; boyutlar aynı —
  * spec 2026-09-25, alt iş A).
@@ -252,7 +261,7 @@ export const type = {
     lineHeight: 18,
     color: colors.inkSoft,
   },
-  /** V2 — panel büyük başlığı ("Yol Tarifi", "Tercihler"). */
+  /** V2 — vurgu başlığı: giriş logosu, sürüş manevra mesafesi, puan ortalaması. Panel başlığı DEĞİL (bkz. `sheetTitle`). */
   largeTitle: {
     fontFamily: fonts.display,
     fontSize: 34,
@@ -261,13 +270,40 @@ export const type = {
     letterSpacing: Platform.select({ ios: -0.4, default: 0 }),
     color: colors.ink,
   },
-  /** V2 — bölüm başlığı ("Son Arananlar ›"). */
+  /** V2 — vurgulu ara başlık: hesap adı, rota kartı süresi, avatar harfi. */
   title2: {
     fontFamily: fonts.display,
     fontSize: 22,
     lineHeight: 28,
-    fontWeight: '700',
+    fontWeight: YARI_KALIN,
     letterSpacing: Platform.select({ ios: -0.26, default: 0 }),
+    color: colors.ink,
+  },
+  /**
+   * V2 — panel/sayfa başlığı ("Yol Tarifi", "Araçlarım", "Tercihler"). Eskiden
+   * 34 pt kalın `largeTitle` idi: küçük ekranda ağır, kaba duruyor, tutamağa
+   * yapışıyordu. 28 pt yarı kalın + sıkı aralık: daha ince ve modern.
+   * `largeTitle` giriş logosu/rakam gibi vurgu yerlerinde duruyor.
+   */
+  sheetTitle: {
+    fontFamily: fonts.display,
+    fontSize: 28,
+    lineHeight: 34,
+    fontWeight: YARI_KALIN,
+    letterSpacing: Platform.select({ ios: -0.4, default: 0 }),
+    color: colors.ink,
+  },
+  /**
+   * V2 — bölüm başlığı ("Yakındaki İstasyonlar ›", "Son Arananlar") ve kapalı
+   * çekmece başlığı. Ölçüler `subtitle` ile aynı; ayrı ad anlamı taşıdığı için
+   * (başlık rolü) korunuyor.
+   */
+  sectionTitle: {
+    fontFamily: fonts.display,
+    fontSize: 20,
+    lineHeight: 25,
+    fontWeight: YARI_KALIN,
+    letterSpacing: Platform.select({ ios: -0.2, default: 0 }),
     color: colors.ink,
   },
   /** V2 — liste satırı başlığı. */
