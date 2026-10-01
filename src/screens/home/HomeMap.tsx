@@ -32,6 +32,13 @@ type Props = {
   onPress?: () => void;
   /** Uzun basış — yol tarifinde hedef seçimi (Google/Apple deseni). */
   onLongPress?: (coords: Coords) => void;
+  /**
+   * `false`: ilk konum geldiğinde kamera kullanıcıya ÇEKİLMEZ. Yol tarifi
+   * açıkken veriliyor — konum sonradan gelince (izin yeni verildi, ilk GPS
+   * sabiti gecikti) odaklanma, rotaya sığdırılmış kamerayı eziyordu (Android
+   * emülatöründe görüldü, 2026-10-01). Varsayılan `true`.
+   */
+  focusOnFirstFix?: boolean;
   /** Katmanlar: istasyonlar, rota, pinler. */
   children?: ReactNode;
 };
@@ -95,7 +102,14 @@ function useYumusakPay(hedef: number): number {
  * Harita tipi ve trafik `useMapPreferences`'tan; uydu/hibritte özel stil
  * verilmez (Google uydu karolarında stil yok sayılıyor ama POI ayarı karışıyor).
  */
-export default function HomeMap({ padding, onPanStart, onPress, onLongPress, children }: Props) {
+export default function HomeMap({
+  padding,
+  onPanStart,
+  onPress,
+  onLongPress,
+  focusOnFirstFix = true,
+  children,
+}: Props) {
   const { mapRef, location, mapReady, trackingMode, onRegionChange, onMapLayout, onMapReady } =
     useHome();
   const mapType = useMapPreferences((s) => s.mapType);
@@ -130,6 +144,9 @@ export default function HomeMap({ padding, onPanStart, onPress, onLongPress, chi
     const kilit = live ? canliKilit : onizlemeKilidi;
     if (kilit.current) return;
     kilit.current = true;
+    // Kilit yine de tüketiliyor: yol tarifi kapandıktan sonra harita kullanıcının
+    // altından çekilmesin (sonrası "konum" tuşunun işi).
+    if (!focusOnFirstFix) return;
     mapRef.current?.animateCamera({ center: coords, zoom: ODAK_ZOOM }, { duration: 0 });
     // Bu animasyonsuz odaklanmanın bölge olayı güvenilir gelmiyor (bkz.
     // `sinirlardanBolge`); haritaya sorup durumu kendimiz eşitliyoruz. İki
@@ -137,7 +154,7 @@ export default function HomeMap({ padding, onPanStart, onPress, onLongPress, chi
     for (const gecikme of ODAK_ESITLEME_MS) {
       esitlemeZamanlayicilari.current.push(setTimeout(() => void bolgeyiEsitle(), gecikme));
     }
-  }, [mapReady, coords, live, mapRef, bolgeyiEsitle]);
+  }, [mapReady, coords, live, mapRef, bolgeyiEsitle, focusOnFirstFix]);
 
   // Zamanlayıcılar odaklanma effect'inin temizliğine BAĞLI DEĞİL: `coords` her
   // GPS okumasında değiştiği için o temizlik eşitlemeyi çalışmadan iptal ederdi.

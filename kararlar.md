@@ -5391,7 +5391,7 @@ DC soket kümesi ve HPC eşiği orada olduğu için `stationTiers` oraya,
 "AC HPC"; ana panelde 22 kW'lıklar "AC", Geta Charge "DC"; U-ŞARJ kartı
 "AC + HPC · 200 kW". Android'de ve telefonda denenmedi.
 
-## 2026-10-01 — Kod incelemesi (tüm uygulama, iOS + Android): 15 düzeltme (Selim)
+## 2026-10-01 — Kod incelemesi (tüm uygulama, iOS + Android): 16 düzeltme (Selim)
 
 Dal: `selim/kod-inceleme-duzeltmeleri`. Diff değil kod tabanının tamamı
 okundu; aşağıdakiler bulundu ve düzeltildi. Her biri için önce hatayı gösteren
@@ -5451,7 +5451,22 @@ güncellenmesi, koridor istasyonu kartından "Yol tarifi" → tek ✕ ile kapanm
 konum izni yokken "Konumun henüz alınamadı" satırı + gizli takas düğmesi
 (çökme yok), izin/konum gelince rotanın kendiliğinden hesaplanması, açılışta
 bölge eşitlemesi, sürüş ekranının açılması (manevra bandı, koridor pinleri).
-**Simülatörde denenemeyenler:** "Tekrar dene" (ağ hatası gerekiyor), profil
-yeniden denemesi, misafir çıkışı, uzun rotada istasyon ilerlemesi ve manevra
-ölçeklemesi — bunlar yalnız testle doğrulandı. Android emülatöründe ve
-telefonda DENENMEDİ.
+**Android emülatörü (Pixel 9, API 36, Debug, konum İstanbul/Levent):** aynı
+akışlar denendi ve geçti — ilçe süzmesi, varış değişince kamera + süre balonu,
+koridor istasyonu kartından "Yol tarifi" → tek ✕, konum izni yokken "Konumun
+henüz alınamadı" satırı + gizli takas düğmesi, sürüş ekranı ve çıkış onayı.
+
+**Android testinde bulunan ek hata — geç gelen konum rota kamerasını
+eziyordu:** yol tarifi açıkken konum sonradan gelince (izin yeni verildi)
+rota hesaplanıp kamera rotaya oturuyor, hemen ardından `HomeMap`'in "ilk
+konuma odaklan" kilidi kamerayı kullanıcıya çekiyordu; rota ekran dışında
+kalıyordu. Düzeltme: `HomeMap.focusOnFirstFix` — yol tarifi açıkken
+(`planner.destination !== null`) odaklanma yapılmıyor, kilit yine tüketiliyor.
+Emülatörde aynı senaryo tekrarlandı, kamera rotada kaldı; iki platformda
+soğuk açılış odaklanması bozulmadı.
+
+**Simülatörde/emülatörde denenemeyenler:** "Tekrar dene" (ağ hatası
+gerekiyor), profil yeniden denemesi, misafir çıkışı, uzun rotada istasyon
+ilerlemesi ve manevra ölçeklemesi — bunlar yalnız testle doğrulandı. Android'de
+varış pininin başlık balonu yanındaki koridor pinini örtüyor (dokunulamıyor);
+bu turda dokunulmadı. Gerçek telefonda DENENMEDİ.

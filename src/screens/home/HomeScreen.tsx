@@ -202,6 +202,8 @@ function HomeIcerik() {
         padding={{ top: insets.top, right: 0, bottom: altPay, left: 0 }}
         onPanStart={haritaKaydirildi}
         onLongPress={haritayaUzunBasildi}
+        // Yol tarifi açıkken kamera rotaya/varışa bakıyor; geç gelen ilk konum onu ezmesin.
+        focusOnFirstFix={planner.destination === null}
       >
         {planner.destination ? (
           <RouteLayer
