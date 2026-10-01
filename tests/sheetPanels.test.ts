@@ -99,3 +99,27 @@ test('kullanıcı sürüklemesi: hedef basamak animasyon BAŞLARKEN bildirilir (
   // Geçersiz hedef (kapanma) → bildirme.
   expect(sayfaErkenBildirimi(null, 1, -1)).toBeNull();
 });
+
+test('hızlı filtre çipi: aktif kategori üstteki kategori panelidir; aynı çipe tekrar basmak filtreyi kaldırır', async () => {
+  const { aktifKategori, kategoriCipiEylemi } = await import('@/utils/sheetPanels');
+  // Ana sayfada hiçbir çip aktif değil; dokunuş kategoriyi açar.
+  expect(aktifKategori(INITIAL_SHEET)).toBeNull();
+  const ac = kategoriCipiEylemi(INITIAL_SHEET, 'dc');
+  expect(ac).toEqual({ type: 'push', panel: { kind: 'category', category: 'dc', center: null } });
+
+  const dcAcik = sheetReducer(INITIAL_SHEET, ac);
+  expect(aktifKategori(dcAcik)).toBe('dc');
+  // Aynı çipe tekrar: filtre kalkar, önceki panele (ana sayfa) dönülür.
+  expect(kategoriCipiEylemi(dcAcik, 'dc')).toEqual({ type: 'pop' });
+  expect(aktifKategori(sheetReducer(dcAcik, kategoriCipiEylemi(dcAcik, 'dc')))).toBeNull();
+
+  // Başka çipe: kategori DEĞİŞİR (yığın derinleşmez), aktif olan yeni çiptir.
+  const acGecis = sheetReducer(dcAcik, kategoriCipiEylemi(dcAcik, 'ac'));
+  expect(aktifKategori(acGecis)).toBe('ac');
+  expect(acGecis.stack).toHaveLength(2);
+
+  // Kategori listesinden bir istasyon kartı açıldıysa üstte kart var: çip aktif görünmez
+  // (harita da o anda kategoriye süzülmüyor — ikisi aynı kaynaktan).
+  const kart = sheetReducer(dcAcik, push({ kind: 'station', station: station('a') }));
+  expect(aktifKategori(kart)).toBeNull();
+});
