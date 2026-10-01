@@ -6,6 +6,7 @@ import {
   passesAccessFilter,
   passesStationFilters,
   stationMatchesTier,
+  stationTiers,
   useStationFilters,
 } from '@/store/stationFilters';
 import type { ChargeTier, Station, StationConnector } from '@/types';
@@ -87,4 +88,41 @@ test('mağaza: toggleTier ekler/çıkarır, reset varsayılana döner', () => {
   reset();
   expect(useStationFilters.getState().minPowerKw).toBeNull();
   expect(useStationFilters.getState().tiers.size).toBe(0);
+});
+
+test('stationTiers: istasyonun barındırdığı türler soket soket (AC, DC, HPC sırasıyla)', () => {
+  // Yalnız 150 kW+ DC soket → yalnız HPC (ayrıca "DC" yazmak tekrar olurdu).
+  expect(stationTiers(ist([soket('CCS2', 180)]))).toEqual(['hpc']);
+  // 60 kW DC + 180 kW DC → ikisi de var.
+  expect(stationTiers(ist([soket('CCS2', 180), soket('CHAdeMO', 60)]))).toEqual(['dc', 'hpc']);
+  // Üçü birden; sıra soketlerin sırasından bağımsız.
+  expect(stationTiers(ist([soket('CCS2', 300), soket('Type 2', 22), soket('CCS2', 120)]))).toEqual([
+    'ac',
+    'dc',
+    'hpc',
+  ]);
+  expect(stationTiers(ist([soket('Type 2', 22)]))).toEqual(['ac']);
+  // Gücü bilinmeyen DC soket HPC sayılmaz (filtreyle aynı kural).
+  expect(stationTiers(ist([soket('CCS2', null)]))).toEqual(['dc']);
+});
+
+test('stationTiers: soket bilgisi yoksa akım tipi ve en yüksek güçten; o da yoksa boş', () => {
+  const soketsiz = (currentType: Station['currentType'], maxPowerKw: number | null) =>
+    ({ connectors: [], currentType, maxPowerKw }) as unknown as Station;
+  expect(stationTiers(soketsiz('dc', 180))).toEqual(['hpc']);
+  expect(stationTiers(soketsiz('dc', 60))).toEqual(['dc']);
+  expect(stationTiers(soketsiz('dc', null))).toEqual(['dc']);
+  expect(stationTiers(soketsiz('ac', 22))).toEqual(['ac']);
+  expect(stationTiers(soketsiz('unknown', null))).toEqual([]);
+});
+
+test('stationTiers: etiketlenen her tür, o türün filtresinden de geçer', () => {
+  const ornekler = [
+    ist([soket('CCS2', 180)]),
+    ist([soket('CCS2', 180), soket('CHAdeMO', 60)]),
+    ist([soket('Type 2', 22), soket('CCS2', 50)]),
+  ];
+  for (const o of ornekler) {
+    for (const tur of stationTiers(o)) expect(stationMatchesTier(o, tur)).toBe(true);
+  }
 });

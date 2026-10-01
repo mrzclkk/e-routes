@@ -79,6 +79,36 @@ export function stationMatchesTier(station: Station, tier: ChargeTier): boolean 
   });
 }
 
+const TUR_SIRASI: readonly ChargeTier[] = ['ac', 'dc', 'hpc'];
+
+/**
+ * İstasyonun BARINDIRDIĞI türler — satır/kart etiketi için (2026-10-01,
+ * kullanıcı istedi: "aynı istasyonda iki tür de varsa ikisini de etiketle").
+ *
+ * `stationMatchesTier`'dan farkı: o "bu filtreye uyar mı" diye sorar ve
+ * 150 kW+ soketi hem DC hem HPC sayar; burada her soket TEK sınıfa düşer —
+ * AC, DC (150 kW altı ya da gücü bilinmeyen) ya da HPC (150 kW+). Yalnız
+ * 180 kW'lık soketi olan istasyon "HPC"dir, 60 + 180 kW'lık olan "DC" ve
+ * "HPC". Etiketlenen her tür o türün filtresinden de geçer (testte).
+ *
+ * Soket bilgisi yoksa akım tipi + en yüksek güçten tek tür; o da
+ * bilinmiyorsa boş (uydurmuyoruz). Sıra sabit: AC, DC, HPC.
+ */
+export function stationTiers(station: Station): ChargeTier[] {
+  const bulunan = new Set<ChargeTier>();
+  if (station.connectors.length === 0) {
+    if (station.currentType === 'ac') bulunan.add('ac');
+    else if (station.currentType === 'dc') {
+      bulunan.add((station.maxPowerKw ?? 0) >= HPC_THRESHOLD_KW ? 'hpc' : 'dc');
+    }
+  }
+  for (const soket of station.connectors) {
+    if (!DC_SOKETLER.has(soket.type)) bulunan.add('ac');
+    else bulunan.add((soket.powerKw ?? 0) >= HPC_THRESHOLD_KW ? 'hpc' : 'dc');
+  }
+  return TUR_SIRASI.filter((tur) => bulunan.has(tur));
+}
+
 /** Araç soketiyle uyum. Araç ya da soket bilgisi yoksa uyumlu sayılır. */
 export function isCompatible(
   station: Station,
