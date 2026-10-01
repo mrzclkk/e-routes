@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fiyatDegeri, siraliIstasyonlar } from '@/utils/stationListSort';
+import { fiyatDegeri, ilceyeGoreSuz, siraliIstasyonlar } from '@/utils/stationListSort';
 import type { Station } from '@/types';
 
 function istasyon(id: string, lat: number, ek: Partial<Station> = {}): Station {
@@ -73,5 +73,38 @@ describe('fiyatDegeri', () => {
     expect(fiyatDegeri('9,99 TL')).toBe(9.99);
     expect(fiyatDegeri(null)).toBeNull();
     expect(fiyatDegeri('ücretsiz')).toBeNull();
+  });
+});
+
+describe('ilceyeGoreSuz', () => {
+  const liste = [
+    istasyon('serdivan', 40.1, { town: 'Serdivan' }),
+    istasyon('kadikoy-ascii', 40.2, { town: 'Kadikoy' }),
+    istasyon('adapazari', 40.3, { town: 'Adapazarı' }),
+    istasyon('ilcesiz', 40.4, { town: null }),
+  ];
+
+  it('ilçe seçilmemişse ilin tamamını verir', () => {
+    expect(ilceyeGoreSuz(liste, []).map((s) => s.id)).toEqual([
+      'serdivan',
+      'kadikoy-ascii',
+      'adapazari',
+      'ilcesiz',
+    ]);
+  });
+
+  it('yalnız seçilen ilçelerin istasyonlarını bırakır', () => {
+    expect(ilceyeGoreSuz(liste, ['Serdivan', 'Adapazarı']).map((s) => s.id)).toEqual([
+      'serdivan',
+      'adapazari',
+    ]);
+  });
+
+  it('sağlayıcının ASCII yazımını Türkçe ilçe adıyla eşleştirir', () => {
+    expect(ilceyeGoreSuz(liste, ['Kadıköy']).map((s) => s.id)).toEqual(['kadikoy-ascii']);
+  });
+
+  it('ilçesi bilinmeyen istasyon ilçe seçiliyken elenir', () => {
+    expect(ilceyeGoreSuz(liste, ['Serdivan']).some((s) => s.id === 'ilcesiz')).toBe(false);
   });
 });

@@ -16,7 +16,12 @@ import { useHome } from '@/screens/home/HomeContext';
 import { useSheet } from '@/screens/home/SheetContext';
 import SearchResultRow from '@/screens/home/panels/SearchResultRow';
 import { categoryPredicate, passesStationFilters, useStationFilters } from '@/store/stationFilters';
-import { siraliIstasyonlar, type MesafeliIstasyon, type Siralama } from '@/utils/stationListSort';
+import {
+  ilceyeGoreSuz,
+  siraliIstasyonlar,
+  type MesafeliIstasyon,
+  type Siralama,
+} from '@/utils/stationListSort';
 import { colors, spacing, type as typeScale } from '@/theme';
 import type { Station } from '@/types';
 
@@ -97,12 +102,13 @@ export default function StationListPanel({
   const siraliListe = useMemo(() => {
     const yuklem = categoryPredicate('all');
     const degerler = { tiers, minPowerKw, showRestricted, onlyCompatible };
-    const suzulmus = stations.filter(
+    const suzulmus = ilceyeGoreSuz(stations, etkinBolge?.districts ?? []).filter(
       (s) => yuklem(s) && passesStationFilters(s, degerler, defaultVehicle?.connectorTypes),
     );
     return siraliIstasyonlar(suzulmus, siralama, location.coords);
   }, [
     stations,
+    etkinBolge,
     siralama,
     tiers,
     minPowerKw,
