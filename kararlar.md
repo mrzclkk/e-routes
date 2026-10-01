@@ -5282,3 +5282,26 @@ bırakıldığı karede harita kaymaya başlıyor, ~300 ms'de oturuyor (528 → 
 459 → 425 → 403 → 389 → 386); eskiden tek kare. Pine dokununca kamera odağı
 pay animasyonuyla çakışmıyor (pin görünür alanın ortasında). Harita kaydırınca
 çekmece orta basamakta / kart açık kalıyor. **Telefonda henüz denenmedi.**
+
+## 2026-10-01 — Konum tuşu: pusuladan takibe dönünce harita kuzeye dönüyor (Selim, kullanıcı bildirdi)
+
+**Belirti:** Konum tuşu döngüsü kapalı → takip (kuzey sabit) → pusula (bakılan
+yön) → takip. Pusuladan takibe dönünce harita son açıda kalıyordu; kullanıcı
+elle kuzeye döndürmek zorundaydı (haritada pusula tuşu yok, `showsCompass={false}`).
+
+**Kök neden:** Pusula modundan çıkınca `PusulaTakibi` (magnetometre aboneliği)
+kapanıyor ama kameranın açısını sıfırlayan hiçbir şey yoktu; takip efekti
+yalnız merkezi kaydırıyordu.
+
+**Düzeltme:** Kamera kararı `src/screens/home/takipKamerasi.ts`'e alındı (saf,
+`tests/takipKamerasi.test.ts`): `heading` → `follow` geçişinde merkezle
+birlikte `heading: 0`. Diğer davranışlar aynı (takip az önce açıldıysa
+dokunma; takipte yalnız merkez).
+
+**Bilinçli sınır:** Haritayı ELLE döndürüp ardından konum tuşuna basınca
+(kapalı → takip) açı korunuyor — yalnız pusula → takip geçişi kuzeye
+çeviriyor. İstenirse takibe her girişte kuzeye çevrilebilir (tek satır).
+
+**Doğrulama:** Simülatör, Release — harita iki parmakla döndürüldü, tuşa üç
+kez basıldı (takip → pusula → takip): harita kuzeye döndü. Simülatörde
+magnetometre yok; pusulanın döndürdüğü gerçek açıyla **telefonda denenmeli**.
