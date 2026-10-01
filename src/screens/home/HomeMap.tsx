@@ -10,6 +10,7 @@ import MapView, {
 import { useCompassHeading, useMapPreferences } from '@/hooks';
 import { acikHaritaStili } from '@/theme/mapStyle';
 import { ODAK_ZOOM, useHome } from '@/screens/home/HomeContext';
+import { takipKamerasi } from '@/screens/home/takipKamerasi';
 import { yumusakAraDeger } from '@/utils/gecis';
 import { motion } from '@/theme';
 import type { Coords } from '@/types';
@@ -112,7 +113,8 @@ export default function HomeMap({ padding, onPanStart, onPress, onLongPress, chi
     mapRef.current?.animateCamera({ center: coords, zoom: ODAK_ZOOM }, { duration: 0 });
   }, [mapReady, coords, live, mapRef]);
 
-  // Takip açıkken her yeni konum okumasında kamera kayar (zoom/yön değişmez).
+  // Takip açıkken her yeni konum okumasında kamera kayar; pusuladan takibe
+  // dönünce kuzeye de çevrilir (karar `takipKamerasi`'nda — saf, testli).
   // Nesne kimliği her render'da değiştiği için koordinatlara bağlanıyoruz.
   const lat = coords?.latitude;
   const lon = coords?.longitude;
@@ -120,13 +122,12 @@ export default function HomeMap({ padding, onPanStart, onPress, onLongPress, chi
   useEffect(() => {
     const onceki = oncekiModRef.current;
     oncekiModRef.current = trackingMode;
-    if (trackingMode === 'none' || lat === undefined || lon === undefined) return;
-    // Takip AZ ÖNCE açıldıysa konum tuşu yakınlaştırmalı odaklanmayı zaten
-    // başlattı; burada ikinci bir `animateCamera` onu yarıda kesip zoom'u
-    // uygulatmıyordu (v1 kuralı: kamera animasyonu sürerken ikinci çağrı yok,
-    // kararlar.md 2026-09-15). Takip bir SONRAKİ konum okumasında devam eder.
-    if (onceki === 'none') return;
-    mapRef.current?.animateCamera({ center: { latitude: lat, longitude: lon } }, { duration: 500 });
+    const kamera = takipKamerasi(
+      onceki,
+      trackingMode,
+      lat === undefined || lon === undefined ? null : { latitude: lat, longitude: lon },
+    );
+    if (kamera) mapRef.current?.animateCamera(kamera, { duration: 500 });
   }, [trackingMode, lat, lon, mapRef]);
 
   return (
