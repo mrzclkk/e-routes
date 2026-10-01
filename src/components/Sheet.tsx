@@ -70,7 +70,7 @@ export default function Sheet({
         </View>
 
         <View style={styles.baslikSatiri}>
-          <Text style={typeScale.title}>{title}</Text>
+          <Text style={typeScale.sheetTitle}>{title}</Text>
           <View style={styles.baslikSag}>
             {action ? (
               <PressableScale
