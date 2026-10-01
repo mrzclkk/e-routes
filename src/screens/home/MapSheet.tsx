@@ -15,6 +15,7 @@ import {
   panelKey,
   sayfaAnimasyonuBasladi,
   sayfaDegistiBildirimi,
+  sayfaErkenBildirimi,
   type PanelEntry,
 } from '@/utils/sheetPanels';
 import { SHEET_HANDLE_HEIGHT, useSheet } from '@/screens/home/SheetContext';
@@ -106,6 +107,12 @@ export default function MapSheet({
       android_keyboardInputMode="adjustResize"
       onAnimate={(_, hedefIndex) => {
         bekleyenRef.current = sayfaAnimasyonuBasladi(bekleyenRef.current, hedefIndex);
+        // Kullanıcı sürükleyip bıraktı: hedefi animasyon BAŞLARKEN bildir ki
+        // harita payı sayfayla birlikte kaysın (bkz. `sayfaErkenBildirimi`).
+        const erken = sayfaErkenBildirimi(bekleyenRef.current, bildirilenRef.current, hedefIndex);
+        if (erken === null) return;
+        bildirilenRef.current = erken;
+        dispatch({ type: 'setDetent', detent: INDEX_DETENT[erken] });
       }}
       onChange={(i) => {
         if (i < 0) return;

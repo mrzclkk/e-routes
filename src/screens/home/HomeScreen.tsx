@@ -56,13 +56,13 @@ function HomeIcerik() {
   // Rota üstü istasyon pinlerini haritada geçici gizleme (DirectionsPanel çipi).
   const [corridorVisible, setCorridorVisible] = useState(true);
 
-  // Kullanıcı haritayı elle kaydırdı: takip kapanır, sayfa Apple gibi iner
-  // (ana sayfa/aramada kapsüle, kartta büyükse ortaya). `onPanDrag` her karede
-  // geliyor; reducer aynı durumu aynı nesneyle döndürdüğü için yeniden çizim yok.
+  // Kullanıcı haritayı elle kaydırdı: yalnız konum takibi kapanır. Sayfa
+  // (çekmece) ETKİLENMEZ — eskiden kapsüle iniyordu (`mapGesture`), harita payı
+  // da aynı anda değişip haritayı sıçratıyordu; telefonda "haritayı kaydırınca
+  // ortalık karışıyor" diye bildirildi (2026-10-01, kullanıcı kararı).
   const haritaKaydirildi = useCallback(() => {
     setTrackingMode('none');
-    dispatch({ type: 'mapGesture' });
-  }, [dispatch, setTrackingMode]);
+  }, [setTrackingMode]);
 
   /** Kart üstündeki "Yol tarifi": bu yeri/istasyonu varış yapıp yol tarifi panelini açar. */
   const yolTarifiIcin = useCallback(
