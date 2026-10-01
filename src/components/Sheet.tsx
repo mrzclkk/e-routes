@@ -1,8 +1,15 @@
-import type { ReactNode } from 'react';
-import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, type ReactNode } from 'react';
+import { Modal, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import PressableScale from '@/components/PressableScale';
-import { colors, dokunmaPayi, radius, spacing, type as typeScale } from '@/theme';
+import { colors, dokunmaPayi, motion, radius, spacing, type as typeScale } from '@/theme';
 
 type Props = {
   visible: boolean;
@@ -36,8 +43,14 @@ type Props = {
  *
  * Sürüklenerek kapanan bir panel için üç native paket (reanimated,
  * gesture-handler, bottom-sheet) gerekiyordu; filtre paneli için bu ağırlık
- * gereksiz. React Native'in kendi `Modal`'ı arkadan kararan zemin, aşağıdan
- * kayan içerik ve zemine dokununca kapanma davranışını paketsiz veriyor.
+ * gereksiz. React Native'in kendi `Modal`'ı arkadan kararan zemin ve zemine
+ * dokununca kapanma davranışını paketsiz veriyor.
+ *
+ * Açılış animasyonu İKİ parça (2026-10-01, kullanıcı bildirdi): karartma
+ * OLDUĞU YERDE solarak gelir (`Modal animationType="fade"`), panel aşağıdan
+ * kayar (aşağıdaki `kayma`). Eskiden `animationType="slide"` karartmayı da
+ * panelle birlikte aşağıdan kaydırıyordu: ekranı kaplayan yarı saydam siyah
+ * dikdörtgenin düz üst kenarı yukarı doğru çıkıyordu ("siyah bir çizgi").
  *
  * Filtreler ANINDA uygulanıyor: panel açıkken liste arkada güncelleniyor,
  * alttaki buton kaç sonuç kaldığını söylüyor. "Uygula"ya basana kadar hiçbir
@@ -53,9 +66,29 @@ export default function Sheet({
   children,
 }: Props) {
   const insets = useSafeAreaInsets();
+  const { height: ekranYuksekligi } = useWindowDimensions();
+  const azHareket = useReducedMotion();
+
+  // Panel ekranın altından başlar, açılınca yerine kayar; kapanırken geri iner
+  // (çağıran `Sheet`'i hemen söküyorsa yalnız Modal'ın solması görünür).
+  // "Hareketi azalt" açıksa kayma yok — yalnız solma.
+  const kayma = useSharedValue(azHareket ? 0 : ekranYuksekligi);
+  useEffect(() => {
+    if (azHareket) {
+      kayma.set(0);
+      return;
+    }
+    kayma.set(
+      withTiming(visible ? 0 : ekranYuksekligi, {
+        duration: motion.duration.slow,
+        easing: Easing.out(Easing.cubic),
+      }),
+    );
+  }, [visible, ekranYuksekligi, azHareket, kayma]);
+  const panelStili = useAnimatedStyle(() => ({ transform: [{ translateY: kayma.get() }] }));
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <PressableScale
         feedback="none"
         haptic={false}
@@ -64,7 +97,9 @@ export default function Sheet({
         style={styles.zemin}
         onPress={onClose}
       />
-      <View style={[styles.panel, { paddingBottom: Math.max(insets.bottom, spacing.lg) }]}>
+      <Animated.View
+        style={[styles.panel, { paddingBottom: Math.max(insets.bottom, spacing.lg) }, panelStili]}
+      >
         <View style={styles.tutamacAlani}>
           <View style={styles.tutamac} />
         </View>
@@ -104,7 +139,7 @@ export default function Sheet({
         >
           <Text style={styles.kapatMetni}>{closeLabel}</Text>
         </PressableScale>
-      </View>
+      </Animated.View>
     </Modal>
   );
 }
