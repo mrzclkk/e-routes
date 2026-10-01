@@ -57,8 +57,24 @@ let stopAuthListener: (() => void) | null = null;
 let stopProfileListener: Unsubscribe | null = null;
 let profileGeneration = 0;
 
+/**
+ * Profil hazırlığı patlarsa (çoğunlukla ağ yok: `ensureUserProfile` bir
+ * transaction, çevrimdışı çalışmaz) bu aralıkla yeniden denenir. Eskiden hata
+ * tek seferlikti: dinleyici hiç kurulmuyor, bağlantı geri gelse de `profile`
+ * uygulama yeniden başlatılana kadar `null` kalıyordu — varsayılan araç yok
+ * sayılıyor, "aracıma uygun" eşleşmeleri sessizce kapanıyordu.
+ */
+const PROFILE_RETRY_MS = 10_000;
+let profileRetryTimer: ReturnType<typeof setTimeout> | null = null;
+/** Profil hazırlığının yazdığı hata; başarılı denemede yalnız O silinir. */
+let profileFault: string | null = null;
+
 function stopWatchingProfile() {
   profileGeneration += 1;
+  if (profileRetryTimer) {
+    clearTimeout(profileRetryTimer);
+    profileRetryTimer = null;
+  }
   stopProfileListener?.();
   stopProfileListener = null;
 }
@@ -85,7 +101,14 @@ async function watchProfile(user: AuthUser) {
     });
 
     if (generation !== profileGeneration || useAuthStore.getState().user?.uid !== user.uid) return;
-    useAuthStore.setState({ profile });
+    // Önceki başarısız denemenin mesajı ekranda kalmasın — ama araya başka bir
+    // işlemin hatası girdiyse ona dokunmuyoruz.
+    const oncekiHata = profileFault;
+    profileFault = null;
+    useAuthStore.setState((state) => ({
+      profile,
+      error: oncekiHata !== null && state.error === oncekiHata ? null : state.error,
+    }));
 
     stopProfileListener = subscribeToUserProfile(
       user.uid,
@@ -102,8 +125,16 @@ async function watchProfile(user: AuthUser) {
   } catch (error) {
     if (generation !== profileGeneration || useAuthStore.getState().user?.uid !== user.uid) return;
     // Profil okunamadı ama oturum açık. Kullanıcıyı dışarı atmıyoruz; ekran
-    // adı olmadan da çalışabilir, hatayı görüp tekrar deneyebilir.
-    useAuthStore.setState({ error: toAuthError(error).message });
+    // adı olmadan da çalışabilir. Arka planda yeniden deniyoruz (bkz.
+    // `PROFILE_RETRY_MS`); kuşak sayacı çıkış/hesap değişiminde denemeyi düşürür.
+    profileFault = toAuthError(error).message;
+    useAuthStore.setState({ error: profileFault });
+    profileRetryTimer = setTimeout(() => {
+      profileRetryTimer = null;
+      if (generation === profileGeneration && useAuthStore.getState().user?.uid === user.uid) {
+        void watchProfile(user);
+      }
+    }, PROFILE_RETRY_MS);
   }
 }
 
@@ -170,6 +201,7 @@ export function resetAuthStore(): void {
   stopAuthListener?.();
   stopAuthListener = null;
   stopWatchingProfile();
+  profileFault = null;
   stopVehiclesListener();
   useAuthStore.setState({ status: 'loading', user: null, profile: null, error: null });
 }

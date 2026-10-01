@@ -60,6 +60,18 @@ test('açılıştan aşağı çekince yalnız arama kutusu kalır', () => {
   expect(topEntry(s).detent).toBe('collapsed');
 });
 
+test('replaceTop: altta aynı türden panel varsa onunla birleşir (çift yol tarifi yok)', () => {
+  // Yol tarifi açıkken haritadaki koridor istasyonuna dokunuldu, kartta
+  // "Yol tarifi"ne basıldı: [home, directions, station] → replaceTop(directions).
+  let s = sheetReducer(INITIAL_SHEET, push({ kind: 'directions' }));
+  s = sheetReducer(s, push({ kind: 'station', station: station('a') }));
+  s = sheetReducer(s, { type: 'replaceTop', panel: { kind: 'directions' } });
+  expect(s.stack.map((e) => e.panel.kind)).toEqual(['home', 'directions']);
+  // ✕ (pop) doğrudan ana sayfaya döner; altta boş bir yol tarifi kalmaz.
+  s = sheetReducer(s, { type: 'pop' });
+  expect(s.stack.map((e) => e.panel.kind)).toEqual(['home']);
+});
+
 test('replaceTop: yığını büyütmeden üst paneli değiştirir', () => {
   let s = sheetReducer(INITIAL_SHEET, push({ kind: 'search', mode: 'explore' }));
   s = sheetReducer(s, {

@@ -92,6 +92,15 @@ export function sheetReducer(state: SheetState, action: SheetAction): SheetState
       };
       // `home`'un yerine geçilmez — dipteki ana sayfa hep kalır.
       if (state.stack.length === 1) return { stack: [...state.stack, entry] };
+      // Üstün ALTINDAKİ panel zaten aynı türdense onunla birleşir (`push`'un
+      // "aynı tür yığını derinleştirmez" kuralının karşılığı). Yol tarifi
+      // açıkken üstüne açılan istasyon kartından "Yol tarifi"ne basmak yığını
+      // [home, directions, directions] yapıyordu: ✕ rotayı siliyor ama altta
+      // boş bir ikinci "Yol Tarifi" paneli kalıyordu.
+      const alt = state.stack[state.stack.length - 2];
+      if (state.stack.length > 2 && alt.panel.kind === action.panel.kind) {
+        return { stack: [...state.stack.slice(0, -2), entry] };
+      }
       return ustuDegistir(state, entry);
     }
     case 'pop':

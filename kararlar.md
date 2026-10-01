@@ -5390,3 +5390,83 @@ DC soket kümesi ve HPC eşiği orada olduğu için `stationTiers` oraya,
 **Doğrulama (simülatör, Release):** HPC listesinde ovolt "HPC", U-ŞARJ
 "AC HPC"; ana panelde 22 kW'lıklar "AC", Geta Charge "DC"; U-ŞARJ kartı
 "AC + HPC · 200 kW". Android'de ve telefonda denenmedi.
+
+## 2026-10-01 — Kod incelemesi (tüm uygulama, iOS + Android): 16 düzeltme (Selim)
+
+Dal: `selim/kod-inceleme-duzeltmeleri`. Diff değil kod tabanının tamamı
+okundu; aşağıdakiler bulundu ve düzeltildi. Her biri için önce hatayı gösteren
+test yazıldı (saf mantık olanlarda).
+
+| Bulgu                                                                                                                                                                                                | Düzeltme                                                                                                                                                                                                                                              |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Çökme:** takas düğmesi, başlangıç "Konumunuz" ve konum yokken `coords: null` olan bir varış üretiyor, `RouteLayer` onu okurken render çöküyordu.                                                   | `useRoutePlanner.swap` konum yoksa hiçbir şey yapmıyor; `DirectionsPanel` o durumda düğmeyi gizliyor.                                                                                                                                                 |
+| **İlçe süzmesi V2'de düşmüş:** seçici ilçeyi çipte gösteriyor, liste ilin tamamını veriyordu (v1 `StationsScreen`'de vardı).                                                                         | Saf `ilceyeGoreSuz` (`utils/stationListSort.ts`), `StationListPanel` kullanıyor. Karşılaştırma `normalizeSearch` ile ("Kadikoy" = "Kadıköy"); ilçesi bilinmeyen istasyon ilçe seçiliyken elenir.                                                      |
+| **"Tekrar dene" ölü:** rota hatasındaki düğme `origin && destination` istiyordu; `origin === null` varsayılan durum ("Konumunuz").                                                                   | Koşul kaldırıldı.                                                                                                                                                                                                                                     |
+| **Rota üstü istasyon ilerlemesi kayıyordu:** `progressMeters` 400 noktaya seyreltilmiş (daha kısa) rotada ölçülüp tam rotada kullanılıyordu — 480 km'lik virajlı rotada ~10 km (ölçüldü).            | `decimateIndices` (`utils/geo.ts`): seyreltilmiş köşelerin kümülatifi ÖZGÜN rotadan okunuyor. OSRM sapma ölçümü artık istasyonun yanından başlıyor; sürüşte istasyon yanına varmadan "önümüzdekiler" listesinden düşmüyor.                            |
+| **Profil dinleyicisi hiç kurulmuyordu:** `ensureUserProfile` (transaction) çevrimdışı patlayınca `watchProfile` dönüyor, yeniden denemiyordu; `profile` oturum boyunca `null` (varsayılan araç yok). | `authStore`: 10 sn'de bir yeniden deneme (kuşak sayacı çıkışta düşürür); başarıda yalnız kendi yazdığı hata silinir.                                                                                                                                  |
+| **Misafir çıkamıyordu (olası):** çıkış `deleteUser`'a bağlı; Firebase eski oturumda `auth/requires-recent-login` dönerse anonim kullanıcı yeniden doğrulayamaz.                                      | `useAuth.signOut`: bu kodda veri silindikten sonra oturum kapatılıyor (geriye boş anonim Auth kaydı kalır). Başka hatalarda davranış aynı.                                                                                                            |
+| **Kamera yeni rotaya oturmuyordu:** effect `selected.id`'ye bağlıydı, kimlikler her hesapta `route-0`'dan yeniden veriliyor.                                                                         | `RouteLayer`: effect rota NESNESİNE bağlı (`useRoutes`'ta memo'lu). Süre balonunun `key`'ine süre eklendi (marker bitmap tuzağı — aynı kimlikli yeni rotada eski süre kalıyordu).                                                                     |
+| **Çift "Yol Tarifi" paneli:** rota açıkken koridor istasyonu kartından "Yol tarifi" → `[home, directions, directions]`; ✕ rotayı siliyor, altta boş panel kalıyordu.                                 | `sheetReducer.replaceTop`: üstün altındaki panel aynı türdense onunla birleşir (`push`'un "aynı tür derinleştirmez" kuralının karşılığı).                                                                                                             |
+| **Konum yokken rota sessizce hesaplanmıyordu:** panel rotasız, yükleme göstergesiz, hatasız kalıyor; konum gelince de denenmiyordu.                                                                  | `useRoutePlanner`: konum geldiği anda BİR kez hesaplıyor (koşul yükleme/hata/sonuç varken kapalı). Panel o sırada "Konumun henüz alınamadı — başlangıç seç" satırı gösteriyor. Durak ekle/kaldır artık isteği durum güncelleyicisinin içinde atmıyor. |
+| **Manevra mesafesi iki ayrı cetvel:** adım sonları OSRM mesafelerinden, ilerleme polyline haversine'inden (olası; uzun rotada yüz metre mertebesinde).                                               | `routeMetrics`: adım sonları polyline uzunluğuna ölçekleniyor.                                                                                                                                                                                        |
+| "Konumum" seçimi "Son Arananlar"a eski koordinatla yazılıyordu.                                                                                                                                      | `SearchPanel`: kaydedilmiyor.                                                                                                                                                                                                                         |
+| Firestore çevrimdışı hatası (`unavailable`) "Bir şeyler ters gitti" oluyordu.                                                                                                                        | `toUserMessage`: çevrimdışı mesajı.                                                                                                                                                                                                                   |
+| "Harita yapılandırılmamış" ekranı Android'de iOS anahtarını ve `npm run ios`'u söylüyordu.                                                                                                           | Platforma göre anahtar adı ve komut.                                                                                                                                                                                                                  |
+
+**Düzeltilmedi (karar gerekiyor):** Türkiye görünümündeki il balonu sayıları
+(`useMapStations`, `meta/provinceStationCounts`) etkin kategori/güç/uyumluluk
+filtresini yok sayıyor — HPC çipi açıkken İstanbul yine ~2.700 gösteriyor.
+Doğru sayı için önbelleğe tür bazlı sayılar yazılmalı (`province-counts`
+script'i) ya da filtre açıkken sayı gizlenmeli; ikisi de ürün kararı.
+
+**İncelemede görülen, bu turda dokunulmayan küçükler:** tanınmayan soket tipi
+(`other`, ör. CCS1) `stationTiers`/`stationMatchesTier`'da AC sayılıyor;
+`setDoc`/`deleteDoc` çevrimdışıyken hiç çözülmediği için puan gönderme düğmesi
+dönmeye devam ediyor; `useAreaStations`, `usePlaceSearch`, `MapAppButtons` ve
+`invalidateProvince` artık hiçbir yerden çağrılmıyor; sürüşte bir durağa
+yaklaşırken (sıradaki adım ara `arrive`) manevra bandı boş kalıyor.
+
+**Sahiplik istisnası:** `src/services/{routeStations,errors}.ts`,
+`src/store/authStore.ts`, `src/hooks/useAuth.ts` Mirza'nın katmanında; kullanıcı
+(Selim) tüm uygulamanın taranıp düzeltilmesini istedi. **Mirza'ya haber verilmeli.**
+
+**Simülatör testinde bulunan ek hata — açılışta pinler çizilmiyordu:**
+`HomeMap`'in ilk odaklanması animasyonsuz (`duration: 0`); harita ilk kez boşa
+çıkmadan verilirse Google haritası yeni bölgeyi BİLDİRMİYOR, gelen tek olay
+açılış çerçevesi (Türkiye geneli). Uygulama çerçeveyi o sanıp il balonu moduna
+düşüyordu: sokak seviyesinde pin yok, "İstasyonları görmek için yakınlaş" çipi
+var, haritayı kaydırınca düzeliyor. Geçici günlükle ölçüldü: 6 açılışın 4'ünde
+(Serdivan), İstanbul'da 5'te 1. Benim değişikliklerimden bağımsız, eski bir
+zamanlama yarışı — "açılışta istasyonlar gelmiyor, kaydırınca düzeliyor"
+(N16) belirtisinin de olası kaynağı. Düzeltme: odaklanmadan 400 ms ve 1500 ms
+sonra haritaya gerçek sınırları soruluyor (`getMapBoundaries`) ve durum
+farklıysa eşitleniyor (`src/screens/home/haritaBolgesi.ts`, saf + testli).
+Android'de denenmedi; eşitleme orada da zararsız.
+
+**Doğrulama:** dört kapı temiz (typecheck, lint, format, test — 55 dosya,
+398 test; 20'si bu turda eklendi). **iOS simülatörü (iPhone 17 Pro, iOS 26.5,
+Debug, konum İstanbul/Levent):** ilçe süzmesi (İstanbul · Ataşehir → yalnız
+Ataşehir), varış değişince kameranın yeni rotaya oturması ve süre balonunun
+güncellenmesi, koridor istasyonu kartından "Yol tarifi" → tek ✕ ile kapanma,
+konum izni yokken "Konumun henüz alınamadı" satırı + gizli takas düğmesi
+(çökme yok), izin/konum gelince rotanın kendiliğinden hesaplanması, açılışta
+bölge eşitlemesi, sürüş ekranının açılması (manevra bandı, koridor pinleri).
+**Android emülatörü (Pixel 9, API 36, Debug, konum İstanbul/Levent):** aynı
+akışlar denendi ve geçti — ilçe süzmesi, varış değişince kamera + süre balonu,
+koridor istasyonu kartından "Yol tarifi" → tek ✕, konum izni yokken "Konumun
+henüz alınamadı" satırı + gizli takas düğmesi, sürüş ekranı ve çıkış onayı.
+
+**Android testinde bulunan ek hata — geç gelen konum rota kamerasını
+eziyordu:** yol tarifi açıkken konum sonradan gelince (izin yeni verildi)
+rota hesaplanıp kamera rotaya oturuyor, hemen ardından `HomeMap`'in "ilk
+konuma odaklan" kilidi kamerayı kullanıcıya çekiyordu; rota ekran dışında
+kalıyordu. Düzeltme: `HomeMap.focusOnFirstFix` — yol tarifi açıkken
+(`planner.destination !== null`) odaklanma yapılmıyor, kilit yine tüketiliyor.
+Emülatörde aynı senaryo tekrarlandı, kamera rotada kaldı; iki platformda
+soğuk açılış odaklanması bozulmadı.
+
+**Simülatörde/emülatörde denenemeyenler:** "Tekrar dene" (ağ hatası
+gerekiyor), profil yeniden denemesi, misafir çıkışı, uzun rotada istasyon
+ilerlemesi ve manevra ölçeklemesi — bunlar yalnız testle doğrulandı. Android'de
+varış pininin başlık balonu yanındaki koridor pinini örtüyor (dokunulamıyor);
+bu turda dokunulmadı. Gerçek telefonda DENENMEDİ.

@@ -43,6 +43,9 @@ const KATEGORILER: YakindaBul[] = [
   { category: 'all', title: 'Tüm istasyonlar', icon: 'boltCar', tone: 'neutral' },
 ];
 
+/** Başlangıç için seçilen "Konumum" satırının kimliği — gerçek bir yer değil. */
+const KONUM_KIMLIGI = 'konum';
+
 const YER_TUTUCU: Record<SearchMode, string> = {
   explore: 'İstasyon veya yer ara',
   destination: 'Nereye?',
@@ -95,7 +98,9 @@ export default function SearchPanel({ mode, onPick, onDirections }: Props) {
     secim: { kind: 'station'; station: Station } | { kind: 'place'; place: PlaceResult },
   ) => {
     Keyboard.dismiss();
-    void sonAramaEkle(secim);
+    // "Konumum" bir arama sonucu değil, o anki GPS okuması: kaydedilirse "Son
+    // Arananlar"da eski koordinatla kalıcı bir yer gibi duruyordu.
+    if (!(secim.kind === 'place' && secim.place.id === KONUM_KIMLIGI)) void sonAramaEkle(secim);
     if (onPick) {
       onPick(secim);
       return;
@@ -152,7 +157,7 @@ export default function SearchPanel({ mode, onPick, onDirections }: Props) {
                     sec({
                       kind: 'place',
                       place: {
-                        id: 'konum',
+                        id: KONUM_KIMLIGI,
                         name: 'Konumum',
                         address: '',
                         coords: location.coords!,

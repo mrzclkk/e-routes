@@ -1,5 +1,6 @@
 import type { Coords, SortPreference, Station } from '@/types';
 import { distanceMeters } from '@/utils/geo';
+import { normalizeSearch } from '@/utils/text';
 
 export type Siralama = { anahtar: SortPreference; yon: 'asc' | 'desc' };
 
@@ -43,4 +44,23 @@ export function siraliIstasyonlar(
     if (db === null) return -1;
     return kucukOnce ? da - db : db - da;
   });
+}
+
+/**
+ * İlçe süzmesi: `districts` boşsa ilin tamamı; doluysa yalnız `town`'ı
+ * seçilenlerden biri olan istasyonlar. Karşılaştırma normalleştirilmiş
+ * (`normalizeSearch`): sağlayıcı ilçe adını ASCII yazabiliyor ("Kadikoy"),
+ * seçici Türkçe ("Kadıköy"). İlçesi bilinmeyen istasyon ilçe seçiliyken
+ * elenir — hangi ilçede olduğunu doğrulayamıyoruz.
+ *
+ * v1 `StationsScreen`'de vardı, V2'ye taşınırken düşmüştü: seçici ilçeyi
+ * çipte gösteriyor ama liste ilin tamamını veriyordu.
+ */
+export function ilceyeGoreSuz(
+  stations: readonly Station[],
+  districts: readonly string[],
+): Station[] {
+  if (districts.length === 0) return [...stations];
+  const secili = new Set(districts.map(normalizeSearch));
+  return stations.filter((s) => s.town !== null && secili.has(normalizeSearch(s.town.trim())));
 }
