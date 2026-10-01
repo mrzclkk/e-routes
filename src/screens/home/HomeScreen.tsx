@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IconCircle, ListRow, ListSection, LoadingOverlay, SheetHeader } from '@/components';
 import { useMapStations, useVehicles } from '@/hooks';
@@ -274,6 +274,11 @@ function HaritaDurumu({
 }
 
 function HaritaYapilandirilmamis() {
+  // Anahtar ve derleme komutu platforma göre ayrı: Android'de iOS adımlarını
+  // göstermek geliştiriciyi yanlış anahtarı doldurmaya yönlendiriyordu.
+  const android = Platform.OS === 'android';
+  const anahtar = android ? 'GOOGLE_MAPS_API_KEY_ANDROID' : 'GOOGLE_MAPS_API_KEY_IOS';
+  const komut = android ? 'npm run android' : 'npm run ios';
   return (
     <SafeAreaView style={styles.dolu} edges={['top', 'left', 'right']}>
       <View style={styles.govde}>
@@ -289,12 +294,12 @@ function HaritaYapilandirilmamis() {
           />
           <ListRow
             leading={<IconCircle icon="doc" tone="neutral" />}
-            title="2. GOOGLE_MAPS_API_KEY_IOS satırını doldur"
+            title={`2. ${anahtar} satırını doldur`}
             titleLines={2}
           />
           <ListRow
             leading={<IconCircle icon="doc" tone="neutral" />}
-            title="3. npm run ios ile yeniden derle"
+            title={`3. ${komut} ile yeniden derle`}
             titleLines={2}
           />
         </ListSection>
