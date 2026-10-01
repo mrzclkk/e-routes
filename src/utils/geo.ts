@@ -160,12 +160,22 @@ export const METRE_BASINA_DERECE = 111_320;
  */
 export function decimatePolyline(points: Coords[], hedef: number): Coords[] {
   if (points.length <= hedef || hedef < 2) return points;
-  const adim = (points.length - 1) / (hedef - 1);
-  const out: Coords[] = [];
-  for (let i = 0; i < hedef; i += 1) {
-    out.push(points[Math.round(i * adim)]);
-  }
-  return out;
+  return decimateIndices(points.length, hedef).map((i) => points[i]);
+}
+
+/**
+ * `decimatePolyline`'ın tuttuğu köşelerin ÖZGÜN dizideki indeksleri.
+ *
+ * Seyreltilmiş kopyanın kümülatif mesafesini özgün rotanınkinden okumak için:
+ * seyreltme virajları kestiği için kopyanın kendi uzunluğu daha kısa çıkıyor
+ * ve fark yol boyunca birikiyor (480 km'lik virajlı rotada ~10 km ölçüldü).
+ * İlerlemeyi özgün rotanın metresiyle ifade etmek isteyen çağıran,
+ * `indeksler.map((i) => cumulative[i])` kullanır.
+ */
+export function decimateIndices(length: number, hedef: number): number[] {
+  if (length <= hedef || hedef < 2) return Array.from({ length }, (_, i) => i);
+  const adim = (length - 1) / (hedef - 1);
+  return Array.from({ length: hedef }, (_, i) => Math.round(i * adim));
 }
 
 /** Enlem/boylam sınır kutusu. */
