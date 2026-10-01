@@ -22,7 +22,15 @@ afterEach(() => {
 describe('tema — Android tasarım dili (spec 2026-09-25)', () => {
   it("Android'de başlıkların harf aralığı 0", async () => {
     const { type } = await temaYukle('android');
-    for (const ad of ['display', 'title', 'subtitle', 'largeTitle', 'title2'] as const) {
+    for (const ad of [
+      'display',
+      'title',
+      'subtitle',
+      'largeTitle',
+      'title2',
+      'sheetTitle',
+      'sectionTitle',
+    ] as const) {
       expect(type[ad].letterSpacing, ad).toBe(0);
     }
   });
@@ -34,6 +42,22 @@ describe('tema — Android tasarım dili (spec 2026-09-25)', () => {
     expect(type.subtitle.letterSpacing).toBe(-0.2);
     expect(type.largeTitle.letterSpacing).toBe(-0.4);
     expect(type.title2.letterSpacing).toBe(-0.26);
+    expect(type.sheetTitle.letterSpacing).toBe(-0.4);
+    expect(type.sectionTitle.letterSpacing).toBe(-0.2);
+  });
+
+  it('panel başlığı 28/34 yarı kalın, bölüm başlığı 20/25 yarı kalın', async () => {
+    const { type } = await temaYukle('ios');
+    expect(type.sheetTitle).toMatchObject({ fontSize: 28, lineHeight: 34, fontWeight: '600' });
+    expect(type.sectionTitle).toMatchObject({ fontSize: 20, lineHeight: 25, fontWeight: '600' });
+    expect(type.title2.fontWeight).toBe('600');
+  });
+
+  it("Android'de yarı kalın başlıklar 700: 500/600 normal çiziliyor (ölçüldü 2026-10-01)", async () => {
+    const { type } = await temaYukle('android');
+    for (const ad of ['sheetTitle', 'sectionTitle', 'title2'] as const) {
+      expect(type[ad].fontWeight, ad).toBe('700');
+    }
   });
 
   it('ripple rengi tanımlı', async () => {

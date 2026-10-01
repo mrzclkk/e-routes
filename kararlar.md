@@ -898,6 +898,7 @@ olmayan, sonradan doğan dosyalar:
 | `KlavyeBitti`, `Input`, `ListInputRow`, `VehicleFormScreen`, `SettingsScreen`, `RateStationScreen`                       | Selim              | **Selim**        | 2026-09-30 klavye düzeltmesi: iOS sayı klavyesinde "bitti" tuşu yok, formSheet'te `KeyboardAvoidingView` yanlış ölçüyordu. Mirza (kullanıcının telefonda gördüğü hata üzerine) ortak `KlavyeBitti` çubuğunu ve üç form ekranında `automaticallyAdjustKeyboardInsets`/`keyboardDismissMode` eklerini yaptı. Sahiplik Selim'de kalıyor. Ayrıntı: "2026-09-30 — Klavye kapatılamıyordu".                                                                                                                |
 | `DirectionsPanel`, `useRoutePlanner`, `SortableRows`+`index`, `Icon`, `utils/{reorder,routeOrder}` (yeni)                | Selim / Mirza      | **Selim**        | 2026-09-30 durak sıralama + cila: Mirza (kullanıcı isteğiyle) yol tarifine sürükle-bırak sıralamayı (`SortableRows`), `moveWaypoint(from, to)`'yu ve saf `reorderRouteChain`/`moveItem`'i ekledi; `swap` durakları ters çeviriyor; çipler rota kartlarının altına alındı. Sahiplik Selim'de kalıyor. Ayrıntı: "2026-09-30 — Yol tarifinde durakları sıralama".                                                                                                                                       |
 | `SheetHeader`, `MapSheet`, `SheetContext`, `theme`, 4 panel (`Category/StationList/RouteStations/Directions`)            | Selim / Mirza      | **Selim**        | 2026-09-30 kapalı çekmece başlığı: Mirza (kullanıcı ekran görüntüsüyle bildirdi) `SheetHeader`'ı basamağa göre kompakt yaptı (+ `compactSubtitle` özeti, 4 panel besliyor), `MapSheet` bağlam sağlıyor, `SheetContext` yeni `sheet.collapsedBodyHeight` tokenını kullanıyor. Sahiplik Selim'de kalıyor, Selim'e haber verilmeli. Ayrıntı: "2026-09-30 — Kapalı çekmecede başlık".                                                                                                                    |
+| `SheetHeader`, `SectionHeader`, `Sheet`, `theme` (tipografi tokenları)                                                   | Selim / Mirza      | **Selim**        | 2026-10-01 başlık tipografisi: Mirza (kullanıcı "34 pt kalın başlıklar kaba duruyor" dedi) sayfa başlığını `sheetTitle`'a (28/34, 600), bölüm ve kapalı çekmece başlığını `sectionTitle`'a (20/25, 600) aldı; `title2` 700→600; Sheet.tsx modal başlığı da `sheetTitle`. Sahiplik Selim'de kalıyor, Selim'e haber verilmeli. Ayrıntı: "2026-10-01 — Başlık tipografisi".                                                                                                                             |
 
 Hatırlatma: `src/types/` tiplerini **Mirza tanımlar**, Selim sadece kullanır.
 
@@ -5085,3 +5086,32 @@ kapalı hâli değişmedi. Android emülatör (release): Yol Tarifi ve İstasyon
 sürükleme SIRASINDAKİ ara kareler (araç yalnız bırakma sonrası kare alıyor: 0–0.5 arası çapraz solma), kapalı basamaktan ÇEKMECE
 İÇİNDEN yeni panel açma (Yer/İstasyon kartı ilk karelerde kompakt gelip büyüyebilir), TalkBack/VoiceOver okuması, çok büyük yazı
 boyutu (Dynamic Type) — orada iki satırlık başlık orta basamakta `maxHeight` 400 sınırına kadar serbest.
+
+## 2026-10-01 — Başlık tipografisi: 34 pt kalın başlıklar ağır duruyordu (Mirza, kullanıcı bildirdi)
+
+Kullanıcı Araçlarım ekran görüntüsüyle bildirdi: 34 pt kalın büyük başlık "modern değil, kaba" duruyor ve tutamağa
+yapışık; "bu şekilde olan tüm yazıları düzenle". **Yapılan** (`src/theme/index.ts`, `SheetHeader`, `SectionHeader`, `Sheet`):
+
+| Token / yer                                                                               | Önce                    | Sonra                                                                                   |
+| ----------------------------------------------------------------------------------------- | ----------------------- | --------------------------------------------------------------------------------------- |
+| `sheetTitle` (yeni): sayfa/panel başlığı (Araçlarım, Tercihler, İstasyonlar, Yol Tarifi…) | `largeTitle` 34/41, 700 | 28/34, 600 (Android 700), iOS aralık -0.4                                               |
+| `sectionTitle` (yeni): bölüm başlığı ("Yakındaki İstasyonlar ›"), kapalı çekmece başlığı  | `title2` 22/28, 700     | 20/25, 600 (Android 700), iOS aralık -0.2 (`subtitle` ile aynı ölçü; rol adı için ayrı) |
+| `title2`: hesap adı, avatar harfi, rota kartı süresi                                      | 700                     | 600 (Android 700)                                                                       |
+| Ortalı başlık (`ortaBaslik`, yer/istasyon kartı)                                          | 700                     | 600                                                                                     |
+| `Sheet.tsx` (modal seçici başlığı)                                                        | `title` 28/34, 700      | `sheetTitle` (aynı ölçü, tüm 28 pt başlıklar artık 600)                                 |
+| `DuranBaslik` (native formSheet)                                                          | üst dolgu yok           | `paddingTop: spacing.md`: sistem tutamağı başlığa yapışıktı                             |
+
+`largeTitle` (34/700) KALDI: giriş logosu (`AuthLayout`), sürüş manevra mesafesi (`ManeuverBanner`, sürüşte okunurluk), puan ortalaması
+(`StationDetailContent`). Test: `tests/theme.test.ts` iki yeni tokenın boyut/ağırlığını ve Android'de aralık 0'ı sabitler.
+Önceki girişteki ("Kapalı çekmecede başlık") "kompakt `large` başlık 22 pt `title2`" artık **20 pt `sectionTitle`**.
+
+**Android'de 500 ve 600 NORMAL çiziliyor (emülatörde ölçüldü):** ilk sürümde `600` iOS'ta güzeldi ama Android'de "Yakındaki İstasyonlar"
+satır metniyle aynı kalınlıkta çıkıp hiyerarşiyi siliyordu. `sans-serif` ailesi Android'de yalnız 400 ve 700'ü ayırıyor; 500 ve 600
+denendi, ikisi de normal; 700 kalın. Çözüm: `theme`'de tek sabit `YARI_KALIN = Platform.select({ ios: '600', default: '700' })`, yeni
+başlık stilleri (`sheetTitle`, `sectionTitle`, `title2`, `ortaBaslik`) bunu kullanıyor (`'600'` elle yazma). Test Android'de 700'ü sabitliyor.
+**Mevcut `headline` (17/600) bu yüzden Android'de zaten normal çiziliyor**: önceden var olan durum, dokunulmadı.
+
+**Doğrulama:** iOS simülatör (iPhone 17 Pro, debug): Araçlarım, Tercihler, Hesap (profil adı), İstasyonlar (açık + kapalı), ev bölüm
+başlıkları. Android emülatör (release): ev bölüm başlıkları (500/600'de normal, 700'de kalın görüldü), Tercihler ve profil (Misafir) başlığı
+kalın; formSheet üst boşluğu (`duranUst` 12 pt) iki platformda dengeli, N9'daki küçük üst boşluk bozulmadı. **Görülmeyenler:** Harita
+Modları/Filtreler/Hesap Ayarları/Araç ekle tek tek (aynı bileşen), `Sheet.tsx` modalı, gerçek cihaz.

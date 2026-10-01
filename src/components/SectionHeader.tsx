@@ -17,7 +17,7 @@ type Props = {
 export default function SectionHeader({ title, onPress, actionLabel, onAction, style }: Props) {
   const baslik = (
     <View style={styles.baslik}>
-      <Text style={[typeScale.title2, styles.baslikMetni]} accessibilityRole="header">
+      <Text style={[typeScale.sectionTitle, styles.baslikMetni]} accessibilityRole="header">
         {title}
       </Text>
       {onPress ? (

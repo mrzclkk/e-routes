@@ -20,7 +20,7 @@ const KOMPAKT_BITIS = 0.25;
 const TAM_BASLANGIC = 0.25;
 const TAM_BITIS = 0.5;
 /**
- * Satır yüksekliği sınırı ilk %10'da kalkıyor: iki satırlık tam başlık ~98 pt.
+ * Satır yüksekliği sınırı ilk %10'da kalkıyor: iki satırlık tam başlık ~84 pt (2×34 + dolgu).
  * Bu aralıkta çekmece henüz ~95 pt görünür, başlığın altındaki içerik daha
  * gözükmüyor — büyüme fark edilmez; kompakt başlık satırın ÜSTÜNE sabit (aşağıda).
  */
@@ -64,7 +64,7 @@ type Props = {
  * Apple Haritalar sayfa başlığı (V2).
  *
  * Harita çekmecesinin (`MapSheet`) içindeyse başlık BASAMAĞA GÖRE değişir:
- * küçük basamak yalnız 56 pt'lik bir kapsül, 34 pt'lik büyük başlık onu
+ * küçük basamak yalnız 56 pt'lik bir kapsül, 28 pt'lik sayfa başlığı + dolgu onu
  * dolduruyor ve iki satıra sarılan başlıklar ("Rota Üzerindeki İstasyonlar")
  * taşıyordu. Kapalıyken tek satırlık kompakt başlık (`subtitle` gizli; yalnız
  * `compactSubtitle` verilirse altında tek satır özet), orta/büyük basamakta eski
@@ -86,9 +86,9 @@ function Kapat({ onClose }: { onClose?: () => void }) {
 function DuranBaslik({ title, subtitle, layout, onClose, leading, style }: Props) {
   if (layout === 'large') {
     return (
-      <View style={[styles.satir, style]}>
+      <View style={[styles.satir, styles.duranUst, style]}>
         <View style={styles.buyukMetin}>
-          <Text style={typeScale.largeTitle} accessibilityRole="header" numberOfLines={2}>
+          <Text style={typeScale.sheetTitle} accessibilityRole="header" numberOfLines={2}>
             {title}
           </Text>
           {subtitle ? <Text style={typeScale.subheadline}>{subtitle}</Text> : null}
@@ -170,7 +170,7 @@ function CekmeceBasligi({
         <Animated.View style={[buyuk ? undefined : styles.ortaMetinIci, tamStili]}>
           <Text
             style={
-              buyuk ? typeScale.largeTitle : [typeScale.headline, styles.ortali, styles.ortaBaslik]
+              buyuk ? typeScale.sheetTitle : [typeScale.headline, styles.ortali, styles.ortaBaslik]
             }
             accessibilityRole="header"
             accessibilityLabel={compactSubtitle ? `${title}, ${compactSubtitle}` : undefined}
@@ -209,7 +209,7 @@ function CekmeceBasligi({
             buyuk
               ? ozetli
                 ? styles.kompaktBaslikOzetli
-                : typeScale.title2
+                : typeScale.sectionTitle
               : [typeScale.headline, styles.ortali, styles.ortaBaslik]
           }
           numberOfLines={1}
@@ -241,13 +241,21 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     paddingVertical: spacing.sm,
   },
+  // Native formSheet'te sistem tutamağı başlığa yapışık duruyordu: üstte nefes payı.
+  duranUst: { paddingTop: spacing.md },
   buyukMetin: { flex: 1 },
   yan: { width: HIT_SLOP_MIN, alignItems: 'flex-start' },
   sag: { alignItems: 'flex-end' },
   ortaMetin: { flex: 1, alignItems: 'center' },
   ortaMetinIci: { alignItems: 'center', alignSelf: 'stretch' },
   ortali: { textAlign: 'center' },
-  ortaBaslik: { fontSize: 20, lineHeight: 25, fontWeight: '700' },
+  // `typeScale.sectionTitle` ile aynı ölçü; `headline` ile birleşince üstüne yazılıyor.
+  ortaBaslik: {
+    fontSize: 20,
+    lineHeight: 25,
+    fontWeight: typeScale.sectionTitle.fontWeight,
+    letterSpacing: typeScale.sectionTitle.letterSpacing,
+  },
   // Satır düzeyinde, üstte sabit; yükseklik kapalı basamağın görünen kutusu.
   kompaktKatman: {
     position: 'absolute',
@@ -257,7 +265,7 @@ const styles = StyleSheet.create({
   },
   // Kenar payları: `large` sağında ✕ (36) + boşluk; `centered` iki yanında 44'lük yan kutu + boşluk.
   // Özetli kompakt başlık: 20/24 + özet 15/20 = 44 pt, 56 pt'lik kutuya sığar.
-  kompaktBaslikOzetli: { ...typeScale.title2, fontSize: 20, lineHeight: 24 },
+  kompaktBaslikOzetli: { ...typeScale.sectionTitle, lineHeight: 24 },
   // Özet satırı boşken de 20 pt yer tutar: özet yüklenince başlık yerinden oynamasın.
   kompaktOzet: { minHeight: 20 },
   kompaktBuyuk: { left: 0, right: 36 + spacing.md },
