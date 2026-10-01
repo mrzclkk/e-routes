@@ -139,21 +139,12 @@ export default function RouteLayer({
       })}
 
       {selected && baslangicNoktasi ? (
-        <HaritaPini
-          coordinate={baslangicNoktasi}
-          anchor={{ x: 0.5, y: 0.5 }}
-          title={planner.originLabel}
-        >
+        <HaritaPini coordinate={baslangicNoktasi} anchor={{ x: 0.5, y: 0.5 }}>
           <RouteStartDot />
         </HaritaPini>
       ) : null}
       {planner.destination ? (
-        <HaritaPini
-          coordinate={planner.destination.coords}
-          title={planner.destination.name}
-          anchor={{ x: 0.5, y: 1 }}
-          zIndex={3}
-        >
+        <HaritaPini coordinate={planner.destination.coords} anchor={{ x: 0.5, y: 1 }} zIndex={3}>
           <RouteEndPin />
         </HaritaPini>
       ) : null}

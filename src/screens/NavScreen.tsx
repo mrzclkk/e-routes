@@ -675,17 +675,12 @@ function NavRehber({
         {/* Rotanın iki ucu. İşaretsizken çizgi haritada "boşlukta başlayıp
             boşlukta biten" bir şerit gibi duruyordu (kullanıcı geri
             bildirimi); Rota ekranındaki işaretin aynısı. */}
-        <HaritaPini
-          coordinate={route.points[0]}
-          anchor={{ x: 0.5, y: 0.5 }}
-          title="Rota başlangıcı"
-        >
+        <HaritaPini coordinate={route.points[0]} anchor={{ x: 0.5, y: 0.5 }}>
           <RouteStartDot />
         </HaritaPini>
         <HaritaPini
           coordinate={route.points[route.points.length - 1]}
           anchor={{ x: 0.5, y: 1 }}
-          title="Varış"
           zIndex={3}
         >
           <RouteEndPin />
