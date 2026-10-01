@@ -5235,3 +5235,30 @@ başlık stilleri (`sheetTitle`, `sectionTitle`, `title2`, `ortaBaslik`) bunu ku
 başlıkları. Android emülatör (release): ev bölüm başlıkları (500/600'de normal, 700'de kalın görüldü), Tercihler ve profil (Misafir) başlığı
 kalın; formSheet üst boşluğu (`duranUst` 12 pt) iki platformda dengeli, N9'daki küçük üst boşluk bozulmadı. **Görülmeyenler:** Harita
 Modları/Filtreler/Hesap Ayarları/Araç ekle tek tek (aynı bileşen), `Sheet.tsx` modalı, gerçek cihaz.
+
+## 2026-10-01 — Harita kaydırma çekmeceyi etkilemiyor; harita payı yumuşak geçiyor (Selim, kullanıcı bildirdi)
+
+**Belirti (telefon, Release):** "Haritayı kaydırınca ortalık karışıyor, çekmece
+kapanıyor" + "çekmeceyi kaydırınca haritanın odağı bir anda atıyor".
+
+**Kök neden:** İkisi de aynı zincir. (1) `onPanDrag` → `mapGesture` ana
+sayfa/aramada çekmeceyi kapsüle indiriyordu (V2'den beri bilinçli, "Apple
+gibi"). (2) Haritanın alt payı (`mapPadding`) basamağa bağlı; pay değişince
+Google haritası görünür merkezi ANİMASYONSUZ kaydırıyor — küçük↔orta arasında
+tek karede ~146 pt sıçrama (simülatörde ölçüldü: mavi nokta y 885 → 550).
+Üstelik gorhom `onChange`'i animasyon BİTİNCE verdiği için sıçrama, çekmece
+yerine oturduktan sonra geliyordu.
+
+**Kararlar:**
+
+| Konu            | Karar                                                                                                                                                                                                                                                                                                                 |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Harita kaydırma | Çekmeceyi ETKİLEMEZ (kullanıcı seçti: "yerinde kalsın"). Yalnız konum takibi kapanır. `mapGesture` eylemi reducer'dan ve testten kaldırıldı. Yukarıdaki "Açılış basamağı" notundaki "haritayı kaydırınca kapsüle iner" cümlesi artık geçerli değil.                                                                   |
+| Pay geçişi      | `HomeMap` → `useYumusakPay`: alt pay hedefe `motion.duration.slow` (350 ms) içinde kübik yavaşla-hızlan-yavaşla ile kare kare gider (`yumusakAraDeger`, saf, testli). `react-native-maps`'te payı animasyonla verme yolu yok; kare başına birkaç pt'lik kayma göze sürekli hareket. "Hareketi azalt" açıksa tek adım. |
+| Zamanlama       | `MapSheet.onAnimate` → `sayfaErkenBildirimi`: kullanıcı çekmeceyi bırakınca hedef basamak animasyon BAŞLARKEN reducer'a yazılır; harita çekmeceyle birlikte kayar. Programla gönderilen snap sürerken yazılmaz (reducer zaten biliyor).                                                                               |
+
+**Doğrulama (simülatör, Release, video kare analizi 60 fps):** çekmece
+bırakıldığı karede harita kaymaya başlıyor, ~300 ms'de oturuyor (528 → 490 →
+459 → 425 → 403 → 389 → 386); eskiden tek kare. Pine dokununca kamera odağı
+pay animasyonuyla çakışmıyor (pin görünür alanın ortasında). Harita kaydırınca
+çekmece orta basamakta / kart açık kalıyor. **Telefonda henüz denenmedi.**

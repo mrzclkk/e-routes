@@ -51,18 +51,6 @@ test('pop home altına inmez; reset yalnız home bırakır', () => {
   expect(s.stack).toEqual([{ panel: { kind: 'home' }, detent: 'collapsed' }]);
 });
 
-test('harita jesti: home/search küçülür, kart büyükse ortaya iner, ortadaysa kalır', () => {
-  const arama = sheetReducer(INITIAL_SHEET, push({ kind: 'search', mode: 'explore' }));
-  expect(topEntry(sheetReducer(arama, { type: 'mapGesture' })).detent).toBe('collapsed');
-  const buyukKart = sheetReducer(
-    INITIAL_SHEET,
-    push({ kind: 'station', station: station('a') }, 'large'),
-  );
-  expect(topEntry(sheetReducer(buyukKart, { type: 'mapGesture' })).detent).toBe('medium');
-  const ortaKart = sheetReducer(INITIAL_SHEET, push({ kind: 'station', station: station('a') }));
-  expect(sheetReducer(ortaKart, { type: 'mapGesture' })).toBe(ortaKart);
-});
-
 test('setDetent aynı değerde aynı nesneyi döndürür (gereksiz render yok)', () => {
   expect(sheetReducer(INITIAL_SHEET, { type: 'setDetent', detent: 'medium' })).toBe(INITIAL_SHEET);
 });
@@ -98,4 +86,16 @@ test('sayfa bildirimi: programla gönderilen snap beklenirken eski onChange yok 
   // Kullanıcı başka basamağa sürükledi → bekleme düşer, sonraki onChange kabul.
   expect(sayfaAnimasyonuBasladi(2, 1)).toBeNull();
   expect(sayfaAnimasyonuBasladi(null, 1)).toBeNull();
+});
+
+test('kullanıcı sürüklemesi: hedef basamak animasyon BAŞLARKEN bildirilir (harita payı sayfayla birlikte kaysın)', async () => {
+  const { sayfaErkenBildirimi } = await import('@/utils/sheetPanels');
+  // Bekleyen yok (kullanıcı sürükledi), hedef son bildirilenden farklı → bildir.
+  expect(sayfaErkenBildirimi(null, 0, 1)).toBe(1);
+  // Zaten o basamak biliniyor → bildirme (gereksiz render yok).
+  expect(sayfaErkenBildirimi(null, 1, 1)).toBeNull();
+  // Programla gönderilen snap sürüyor → reducer zaten biliyor.
+  expect(sayfaErkenBildirimi(2, 0, 2)).toBeNull();
+  // Geçersiz hedef (kapanma) → bildirme.
+  expect(sayfaErkenBildirimi(null, 1, -1)).toBeNull();
 });
