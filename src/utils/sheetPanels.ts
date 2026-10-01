@@ -36,8 +36,7 @@ export type SheetAction =
   | { type: 'replaceTop'; panel: Panel; detent?: SheetDetent }
   | { type: 'pop' }
   | { type: 'reset'; detent?: SheetDetent }
-  | { type: 'setDetent'; detent: SheetDetent }
-  | { type: 'mapGesture' };
+  | { type: 'setDetent'; detent: SheetDetent };
 
 export const DEFAULT_DETENT: Record<Panel['kind'], SheetDetent> = {
   home: 'collapsed',
@@ -55,8 +54,10 @@ export const INDEX_DETENT: readonly SheetDetent[] = ['collapsed', 'medium', 'lar
 
 /**
  * Açılış ORTA basamakta: kullanıcı uygulamayı açar açmaz yakındaki
- * istasyonları görüyor. Yalnız arama kutusu isteyen aşağı çeker (ya da
- * haritayı kaydırır — `mapGesture` home'u `collapsed`'a indirir).
+ * istasyonları görüyor. Yalnız arama kutusu isteyen aşağı çeker. Haritayı
+ * kaydırmak sayfayı ETKİLEMEZ (2026-10-01, kullanıcı kararı): eskiden
+ * `mapGesture` home'u `collapsed`'a indiriyordu, telefonda "ortalık karışıyor,
+ * çekmece kapanıyor" diye bildirildi.
  */
 export const INITIAL_SHEET: SheetState = {
   stack: [{ panel: { kind: 'home' }, detent: 'medium' }],
@@ -101,15 +102,6 @@ export function sheetReducer(state: SheetState, action: SheetAction): SheetState
       return ust.detent === action.detent
         ? state
         : ustuDegistir(state, { ...ust, detent: action.detent });
-    case 'mapGesture': {
-      const hedef: SheetDetent =
-        ust.panel.kind === 'home' || ust.panel.kind === 'search'
-          ? 'collapsed'
-          : ust.detent === 'large'
-            ? 'medium'
-            : ust.detent;
-      return hedef === ust.detent ? state : ustuDegistir(state, { ...ust, detent: hedef });
-    }
   }
 }
 
@@ -154,4 +146,23 @@ export function sayfaDegistiBildirimi(
  */
 export function sayfaAnimasyonuBasladi(bekleyen: number | null, hedefIndex: number): number | null {
   return bekleyen !== null && hedefIndex === bekleyen ? bekleyen : null;
+}
+
+/**
+ * Kullanıcı sayfayı sürükleyip bıraktığında hedef basamağı animasyon BAŞLARKEN
+ * reducer'a yazalım mı? gorhom `onChange`'i animasyon BİTİNCE veriyor; harita
+ * alt payı basamağa bağlı olduğu için harita, sayfa yerine oturduktan SONRA
+ * kayıyordu. Erken bildirimle ikisi birlikte hareket eder.
+ *
+ * Dönen: bildirilecek basamak indeksi ya da `null` (bildirme). Programla
+ * gönderilen snap sürerken (`bekleyen`) reducer hedefi zaten biliyor.
+ */
+export function sayfaErkenBildirimi(
+  bekleyen: number | null,
+  bildirilen: number,
+  hedefIndex: number,
+): number | null {
+  if (bekleyen !== null) return null;
+  if (hedefIndex < 0 || hedefIndex >= INDEX_DETENT.length) return null;
+  return hedefIndex === bildirilen ? null : hedefIndex;
 }
