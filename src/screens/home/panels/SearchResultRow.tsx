@@ -1,6 +1,7 @@
-import { StyleSheet, Text } from 'react-native';
-import { CircleButton, IconCircle, ListRow, type IconName } from '@/components';
+import { StyleSheet, Text, View } from 'react-native';
+import { CircleButton, IconCircle, ListRow, TurEtiketleri, type IconName } from '@/components';
 import type { PlaceKind } from '@/services';
+import { stationTiers } from '@/store/stationFilters';
 import type { SearchResult, Station } from '@/types';
 import { formatDistance } from '@/utils/geo';
 import { distinctOperator, normalizeSearch } from '@/utils/text';
@@ -75,6 +76,9 @@ export default function SearchResultRow({
   if (result.kind === 'station') {
     const { station } = result;
     const alt = [mesafe, distinctOperator(station), station.town].filter(Boolean).join(' · ');
+    // Sağ sütun: güç + istasyonun barındırdığı türler (AC / DC / HPC). İkon tek
+    // renk olduğu için türleri etiketler söylüyor (bkz. `TurEtiketleri`).
+    const turler = stationTiers(station);
     return (
       <ListRow
         first={first}
@@ -82,18 +86,29 @@ export default function SearchResultRow({
         title={station.name}
         subtitle={alt || 'Operatör bilinmiyor'}
         trailing={
-          station.maxPowerKw !== null ? (
+          station.maxPowerKw !== null || turler.length > 0 ? (
             // `flexShrink`: satırdaki tek öğe grubu (`ListRow.govde`) bunu
             // varsayılan olarak büzmüyor (RN'de flex öğeleri `flexShrink: 0`
             // ile başlar, CSS'in aksine) — büyük metin boyutunda ya da uzun
             // istasyon adında kW değeri kartın dışına taşabiliyordu.
-            <Text style={[typeScale.data, styles.guc]} numberOfLines={1}>
-              {Math.round(station.maxPowerKw)} kW
-            </Text>
+            <View style={styles.sag}>
+              {station.maxPowerKw !== null ? (
+                <Text style={typeScale.data} numberOfLines={1}>
+                  {Math.round(station.maxPowerKw)} kW
+                </Text>
+              ) : null}
+              <TurEtiketleri tiers={turler} />
+            </View>
           ) : undefined
         }
         onPress={onPress}
-        accessibilityLabel={`İstasyon: ${station.name}${mesafe ? `, ${mesafe}` : ''}`}
+        accessibilityLabel={[
+          `İstasyon: ${station.name}`,
+          mesafe,
+          turler.map((t) => t.toUpperCase()).join(' ve ') || null,
+        ]
+          .filter(Boolean)
+          .join(', ')}
         titleNode={query ? <VurguluBaslik metin={station.name} sorgu={query} /> : undefined}
       />
     );
@@ -127,5 +142,5 @@ export default function SearchResultRow({
 
 const styles = StyleSheet.create({
   kalin: { fontWeight: '700' },
-  guc: { flexShrink: 1 },
+  sag: { flexShrink: 1, alignItems: 'flex-end', gap: 3 },
 });
