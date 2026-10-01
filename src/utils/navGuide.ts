@@ -34,11 +34,21 @@ export interface RouteMetrics {
 export function routeMetrics(route: Route): RouteMetrics {
   const cumulative = cumulativeAlong(route.points);
   const totalMeters = cumulative[cumulative.length - 1] ?? 0;
+  // Adım sonları, ilerlemenin ölçüldüğü cetvele (`cumulative`) ÖLÇEKLENİR.
+  // OSRM'in adım mesafeleri ile bizim polyline kümülatifimiz aynı yolu iki ayrı
+  // ölçüyle veriyor (OSRM kendi Dünya yarıçapını ve tam hassasiyetli geometriyi
+  // kullanıyor; biz 1e-5'e yuvarlanmış polyline üzerinde haversine). Fark
+  // binde birin altında ama yol boyunca birikiyor: yüzlerce km'lik rotanın
+  // sonunda "300 m sonra sağa" yüz metreden fazla şaşabiliyordu. Ölçekleyince
+  // son adımın sonu tam rota uzunluğuna denk geliyor.
+  let adimToplami = 0;
+  for (const s of route.steps) adimToplami += s.distanceMeters;
+  const olcek = adimToplami > 0 && totalMeters > 0 ? totalMeters / adimToplami : 1;
   const stepEndMeters: number[] = [];
   let acc = 0;
   for (const s of route.steps) {
     acc += s.distanceMeters;
-    stepEndMeters.push(acc);
+    stepEndMeters.push(acc * olcek);
   }
   return { cumulative, totalMeters, stepEndMeters };
 }

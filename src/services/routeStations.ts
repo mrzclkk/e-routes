@@ -6,6 +6,7 @@ import { passesAccessFilter, useStationFilters } from '@/store/stationFilters';
 import {
   boundingBox,
   cumulativeAlong,
+  decimateIndices,
   decimatePolyline,
   koridorIzdusumcusu,
   withinBoundingBox,
@@ -116,8 +117,16 @@ export async function findStationsAlongRoute(
   // taraması ise seyreltilmiş bir kopya üzerinden koşuyor — aşağıya bak.
   const cumulative = cumulativeAlong(route.points);
   const taramaNoktalari = decimatePolyline(route.points, TARAMA_NOKTA_HEDEFI);
+  // Seyreltilmiş köşelerin kümülatifi ÖZGÜN rotadan okunuyor, kopyanın kendi
+  // (virajları kestiği için daha kısa) uzunluğundan değil. Aksi hâlde
+  // `progressMeters` uzun rotada kilometrelerce geride kalıyordu: aşağıdaki
+  // `pointAtProgress` OSRM ölçümünü istasyonun gerisinden başlatıp sapmayı
+  // şişiriyor, sürüşte de (`aheadStations`, tam çözünürlüklü ilerlemeyle
+  // karşılaştırır) istasyon yanına varmadan listeden düşüyordu.
   const taramaCumulative =
-    taramaNoktalari === route.points ? cumulative : cumulativeAlong(taramaNoktalari);
+    taramaNoktalari === route.points
+      ? cumulative
+      : decimateIndices(route.points.length, TARAMA_NOKTA_HEDEFI).map((i) => cumulative[i]);
   const kutu = boundingBox(route.points, perpGate + BBOX_GUVENLIK_PAYI_M);
   const showRestricted = useStationFilters.getState().showRestricted;
 
