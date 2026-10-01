@@ -1,10 +1,10 @@
-import { useMemo, useState } from 'react';
+import { memo, useCallback, useMemo, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
-import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
+import { ActivityIndicator, StyleSheet, Text, View, type ListRenderItem } from 'react-native';
+import { BottomSheetFlashList } from '@gorhom/bottom-sheet';
 import {
   Chip,
-  ListSection,
+  ListSectionItem,
   ProvincePicker,
   SheetHeader,
   secimSor,
@@ -16,11 +16,9 @@ import { useHome } from '@/screens/home/HomeContext';
 import { useSheet } from '@/screens/home/SheetContext';
 import SearchResultRow from '@/screens/home/panels/SearchResultRow';
 import { categoryPredicate, passesStationFilters, useStationFilters } from '@/store/stationFilters';
-import { distanceMeters } from '@/utils/geo';
+import { siraliIstasyonlar, type MesafeliIstasyon, type Siralama } from '@/utils/stationListSort';
 import { colors, spacing, type as typeScale } from '@/theme';
-import type { SortPreference, Station } from '@/types';
-
-type Siralama = { anahtar: SortPreference; yon: 'asc' | 'desc' };
+import type { Station } from '@/types';
 
 const SIRALAMA_SECENEKLERI: { siralama: Siralama; etiket: string }[] = [
   { siralama: { anahtar: 'distance', yon: 'asc' }, etiket: 'Mesafe: yakından uzağa' },
@@ -31,11 +29,39 @@ const SIRALAMA_SECENEKLERI: { siralama: Siralama; etiket: string }[] = [
   { siralama: { anahtar: 'power', yon: 'asc' }, etiket: 'Güç: düşükten yükseğe' },
 ];
 
-function fiyatDegeri(price: string | null): number | null {
-  if (!price) return null;
-  const eslesme = price.replace(',', '.').match(/\d+(\.\d+)?/);
-  return eslesme ? Number(eslesme[0]) : null;
-}
+/**
+ * Tek liste satırı — `memo`: harita kaydırılınca/GPS gelince panel yeniden
+ * çizilir (`useHome` bağlamı değişiyor), ama satırın girdileri (aynı istasyon
+ * nesnesi, aynı mesafe, kararlı `onSelect`) değişmediyse satır atlanır.
+ */
+const IstasyonSatiri = memo(function IstasyonSatiri({
+  oge,
+  first,
+  last,
+  onSelect,
+}: {
+  oge: MesafeliIstasyon;
+  first: boolean;
+  last: boolean;
+  onSelect: (station: Station) => void;
+}) {
+  return (
+    <ListSectionItem first={first} last={last}>
+      <SearchResultRow
+        first={first}
+        result={{
+          kind: 'station',
+          id: oge.station.id,
+          station: oge.station,
+          distanceM: oge.distanceM,
+        }}
+        onPress={() => onSelect(oge.station)}
+      />
+    </ListSectionItem>
+  );
+});
+
+const anahtarCikar = (oge: MesafeliIstasyon) => oge.station.id;
 
 /**
  * İstasyonlar listesi (V2, spec "stationList") — v1 `StationsScreen`'in
@@ -74,22 +100,7 @@ export default function StationListPanel({
     const suzulmus = stations.filter(
       (s) => yuklem(s) && passesStationFilters(s, degerler, defaultVehicle?.connectorTypes),
     );
-    const kucukOnce = siralama.yon === 'asc';
-    const karsilastir = (a: number | null, b: number | null) => {
-      if (a === null && b === null) return 0;
-      if (a === null) return 1;
-      if (b === null) return -1;
-      return kucukOnce ? a - b : b - a;
-    };
-    return [...suzulmus].sort((a, b) => {
-      if (siralama.anahtar === 'distance') {
-        const da = location.coords ? distanceMeters(location.coords, a.coords) : null;
-        const db = location.coords ? distanceMeters(location.coords, b.coords) : null;
-        return karsilastir(da, db);
-      }
-      if (siralama.anahtar === 'power') return karsilastir(a.maxPowerKw, b.maxPowerKw);
-      return karsilastir(fiyatDegeri(a.price), fiyatDegeri(b.price));
-    });
+    return siraliIstasyonlar(suzulmus, siralama, location.coords);
   }, [
     stations,
     siralama,
@@ -100,6 +111,23 @@ export default function StationListPanel({
     defaultVehicle,
     location.coords,
   ]);
+  const tomtomVar = useMemo(
+    () => siraliListe.some((x) => x.station.source === 'tomtom'),
+    [siraliListe],
+  );
+
+  const sonIndeks = siraliListe.length - 1;
+  const satirCiz = useCallback<ListRenderItem<MesafeliIstasyon>>(
+    ({ item, index }) => (
+      <IstasyonSatiri
+        oge={item}
+        first={index === 0}
+        last={index === sonIndeks}
+        onSelect={onSelectStation}
+      />
+    ),
+    [sonIndeks, onSelectStation],
+  );
 
   const siraSec = () =>
     secimSor(
@@ -141,40 +169,36 @@ export default function StationListPanel({
         <Chip label="Sırala" menu onPress={siraSec} />
       </View>
 
-      <BottomSheetScrollView
+      {/* SANAL liste (performans, 2026-09-30): eskiden ilin BÜTÜN istasyonları
+          `ScrollView` içinde tek seferde monte ediliyordu (İstanbul 3.334
+          satır) — telefonda kaydırma ve sayfa sürükleme ciddi kasıyordu.
+          Artık yalnız ekrandaki satırlar ve kısa bir tampon çiziliyor.
+          FlashList (FlatList değil): satır görünümlerini GERİ DÖNÜŞTÜRÜYOR —
+          FlatList kaydırdıkça her yeni satır için yeni yerel görünümler (SF
+          Symbol, animasyonlu Pressable) kuruyordu; telefonda İstanbul
+          listesinde ana iş parçacığı 34 kare/sn'ye düşüyordu (simülatörde
+          görünmüyor, Mac CPU'su hızlı). */}
+      <BottomSheetFlashList
+        data={loading || error ? [] : siraliListe}
+        keyExtractor={anahtarCikar}
+        renderItem={satirCiz}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.govde}
-      >
-        {loading ? (
-          <View style={styles.durum}>
-            <ActivityIndicator color={colors.inkSoft} />
-          </View>
-        ) : error ? (
-          <Text style={styles.hata}>{error}</Text>
-        ) : siraliListe.length === 0 ? (
-          <Text style={styles.bos}>Bu bölgede istasyon bulunamadı.</Text>
-        ) : (
-          <ListSection>
-            {siraliListe.map((station, i) => (
-              <SearchResultRow
-                key={station.id}
-                result={{
-                  kind: 'station',
-                  id: station.id,
-                  station,
-                  distanceM: location.coords
-                    ? distanceMeters(location.coords, station.coords)
-                    : null,
-                }}
-                onPress={() => onSelectStation(station)}
-              />
-            ))}
-          </ListSection>
-        )}
-        {siraliListe.some((s) => s.source === 'tomtom') ? (
-          <Text style={styles.atif}>{tomtomAtfi}</Text>
-        ) : null}
-      </BottomSheetScrollView>
+        ListEmptyComponent={
+          loading ? (
+            <View style={styles.durum}>
+              <ActivityIndicator color={colors.inkSoft} />
+            </View>
+          ) : error ? (
+            <Text style={styles.hata}>{error}</Text>
+          ) : (
+            <Text style={styles.bos}>Bu bölgede istasyon bulunamadı.</Text>
+          )
+        }
+        ListFooterComponent={
+          tomtomVar && !loading && !error ? <Text style={styles.atif}>{tomtomAtfi}</Text> : null
+        }
+      />
 
       <ProvincePicker
         visible={ilPickerAcik}

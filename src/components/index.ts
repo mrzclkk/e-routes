@@ -43,7 +43,7 @@ export { default as CircleButton } from '@/components/CircleButton';
 export { default as Icon, type IconName } from '@/components/Icon';
 export { default as IconCircle, type IconCircleTone } from '@/components/IconCircle';
 export { default as ListRow } from '@/components/ListRow';
-export { default as ListSection } from '@/components/ListSection';
+export { default as ListSection, ListSectionItem } from '@/components/ListSection';
 export {
   default as MapControlStack,
   MAP_CONTROL_ITEM_HEIGHT,

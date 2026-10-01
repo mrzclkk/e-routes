@@ -5047,6 +5047,73 @@ Görüldü: iOS simülatör, tutamak basılıyken alınan kare + bırakma sonras
 **Bilinen sınır:** haritaya uzun basınca varışın adı ters-geocode ile birkaç yüz ms sonra geliyor; o pencerede kullanıcı o noktayı
 durağa taşırsa ad "Haritada seçilen nokta" olarak kalır (geç gelen ad yalnız varışı güncelliyor). Nadir ve yalnız görünüşle ilgili.
 
+## 2026-09-30 — Release derlemesi telefonda kasıyordu: uygulama geneli performans (Selim)
+
+**Belirti:** Mirza'nın telefonuna alınan Release derlemesi genel olarak kasıyor;
+en belirgini İstasyonlar listesini kaydırmak. Kullanıcı sorunu yalnız listeyle
+sınırlamadan uygulama geneli ele almamı istedi.
+
+**Ölçüm yöntemi:** iPhone 17 Pro simülatörü, **Release**, konum İstanbul
+(Sultanahmet), filtre yok. Geçici ölçüm kodu (commit'lenmedi): panelin
+render→commit süresi + JS (`requestAnimationFrame`) ve UI (`useFrameCallback`)
+iş parçacığında 5 sn'lik pencerelerde >34 ms süren kare sayısı. Aynı native
+derleme, önce eski JS, sonra yeni JS. Telefonda mutlak sayılar birkaç kat kötü;
+oran önemli.
+
+| Senaryo                                  | Eski                                              | Yeni                               |
+| ---------------------------------------- | ------------------------------------------------- | ---------------------------------- |
+| İstasyonlar paneli açılışı (2.391 satır) | render+commit **892 ms**, JS donması **1.552 ms** | **15 ms**, en uzun JS karesi 39 ms |
+| Listeyi kaydırma (8 hızlı kaydırma)      | UI'da 22 + 11 uzun kare, 300 yerine 240 kare      | **0** uzun kare, 301/301           |
+| Harita kaydırma (6 sürükleme)            | JS'te 307 ms, UI'da 322 ms takılma                | en uzun JS 56 ms                   |
+
+**Kök nedenler ve düzeltmeler:**
+
+1. **İstasyonlar listesi sanal değildi** (2026-09-23 denetiminin 7. maddesi,
+   ertelenmişti). İlin bütün istasyonları `BottomSheetScrollView` + `.map()`
+   ile tek seferde monte ediliyordu — İstanbul binlerce satır, her biri
+   animasyonlu `Pressable` + SF Symbol. `MapSheet` sayfa hareketinde içerik
+   kabının `paddingHorizontal`/`height`'ini her karede değiştirdiği için bu
+   binlerce satır sürükleme sırasında her karede yeniden yerleşiyordu.
+   → `BottomSheetFlatList`; kart görünümü `ListSectionItem` dilimleriyle
+   (ilk/son dilim köşeleri yuvarlar). Satır `memo`. Aynısı
+   `RouteStationsPanel`'de (uzun rotada koridor yüzlerce istasyon).
+   Sıralama `src/utils/stationListSort.ts`'e alındı: mesafe istasyon başına
+   bir kez (eskiden karşılaştırıcıda n·log n × 2 haversine).
+2. **React Compiler hiç çalışmıyordu.** SDK 57'de `experiments.reactCompiler`
+   varsayılan KAPALI; proje compiler lint kurallarına uyuyor ama bayrak yoktu,
+   yani hiçbir bileşen otomatik memoize edilmiyordu. `react-compiler-healthcheck`:
+   112/112 bileşen derleniyor, uyumsuz kütüphane yok → `app.json`'da açıldı.
+   `tests/appConfig.test.ts` korur. `eslint-disable react-hooks/exhaustive-deps`
+   içeren 6 yerde compiler o fonksiyonu atlar (davranış eskisi gibi).
+3. **Harita çerçevesi `HomeContext` içindeydi.** Her kaydırma bitişinde bağlam
+   değeri değişip bütün `useHome()` tüketicilerini — `HomeIcerik` → harita,
+   sayfa, açık panel (eskiden binlerce satırlık liste dahil) — yeniden
+   çiziyordu. `SheetContext`'in yorumu tam bunu önlemeyi amaçlıyordu.
+   → Ayrı `HomeViewportContext` (`useHomeViewport`); abone yalnız
+   `StationLayer` ve yeni `HaritaDurumu` (durum çipi, `HomeScreen` içinde).
+4. **Kümeleme indeksi her kaydırmada iki kez baştan kuruluyordu.**
+   `useMapStations`'ta `iller` her `region` için yeni dizi → havuz +
+   supercluster indeksi aynı iller için yeniden (hook iki yerde çağrılıyor;
+   Hermes'te JIT yok). → İl listesi metin anahtarla önbellekli. Test:
+   `tests/hooks.test.ts` "aynı iller içinde kaydırınca … yeniden kurmaz".
+
+**Sahiplik istisnası:** `src/hooks/useMapStations.ts` Mirza'nın katmanında;
+kullanıcının "uygulama geneli" talimatıyla Selim düzeltti (tek `useMemo`
+anahtarı + test). **Mirza'ya haber verilmeli.** `app.json` ortak dosya.
+
+**Ertelenenler (ölçülmedi/riskli):**
+
+- Sürüş (`NavScreen`) ve rota önizlemesinde rota çizgisi OSRM `overview=full`
+  (İstanbul→Ankara ~5–6 bin nokta) her konum güncellemesinde geçilen/kalan
+  diye bölünüp iki dizi olarak native'e yeniden gönderiliyor. Douglas-Peucker
+  3 m ile yalnız ~2,5× azalıyor; asıl çözüm bölmeyi seyreltmek (ör. her
+  ~20 m ilerlemede) — sürüşte görsel doğrulama gerektiriyor.
+- `MapSheet`'in içerik kabında animasyonlu `paddingHorizontal` her karede
+  yerleşim hesaplatıyor (tasarım kararı; sanal listeyle maliyeti küçüldü).
+- `location` hâlâ `HomeContext`'te: her 10 m'de tüketiciler yeniden çiziliyor
+  (compiler açıkken alt ağaçlar memo'lu, etkisi küçük).
+- Android'de ölçülmedi; aynı düzeltmeler platformdan bağımsız.
+
 ## 2026-09-30 — Kapalı çekmecede başlık: büyük başlık kapsülü dolduruyordu (Mirza, kullanıcı bildirdi)
 
 Kullanıcı ekran görüntüsüyle bildirdi: çekmece en küçük basamaktayken "Yol Tarifi" yazısı hoş durmuyor; aynı sorun "İstasyonlar" ve
@@ -5086,6 +5153,59 @@ kapalı hâli değişmedi. Android emülatör (release): Yol Tarifi ve İstasyon
 sürükleme SIRASINDAKİ ara kareler (araç yalnız bırakma sonrası kare alıyor: 0–0.5 arası çapraz solma), kapalı basamaktan ÇEKMECE
 İÇİNDEN yeni panel açma (Yer/İstasyon kartı ilk karelerde kompakt gelip büyüyebilir), TalkBack/VoiceOver okuması, çok büyük yazı
 boyutu (Dynamic Type) — orada iki satırlık başlık orta basamakta `maxHeight` 400 sınırına kadar serbest.
+
+## 2026-09-30 — Arama açılışı ve uygulama geneli ikinci performans turu (Selim, telefonda ölçüldü)
+
+Kullanıcı arama açılırken kasma ve "klavye açıldı ama arama ekranı açılmadı"
+bildirdi, uygulamanın geri kalanının da taranmasını istedi. Ölçüm: iPhone 16,
+Release, geçici ölçüm kodu (commit'lenmedi) — her akış panel etiketiyle, JS ve
+UI iş parçacığında 1 sn'lik pencerelerde >20/34 ms kareler + hesap süreleri.
+
+| Akış                                  | Önce                                 | Sonra                                                             |
+| ------------------------------------- | ------------------------------------ | ----------------------------------------------------------------- |
+| Arama açılışı (çok il yüklü)          | JS 75 ms donma (havuz 44–57 ms)      | JS ~20 ms; UI 2–4 kare kayıp                                      |
+| Aramada her tuş                       | 47–75 ms                             | hissedilmez (normalleştirme önbellekte)                           |
+| Koridor taraması (yol tarifi / sürüş) | sürüş açılışında ~540 ms JS donması  | tarama 1–3 ms (2.500–3.000 istasyon); sürüş açılışı en uzun 90 ms |
+| İstanbul listesi kaydırma (UI)        | 22–35 kare/sn                        | 44–55 kare/sn                                                     |
+| Kategori/il değişimi                  | ~100 ms (indeks iki kez kuruluyordu) | tek kurulum                                                       |
+
+**Düzeltmeler:**
+
+1. `useUnifiedSearch`: istasyon havuzu yalnız istasyon aranırken kurulur —
+   boş sorguyla açılışta yüklü illerin tamamını toplamak sayfa animasyonu
+   başlarken JS'i kilitliyordu.
+2. `unifiedSearch`: ad/operatör normalleştirmesi (`toLocaleLowerCase('tr')` +
+   NFD + Unicode regex — Hermes'te pahalı) istasyon nesnesi başına bir kez,
+   `WeakMap`'te.
+3. `useMapStations({ statusOnly })`: ana ekranın durum çipi kümeleme indeksi
+   kurmuyor; pinleri çizen `StationLayer` zaten kuruyor.
+4. `koridorIzdusumcusu` (`src/utils/geo.ts`): rota segmentleri koridor payıyla
+   ızgaraya; istasyon yalnız kendi hücresindeki segmentlere izdüşürülür.
+   Koridor içi sonuç kaba kuvvetle birebir aynı (`tests/koridorIzdusumu.test.ts`).
+5. **"Klavye açıldı ama arama açılmadı"** — `MapSheet`: gorhom'un önceki
+   animasyondan gecikmiş `onChange(0)`'ı yeni "arama / büyük" hedefini
+   reducer'da eziyor, `index={hedef}` prop'u da bu eski basamağı gorhom'a geri
+   gönderip 2'ye giden animasyonu iptal ediyordu. Artık `index` yalnız ilk
+   açılışta; programla gönderilen snap beklenirken uyuşmayan `onChange` yok
+   sayılır, kullanıcı başka hedefe sürüklerse (`onAnimate`) bekleme düşer —
+   `sayfaDegistiBildirimi`/`sayfaAnimasyonuBasladi` (saf, testli).
+6. İstasyon listeleri `BottomSheetFlashList` (`@shopify/flash-list` 2.0.2, saf
+   JS, `npx expo install`): FlatList kaydırdıkça her yeni satır için yeni yerel
+   görünüm kuruyordu; simülatörde (Mac CPU) görünmüyor, telefonda UI iş
+   parçacığını düşürüyordu. FlashList satırları geri dönüştürüyor.
+
+**Sahiplik istisnası:** `src/services/unifiedSearch.ts`, `src/services/routeStations.ts`,
+`src/hooks/useUnifiedSearch.ts`, `src/hooks/useMapStations.ts` Mirza'nın
+katmanında; kullanıcının "uygulama geneli" talimatıyla Selim düzeltti.
+**Mirza'ya haber verilmeli.** `package.json` ortak (ayrı commit).
+
+**Kalan / ertelenen:** İstanbul listesi hızlı kaydırmada hâlâ 44–55 kare/sn
+(60 değil); aday: harita arkada her karede çiziliyor (konum noktası nabzı),
+satır başına SF Symbol. Hesap ekranı (formSheet) açıkken bir oturumda UI
+iş parçacığı ~40 fps'e düşmüştü; son sürümde yeniden görülmedi, kaynak
+belirlenemedi. İl ilk yüklenirken (İstanbul 3.316) tek seferlik ~170 ms JS.
+Instruments (xctrace) cihaza `--launch` ile bağlanabiliyor, `--attach` süreç
+bulamıyor; simülatörde `--launch` uygulamayı kapattı.
 
 ## 2026-10-01 — Başlık tipografisi: 34 pt kalın başlıklar ağır duruyordu (Mirza, kullanıcı bildirdi)
 
