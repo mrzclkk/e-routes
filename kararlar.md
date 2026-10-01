@@ -5305,3 +5305,43 @@ dokunma; takipte yalnız merkez).
 **Doğrulama:** Simülatör, Release — harita iki parmakla döndürüldü, tuşa üç
 kez basıldı (takip → pusula → takip): harita kuzeye döndü. Simülatörde
 magnetometre yok; pusulanın döndürdüğü gerçek açıyla **telefonda denenmeli**.
+
+## 2026-10-01 — Alttan açılan paneller: tam ekran karartma solar, opak panel kayar (Selim, kullanıcı bildirdi)
+
+**Belirti:** Üstteki "İl/İlçe" çipine basınca panel açılırken ekranda siyah,
+düz bir çizgi yukarı doğru çıkıyordu.
+
+**Kök neden:** `src/components/Sheet.tsx` React Native `Modal`'ını
+`transparent` + `animationType="slide"` ile açıyordu. Bu modda Modal'ın BÜTÜN
+içeriği — karartma zemini (`colors.scrim`) dahil — aşağıdan kayar: ekranı
+kaplayan yarı saydam siyah dikdörtgenin düz üst kenarı yukarı ilerler.
+
+**İlk deneme yetmedi (aynı gün, kullanıcı videoyla gösterdi):**
+`animationType="fade"` + panele kayma. İki kusur: (1) karartma tam ekran
+değil, panelin ÜSTÜNDEKİ boşluğu dolduran `flex: 1` kardeşti — panelin oturacağı
+dikdörtgen baştan parlak görünüyordu ("kartın geleceği yer önceden gözüküyor");
+(2) `fade` paneli de solduruyor, yarı saydam panel arkadaki içerikle üst üste
+biniyordu. Ders: Modal'ın kendi animasyonu karartma ile paneli AYIRAMIYOR.
+
+**Düzeltme:** Modal `animationType="none"`; animasyonun ikisi de `Sheet`'te,
+tek paylaşılan değerden (`acilis` 0→1, Reanimated):
+
+- karartma `absoluteFill` (tam ekran), opaklığı `acilis`;
+- panel OPAK, `translateY = (1 − acilis) × panel yüksekliği` (`onLayout`'la
+  ölçülür); açılış `motion.duration.slow` + ease-out, kapanış
+  `motion.duration.base` + ease-in;
+- kapanış animasyonu bitene kadar Modal ekranda kalır (`monte` durumu), bitince
+  `onClosed` çağrılır. `ProvincePicker` paneli görünmezken söktüğü için artık
+  `onClosed`'ı bekliyor; `VehiclePicker` ve Android `SecimMenusu` zaten hep
+  monte;
+- "Hareketi azalt" açıksa kayma yok, panel yerinde belirir.
+
+**Kapsam:** `Sheet`'i kullanan üç yer — `ProvincePicker` (İl/İlçe),
+`VehiclePicker` (marka/model), Android `SecimMenusu`. Diğer yüzeylerde sorun
+yok: Ayarlar/Hesap/Filtreler yerel `formSheet`, sürüşteki çıkış onayı
+animasyonsuz.
+
+**Doğrulama (simülatör, Release, video kare analizi):** açılışta karartma tüm
+ekranda eşit (ara karede panelin üstü de altı da karanlık), panel 0,27 sn'de
+yerine kayıyor (y 598 → 415 → 308 → 262 → 231 → 203); kapanışta tersi.
+Android'de ve telefonda denenmedi.
