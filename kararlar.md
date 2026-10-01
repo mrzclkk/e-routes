@@ -5235,3 +5235,23 @@ başlık stilleri (`sheetTitle`, `sectionTitle`, `title2`, `ortaBaslik`) bunu ku
 başlıkları. Android emülatör (release): ev bölüm başlıkları (500/600'de normal, 700'de kalın görüldü), Tercihler ve profil (Misafir) başlığı
 kalın; formSheet üst boşluğu (`duranUst` 12 pt) iki platformda dengeli, N9'daki küçük üst boşluk bozulmadı. **Görülmeyenler:** Harita
 Modları/Filtreler/Hesap Ayarları/Araç ekle tek tek (aynı bileşen), `Sheet.tsx` modalı, gerçek cihaz.
+
+## 2026-10-01 — Kapalı çekmece başlığı: yazı ve ✕ kapsülün ortasına alındı (Mirza, kullanıcı bildirdi)
+
+Kullanıcı gerçek iPhone'dan ekran görüntüsüyle bildirdi (Yol Tarifi, İstanbul → Trabzon, kapalı çekmece): "yazıları ortala, kaymalar
+var". **Ölçüm** (görüntüden piksel pikseline): ✕ düğmesi kapsülün ortasındaydı ama yazı bloğu ondan ~8 pt aşağıdaydı; yazının üst
+boşluğu tutamaktan 34 px, alt boşluğu 17 px, yani yazı alta kaymış duruyordu.
+
+**Neden iki hata:** (1) Kapalıyken satır `maxHeight` ile 56 pt'e KIRPILIYOR ama `minHeight` yoktu: tek satırlık başlıkta içerik
+~50 pt, satır 50 pt kalıyor, ✕ o satırda 25 pt'te ortalanıyordu; kompakt yazı katmanı ise 56 pt'lik kutuda 28 pt'te (3 pt fark +
+yazı satır kutuları). (2) Gövde (56 pt) tutamağın (16 pt) ALTINDA başlıyor; gövdede ortalamak, kapsülün TAMAMININ ortasından
+`handleHeight / 2` = 8 pt aşağıda ortalamak demek. Sürüş çekmecesindeki "Varış / Bitir" satırının düzeltmesi (2026-09-29) aynı nedendi.
+
+**Düzeltme (`SheetHeader`, `CekmeceBasligi`):** satır stiline `minHeight` 56 → 0 ve `translateY` `-handleHeight/2` → 0 eklendi, ikisi de
+`animatedIndex` 0 → `SINIR_KALKIS` (0.1) aralığında. Kapalıyken satır TAM 56 pt (✕ ve yazı aynı eksende) ve kapsülün tam ortasında;
+0.1'den sonra eski düzen (orta/büyük basamak değişmedi).
+
+**Doğrulama (iOS simülatör, görüntüden ölçüm):** kapsül ortası 2429 px, ✕ glifi merkezi 2429, yazı bloğu 2434 (4 px = 1,5 pt fark: üstte
+başlık büyük harf boyu, altta özetin harf inişleri); yazı bloğunun üst/alt boşluğu eşit (55/55 px). Orta basamak (başlık + ✕) bozulmadı.
+Hayalet (tam başlığın 0.01 opaklığı) ölçüldü: arka plandan en çok 3/255 sapma, görünmez. **Görülmeyenler:** gerçek cihazda yeni derleme,
+sürüklerken ara kareler (0 → 0.1 aralığındaki kayma/yükseklik geçişi).

@@ -138,14 +138,39 @@ function CekmeceBasligi({
   style,
   index,
 }: Props & { index: SharedValue<number> }) {
-  const satirStili = useAnimatedStyle(() => ({
-    maxHeight: interpolate(
-      index.get(),
-      [0, SINIR_KALKIS],
-      [sheet.collapsedBodyHeight, SINIR_ASGARI_DEGIL],
-      Extrapolation.CLAMP,
-    ),
-  }));
+  // Kapalıyken satır TAM 56 pt (minHeight = maxHeight): ✕ düğmesi ve kompakt yazı
+  // aynı eksende. Eskiden satır içeriğine göre ~50 pt kalıyor, ✕ yazının 8 pt
+  // üstünde duruyordu (telefonda görüldü). Ayrıca satır kapsülün TAMAMININ
+  // ortasına çekiliyor: gövde tutamağın altında başladığı için kendi ortası
+  // kapsül ortasının `handleHeight / 2` aşağısında kalıyordu (sürüş çekmecesindeki
+  // "Varış / Bitir" satırı için de aynı düzeltme, kararlar.md 2026-09-29).
+  const satirStili = useAnimatedStyle(() => {
+    const t = index.get();
+    return {
+      maxHeight: interpolate(
+        t,
+        [0, SINIR_KALKIS],
+        [sheet.collapsedBodyHeight, SINIR_ASGARI_DEGIL],
+        Extrapolation.CLAMP,
+      ),
+      minHeight: interpolate(
+        t,
+        [0, SINIR_KALKIS],
+        [sheet.collapsedBodyHeight, 0],
+        Extrapolation.CLAMP,
+      ),
+      transform: [
+        {
+          translateY: interpolate(
+            t,
+            [0, SINIR_KALKIS],
+            [-sheet.handleHeight / 2, 0],
+            Extrapolation.CLAMP,
+          ),
+        },
+      ],
+    };
+  });
   const kompaktStili = useAnimatedStyle(() => ({
     opacity: interpolate(index.get(), [0, KOMPAKT_BITIS], [1, 0], Extrapolation.CLAMP),
   }));
