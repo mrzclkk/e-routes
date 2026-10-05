@@ -6,6 +6,7 @@ import RouteLabelMarker from '@/components/RouteLabelMarker';
 import RouteStartDot from '@/components/RouteStartDot';
 import { useHome } from '@/screens/home/HomeContext';
 import StationLayer from '@/screens/home/map/StationLayer';
+import { sureBalonuAnahtari } from '@/screens/home/map/sureBalonuAnahtari';
 import type { UseRoutePlannerResult } from '@/screens/home/useRoutePlanner';
 import {
   progressOnRoute,
@@ -115,12 +116,10 @@ export default function RouteLayer({
 
       {routes.map((r) => {
         const secili = r.id === selected?.id;
+        const enHizli = r.id === routes[0]?.id;
         return (
           <HaritaPini
-            // Süre de anahtarda: pin bitmap'i bir kez alınıyor ve yeniden
-            // hesaplanan rota aynı kimliği (`route-0`) taşıyor — süre olmadan
-            // balon eski süreyi göstermeye devam ederdi (marker bitmap tuzağı).
-            key={`sure:${r.id}:${secili}:${Math.round(r.durationSeconds)}`}
+            key={sureBalonuAnahtari(r, secili, enHizli)}
             coordinate={noktaYuzdede(r, secili ? 0.4 : 0.6)}
             anchor={{ x: 0.5, y: 1 }}
             zIndex={secili ? 2 : 1}
@@ -132,7 +131,7 @@ export default function RouteLayer({
             <RouteLabelMarker
               seconds={r.durationSeconds}
               selected={secili}
-              label={r.id === routes[0]?.id ? 'En hızlı' : 'Alternatif'}
+              label={enHizli ? 'En hızlı' : 'Alternatif'}
             />
           </HaritaPini>
         );
