@@ -903,6 +903,7 @@ olmayan, sonradan doğan dosyalar:
 | `RouteStopPin` (yeni), `RouteLayer`, `components/index`                                                                  | Selim / Mirza      | **Selim**        | 2026-10-05 durak pini: Mirza (kullanıcı "eklediğimiz durak belli olsun" dedi) yol tarifi haritasına sıra numaralı durak pini ekledi. Selim'e haber verilmeli. Ayrıntı: "2026-10-05 — Yol tarifinde durak pini".                                                                                                                                                                                                                                                                                      |
 | `utils/geo`, `utils/navGuide` (sürüş kamerası yönü)                                                                      | Selim / Mirza      | **Selim**        | 2026-10-05 sürüş kamerası: Mirza (kullanıcı "kamerayı gidilecek yöne ayarla" dedi) `bearingDegrees`, `routeHeadingAhead` ve `approachHeading`'i ekledi; asıl iş `useNavGuide`/`NavScreen` (Mirza'nın katmanı). Selim'e haber verilmeli. Ayrıntı: "2026-10-05 — Sürüş kamerası".                                                                                                                                                                                                                      |
 | `HomeScreen`, `RouteLayer`, `koridorPinleri` (yeni)                                                                      | Selim / Mirza      | **Selim**        | 2026-10-05 Android turu: Mirza, sürüşten dönünce kaybolan rota katmanı için `HomeScreen`'de geçiş bitince (`transitionEnd`) yeniden kurma ve durak altındaki istasyon pinini gizleyen süzgeci (`RouteLayer`, saf `koridorPinleri`) ekledi. Selim'e haber verilmeli. Ayrıntı: "2026-10-05 — Android turu".                                                                                                                                                                                            |
+| `AcilisAnimasyonu`, `acilisPlani` (yeni, `src/components/`)                                                              | Selim / Mirza      | **Selim**        | 2026-10-05 açılış animasyonu: Mirza (kullanıcı "açılışta pin dolsun, animasyonlu açılsın" dedi) arayüz katmanına iki yeni dosya ekledi; `App.tsx` kökü onları kullanıyor. Selim'e haber verilmeli. Ayrıntı: "2026-10-05 — Açılış animasyonu".                                                                                                                                                                                                                                                        |
 
 Hatırlatma: `src/types/` tiplerini **Mirza tanımlar**, Selim sadece kullanır.
 
@@ -5630,3 +5631,29 @@ Düzeltmeden sonra aynı akış üç kez art arda denendi: bayrak, "1" durak pin
 
 **Doğrulama:** Android emülatör, Release (`installRelease`). Eksik kalanlar: gerçek Android cihaz; sürükleme SIRASINDAKİ kareler (araç yalnız
 bırakma sonrası kare alıyor); Hata 2'nin iOS'ta olup olmadığı simülatörde bu akışla denenmedi (düzeltme bilerek yalnız Android).
+
+## 2026-10-05 — Açılış animasyonu: konum pininin içi uygulama hazırlanırken dolar (Mirza, kullanıcı istedi)
+
+Kullanıcı "açılış ekranında animasyon olsun, yüklemeyi konum pininin içini doldurarak yapsın, uygulama animasyonlu açılsın" dedi.
+
+**Nasıl çalışıyor.** Native açılış ekranı (`assets/splash-icon.png`) statik bir görüntü, animasyon yapamaz. Bu yüzden onu aynen bırakıp devamını JS'te çiziyoruz:
+`App.tsx`, `AcilisAnimasyonu`'nu tüm uygulamanın üstüne koyuyor; ilk kare native ekranla BİREBİR aynı (aynı logo, aynı 300 pt, aynı yer), bu yüzden geçişte zıplama yok. Sonra:
+
+1. Pinin içi alttan yukarı yeşile dolar (şimşek dolu kısımda zemin rengine döner). `hazir` (ikon fontu yüklendi + oturum çözüldü) gelene kadar %85'te bekler: dolum gerçek hazırlığı yansıtıyor, sahte ilerleme çubuğu değil. En az 0,9 sn sürer (logo göz açıp kapayana kadar kaybolmasın), en çok 6 sn bekler.
+2. Altındaki uygulama sakinleşince (art arda 8 kare ≤ 30 ms içinde geldi; en çok 1,5 sn) dolum %100'e tamamlanır, pin küçük bir "pop" yapar.
+3. Logo büyüyüp solar, pin logodan fazla büyür; altındaki uygulama açılır (0,46 sn). Bileşen sonra kaldırılır.
+
+**Varlıklar.** Üç katman `splash-icon.png`'den türetildi (aynı 1200 px tuval): `acilis-logo.png` (pin silinmiş), `acilis-pin-kontur.png`, `acilis-pin-dolu.png` (pinin sınır kutusu kadar). Kontur+logo, orijinalle piksel piksel karşılaştırıldı (en büyük fark 13/255, ortalama 0,02). Dolum, dolu katmanın kayan bir pencereden (overflow hidden) görünmesiyle yapılıyor; yeni bağımlılık YOK (`react-native-svg` vb. eklenmedi). Ölçüler `src/components/acilisPlani.ts` içinde; `tests/acilisPlani.test.ts` PNG boyutlarını ve `app.config.ts` `imageWidth`'ini bu ölçülere karşı koruyor.
+
+**Üç tuzak (hepsi simülatörde yaşandı):**
+
+- **Görüntüler 4 kat büyük çizildi:** `Image`'a yalnız `StyleSheet.absoluteFill` verince kendi piksel boyutunda çizildi. Açık `width`/`height` verildi.
+- **Çıkış animasyonu kare atlıyordu:** Reanimated iOS'ta ana iş parçacığında çalışıyor; altındaki uygulama (harita, liste) kurulurken o meşgul, animasyon "zıplıyordu". Çıkış, `requestAnimationFrame` aralıklarıyla ölçülen "sakinlik"ten sonra başlıyor (`akiciKareSayaci`). Dolum bu yüzden uygulama kurulurken de akıcı: uygulama ağacı animasyonla ÜST ÜSTE kuruluyor, açılış süresine eklenmiyor.
+- **`simctl io recordVideo` çıkış karelerini kaydetmedi** (pin dolu, sonra doğrudan uygulama göründü). Çıkış süreleri geçici olarak 8 kat yavaşlatılıp zaman damgalı ekran görüntüleriyle bakılınca pin büyüyüp solarken altından harita beliriyor. Gerçek hızda çıkışı video ile doğrulamaya çalışma.
+
+**Erişilebilirlik.** `useReducedMotion` açıksa dolum ve büyütme yok: 0,5 sn bekleme + 0,25 sn solma. Animasyon ekran okuyucudan gizli.
+
+**Değişen:** `App.tsx` (eski `MIN_SPLASH_DURATION_MS = 1500` kapısı kalktı; süre artık animasyonun kendi çizelgesinde), yeni `src/components/AcilisAnimasyonu.tsx`, `acilisPlani.ts`, üç PNG, `tests/acilisPlani.test.ts`. `app.config.ts` DEĞİŞMEDİ.
+
+**Android (Pixel 9 emülatörü, API 36, Release).** Android 12+ sistem açılış ekranı önce çıkıyor, JS başlayınca animasyon aynı yerden devralıyor; dolum, pop ve solma çalışıyor. Soğuk açılış çizelgesi (logcat): süreç başlar → JS +2,6 sn → ikon fontu hemen → oturum +1,7 sn sonra çözülür. Yani animasyon ~3,5 sn sürüyor ve bu süre Android'de uygulamanın GERÇEK açılış süresi; animasyon onu perdeliyor, eskiden aynı süre 1,5 sn'lik statik logo + yükleme göstergesiydi. Oturum 6 sn içinde çözülmezse (ilk kurulumdan sonraki soğuk açılışta ağ yavaşsa) animasyon yine de çıkar ve altındaki `RootNavigator` yükleme göstergesi görünür; bu sınır önce 4 sn'ydi, ilk soğuk açılışta Home'dan önce bir an boş beyaz ekran gösterdiği için 6 sn yapıldı.
+**Görülmeyenler:** gerçek iPhone/Android cihazda akıcılık (yalnız simülatör/emülatör), `useReducedMotion` açıkken görünüm, koyu tema (uygulama açık tema), Android'de oturum çözülmeden zaman aşımına düşen yavaş-ağ yolu yalnız mantıkla incelendi.

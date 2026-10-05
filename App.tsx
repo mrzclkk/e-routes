@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -6,10 +6,13 @@ import { View } from 'react-native';
 import * as SplashScreen from 'expo-splash-screen';
 import { useFonts } from 'expo-font';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import AcilisAnimasyonu from '@/components/AcilisAnimasyonu';
 import RootNavigator from '@/navigation/RootNavigator';
+import { useAuthStore } from '@/store';
 import { colors } from '@/theme';
 
-// Açılış ekranını kendimiz kapatıyoruz (aşağıda, yerleşim ilk ölçüldüğünde).
+// Native açılış ekranını kendimiz kapatıyoruz: `AcilisAnimasyonu`'nun ilk karesi
+// (logo, pin) çizime hazır olunca — böylece boş bir kare görünmüyor.
 //
 // Eskiden burada YAZI fontu için bir yükleme kapısı vardı: Barlow gelene
 // kadar ekran gösterilmiyordu. Liquid Glass uyarlamasıyla tipografi tamamen
@@ -22,42 +25,41 @@ import { colors } from '@/theme';
 // bekletip garanti altına alıyor.
 SplashScreen.preventAutoHideAsync();
 
-// Marka logosunun görünür kalması için asgari açılış süresi. Hazırlanacak
-// bir şey kalmadığından (font yükleme kapısı kaldırıldı) uygulama aksi hâlde
-// göz açıp kapayana kadar açılıyor ve logo hiç görünmüyor.
-const MIN_SPLASH_DURATION_MS = 1500;
+// Native açılış ekranı statik bir görüntü; animasyonu `AcilisAnimasyonu` JS'te
+// sürdürüyor. Kapanışta iOS'ta kısa bir çapraz geçiş: iki kare birebir aynı
+// olsa da alt piksel farkı hissedilmesin.
+SplashScreen.setOptions({ fade: true, duration: 200 });
 
 export default function App() {
-  const [ready, setReady] = useState(false);
   const [ikonFontuHazir] = useFonts(MaterialCommunityIcons.font);
+  // Oturum sorusu (kayıtlı kullanıcı var mı) cevaplanana kadar `RootNavigator`
+  // bir yükleme göstergesi çiziyor; animasyon bunu perdelesin diye hazırlığa dahil.
+  const oturumCozuldu = useAuthStore((s) => s.status !== 'loading');
+  const [acilisBitti, setAcilisBitti] = useState(false);
 
-  useEffect(() => {
-    const timer = setTimeout(() => setReady(true), MIN_SPLASH_DURATION_MS);
-    return () => clearTimeout(timer);
+  const nativeAcilisiKapat = useCallback(() => {
+    SplashScreen.hideAsync().catch(() => {});
   }, []);
-
-  // Yerleşim ilk kez ölçüldüğünde açılış ekranını kaldır -- böylece boş bir
-  // kare görünmüyor.
-  const onLayoutRootView = useCallback(() => {
-    if (ready && ikonFontuHazir) {
-      SplashScreen.hideAsync();
-    }
-  }, [ready, ikonFontuHazir]);
-
-  if (!ready || !ikonFontuHazir) {
-    return null;
-  }
+  const acilisiBitir = useCallback(() => setAcilisBitti(true), []);
 
   return (
     // V2: `@gorhom/bottom-sheet` ve tüm jestler bu kökü ister. Olmadan hata
     // vermiyor, sayfa sessizce sürüklenmiyor — en dışta olmalı.
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
-        <View style={{ flex: 1, backgroundColor: colors.paper }} onLayout={onLayoutRootView}>
+        <View style={{ flex: 1, backgroundColor: colors.paper }}>
           {/* Oturum için sarmalayıcı yok: durum Zustand mağazasında, `useAuth()`
-              ilk çağrıldığında Firebase dinleyicisini kendisi başlatıyor. */}
-          <RootNavigator />
+              ilk çağrıldığında Firebase dinleyicisini kendisi başlatıyor. İkon
+              fontu gelmeden ağaç kurulmuyor (pinler bitmap'e bir kez çevriliyor). */}
+          {ikonFontuHazir ? <RootNavigator /> : null}
           <StatusBar style="dark" />
+          {acilisBitti ? null : (
+            <AcilisAnimasyonu
+              hazir={ikonFontuHazir && oturumCozuldu}
+              onIlkCizim={nativeAcilisiKapat}
+              onBitti={acilisiBitir}
+            />
+          )}
         </View>
       </SafeAreaProvider>
     </GestureHandlerRootView>
