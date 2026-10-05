@@ -899,6 +899,7 @@ olmayan, sonradan doğan dosyalar:
 | `DirectionsPanel`, `useRoutePlanner`, `SortableRows`+`index`, `Icon`, `utils/{reorder,routeOrder}` (yeni)                | Selim / Mirza      | **Selim**        | 2026-09-30 durak sıralama + cila: Mirza (kullanıcı isteğiyle) yol tarifine sürükle-bırak sıralamayı (`SortableRows`), `moveWaypoint(from, to)`'yu ve saf `reorderRouteChain`/`moveItem`'i ekledi; `swap` durakları ters çeviriyor; çipler rota kartlarının altına alındı. Sahiplik Selim'de kalıyor. Ayrıntı: "2026-09-30 — Yol tarifinde durakları sıralama".                                                                                                                                       |
 | `SheetHeader`, `MapSheet`, `SheetContext`, `theme`, 4 panel (`Category/StationList/RouteStations/Directions`)            | Selim / Mirza      | **Selim**        | 2026-09-30 kapalı çekmece başlığı: Mirza (kullanıcı ekran görüntüsüyle bildirdi) `SheetHeader`'ı basamağa göre kompakt yaptı (+ `compactSubtitle` özeti, 4 panel besliyor), `MapSheet` bağlam sağlıyor, `SheetContext` yeni `sheet.collapsedBodyHeight` tokenını kullanıyor. Sahiplik Selim'de kalıyor, Selim'e haber verilmeli. Ayrıntı: "2026-09-30 — Kapalı çekmecede başlık".                                                                                                                    |
 | `SheetHeader`, `SectionHeader`, `Sheet`, `theme` (tipografi tokenları)                                                   | Selim / Mirza      | **Selim**        | 2026-10-01 başlık tipografisi: Mirza (kullanıcı "34 pt kalın başlıklar kaba duruyor" dedi) sayfa başlığını `sheetTitle`'a (28/34, 600), bölüm ve kapalı çekmece başlığını `sectionTitle`'a (20/25, 600) aldı; `title2` 700→600; Sheet.tsx modal başlığı da `sheetTitle`. Sahiplik Selim'de kalıyor, Selim'e haber verilmeli. Ayrıntı: "2026-10-01 — Başlık tipografisi".                                                                                                                             |
+| `HaritaPini`, `ilkCizimIzleme`, `RouteLayer`, `NavScreen`                                                                | Selim / Mirza      | **Selim**        | 2026-10-01 iOS performans: Mirza (kullanıcı "donmalar, kasmalar" dedi) `useIlkCizimIzleme`'yi iOS'ta da açık başlayıp kapanır yaptı, süre balonu ve NavScreen küme pin anahtarlarına eksik girdileri ekledi. Selim'e haber verilmeli. Ayrıntı: "2026-10-01 — iOS performans".                                                                                                                                                                                                                        |
 
 Hatırlatma: `src/types/` tiplerini **Mirza tanımlar**, Selim sadece kullanır.
 
@@ -5255,3 +5256,60 @@ yazı satır kutuları). (2) Gövde (56 pt) tutamağın (16 pt) ALTINDA başlıy
 başlık büyük harf boyu, altta özetin harf inişleri); yazı bloğunun üst/alt boşluğu eşit (55/55 px). Orta basamak (başlık + ✕) bozulmadı.
 Hayalet (tam başlığın 0.01 opaklığı) ölçüldü: arka plandan en çok 3/255 sapma, görünmez. **Görülmeyenler:** gerçek cihazda yeni derleme,
 sürüklerken ara kareler (0 → 0.1 aralığındaki kayma/yükseklik geçişi).
+
+## 2026-10-01 — iOS performans: özel harita pinleri her kare bitmap'e çevriliyordu (Mirza, kullanıcı bildirdi)
+
+Kullanıcı gerçek iPhone'da "donmalar, kasmalar var" dedi. **Önce ölçüm:** Instruments'ı gerçek cihaza bağlamak güvenilmedi
+(kayıt başlamadı / iz boş; cihaz `unavailable`'a düşüyor), bu yüzden **iPhone 17 Pro simülatöründe Release derlemesi + Time
+Profiler** (`xctrace record --attach <pid>`, `time-profile` tablosunu `xctrace export` ile çıkarıp elle topladım). Simülatör Mac CPU'sunda
+çalıştığı için mutlak süreler telefonda birkaç kat kötü; ORAN ve neyin yediği önemli.
+
+**Bulgu (70 sn kullanım, ana iş parçacığı 11,3 sn CPU; JS iş parçacığı yalnız 0,33 sn):** zamanın %85'i Google Haritalar çizim
+döngüsünde (`GMSVectorMapView draw`), bunun yaklaşık yarısı `GMSOffscreenEntitiesHostView.newFrame` →
+`UIGraphicsImageRenderer.imageWithActions`: **marker görünümlerinin her karede yeniden bitmap'e çevrilmesi**. Ben hiçbir şey
+yapmazken (statik harita) bile ana iş parçacığının %93'ü bu döngüdeydi. **JS tarafı sorun değil** (Selim'in performans turları
+oraya işledi); asıl yük native harita pinleriydi.
+
+**Kök neden (kütüphane hatası, react-native-maps 1.27.2, yalnız iOS):** `HaritaPini` iOS'ta `tracksViewChanges={false}` veriyordu
+ama bu değer YUTULUYOR. `AIRGoogleMapMarker.setTracksViewChanges:` değeri yalnız `_realMarker`'a yazıyor; prop marker haritaya
+EKLENMEDEN önce geldiğinde `_realMarker` henüz nil. Sonra `didInsertInMap` gerçek marker'ı `_tracksViewChanges` ivar'ıyla kuruyor ve o
+**varsayılan `true`**. İzleme hiç kapanmıyordu. (Android'de `setTracksViewChanges` kendi alanına yazıyor — hata yok.) Eski yorumdaki
+"iOS'ta bitmap başka yoldan alınıyor ve sorun yok" (yukarıda "marker bitmap tuzağı") **yanlıştı**; bu giriş onun yerine geçer.
+
+**Deney (aynı sahne: İstanbul Sultanahmet, aynı hareket, 28 sn, Release, ana iş parçacığı CPU):**
+
+| Senaryo                                                    | CPU      | Harita çizimi | Marker bitmap'i |
+| ---------------------------------------------------------- | -------- | ------------- | --------------- |
+| Varsayılan Google pini (alt sınır)                         | 1.960 ms | 945 ms        | 9 ms            |
+| Özel pin, önceki hâl                                       | 6.949 ms | 6.216 ms      | 1.909 ms        |
+| Özel pin + kütüphane yaması (Podfile ile, denendi, atıldı) | 1.875 ms | 1.360 ms      | 6 ms            |
+| **Özel pin + JS düzeltmesi (seçilen)**                     | 2.142 ms | 1.139 ms      | 5 ms            |
+
+**Seçilen çözüm — yalnız JS (`useIlkCizimIzleme`):** hook artık iOS'ta da `true` başlayıp bir sonraki render'da `false`'a
+dönüyor (Android'de zaten böyleydi). Kütüphane marker'ı eklediği için ikinci `false` artık `_realMarker`'a ULAŞIYOR ve izleme
+kapanıyor. Ana iş parçacığı yükü **%69 düştü**, bitmap maliyeti 1,9 sn → 5 ms. Kütüphaneyi yamamak (config plugin + Podfile
+`post_install`) neredeyse aynı sonucu verdi (1.875 ms) ama `node_modules` kaynağını düzenlemek, ayrı plugin, yeni test ve kütüphane
+güncellemesinde kırılma riski demekti; **atıldı**. Gerekirse upstream'e (`react-native-maps`) ayrıca bildirilebilir.
+
+**Bedeli — pin görünümü yerinde yenilenmez:** izleme kapanınca pin bitmap'i bir daha alınmaz. Pinin görüntüsünü değiştiren HER girdi
+`Marker` `key`'inde olmalı (Android'de zaten böyleydi, kararlar "marker bitmap tuzağı"). İncelemede bir boşluk bulundu ve kapatıldı:
+`RouteLayer`'daki süre balonu `route-${i}` kimliğiyle anahtarlanıyordu (rota her hesapta `route-0`); durak eklenip süre değişince balon
+eski süreyi gösterirdi. Anahtar artık `sureBalonuAnahtari(rota, secili, enHizli)` (süre + "En hızlı" dahil; saf, testli:
+`tests/sureBalonuAnahtari.test.ts`). `StationLayer`/`NavScreen` anahtarlarında `currentType` yok: bir istasyonun akımı (AC/DC)
+oturum içinde değişmediği için bilinçli bırakıldı. İki platformda `tests/ilkCizimIzleme.test.ts` güncellendi (eski "iOS'ta hiç açılmaz" testi geçersizdi).
+
+**Doğrulama:** iPhone simülatörü, Release. Pinler yeni paketle de doğru çiziliyor (etiketli istasyon pinleri, "2" kümeleri, turuncu
+DC, rota süre balonları "3 dk En hızlı" / "4 dk Alternatif", varış bayrağı). Dört kapı temiz. **Görülmeyenler:** gerçek iPhone 13'te yeni
+derleme (kullanıcının "kasma" şikâyetinin gerçekten geçip geçmediği — simülatörde 3,2× düşüş ölçüldü, telefonda gözle bakılmalı);
+durak ekleyince balonun yenilenmesi simülatörde gözle karşılaştırılamadı (çift parmak hareketi yakınlaştırmadı, kaydırdı), yalnız
+birim testle kanıtlı; Android (değişiklik yok, kod yolu zaten aynıydı).
+
+**Kalan / sıradaki adaylar:** düzeltmeden sonra da harita çizimi baskın (1,1 sn / 28 sn); satırlarda SF Symbol ve
+`_UIRenderViewImageAfterCommit` (%10) görünür. İl ilk yüklenirken ~170 ms JS (Selim'in notunda). Instruments gerçek cihaza
+bağlanamadığı sürece telefon ölçümü yok; bir sonraki turda cihaz kablolu + ekran açık + `--attach` ayrıca denenebilir.
+
+**Sahiplik notu:** `HaritaPini`, `ilkCizimIzleme`, `RouteLayer`, `NavScreen` Selim'in katmanında; kullanıcının performans isteği üzerine Mirza girdi.
+Ek bulgu (inceleme): `NavScreen` küme/il pin anahtarında `count` yoktu (küme kimliği aynı kalıp sayı değişebilir; iOS'ta eskiden izleme
+sürekli açık olduğu için görünmüyordu), eklendi. **Doğrulanmadı / açık:** "kasma" nedeninin gerçek iPhone'daki karşılığı (ölçüm yalnız
+simülatörde); `setTimeout(0)` ile gelen ikinci `false`, ana iş parçacığı çok meşgulken Fabric tarafında ilk güncellemeyle birleşip yine yutulabilir
+(inceleme okumasından, ölçülmedi) — öneri: gecikmeyi 50–100 ms yapıp yoğun kaydırmada yeniden ölçmek.

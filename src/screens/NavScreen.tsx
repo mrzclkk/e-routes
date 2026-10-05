@@ -664,7 +664,7 @@ function NavRehber({
             // de değişsin diye `key`'e katılıyor (StationMarker'ın kendi tuzak
             // notu: "marker bitmap tuzağı").
             <HaritaOgesi
-              key={`${oge.id}:${eklendi}`}
+              key={`${oge.id}:${oge.kind === 'station' ? '' : oge.count}:${eklendi}`}
               oge={oge}
               eklendi={eklendi}
               onPress={detaya}

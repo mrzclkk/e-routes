@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { Platform } from 'react-native';
 
 /**
  * Harita pininin `tracksViewChanges` değeri (fark listesi S5, N5) —
@@ -13,11 +12,22 @@ import { Platform } from 'react-native';
  * kütüphane kapanışta son bir kez çiziyor ve bu ikinci commit ilkinin
  * yerleşimi bittikten sonra uygulandığı için çizim tam yerleşimle oluyor.
  *
- * iOS'ta bitmap başka yoldan alınıyor ve sorun yok — izleme hiç açılmaz.
- * Görünüm değişikliği yine `Marker` `key`'iyle (yeni örnek, yeni izleme).
+ * iOS'ta AYNI desen başka bir nedenle ŞART (ölçüldü, 2026-10-01): `react-native-maps`
+ * 1.27.2 iOS'ta `tracksViewChanges={false}` değerini yutuyor. Prop, marker
+ * haritaya EKLENMEDEN önce geldiğinde `AIRGoogleMapMarker` içindeki gerçek
+ * marker henüz yok (nil) ve değer kayboluyor; sonra marker varsayılan `true`
+ * ile kuruluyor ve izleme SONSUZA DEK açık kalıyordu: her özel pin her karede
+ * yeniden bitmap'e çevriliyordu (28 sn'de ana iş parçacığı 6,9 sn CPU, boşta
+ * bile %20+). Burada `false`, marker eklendikten SONRAKİ render'da ikinci kez
+ * gönderiliyor ve bu kez uygulanıyor (28 sn'de 2,1 sn, bitmap 1,9 sn → 5 ms).
+ * Kütüphaneyi yamamak da aynı sonucu verdi ama bağımlılığa dokunmuyoruz.
+ *
+ * Bunun bedeli: izleme kapandıktan sonra pin görünümü yerinde YENİLENMEZ. Pinin
+ * görüntüsünü değiştiren her girdi (süre, etiket, seçili durum…) `Marker`
+ * `key`'inde olmalı (yeni örnek, yeni izleme).
  */
 export function useIlkCizimIzleme(): boolean {
-  const [izle, setIzle] = useState(Platform.OS === 'android');
+  const [izle, setIzle] = useState(true);
   useEffect(() => {
     if (!izle) return undefined;
     // Effect içinde senkron setState yok (React Compiler kuralı): zamanlayıcı.
