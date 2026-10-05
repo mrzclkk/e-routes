@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IconCircle, ListRow, ListSection, LoadingOverlay, SheetHeader } from '@/components';
 import { useMapStations, useVehicles } from '@/hooks';
@@ -56,13 +56,13 @@ function HomeIcerik() {
   // Rota üstü istasyon pinlerini haritada geçici gizleme (DirectionsPanel çipi).
   const [corridorVisible, setCorridorVisible] = useState(true);
 
-  // Kullanıcı haritayı elle kaydırdı: takip kapanır, sayfa Apple gibi iner
-  // (ana sayfa/aramada kapsüle, kartta büyükse ortaya). `onPanDrag` her karede
-  // geliyor; reducer aynı durumu aynı nesneyle döndürdüğü için yeniden çizim yok.
+  // Kullanıcı haritayı elle kaydırdı: yalnız konum takibi kapanır. Sayfa
+  // (çekmece) ETKİLENMEZ — eskiden kapsüle iniyordu (`mapGesture`), harita payı
+  // da aynı anda değişip haritayı sıçratıyordu; telefonda "haritayı kaydırınca
+  // ortalık karışıyor" diye bildirildi (2026-10-01, kullanıcı kararı).
   const haritaKaydirildi = useCallback(() => {
     setTrackingMode('none');
-    dispatch({ type: 'mapGesture' });
-  }, [dispatch, setTrackingMode]);
+  }, [setTrackingMode]);
 
   /** Kart üstündeki "Yol tarifi": bu yeri/istasyonu varış yapıp yol tarifi panelini açar. */
   const yolTarifiIcin = useCallback(
@@ -202,6 +202,8 @@ function HomeIcerik() {
         padding={{ top: insets.top, right: 0, bottom: altPay, left: 0 }}
         onPanStart={haritaKaydirildi}
         onLongPress={haritayaUzunBasildi}
+        // Yol tarifi açıkken kamera rotaya/varışa bakıyor; geç gelen ilk konum onu ezmesin.
+        focusOnFirstFix={planner.destination === null}
       >
         {planner.destination ? (
           <RouteLayer
@@ -274,6 +276,11 @@ function HaritaDurumu({
 }
 
 function HaritaYapilandirilmamis() {
+  // Anahtar ve derleme komutu platforma göre ayrı: Android'de iOS adımlarını
+  // göstermek geliştiriciyi yanlış anahtarı doldurmaya yönlendiriyordu.
+  const android = Platform.OS === 'android';
+  const anahtar = android ? 'GOOGLE_MAPS_API_KEY_ANDROID' : 'GOOGLE_MAPS_API_KEY_IOS';
+  const komut = android ? 'npm run android' : 'npm run ios';
   return (
     <SafeAreaView style={styles.dolu} edges={['top', 'left', 'right']}>
       <View style={styles.govde}>
@@ -289,12 +296,12 @@ function HaritaYapilandirilmamis() {
           />
           <ListRow
             leading={<IconCircle icon="doc" tone="neutral" />}
-            title="2. GOOGLE_MAPS_API_KEY_IOS satırını doldur"
+            title={`2. ${anahtar} satırını doldur`}
             titleLines={2}
           />
           <ListRow
             leading={<IconCircle icon="doc" tone="neutral" />}
-            title="3. npm run ios ile yeniden derle"
+            title={`3. ${komut} ile yeniden derle`}
             titleLines={2}
           />
         </ListSection>

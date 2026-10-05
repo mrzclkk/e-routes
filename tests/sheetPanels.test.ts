@@ -51,18 +51,6 @@ test('pop home altına inmez; reset yalnız home bırakır', () => {
   expect(s.stack).toEqual([{ panel: { kind: 'home' }, detent: 'collapsed' }]);
 });
 
-test('harita jesti: home/search küçülür, kart büyükse ortaya iner, ortadaysa kalır', () => {
-  const arama = sheetReducer(INITIAL_SHEET, push({ kind: 'search', mode: 'explore' }));
-  expect(topEntry(sheetReducer(arama, { type: 'mapGesture' })).detent).toBe('collapsed');
-  const buyukKart = sheetReducer(
-    INITIAL_SHEET,
-    push({ kind: 'station', station: station('a') }, 'large'),
-  );
-  expect(topEntry(sheetReducer(buyukKart, { type: 'mapGesture' })).detent).toBe('medium');
-  const ortaKart = sheetReducer(INITIAL_SHEET, push({ kind: 'station', station: station('a') }));
-  expect(sheetReducer(ortaKart, { type: 'mapGesture' })).toBe(ortaKart);
-});
-
 test('setDetent aynı değerde aynı nesneyi döndürür (gereksiz render yok)', () => {
   expect(sheetReducer(INITIAL_SHEET, { type: 'setDetent', detent: 'medium' })).toBe(INITIAL_SHEET);
 });
@@ -70,6 +58,18 @@ test('setDetent aynı değerde aynı nesneyi döndürür (gereksiz render yok)',
 test('açılıştan aşağı çekince yalnız arama kutusu kalır', () => {
   const s = sheetReducer(INITIAL_SHEET, { type: 'setDetent', detent: 'collapsed' });
   expect(topEntry(s).detent).toBe('collapsed');
+});
+
+test('replaceTop: altta aynı türden panel varsa onunla birleşir (çift yol tarifi yok)', () => {
+  // Yol tarifi açıkken haritadaki koridor istasyonuna dokunuldu, kartta
+  // "Yol tarifi"ne basıldı: [home, directions, station] → replaceTop(directions).
+  let s = sheetReducer(INITIAL_SHEET, push({ kind: 'directions' }));
+  s = sheetReducer(s, push({ kind: 'station', station: station('a') }));
+  s = sheetReducer(s, { type: 'replaceTop', panel: { kind: 'directions' } });
+  expect(s.stack.map((e) => e.panel.kind)).toEqual(['home', 'directions']);
+  // ✕ (pop) doğrudan ana sayfaya döner; altta boş bir yol tarifi kalmaz.
+  s = sheetReducer(s, { type: 'pop' });
+  expect(s.stack.map((e) => e.panel.kind)).toEqual(['home']);
 });
 
 test('replaceTop: yığını büyütmeden üst paneli değiştirir', () => {
@@ -98,4 +98,40 @@ test('sayfa bildirimi: programla gönderilen snap beklenirken eski onChange yok 
   // Kullanıcı başka basamağa sürükledi → bekleme düşer, sonraki onChange kabul.
   expect(sayfaAnimasyonuBasladi(2, 1)).toBeNull();
   expect(sayfaAnimasyonuBasladi(null, 1)).toBeNull();
+});
+
+test('kullanıcı sürüklemesi: hedef basamak animasyon BAŞLARKEN bildirilir (harita payı sayfayla birlikte kaysın)', async () => {
+  const { sayfaErkenBildirimi } = await import('@/utils/sheetPanels');
+  // Bekleyen yok (kullanıcı sürükledi), hedef son bildirilenden farklı → bildir.
+  expect(sayfaErkenBildirimi(null, 0, 1)).toBe(1);
+  // Zaten o basamak biliniyor → bildirme (gereksiz render yok).
+  expect(sayfaErkenBildirimi(null, 1, 1)).toBeNull();
+  // Programla gönderilen snap sürüyor → reducer zaten biliyor.
+  expect(sayfaErkenBildirimi(2, 0, 2)).toBeNull();
+  // Geçersiz hedef (kapanma) → bildirme.
+  expect(sayfaErkenBildirimi(null, 1, -1)).toBeNull();
+});
+
+test('hızlı filtre çipi: aktif kategori üstteki kategori panelidir; aynı çipe tekrar basmak filtreyi kaldırır', async () => {
+  const { aktifKategori, kategoriCipiEylemi } = await import('@/utils/sheetPanels');
+  // Ana sayfada hiçbir çip aktif değil; dokunuş kategoriyi açar.
+  expect(aktifKategori(INITIAL_SHEET)).toBeNull();
+  const ac = kategoriCipiEylemi(INITIAL_SHEET, 'dc');
+  expect(ac).toEqual({ type: 'push', panel: { kind: 'category', category: 'dc', center: null } });
+
+  const dcAcik = sheetReducer(INITIAL_SHEET, ac);
+  expect(aktifKategori(dcAcik)).toBe('dc');
+  // Aynı çipe tekrar: filtre kalkar, önceki panele (ana sayfa) dönülür.
+  expect(kategoriCipiEylemi(dcAcik, 'dc')).toEqual({ type: 'pop' });
+  expect(aktifKategori(sheetReducer(dcAcik, kategoriCipiEylemi(dcAcik, 'dc')))).toBeNull();
+
+  // Başka çipe: kategori DEĞİŞİR (yığın derinleşmez), aktif olan yeni çiptir.
+  const acGecis = sheetReducer(dcAcik, kategoriCipiEylemi(dcAcik, 'ac'));
+  expect(aktifKategori(acGecis)).toBe('ac');
+  expect(acGecis.stack).toHaveLength(2);
+
+  // Kategori listesinden bir istasyon kartı açıldıysa üstte kart var: çip aktif görünmez
+  // (harita da o anda kategoriye süzülmüyor — ikisi aynı kaynaktan).
+  const kart = sheetReducer(dcAcik, push({ kind: 'station', station: station('a') }));
+  expect(aktifKategori(kart)).toBeNull();
 });

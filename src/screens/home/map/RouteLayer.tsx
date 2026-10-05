@@ -51,11 +51,14 @@ export default function RouteLayer({
   const { location, fitCoordinates } = useHome();
   const { routes, selected, select, routeStations } = planner;
 
+  // Rota NESNESİ değişince (yeni hesap ya da başka alternatif seçimi). Kimliğe
+  // (`selected.id`) bağlanamaz: kimlikler her hesapta `route-0`'dan yeniden
+  // veriliyor (`computeRoutes`), yani varış/başlangıç değişince ya da takasta
+  // yeni rota AYNI kimliği alıyor ve kamera eski bölgede kalıyordu. `selected`
+  // `useRoutes`'ta memo'lu — her render'da değişmez.
   useEffect(() => {
     if (selected && selected.points.length > 0) fitCoordinates(selected.points);
-    // Yalnız rota KİMLİĞİ değişince — `selected` her render'da yeni nesne olabilir.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selected?.id, fitCoordinates]);
+  }, [selected, fitCoordinates]);
 
   const bolumler = useMemo(() => {
     if (!selected || !location.coords) return null;
@@ -135,21 +138,12 @@ export default function RouteLayer({
       })}
 
       {selected && baslangicNoktasi ? (
-        <HaritaPini
-          coordinate={baslangicNoktasi}
-          anchor={{ x: 0.5, y: 0.5 }}
-          title={planner.originLabel}
-        >
+        <HaritaPini coordinate={baslangicNoktasi} anchor={{ x: 0.5, y: 0.5 }}>
           <RouteStartDot />
         </HaritaPini>
       ) : null}
       {planner.destination ? (
-        <HaritaPini
-          coordinate={planner.destination.coords}
-          title={planner.destination.name}
-          anchor={{ x: 0.5, y: 1 }}
-          zIndex={3}
-        >
+        <HaritaPini coordinate={planner.destination.coords} anchor={{ x: 0.5, y: 1 }} zIndex={3}>
           <RouteEndPin />
         </HaritaPini>
       ) : null}

@@ -33,13 +33,29 @@ type Props = {
  */
 export default function ProvincePicker({ visible, onClose, value, onChange }: Props) {
   // Kapandığında taslağı bırak; yeniden açılış kayıtlı seçimden başlasın.
-  if (!visible) return null;
+  // İçerik, kapanış animasyonu BİTENE kadar ekranda kalır (`Sheet.onClosed`) —
+  // hemen sökülürse panel aşağı kaymadan kayboluyordu.
+  const [monte, setMonte] = useState(visible);
+  if (visible && !monte) setMonte(true);
+  if (!monte) return null;
   return (
-    <ProvincePickerContent visible={visible} onClose={onClose} value={value} onChange={onChange} />
+    <ProvincePickerContent
+      visible={visible}
+      onClose={onClose}
+      value={value}
+      onChange={onChange}
+      onClosed={() => setMonte(false)}
+    />
   );
 }
 
-function ProvincePickerContent({ visible, onClose, value, onChange }: Props) {
+function ProvincePickerContent({
+  visible,
+  onClose,
+  value,
+  onChange,
+  onClosed,
+}: Props & { onClosed: () => void }) {
   // Panel içi geçici seçim: kullanıcı "Uygula"ya basana kadar dışarıya
   // yansımıyor, "X"e basıp vazgeçebilsin.
   const [taslakIl, setTaslakIl] = useState<string | null>(value?.province ?? null);
@@ -102,6 +118,7 @@ function ProvincePickerContent({ visible, onClose, value, onChange }: Props) {
   return (
     <Sheet
       visible={visible}
+      onClosed={onClosed}
       onClose={onClose}
       title={secilenIl ? secilenIl.name : 'İl seç'}
       action={taslakIl ? { label: 'Temizle', onPress: temizle } : undefined}

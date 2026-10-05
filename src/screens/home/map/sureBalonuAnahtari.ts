@@ -12,5 +12,5 @@ export function sureBalonuAnahtari(
   secili: boolean,
   enHizli: boolean,
 ): string {
-  return `sure:${rota.id}:${secili}:${rota.durationSeconds}:${enHizli}`;
+  return `sure:${rota.id}:${secili}:${Math.round(rota.durationSeconds)}:${enHizli}`;
 }
