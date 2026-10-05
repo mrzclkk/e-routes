@@ -1,5 +1,7 @@
 import { expect, test } from 'vitest';
 import {
+  approachHeading,
+  guidingHeading,
   aheadStations,
   followingManeuver,
   isOffRoute,
@@ -10,6 +12,7 @@ import {
   remainingWaypoints,
   routeMetrics,
   splitRouteAtProgress,
+  routeHeadingAhead,
   travelHeading,
 } from '@/utils/navGuide';
 import { cumulativeAlong } from '@/utils/geo';
@@ -212,4 +215,101 @@ test('routeMetrics: adım sonları polyline ölçüsüne ölçeklenir — son ad
   const m = routeMetrics(rota);
   expect(m.stepEndMeters[m.stepEndMeters.length - 1]).toBeCloseTo(m.totalMeters, 6);
   expect(m.stepEndMeters[0]).toBeCloseTo((42000 / 85000) * m.totalMeters, 6);
+});
+
+// --- routeHeadingAhead: sürüş kamerası gidilecek yöne baksın ---
+// 40. enlemde batı→doğu düz rota: yön ~doğu (90°).
+test('routeHeadingAhead: doğuya giden düz rotada ~90°, ilerlemeden bağımsız', () => {
+  const m = routeMetrics(rota);
+  expect(routeHeadingAhead(rota, 0, m)).toBeCloseTo(90, 0);
+  expect(routeHeadingAhead(rota, 30_000, m)).toBeCloseTo(90, 0);
+});
+
+// L biçimli kısa rota: önce ~200 m KUZEY, sonra ~200 m DOĞU.
+const lRota: Route = {
+  ...rota,
+  points: [
+    { latitude: 40.0, longitude: 30.0 },
+    { latitude: 40.0018, longitude: 30.0 },
+    { latitude: 40.0018, longitude: 30.0023 },
+  ],
+};
+
+test('routeHeadingAhead: virajdan uzakken yolun yönüne (kuzey) bakar', () => {
+  const m = routeMetrics(lRota);
+  expect(routeHeadingAhead(lRota, 0, m)).toBeCloseTo(0, 0);
+});
+
+test('routeHeadingAhead: viraja yaklaşırken dönüşü önceden gösterir (kuzey ile doğu arası)', () => {
+  const m = routeMetrics(lRota);
+  const virajOncesi = routeHeadingAhead(lRota, 180, m) as number;
+  expect(virajOncesi).toBeGreaterThan(15);
+  expect(virajOncesi).toBeLessThan(85);
+});
+
+test('routeHeadingAhead: virajı geçince yeni yöne (doğu) bakar', () => {
+  const m = routeMetrics(lRota);
+  expect(routeHeadingAhead(lRota, 260, m)).toBeCloseTo(90, 0);
+});
+
+test('routeHeadingAhead: rotanın sonunda son kesitin yönünde kalır (rastgele sapmaz)', () => {
+  const m = routeMetrics(lRota);
+  expect(routeHeadingAhead(lRota, m.totalMeters, m)).toBeCloseTo(90, 0);
+  expect(routeHeadingAhead(lRota, m.totalMeters - 2, m)).toBeCloseTo(90, 0);
+});
+
+test('routeHeadingAhead: ilerleme aralık dışındaysa kırpılır', () => {
+  const m = routeMetrics(lRota);
+  expect(routeHeadingAhead(lRota, -50, m)).toBeCloseTo(0, 0);
+  expect(routeHeadingAhead(lRota, 9e9, m)).toBeCloseTo(90, 0);
+});
+
+test('routeHeadingAhead: tek noktalı ya da sıfır uzunluklu rota → null (çağıran GPS/pusulaya düşer)', () => {
+  const tek: Route = { ...rota, points: [{ latitude: 40, longitude: 30 }] };
+  expect(routeHeadingAhead(tek, 0, routeMetrics(tek))).toBeNull();
+  const ayni: Route = {
+    ...rota,
+    points: [
+      { latitude: 40, longitude: 30 },
+      { latitude: 40, longitude: 30 },
+    ],
+  };
+  expect(routeHeadingAhead(ayni, 0, routeMetrics(ayni))).toBeNull();
+});
+
+// --- approachHeading: "Rotaya git" aşamasında gidilecek yön ---
+const konum = { latitude: 40, longitude: 30 };
+const kuzey100 = { latitude: 40.0009, longitude: 30 }; // ~100 m kuzey
+
+test('approachHeading: dururken rotadaki en yakın noktaya (kuzey) döner, pusulaya/kuzeye değil', () => {
+  expect(approachHeading(konum, kuzey100, null, null, 200)).toBeCloseTo(0, 0);
+  expect(approachHeading(konum, { latitude: 40, longitude: 30.001 }, null, 0.2, 200)).toBeCloseTo(
+    90,
+    0,
+  );
+});
+
+test('approachHeading: hareket ediyorsa (≥1,5 m/s) GPS gidiş yönü kazanır', () => {
+  expect(approachHeading(konum, kuzey100, 135, 8, 200)).toBe(135);
+});
+
+test("approachHeading: hedef 10 m'den yakınsa eski davranış (pusula)", () => {
+  const yakin = { latitude: 40.00003, longitude: 30 };
+  expect(approachHeading(konum, yakin, null, null, 200)).toBe(200);
+});
+
+// --- guidingHeading: rotadayken yön rotadan; hareketliyken ters GPS yönü kazanır ---
+test('guidingHeading: dururken ya da yön yokken rota yönü', () => {
+  expect(guidingHeading(90, null, null)).toBe(90);
+  expect(guidingHeading(90, 270, 0.5)).toBe(90); // yavaş: GPS yönü gürültü
+});
+
+test('guidingHeading: hareketliyken GPS yönü rotayla uyumluysa (≤90°) rota yönü', () => {
+  expect(guidingHeading(90, 130, 10)).toBe(90);
+  expect(guidingHeading(350, 10, 10)).toBe(350); // 0° sarmalı: fark 20°
+});
+
+test('guidingHeading: hareketliyken GPS yönü rotaya ters (>90°) ise GPS kazanır (yanlış kola oturma)', () => {
+  expect(guidingHeading(90, 270, 10)).toBe(270);
+  expect(guidingHeading(10, 200, 10)).toBe(200);
 });

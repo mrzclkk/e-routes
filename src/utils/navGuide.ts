@@ -1,4 +1,4 @@
-import { cumulativeAlong, projectOntoPolyline } from '@/utils/geo';
+import { bearingDegrees, cumulativeAlong, distanceMeters, projectOntoPolyline } from '@/utils/geo';
 import type { Coords, Route, RouteStation } from '@/types';
 import type { NextManeuver } from '@/types/nav';
 
@@ -209,6 +209,60 @@ export function splitRouteAtProgress(
 }
 
 /**
+ * Sürüş kamerasının rotada ne kadar ÖNÜNE bakacağı, metre. Yakın bir nokta
+ * (10 m) GPS gürültüsüyle titrer; uzak bir nokta (200 m) virajı çok erken
+ * döndürür. 40 m ≈ şehir hızında 3 sn: viraja yaklaşırken harita dönüşü
+ * önceden gösterir, düz yolda sabit kalır.
+ */
+export const YON_ONGORU_M = 40;
+
+/** Rotanın başından `metre` ilerideki nokta (köşeler arası doğrusal ara değer). */
+function rotaNoktasi(points: Coords[], cumulative: number[], metre: number): Coords {
+  const hedef = Math.max(0, Math.min(metre, cumulative[cumulative.length - 1] ?? 0));
+  for (let i = 0; i + 1 < points.length; i += 1) {
+    const baslangic = cumulative[i];
+    const bitis = cumulative[i + 1];
+    if (hedef > bitis || bitis === baslangic) continue;
+    const oran = (hedef - baslangic) / (bitis - baslangic);
+    return {
+      latitude: points[i].latitude + (points[i + 1].latitude - points[i].latitude) * oran,
+      longitude: points[i].longitude + (points[i + 1].longitude - points[i].longitude) * oran,
+    };
+  }
+  return points[points.length - 1];
+}
+
+/**
+ * Sürüş kamerası için "gidilecek yön": `progressMeters`'taki noktadan rotanın
+ * `onguruMetre` ilerisine bakan azimut (0 = kuzey, saat yönünde). `null`:
+ * hesaplanamıyor (tek noktalı/sıfır uzunluklu rota) — çağıran GPS/pusula
+ * yönüne düşmeli.
+ *
+ * Neden GPS/pusula değil: dururken (sürüşün başı, kırmızı ışık) GPS gidiş
+ * yönü yok, pusula telefonun baktığı yönü verir (araçta ilgisiz), simülatörde
+ * ikisi de yok → harita kuzeye bakıyordu, gidilecek yöne DEĞİL. Rota geometrisi
+ * her zaman var, hareketsizken de doğru, ve GPS gidiş yönünden daha kararlı.
+ *
+ * Rotanın sonuna ≤ 5 m kala bakılacak yer kalmaz; son `onguruMetre`'lik kesite
+ * bakılır (varışa dönük kalır, rastgele yöne sapmaz).
+ */
+export function routeHeadingAhead(
+  route: Route,
+  progressMeters: number,
+  metrics: RouteMetrics,
+  onguruMetre = YON_ONGORU_M,
+): number | null {
+  const { points } = route;
+  const { cumulative, totalMeters } = metrics;
+  if (points.length < 2 || totalMeters <= 0) return null;
+  const ilerleme = Math.max(0, Math.min(progressMeters, totalMeters));
+  const sonaYakin = totalMeters - ilerleme <= 5;
+  const bas = rotaNoktasi(points, cumulative, sonaYakin ? totalMeters - onguruMetre : ilerleme);
+  const son = rotaNoktasi(points, cumulative, sonaYakin ? totalMeters : ilerleme + onguruMetre);
+  return distanceMeters(bas, son) < 1 ? null : bearingDegrees(bas, son);
+}
+
+/**
  * Bu hızın (m/s) üstünde GPS'in gidiş yönüne, altında pusulaya güveniyoruz.
  * 1,5 m/s ≈ 5,4 km/h — yürüme hızı. Altında GPS yönü gürültüden ibaret (art
  * arda gelen iki sabit arasındaki fark ölçüm hatası kadar), üstünde ise
@@ -238,4 +292,53 @@ export function travelHeading(
     typeof gpsYonu === 'number'
     ? gpsYonu
     : (pusulaYonu ?? gpsYonu ?? 0);
+}
+
+/** İki azimut arasındaki en küçük açı farkı, derece [0, 180]. */
+function acisalFark(a: number, b: number): number {
+  return Math.abs(((((a - b) % 360) + 540) % 360) - 180);
+}
+
+/**
+ * Rotadayken kamera yönü: rotanın önündeki yön (`rotaYonu`) — AMA araç hareket
+ * ediyorsa ve gerçek GPS gidiş yönü rota yönüne 90°'den fazla ters ise GPS'e
+ * güvenilir. Rota kendi üstüne bindiği yerlerde (durağa gidip aynı yoldan
+ * dönmek, rotaya yakın U dönüşü) en yakın nokta yanlış kola oturabilir; harita
+ * arkada kalan yolu göstermesin.
+ */
+export function guidingHeading(
+  rotaYonu: number,
+  gpsYonu: number | null,
+  speedMs: number | null,
+): number {
+  const hareketli = typeof speedMs === 'number' && speedMs >= GPS_YONU_MIN_HIZ_M_SN;
+  if (hareketli && typeof gpsYonu === 'number' && acisalFark(rotaYonu, gpsYonu) > 90) {
+    return gpsYonu;
+  }
+  return rotaYonu;
+}
+
+/** Rotaya DÖNÜK yön hesabı için "burada durmuyoruz" eşiği: bundan yakın hedefe bakılmaz. */
+const ROTAYA_YON_MIN_M = 10;
+
+/**
+ * "Rotaya git" aşamasında (rotadan henüz uzakken) kamera yönü: GİDİLECEK yön,
+ * yani rotadaki en yakın noktaya (`hedef`) doğru. Hareket ediyorsak (`travelHeading`'in
+ * GPS eşiği) gerçek gidiş yönü kazanır: sürücü o yöne gidiyor demektir. Dururken
+ * pusula (telefonun baktığı yön, araçla ilgisiz) ya da kuzey yerine hedefe dönülür.
+ * Hedef 10 m'den yakınsa dönülecek anlamlı bir yön yok → eski davranış.
+ */
+export function approachHeading(
+  konum: Coords,
+  hedef: Coords,
+  gpsYonu: number | null,
+  speedMs: number | null,
+  pusulaYonu: number | null,
+): number {
+  const hareketli =
+    typeof speedMs === 'number' && speedMs >= GPS_YONU_MIN_HIZ_M_SN && typeof gpsYonu === 'number';
+  if (!hareketli && distanceMeters(konum, hedef) >= ROTAYA_YON_MIN_M) {
+    return bearingDegrees(konum, hedef);
+  }
+  return travelHeading(gpsYonu, speedMs, pusulaYonu);
 }
