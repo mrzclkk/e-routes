@@ -1,4 +1,6 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IconCircle, ListRow, ListSection, LoadingOverlay, SheetHeader } from '@/components';
@@ -25,6 +27,7 @@ import StationLayer from '@/screens/home/map/StationLayer';
 import { useRoutePlanner } from '@/screens/home/useRoutePlanner';
 import { useGeriTusu } from '@/navigation/useGeriTusu';
 import { anaEkranGeriEylemi } from '@/utils/geriTusu';
+import type { RootStackParamList } from '@/navigation/types';
 import type { PanelEntry } from '@/utils/sheetPanels';
 import type { ConnectorType, Coords, Station, StationCategory } from '@/types';
 import { colors, spacing, type as typeScale } from '@/theme';
@@ -55,6 +58,24 @@ function HomeIcerik() {
   const planner = useRoutePlanner();
   // Rota üstü istasyon pinlerini haritada geçici gizleme (DirectionsPanel çipi).
   const [corridorVisible, setCorridorVisible] = useState(true);
+
+  // Sürüş ekranı (ikinci bir Google harita görünümü) açılıp kapanınca Android'de
+  // bu haritadaki rota katmanının işaretçileri ve çizgilerinin bir kısmı kayboluyor
+  // ve kendiliğinden geri gelmiyor (bayrak, süre balonu, durak pini, çizginin yarısı;
+  // sürüş kamerası öncesi sürümde de var, emülatörde görüldü; iOS'ta görülmedi).
+  // Ekrana dönüş geçişi BİTİNCE (`transitionEnd`) YALNIZ Android'de katman çizimini baştan
+  // kuruyoruz (`katmanSurumu`). `focus` olayı geçişin BAŞINDA tetiklenir: o sırada
+  // harita hâlâ örtülü, özel işaretçi görünümleri resme çevrilemiyor ve Google'ın
+  // varsayılan kırmızı damlası çiziliyordu (emülatörde görüldü). Dinleyici
+  // geri çağrısında `setState`: effect gövdesinde senkron çağrı değil (React Compiler kuralı).
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const [rotaKatmaniSurumu, setRotaKatmaniSurumu] = useState(0);
+  useEffect(() => {
+    if (Platform.OS !== 'android') return undefined;
+    return navigation.addListener('transitionEnd', (olay) => {
+      if (!olay.data.closing) setRotaKatmaniSurumu((s) => s + 1);
+    });
+  }, [navigation]);
 
   // Kullanıcı haritayı elle kaydırdı: yalnız konum takibi kapanır. Sayfa
   // (çekmece) ETKİLENMEZ — eskiden kapsüle iniyordu (`mapGesture`), harita payı
@@ -207,6 +228,7 @@ function HomeIcerik() {
       >
         {planner.destination ? (
           <RouteLayer
+            katmanSurumu={rotaKatmaniSurumu}
             planner={planner}
             showCorridorStations={corridorVisible}
             selectedStationId={seciliIstasyonId}

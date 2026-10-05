@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { Fragment, useEffect, useMemo } from 'react';
 import { Polyline } from 'react-native-maps';
 import HaritaPini from '@/components/HaritaPini';
 import RouteEndPin from '@/components/RouteEndPin';
@@ -6,6 +6,7 @@ import RouteLabelMarker from '@/components/RouteLabelMarker';
 import RouteStartDot from '@/components/RouteStartDot';
 import RouteStopPin from '@/components/RouteStopPin';
 import { useHome } from '@/screens/home/HomeContext';
+import { koridorPinleriniSuz } from '@/screens/home/map/koridorPinleri';
 import StationLayer from '@/screens/home/map/StationLayer';
 import { sureBalonuAnahtari } from '@/screens/home/map/sureBalonuAnahtari';
 import type { UseRoutePlannerResult } from '@/screens/home/useRoutePlanner';
@@ -15,7 +16,6 @@ import {
   splitRouteAtProgress,
   VARIS_YAKINLIK_ESIGI_M,
 } from '@/utils/navGuide';
-import { distanceMeters } from '@/utils/geo';
 import type { Coords, Route, Station } from '@/types';
 import { colors } from '@/theme';
 
@@ -31,6 +31,14 @@ type Props = {
   selectedStationId: string | null;
   /** DirectionsPanel'in "Rota üstü istasyonlar" çipi — kapalıyken pinler gizlenir. */
   showCorridorStations?: boolean;
+  /**
+   * Değişince çizgi ve işaretçiler baştan kurulur (kamera efekti DOKUNULMAZ).
+   * Android'de sürüş ekranından dönünce bu katmanın overlay'leri kayboluyor
+   * (kararlar.md, "2026-10-05 — Android turu"); `HomeScreen` ana ekran geçişi bitince (`transitionEnd`) artırır.
+   * Katmanın kendisine `key` verilseydi kamera sığdırma efekti de yeniden çalışıp
+   * kullanıcının harita konumunu ezerdi.
+   */
+  katmanSurumu?: number;
 };
 
 /**
@@ -48,6 +56,7 @@ export default function RouteLayer({
   onSelectStation,
   selectedStationId,
   showCorridorStations = true,
+  katmanSurumu = 0,
 }: Props) {
   const { location, fitCoordinates } = useHome();
   const { routes, selected, select, routeStations } = planner;
@@ -75,16 +84,23 @@ export default function RouteLayer({
 
   const hedefLat = planner.destination?.coords.latitude;
   const hedefLon = planner.destination?.coords.longitude;
-  const koridorIstasyonlari = useMemo(() => {
-    const tumu = routeStations.map((r) => r.station);
-    if (hedefLat === undefined || hedefLon === undefined) return tumu;
-    const hedef = { latitude: hedefLat, longitude: hedefLon };
-    return tumu.filter((s) => distanceMeters(s.coords, hedef) > VARIS_YAKINLIK_ESIGI_M);
-  }, [routeStations, hedefLat, hedefLon]);
+  const duraklar = planner.stops;
+  const koridorIstasyonlari = useMemo(
+    () =>
+      koridorPinleriniSuz(
+        routeStations.map((r) => r.station),
+        hedefLat === undefined || hedefLon === undefined
+          ? null
+          : { latitude: hedefLat, longitude: hedefLon },
+        VARIS_YAKINLIK_ESIGI_M,
+        duraklar.map((d) => d.coords),
+      ),
+    [routeStations, hedefLat, hedefLon, duraklar],
+  );
   const baslangicNoktasi = planner.origin?.coords ?? location.coords ?? null;
 
   return (
-    <>
+    <Fragment key={katmanSurumu}>
       {routes
         .filter((r) => r.id !== selected?.id)
         .map((r) => (
@@ -168,6 +184,6 @@ export default function RouteLayer({
           onSelectStation={onSelectStation}
         />
       ) : null}
-    </>
+    </Fragment>
   );
 }
