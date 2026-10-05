@@ -902,6 +902,7 @@ olmayan, sonradan doğan dosyalar:
 | `HaritaPini`, `ilkCizimIzleme`, `RouteLayer`, `NavScreen`                                                                | Selim / Mirza      | **Selim**        | 2026-10-01 iOS performans: Mirza (kullanıcı "donmalar, kasmalar" dedi) `useIlkCizimIzleme`'yi iOS'ta da açık başlayıp kapanır yaptı, süre balonu ve NavScreen küme pin anahtarlarına eksik girdileri ekledi. Selim'e haber verilmeli. Ayrıntı: "2026-10-01 — iOS performans".                                                                                                                                                                                                                        |
 | `RouteStopPin` (yeni), `RouteLayer`, `components/index`                                                                  | Selim / Mirza      | **Selim**        | 2026-10-05 durak pini: Mirza (kullanıcı "eklediğimiz durak belli olsun" dedi) yol tarifi haritasına sıra numaralı durak pini ekledi. Selim'e haber verilmeli. Ayrıntı: "2026-10-05 — Yol tarifinde durak pini".                                                                                                                                                                                                                                                                                      |
 | `utils/geo`, `utils/navGuide` (sürüş kamerası yönü)                                                                      | Selim / Mirza      | **Selim**        | 2026-10-05 sürüş kamerası: Mirza (kullanıcı "kamerayı gidilecek yöne ayarla" dedi) `bearingDegrees`, `routeHeadingAhead` ve `approachHeading`'i ekledi; asıl iş `useNavGuide`/`NavScreen` (Mirza'nın katmanı). Selim'e haber verilmeli. Ayrıntı: "2026-10-05 — Sürüş kamerası".                                                                                                                                                                                                                      |
+| `HomeScreen`, `RouteLayer`, `koridorPinleri` (yeni)                                                                      | Selim / Mirza      | **Selim**        | 2026-10-05 Android turu: Mirza, sürüşten dönünce kaybolan rota katmanı için `HomeScreen`'de geçiş bitince (`transitionEnd`) yeniden kurma ve durak altındaki istasyon pinini gizleyen süzgeci (`RouteLayer`, saf `koridorPinleri`) ekledi. Selim'e haber verilmeli. Ayrıntı: "2026-10-05 — Android turu".                                                                                                                                                                                            |
 
 Hatırlatma: `src/types/` tiplerini **Mirza tanımlar**, Selim sadece kullanır.
 
@@ -5596,3 +5597,36 @@ yöne düşer. **Geri dönüş koruması (`guidingHeading`):** rota kendi üstü
 (eskiden mavi konum noktasının sol-üstündeydi); konum rotaya taşınınca ("168 m sonra sağa") harita rotanın ilk kesitine dönük, sağ viraj sağda.
 **Görülmeyenler:** pusula aboneliği sürüş boyunca hâlâ açık ve her ≥ 2°'lik pusula okumasında hook/NavScreen yeniden çiziliyor (rotadayken yön pusuladan gelmiyor; boşa iş, kapatmak ayrı karar); gerçek cihazda sürerken (ara karelerde yön sıçraması, dönüşlerde 40 m öngörünün hissi), Android, `animateCamera`'yla yumuşatma
 (yön hâlâ her konum okumasında anlık `setCamera`; GPS 10 m aralıklı olduğu için viraj yaklaşırken ~20°'lik adımlar olabilir).
+
+## 2026-10-05 — Android turu: yeni özellikler emülatörde denendi, iki hata bulundu (Mirza, kullanıcı istedi)
+
+Kullanıcı "yaptıklarımızın hepsini Android'de de yap ve test et" dedi. Kodun büyük kısmı iki platformda ortak (React Native), yani iş
+"Android derlemesini alıp her özelliği emülatörde (Pixel 9, API 36, Release) tek tek denemek ve Android'e özgü sorunları düzeltmek"ti.
+
+| Özellik (bu hafta)                            | Android emülatörde                                                                                              |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Başlık tipografisi (sayfa 28 pt, bölüm 20 pt) | Doğru; Android'de ağırlık 700 (500/600 normal çiziliyordu, `YARI_KALIN`)                                        |
+| Kapalı çekmece başlığı + özet                 | Yol Tarifi / İstasyonlar kapalı hâlde kompakt, ortalı (önceki tur)                                              |
+| Yol Tarifi durak sürükle-bırak                | Çalışıyor: TEDY'yi Trugo'nun üstüne taşıyınca sıra, numaralar ve rota (6,1 → 6,5 km) güncellendi                |
+| Durak pini (sıra numaralı)                    | Çalışıyor; sıralama değişince numaralar yer değiştiriyor. **Hata 1 (aşağıda)**                                  |
+| Sürüş kamerası gidilecek yöne bakıyor         | Çalışıyor: rotanın ilk kesiti batıya, harita ilk kesit ekranda YUKARI olacak şekilde dönmüş                     |
+| Klavye "Bitti" çubuğu, iOS pin performansı    | iOS'a özel (Android'de sayı klavyesinin onay tuşu var; `tracksViewChanges` Android'de zaten doğru). Dokunulmadı |
+
+**Hata 1 — durak altındaki istasyon pini üst üste biniyordu (bu haftaki durak pininin yan etkisi):** bir istasyonu durak yapınca rota üstü
+istasyon pini (turuncu/teal daire) numaralı durak pininin altında kalıyordu. Kimlikle ayıklamak yetmiyor (veri kaynağında aynı yer için iki kayıt
+olabiliyor), bu yüzden konumla: durağa 30 m içindeki istasyon pini haritadan gizleniyor (`koridorPinleriniSuz`, saf, `DURAK_YAKINLIK_ESIGI_M`,
+`tests/koridorPinleri.test.ts`). Yalnız HARİTA; liste (`RouteStationsPanel`) etkilenmiyor. Varış için eski 80 m eşiği aynen duruyor.
+
+**Hata 2 — sürüşe girip çıkınca rota önizlemesi bozuluyordu (Android, ESKİDEN BERİ):** Yol Tarifi → Başlat → Bitir ile Home'a dönünce varış bayrağı,
+durak pinleri, süre balonu ve rota çizgisinin yarısı kayboluyor, haritayı kaydırmak da düzeltmiyordu; istasyon pinleri (`StationLayer`) çiziliyordu.
+**Bu turdaki değişikliklerden bağımsız:** sürüş kamerası ve durak pini ÖNCESİ sürümle (`2616c74`) aynı akışta birebir aynı bozulma üretildi.
+Neden: sürüş ekranı ikinci bir Google harita görünümü açıyor; Android'de arkadaki Home haritasının `RouteLayer` overlay'leri bırakılıyor
+ve geri dönüşte yeniden çizilmiyor (kesin kök neden doğrulanmadı; iOS'ta görülmedi). **Çözüm:** `HomeScreen` yığın navigatörünün `transitionEnd` olayını dinliyor; geçiş BİTİP ana ekran açığa çıkınca (`closing === false`) `RouteLayer`'ın
+`katmanSurumu` prop'u artıyor ve katman çizgi/işaretçilerini `<Fragment key={katmanSurumu}>` içinde yeniden kuruyor. Yalnız **Android**. **Neden `focus`
+değil `transitionEnd`:** `focus` geçişin BAŞINDA tetiklenir, harita o an hâlâ sürüş ekranının altında; o anda kurulan işaretçiler özel görünümlerini
+alamadan varsayılan kırmızı iğneyle çiziliyordu (ilk deneme `useFocusEffect` + zamanlayıcıyla tam böyle bozuldu). **Anahtar `RouteLayer`'ın kendisinde
+DEĞİL:** incelemede yakalandı, öyle olsaydı kamera sığdırma efekti de her geri dönüşte yeniden çalışıp kullanıcının harita konumunu rotaya geri atardı.
+Düzeltmeden sonra aynı akış üç kez art arda denendi: bayrak, "1" durak pini, "11 dk En hızlı" balonu ve tam rota çizgisi yerinde, kırmızı iğne yok.
+
+**Doğrulama:** Android emülatör, Release (`installRelease`). Eksik kalanlar: gerçek Android cihaz; sürükleme SIRASINDAKİ kareler (araç yalnız
+bırakma sonrası kare alıyor); Hata 2'nin iOS'ta olup olmadığı simülatörde bu akışla denenmedi (düzeltme bilerek yalnız Android).
