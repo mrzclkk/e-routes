@@ -179,6 +179,8 @@ export default function DirectionsPanel({
     );
   };
 
+  /** Başlangıç "Konumunuz" (elle seçilmemiş) ve cihaz konumu henüz yok. */
+  const baslangicYok = !origin && !location.coords;
   const onizlemeIstasyonlar = routeStations.slice(0, ROTA_UZERI_ONIZLEME);
   // Çekmece kapalıyken başlığın altında görünür: harita açıkken de süre/mesafe/varış elde.
   const rotaOzeti =
@@ -208,7 +210,8 @@ export default function DirectionsPanel({
             title={originLabel}
             onPress={() => dispatch({ type: 'push', panel: { kind: 'search', mode: 'origin' } })}
             trailing={
-              destination ? (
+              // Takas edilecek başlangıç yoksa (konum da yok) düğme gizli.
+              destination && !baslangicYok ? (
                 <CircleButton
                   icon="swap"
                   accessibilityLabel="Başlangıç ve varışı takas et"
@@ -272,9 +275,9 @@ export default function DirectionsPanel({
             <ListRow
               title="Tekrar dene"
               tint
-              onPress={() => {
-                if (origin && destination) void planner.setDestination(destination);
-              }}
+              // `origin` null = "Konumunuz" (en yaygın durum); eskiden yalnız elle
+              // seçilmiş başlangıçta yeniden deniyordu, konumdan rotada düğme ölüydü.
+              onPress={() => planner.setDestination(destination)}
             />
           </ListSection>
         ) : routes.length > 0 ? (
@@ -306,6 +309,19 @@ export default function DirectionsPanel({
               );
             })}
           </View>
+        ) : baslangicYok ? (
+          // Başlangıç "Konumunuz" ama konum yok (izin yok ya da ilk GPS sabiti
+          // gelmedi): rota hesaplanamıyor. Eskiden panel burada boş kalıyordu.
+          // Konum gelince rota kendiliğinden hesaplanır (`useRoutePlanner`).
+          <ListSection>
+            <ListRow
+              leading={<IconCircle icon="location" tone="neutral" />}
+              title="Konumun henüz alınamadı"
+              subtitle="Rota için başlangıç noktası seçebilirsin."
+              chevron
+              onPress={() => dispatch({ type: 'push', panel: { kind: 'search', mode: 'origin' } })}
+            />
+          </ListSection>
         ) : null}
 
         <View style={styles.cipSatiri}>

@@ -204,3 +204,12 @@ test('remainingWaypoints: sonradan eklenen durak rota sırasına yerleşir', () 
 test('remainingWaypoints: durak yoksa boş', () => {
   expect(remainingWaypoints(rota, routeMetrics(rota), 10_000, [])).toEqual([]);
 });
+
+test('routeMetrics: adım sonları polyline ölçüsüne ölçeklenir — son adım tam rota uzunluğunda biter', () => {
+  // Adımların toplamı (85.000) polyline'ın haversine uzunluğundan (~85,2 km)
+  // farklı: OSRM ile aynı yol iki ayrı ölçüyle geliyor. Ölçeklemeden son
+  // manevranın mesafesi aradaki fark kadar şaşardı.
+  const m = routeMetrics(rota);
+  expect(m.stepEndMeters[m.stepEndMeters.length - 1]).toBeCloseTo(m.totalMeters, 6);
+  expect(m.stepEndMeters[0]).toBeCloseTo((42000 / 85000) * m.totalMeters, 6);
+});

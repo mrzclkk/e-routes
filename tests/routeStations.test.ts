@@ -3,6 +3,7 @@ import { findStationsAlongRoute } from '@/services/routeStations';
 import { ensureProvince, getStations } from '@/store/stationStore';
 import { routeMatrixLegs } from '@/services/routeMatrix';
 import { useStationFilters } from '@/store/stationFilters';
+import { distanceMeters, projectOntoPolyline } from '@/utils/geo';
 import type { Route, Station } from '@/types';
 
 vi.mock('@/store/stationStore', () => ({ ensureProvince: vi.fn(), getStations: vi.fn() }));
@@ -190,4 +191,35 @@ test('OSRM kaynağı istasyonun rotadaki kendi izdüşümü — dilim ortası/ro
   const [[pairs]] = vi.mocked(routeMatrixLegs).mock.calls;
   expect(pairs[0].from.latitude).toBeCloseTo(40, 4);
   expect(pairs[0].from.longitude).toBeCloseTo(30.05, 3);
+});
+
+test('seyreltilen virajlı rotada ilerleme TAM rotanın metresiyle ölçülür (OSRM kaynağı istasyonun yanında)', async () => {
+  // ~480 km, virajlı (genlik ~250 m, dalga boyu ~3 km), 15.000 nokta: 400
+  // noktaya seyreltilince kopyanın kendi uzunluğu ~10 km kısa çıkıyor. Eski
+  // kod ilerlemeyi o kısa ölçüyle hesaplayıp tam rotada arıyordu.
+  const N = 15000;
+  const points = Array.from({ length: N }, (_, i) => {
+    const t = i / (N - 1);
+    return {
+      latitude: 40 + 0.00225 * Math.sin(((t * 450) / 3) * 2 * Math.PI),
+      longitude: 29 + t * 5.3,
+    };
+  });
+  const virajli: Route = { ...rota, points };
+  const yakin = points[Math.round(N * 0.95)];
+  // ~330 m dik: belirsiz bölge, OSRM'e gider.
+  const istasyon = st({
+    id: 'sonda',
+    coords: { latitude: yakin.latitude + 0.003, longitude: yakin.longitude },
+  });
+  vi.mocked(ensureProvince).mockResolvedValue('ready');
+  vi.mocked(getStations).mockReturnValue([istasyon]);
+  vi.mocked(routeMatrixLegs).mockResolvedValue([{ seconds: 60, meters: 700, snapMeters: 20 }]);
+
+  const out = await findStationsAlongRoute(virajli);
+
+  const tam = projectOntoPolyline(istasyon.coords, points);
+  expect(Math.abs(out[0].progressMeters - tam.progressMeters)).toBeLessThan(500);
+  const [[pairs]] = vi.mocked(routeMatrixLegs).mock.calls;
+  expect(distanceMeters(pairs[0].from, istasyon.coords)).toBeLessThan(1000);
 });

@@ -3,15 +3,19 @@ import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { SheetHeader, StationDetailContent } from '@/components';
 import { useHome } from '@/screens/home/HomeContext';
 import { useSheet } from '@/screens/home/SheetContext';
+import { stationTiers } from '@/store/stationFilters';
 import type { Station } from '@/types';
 import { distanceMeters } from '@/utils/geo';
 import { distinctOperator } from '@/utils/text';
 import { spacing } from '@/theme';
 
-/** "DC · 180 kW · ZES" — kart başlığının alt satırı. */
+/** "DC + HPC · 180 kW · ZES" — kart başlığının alt satırı. */
 function altBaslik(station: Station): string {
   return [
-    station.currentType === 'unknown' ? null : station.currentType.toUpperCase(),
+    // İstasyonun barındırdığı BÜTÜN türler; hiçbiri bilinmiyorsa satırda yer almaz.
+    stationTiers(station)
+      .map((t) => t.toUpperCase())
+      .join(' + ') || null,
     station.maxPowerKw !== null ? `${Math.round(station.maxPowerKw)} kW` : null,
     distinctOperator(station),
   ]

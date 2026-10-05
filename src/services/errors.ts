@@ -74,6 +74,12 @@ export function toUserMessage(error: unknown): string {
     (typeof code === 'string' && code.startsWith('E_')) || /E_LOCATION|E_NO_PERMISSIONS/.test(raw);
   if (locationKodu) return locationErrorMessage(error);
 
+  // Firestore çevrimdışıyken ağ metni vermiyor; `unavailable` koduyla "Failed
+  // to get document because the client is offline." diyor. Yukarıdaki metin
+  // deseni bunu yakalamıyor, aşağıdaki eşleme de tanımadığı için "Bir şeyler
+  // ters gitti"ye düşüyordu — kullanıcı sorunun bağlantı olduğunu öğrenemiyordu.
+  if (code === 'unavailable' || code === 'deadline-exceeded') return OFFLINE;
+
   // Firebase hataları `code` taşıyor (`auth/wrong-password`, `permission-denied`).
   if (typeof code === 'string') return toAuthError(error).message;
 

@@ -5257,6 +5257,244 @@ başlık büyük harf boyu, altta özetin harf inişleri); yazı bloğunun üst/
 Hayalet (tam başlığın 0.01 opaklığı) ölçüldü: arka plandan en çok 3/255 sapma, görünmez. **Görülmeyenler:** gerçek cihazda yeni derleme,
 sürüklerken ara kareler (0 → 0.1 aralığındaki kayma/yükseklik geçişi).
 
+## 2026-10-01 — Harita kaydırma çekmeceyi etkilemiyor; harita payı yumuşak geçiyor (Selim, kullanıcı bildirdi)
+
+**Belirti (telefon, Release):** "Haritayı kaydırınca ortalık karışıyor, çekmece
+kapanıyor" + "çekmeceyi kaydırınca haritanın odağı bir anda atıyor".
+
+**Kök neden:** İkisi de aynı zincir. (1) `onPanDrag` → `mapGesture` ana
+sayfa/aramada çekmeceyi kapsüle indiriyordu (V2'den beri bilinçli, "Apple
+gibi"). (2) Haritanın alt payı (`mapPadding`) basamağa bağlı; pay değişince
+Google haritası görünür merkezi ANİMASYONSUZ kaydırıyor — küçük↔orta arasında
+tek karede ~146 pt sıçrama (simülatörde ölçüldü: mavi nokta y 885 → 550).
+Üstelik gorhom `onChange`'i animasyon BİTİNCE verdiği için sıçrama, çekmece
+yerine oturduktan sonra geliyordu.
+
+**Kararlar:**
+
+| Konu            | Karar                                                                                                                                                                                                                                                                                                                 |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Harita kaydırma | Çekmeceyi ETKİLEMEZ (kullanıcı seçti: "yerinde kalsın"). Yalnız konum takibi kapanır. `mapGesture` eylemi reducer'dan ve testten kaldırıldı. Yukarıdaki "Açılış basamağı" notundaki "haritayı kaydırınca kapsüle iner" cümlesi artık geçerli değil.                                                                   |
+| Pay geçişi      | `HomeMap` → `useYumusakPay`: alt pay hedefe `motion.duration.slow` (350 ms) içinde kübik yavaşla-hızlan-yavaşla ile kare kare gider (`yumusakAraDeger`, saf, testli). `react-native-maps`'te payı animasyonla verme yolu yok; kare başına birkaç pt'lik kayma göze sürekli hareket. "Hareketi azalt" açıksa tek adım. |
+| Zamanlama       | `MapSheet.onAnimate` → `sayfaErkenBildirimi`: kullanıcı çekmeceyi bırakınca hedef basamak animasyon BAŞLARKEN reducer'a yazılır; harita çekmeceyle birlikte kayar. Programla gönderilen snap sürerken yazılmaz (reducer zaten biliyor).                                                                               |
+
+**Doğrulama (simülatör, Release, video kare analizi 60 fps):** çekmece
+bırakıldığı karede harita kaymaya başlıyor, ~300 ms'de oturuyor (528 → 490 →
+459 → 425 → 403 → 389 → 386); eskiden tek kare. Pine dokununca kamera odağı
+pay animasyonuyla çakışmıyor (pin görünür alanın ortasında). Harita kaydırınca
+çekmece orta basamakta / kart açık kalıyor. **Telefonda henüz denenmedi.**
+
+## 2026-10-01 — Konum tuşu: pusuladan takibe dönünce harita kuzeye dönüyor (Selim, kullanıcı bildirdi)
+
+**Belirti:** Konum tuşu döngüsü kapalı → takip (kuzey sabit) → pusula (bakılan
+yön) → takip. Pusuladan takibe dönünce harita son açıda kalıyordu; kullanıcı
+elle kuzeye döndürmek zorundaydı (haritada pusula tuşu yok, `showsCompass={false}`).
+
+**Kök neden:** Pusula modundan çıkınca `PusulaTakibi` (magnetometre aboneliği)
+kapanıyor ama kameranın açısını sıfırlayan hiçbir şey yoktu; takip efekti
+yalnız merkezi kaydırıyordu.
+
+**Düzeltme:** Kamera kararı `src/screens/home/takipKamerasi.ts`'e alındı (saf,
+`tests/takipKamerasi.test.ts`): `heading` → `follow` geçişinde merkezle
+birlikte `heading: 0`. Diğer davranışlar aynı (takip az önce açıldıysa
+dokunma; takipte yalnız merkez).
+
+**Bilinçli sınır:** Haritayı ELLE döndürüp ardından konum tuşuna basınca
+(kapalı → takip) açı korunuyor — yalnız pusula → takip geçişi kuzeye
+çeviriyor. İstenirse takibe her girişte kuzeye çevrilebilir (tek satır).
+
+**Doğrulama:** Simülatör, Release — harita iki parmakla döndürüldü, tuşa üç
+kez basıldı (takip → pusula → takip): harita kuzeye döndü. Simülatörde
+magnetometre yok; pusulanın döndürdüğü gerçek açıyla **telefonda denenmeli**.
+
+## 2026-10-01 — Alttan açılan paneller: tam ekran karartma solar, opak panel kayar (Selim, kullanıcı bildirdi)
+
+**Belirti:** Üstteki "İl/İlçe" çipine basınca panel açılırken ekranda siyah,
+düz bir çizgi yukarı doğru çıkıyordu.
+
+**Kök neden:** `src/components/Sheet.tsx` React Native `Modal`'ını
+`transparent` + `animationType="slide"` ile açıyordu. Bu modda Modal'ın BÜTÜN
+içeriği — karartma zemini (`colors.scrim`) dahil — aşağıdan kayar: ekranı
+kaplayan yarı saydam siyah dikdörtgenin düz üst kenarı yukarı ilerler.
+
+**İlk deneme yetmedi (aynı gün, kullanıcı videoyla gösterdi):**
+`animationType="fade"` + panele kayma. İki kusur: (1) karartma tam ekran
+değil, panelin ÜSTÜNDEKİ boşluğu dolduran `flex: 1` kardeşti — panelin oturacağı
+dikdörtgen baştan parlak görünüyordu ("kartın geleceği yer önceden gözüküyor");
+(2) `fade` paneli de solduruyor, yarı saydam panel arkadaki içerikle üst üste
+biniyordu. Ders: Modal'ın kendi animasyonu karartma ile paneli AYIRAMIYOR.
+
+**Düzeltme:** Modal `animationType="none"`; animasyonun ikisi de `Sheet`'te,
+tek paylaşılan değerden (`acilis` 0→1, Reanimated):
+
+- karartma `absoluteFill` (tam ekran), opaklığı `acilis`;
+- panel OPAK, `translateY = (1 − acilis) × panel yüksekliği` (`onLayout`'la
+  ölçülür); açılış `motion.duration.slow` + ease-out, kapanış
+  `motion.duration.base` + ease-in;
+- kapanış animasyonu bitene kadar Modal ekranda kalır (`monte` durumu), bitince
+  `onClosed` çağrılır. `ProvincePicker` paneli görünmezken söktüğü için artık
+  `onClosed`'ı bekliyor; `VehiclePicker` ve Android `SecimMenusu` zaten hep
+  monte;
+- "Hareketi azalt" açıksa kayma yok, panel yerinde belirir.
+
+**Kapsam:** `Sheet`'i kullanan üç yer — `ProvincePicker` (İl/İlçe),
+`VehiclePicker` (marka/model), Android `SecimMenusu`. Diğer yüzeylerde sorun
+yok: Ayarlar/Hesap/Filtreler yerel `formSheet`, sürüşteki çıkış onayı
+animasyonsuz.
+
+**Doğrulama (simülatör, Release, video kare analizi):** açılışta karartma tüm
+ekranda eşit (ara karede panelin üstü de altı da karanlık), panel 0,27 sn'de
+yerine kayıyor (y 598 → 415 → 308 → 262 → 231 → 203); kapanışta tersi.
+Android'de ve telefonda denenmedi.
+
+## 2026-10-01 — Hızlı filtre çipleri (DC / HPC / AC) aç/kapa: aktif çip belli, tekrar dokununca kalkar (Selim, kullanıcı istedi)
+
+**İstek:** Üstteki DC/HPC/AC çiplerine dokununca filtrenin aktif olduğu belli
+olsun; tekrar dokununca kalktığı da anlaşılsın.
+
+**Önce:** Çip kategori panelini açıyor ve haritayı o kategoriye süzüyordu ama
+çipin görünümü hiç değişmiyordu; aktif çipe tekrar dokunmak aynı paneli
+yeniden açıyordu. Filtreyi kaldırmanın tek yolu paneldeki ✕'ti.
+
+| Konu             | Karar                                                                                                                                                                                                                                   |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Aktiflik kaynağı | Harita süzgeciyle AYNI: en üstteki panel kategori paneliyse onun kategorisi (`aktifKategori`, `HomeScreen.haritaKategorisi` ile aynı kural). Listeden bir istasyon kartı açılınca harita da süzülmüyor, çip de sönük — ikisi ayrışamaz. |
+| Dokunuş          | `kategoriCipiEylemi`: aktif çipe tekrar → `pop` (filtre kalkar, önceki panele dönülür); başka çip → kategori değişir (yığın derinleşmez). Saf, `tests/sheetPanels.test.ts`.                                                             |
+| Görünüm          | Aktif çip cam yerine KENDİ anlam rengiyle dolar (DC turuncu, HPC marka yeşili, AC teal — renk burada da anlam taşıyor, dekorasyon değil), ikon ve yazı beyaz. Sönükken eskisi gibi cam + renkli ikon.                                   |
+| Erişilebilirlik  | Aç/kapa çipleri `accessibilityState.selected` taşıyor. İl/İlçe çipi aç/kapa değil (seçici açar), durumu duyurulmuyor.                                                                                                                   |
+
+**Doğrulama (simülatör, Release):** DC → turuncu dolu + "Hızlı şarj (DC)"
+paneli; AC → DC söner, AC teal dolar, panel "AC şarj"; AC tekrar → çip söner,
+ana sayfa paneli. Android'de ve telefonda denenmedi (Android'de dolu çip düz
+`View`, cam değil — görünümü emülatörde kontrol edilmeli).
+
+## 2026-10-01 — İstasyon satırında ve kartında tür etiketleri: AC / DC / HPC (Selim, kullanıcı istedi)
+
+**Belirti:** "HPC filtresinde hep DC'ler gözüküyor." Veri doğruydu (hepsi
+150 kW+), sorun görseldi: satırdaki tek ikon yalnız akım tipini söylüyor
+(turuncu şimşek = DC), HPC listesi DC listesinden ayırt edilemiyordu; hem AC
+hem DC soketi olan istasyon da tek türmüş gibi görünüyordu.
+
+| Konu             | Karar                                                                                                                                                                                                                                                                                                                                      |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Tür hesabı       | `stationTiers` (`src/store/stationFilters.ts`): her soket TEK sınıfa düşer — AC, DC (150 kW altı ya da gücü bilinmeyen), HPC (150 kW+). Yalnız 180 kW soketi olan istasyon "HPC"; 60 + 180 kW olan "DC" ve "HPC". Sıra sabit: AC, DC, HPC. Soket bilgisi yoksa akım tipi + en yüksek güçten tek tür; o da yoksa etiket yok (uydurmuyoruz). |
+| Filtreyle ilişki | Etiketlenen her tür o türün filtresinden de geçer (testte). Tersi doğru değil ve bilinçli: DC filtresi HPC'leri de gösterir (HPC de DC), yalnız "HPC" etiketli bir istasyon DC listesinde çıkabilir.                                                                                                                                       |
+| Liste satırı     | `SearchResultRow`: sağ sütunda güç, altında etiketler (`TurEtiketleri`). Satır yüksekliği değişmedi. Bütün istasyon listeleri bu satırı kullanıyor (ana panel, İstasyonlar, kategori, arama).                                                                                                                                              |
+| Kart başlığı     | `StationPanel`: "AC + HPC · 200 kW · operatör" (eskiden yalnız akım tipi: "DC · 200 kW").                                                                                                                                                                                                                                                  |
+| Renk             | AC teal, DC turuncu, HPC marka yeşili — üstteki hızlı filtre çipleriyle aynı anlam.                                                                                                                                                                                                                                                        |
+| Kapsam dışı      | Satır ikonu ve harita pini hâlâ akım tipine göre (turuncu/teal). Rota üstü istasyonlar listesi ve sürüş çekmecesi kendi satırlarını çiziyor, etiket eklenmedi.                                                                                                                                                                             |
+
+**Sahiplik istisnası:** `src/store/stationFilters.ts` Mirza'nın katmanında;
+DC soket kümesi ve HPC eşiği orada olduğu için `stationTiers` oraya,
+`stationMatchesTier`'ın yanına eklendi (tek kaynak). **Mirza'ya haber verilmeli.**
+
+**Doğrulama (simülatör, Release):** HPC listesinde ovolt "HPC", U-ŞARJ
+"AC HPC"; ana panelde 22 kW'lıklar "AC", Geta Charge "DC"; U-ŞARJ kartı
+"AC + HPC · 200 kW". Android'de ve telefonda denenmedi.
+
+## 2026-10-01 — Kod incelemesi (tüm uygulama, iOS + Android): 16 düzeltme (Selim)
+
+Dal: `selim/kod-inceleme-duzeltmeleri`. Diff değil kod tabanının tamamı
+okundu; aşağıdakiler bulundu ve düzeltildi. Her biri için önce hatayı gösteren
+test yazıldı (saf mantık olanlarda).
+
+| Bulgu                                                                                                                                                                                                | Düzeltme                                                                                                                                                                                                                                              |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Çökme:** takas düğmesi, başlangıç "Konumunuz" ve konum yokken `coords: null` olan bir varış üretiyor, `RouteLayer` onu okurken render çöküyordu.                                                   | `useRoutePlanner.swap` konum yoksa hiçbir şey yapmıyor; `DirectionsPanel` o durumda düğmeyi gizliyor.                                                                                                                                                 |
+| **İlçe süzmesi V2'de düşmüş:** seçici ilçeyi çipte gösteriyor, liste ilin tamamını veriyordu (v1 `StationsScreen`'de vardı).                                                                         | Saf `ilceyeGoreSuz` (`utils/stationListSort.ts`), `StationListPanel` kullanıyor. Karşılaştırma `normalizeSearch` ile ("Kadikoy" = "Kadıköy"); ilçesi bilinmeyen istasyon ilçe seçiliyken elenir.                                                      |
+| **"Tekrar dene" ölü:** rota hatasındaki düğme `origin && destination` istiyordu; `origin === null` varsayılan durum ("Konumunuz").                                                                   | Koşul kaldırıldı.                                                                                                                                                                                                                                     |
+| **Rota üstü istasyon ilerlemesi kayıyordu:** `progressMeters` 400 noktaya seyreltilmiş (daha kısa) rotada ölçülüp tam rotada kullanılıyordu — 480 km'lik virajlı rotada ~10 km (ölçüldü).            | `decimateIndices` (`utils/geo.ts`): seyreltilmiş köşelerin kümülatifi ÖZGÜN rotadan okunuyor. OSRM sapma ölçümü artık istasyonun yanından başlıyor; sürüşte istasyon yanına varmadan "önümüzdekiler" listesinden düşmüyor.                            |
+| **Profil dinleyicisi hiç kurulmuyordu:** `ensureUserProfile` (transaction) çevrimdışı patlayınca `watchProfile` dönüyor, yeniden denemiyordu; `profile` oturum boyunca `null` (varsayılan araç yok). | `authStore`: 10 sn'de bir yeniden deneme (kuşak sayacı çıkışta düşürür); başarıda yalnız kendi yazdığı hata silinir.                                                                                                                                  |
+| **Misafir çıkamıyordu (olası):** çıkış `deleteUser`'a bağlı; Firebase eski oturumda `auth/requires-recent-login` dönerse anonim kullanıcı yeniden doğrulayamaz.                                      | `useAuth.signOut`: bu kodda veri silindikten sonra oturum kapatılıyor (geriye boş anonim Auth kaydı kalır). Başka hatalarda davranış aynı.                                                                                                            |
+| **Kamera yeni rotaya oturmuyordu:** effect `selected.id`'ye bağlıydı, kimlikler her hesapta `route-0`'dan yeniden veriliyor.                                                                         | `RouteLayer`: effect rota NESNESİNE bağlı (`useRoutes`'ta memo'lu). Süre balonunun `key`'ine süre eklendi (marker bitmap tuzağı — aynı kimlikli yeni rotada eski süre kalıyordu).                                                                     |
+| **Çift "Yol Tarifi" paneli:** rota açıkken koridor istasyonu kartından "Yol tarifi" → `[home, directions, directions]`; ✕ rotayı siliyor, altta boş panel kalıyordu.                                 | `sheetReducer.replaceTop`: üstün altındaki panel aynı türdense onunla birleşir (`push`'un "aynı tür derinleştirmez" kuralının karşılığı).                                                                                                             |
+| **Konum yokken rota sessizce hesaplanmıyordu:** panel rotasız, yükleme göstergesiz, hatasız kalıyor; konum gelince de denenmiyordu.                                                                  | `useRoutePlanner`: konum geldiği anda BİR kez hesaplıyor (koşul yükleme/hata/sonuç varken kapalı). Panel o sırada "Konumun henüz alınamadı — başlangıç seç" satırı gösteriyor. Durak ekle/kaldır artık isteği durum güncelleyicisinin içinde atmıyor. |
+| **Manevra mesafesi iki ayrı cetvel:** adım sonları OSRM mesafelerinden, ilerleme polyline haversine'inden (olası; uzun rotada yüz metre mertebesinde).                                               | `routeMetrics`: adım sonları polyline uzunluğuna ölçekleniyor.                                                                                                                                                                                        |
+| "Konumum" seçimi "Son Arananlar"a eski koordinatla yazılıyordu.                                                                                                                                      | `SearchPanel`: kaydedilmiyor.                                                                                                                                                                                                                         |
+| Firestore çevrimdışı hatası (`unavailable`) "Bir şeyler ters gitti" oluyordu.                                                                                                                        | `toUserMessage`: çevrimdışı mesajı.                                                                                                                                                                                                                   |
+| "Harita yapılandırılmamış" ekranı Android'de iOS anahtarını ve `npm run ios`'u söylüyordu.                                                                                                           | Platforma göre anahtar adı ve komut.                                                                                                                                                                                                                  |
+
+**Düzeltilmedi (karar gerekiyor):** Türkiye görünümündeki il balonu sayıları
+(`useMapStations`, `meta/provinceStationCounts`) etkin kategori/güç/uyumluluk
+filtresini yok sayıyor — HPC çipi açıkken İstanbul yine ~2.700 gösteriyor.
+Doğru sayı için önbelleğe tür bazlı sayılar yazılmalı (`province-counts`
+script'i) ya da filtre açıkken sayı gizlenmeli; ikisi de ürün kararı.
+
+**İncelemede görülen, bu turda dokunulmayan küçükler:** tanınmayan soket tipi
+(`other`, ör. CCS1) `stationTiers`/`stationMatchesTier`'da AC sayılıyor;
+`setDoc`/`deleteDoc` çevrimdışıyken hiç çözülmediği için puan gönderme düğmesi
+dönmeye devam ediyor; `useAreaStations`, `usePlaceSearch`, `MapAppButtons` ve
+`invalidateProvince` artık hiçbir yerden çağrılmıyor; sürüşte bir durağa
+yaklaşırken (sıradaki adım ara `arrive`) manevra bandı boş kalıyor.
+
+**Sahiplik istisnası:** `src/services/{routeStations,errors}.ts`,
+`src/store/authStore.ts`, `src/hooks/useAuth.ts` Mirza'nın katmanında; kullanıcı
+(Selim) tüm uygulamanın taranıp düzeltilmesini istedi. **Mirza'ya haber verilmeli.**
+
+**Simülatör testinde bulunan ek hata — açılışta pinler çizilmiyordu:**
+`HomeMap`'in ilk odaklanması animasyonsuz (`duration: 0`); harita ilk kez boşa
+çıkmadan verilirse Google haritası yeni bölgeyi BİLDİRMİYOR, gelen tek olay
+açılış çerçevesi (Türkiye geneli). Uygulama çerçeveyi o sanıp il balonu moduna
+düşüyordu: sokak seviyesinde pin yok, "İstasyonları görmek için yakınlaş" çipi
+var, haritayı kaydırınca düzeliyor. Geçici günlükle ölçüldü: 6 açılışın 4'ünde
+(Serdivan), İstanbul'da 5'te 1. Benim değişikliklerimden bağımsız, eski bir
+zamanlama yarışı — "açılışta istasyonlar gelmiyor, kaydırınca düzeliyor"
+(N16) belirtisinin de olası kaynağı. Düzeltme: odaklanmadan 400 ms ve 1500 ms
+sonra haritaya gerçek sınırları soruluyor (`getMapBoundaries`) ve durum
+farklıysa eşitleniyor (`src/screens/home/haritaBolgesi.ts`, saf + testli).
+Android'de denenmedi; eşitleme orada da zararsız.
+
+**Doğrulama:** dört kapı temiz (typecheck, lint, format, test — 55 dosya,
+398 test; 20'si bu turda eklendi). **iOS simülatörü (iPhone 17 Pro, iOS 26.5,
+Debug, konum İstanbul/Levent):** ilçe süzmesi (İstanbul · Ataşehir → yalnız
+Ataşehir), varış değişince kameranın yeni rotaya oturması ve süre balonunun
+güncellenmesi, koridor istasyonu kartından "Yol tarifi" → tek ✕ ile kapanma,
+konum izni yokken "Konumun henüz alınamadı" satırı + gizli takas düğmesi
+(çökme yok), izin/konum gelince rotanın kendiliğinden hesaplanması, açılışta
+bölge eşitlemesi, sürüş ekranının açılması (manevra bandı, koridor pinleri).
+**Android emülatörü (Pixel 9, API 36, Debug, konum İstanbul/Levent):** aynı
+akışlar denendi ve geçti — ilçe süzmesi, varış değişince kamera + süre balonu,
+koridor istasyonu kartından "Yol tarifi" → tek ✕, konum izni yokken "Konumun
+henüz alınamadı" satırı + gizli takas düğmesi, sürüş ekranı ve çıkış onayı.
+
+**Android testinde bulunan ek hata — geç gelen konum rota kamerasını
+eziyordu:** yol tarifi açıkken konum sonradan gelince (izin yeni verildi)
+rota hesaplanıp kamera rotaya oturuyor, hemen ardından `HomeMap`'in "ilk
+konuma odaklan" kilidi kamerayı kullanıcıya çekiyordu; rota ekran dışında
+kalıyordu. Düzeltme: `HomeMap.focusOnFirstFix` — yol tarifi açıkken
+(`planner.destination !== null`) odaklanma yapılmıyor, kilit yine tüketiliyor.
+Emülatörde aynı senaryo tekrarlandı, kamera rotada kaldı; iki platformda
+soğuk açılış odaklanması bozulmadı.
+
+**Simülatörde/emülatörde denenemeyenler:** "Tekrar dene" (ağ hatası
+gerekiyor), profil yeniden denemesi, misafir çıkışı, uzun rotada istasyon
+ilerlemesi ve manevra ölçeklemesi — bunlar yalnız testle doğrulandı. Android'de
+varış pininin başlık balonu yanındaki koridor pinini örtüyor (dokunulamıyor);
+bu turda dokunulmadı. Gerçek telefonda DENENMEDİ.
+
+## 2026-10-01 — Harita pinleri yerel bilgi balonu açmıyor (Selim, kullanıcı istedi)
+
+**Belirti:** Yol tarifinde varış bayrağına dokununca Google haritasının kendi
+bilgi balonu ("İstanbul Sabiha Gökçen Havalimanı") açılıyor, yanındaki rota
+üstü istasyon pinini/kümesini örtüyor ve o pin seçilemiyordu. Android
+emülatöründe bulundu; iOS simülatöründe de aynı (balon daha büyük, ekrandan
+taşıyor).
+
+**Neden:** `react-native-maps` pine `title` verilince dokunuşta bilgi balonunu
+açıyor (Android'de her dokunuşta `marker.showInfoWindow()`). Başlığı yalnız
+dört pin taşıyordu: `RouteLayer` ve `NavScreen`'deki başlangıç/varış işaretleri.
+
+| Konu        | Karar                                                                                                                                                                                                             |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Düzeltme    | `HaritaPini` artık `title`/`description` KABUL ETMİYOR (tipten çıkarıldı) — özel görünümlü hiçbir pin yerel balon açamaz. Dört çağrıdaki başlıklar kaldırıldı.                                                    |
+| Ad nerede   | Varış adı zaten Yol Tarifi panelinde. Pinin kendi etiketi gerekirse görünümün içine çizilir (`StationMarker.label` gibi), yerel balonla değil.                                                                    |
+| Kapsam dışı | Android'de pine dokununca harita o pine kayıyor (`moveOnMarkerPress`, kütüphane varsayılanı) — varış bayrağına dokununca rota çerçevesi kayıyor. Eskiden de böyleydi, istasyon pinlerini de etkiler; dokunulmadı. |
+
+**Doğrulama:** iOS simülatörü ve Android emülatörü (konum Levent, varış Sabiha
+Gökçen): varış bayrağına dokununca balon açılmıyor; Android'de bayrağın
+yanındaki Trugo pinine dokununca kartı açılıyor. Dört kapı temiz. Telefonda
+denenmedi.
+
 ## 2026-10-01 — iOS performans: özel harita pinleri her kare bitmap'e çevriliyordu (Mirza, kullanıcı bildirdi)
 
 Kullanıcı gerçek iPhone'da "donmalar, kasmalar var" dedi. **Önce ölçüm:** Instruments'ı gerçek cihaza bağlamak güvenilmedi

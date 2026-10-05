@@ -4,8 +4,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlassSurface, Icon, PressableScale, ProvincePicker, type IconName } from '@/components';
 import { useHome } from '@/screens/home/HomeContext';
 import { useSheet } from '@/screens/home/SheetContext';
+import { aktifKategori, kategoriCipiEylemi } from '@/utils/sheetPanels';
 import type { StationCategory } from '@/types';
-import { colors, DOKUNMA_MIN, radius, spacing, type as typeScale } from '@/theme';
+import { colors, DOKUNMA_MIN, elevation, radius, spacing, type as typeScale } from '@/theme';
 
 type Tone = 'dc' | 'ac' | 'brand';
 const RENK: Record<Tone, string> = { dc: colors.dc, ac: colors.ac, brand: colors.brand };
@@ -40,12 +41,15 @@ const CIP_KUTU_PAYI = (CIP_KUTU - QUICK_FIND_BAR_HEIGHT) / 2;
  */
 export default function QuickFindBar() {
   const insets = useSafeAreaInsets();
-  const { dispatch } = useSheet();
+  const { state, dispatch } = useSheet();
   const { provinceFilter, setProvinceFilter } = useHome();
   const [ilPickerAcik, setIlPickerAcik] = useState(false);
 
-  const kategoriAc = (category: StationCategory) =>
-    dispatch({ type: 'push', panel: { kind: 'category', category, center: null } });
+  // Aç/kapa: aktif çipe tekrar dokunmak filtreyi kaldırır (`kategoriCipiEylemi`).
+  // Aktiflik harita süzgeciyle aynı kaynaktan — üstteki kategori paneli.
+  const aktif = aktifKategori(state);
+  const kategoriDegistir = (category: StationCategory) =>
+    dispatch(kategoriCipiEylemi(state, category));
 
   return (
     <>
@@ -61,21 +65,24 @@ export default function QuickFindBar() {
           label="DC"
           erisimEtiketi="DC hızlı şarj"
           tone="dc"
-          onPress={() => kategoriAc('dc')}
+          aktif={aktif === 'dc'}
+          onPress={() => kategoriDegistir('dc')}
         />
         <Chip
           icon="bolt"
           label="HPC"
           erisimEtiketi="HPC ultra hızlı şarj"
           tone="brand"
-          onPress={() => kategoriAc('hpc')}
+          aktif={aktif === 'hpc'}
+          onPress={() => kategoriDegistir('hpc')}
         />
         <Chip
           icon="plug"
           label="AC"
           erisimEtiketi="AC şarj"
           tone="ac"
-          onPress={() => kategoriAc('ac')}
+          aktif={aktif === 'ac'}
+          onPress={() => kategoriDegistir('ac')}
         />
         <Chip
           icon="building"
@@ -107,6 +114,7 @@ function Chip({
   label,
   erisimEtiketi,
   tone,
+  aktif,
   onPress,
 }: {
   icon: IconName;
@@ -114,48 +122,66 @@ function Chip({
   /** Ekran okuyucu adı; kısa etiket ("DC") tek başına anlamsız kalıyor. Yoksa `label`. */
   erisimEtiketi?: string;
   tone: Tone;
+  /**
+   * Aç/kapa çipi mi ve şu an açık mı? Verilirse çip "seçilebilir" olarak
+   * duyurulur; açıkken cam yerine KENDİ anlam rengiyle dolar (DC turuncu, AC
+   * teal — renk burada da anlam taşıyor), ikon ve yazı beyaz. `undefined`:
+   * aç/kapa değil (İl/İlçe bir seçici açar).
+   */
+  aktif?: boolean;
   onPress: () => void;
 }) {
   // Çip sabit yükseklikte (36): erişilebilirlik boyutlarında yazı dışarı taşıp
   // alttan kesiliyordu (denetim D10). Ölçek 1.3'te sınırlı.
   const icerik = (
     <>
-      <Icon name={icon} size={15} color={RENK[tone]} />
-      <Text style={styles.chipMetni} numberOfLines={1} maxFontSizeMultiplier={1.3}>
+      <Icon name={icon} size={15} color={aktif ? colors.onInk : RENK[tone]} />
+      <Text
+        style={[styles.chipMetni, aktif && styles.chipMetniAktif]}
+        numberOfLines={1}
+        maxFontSizeMultiplier={1.3}
+      >
         {label}
       </Text>
     </>
   );
 
+  const erisim = {
+    accessibilityRole: 'button',
+    accessibilityLabel: erisimEtiketi ?? label,
+    // Aç/kapa çiplerinde durum ekran okuyucuya da söylenir ("seçili").
+    accessibilityState: aktif === undefined ? undefined : { selected: aktif },
+  } as const;
+  const dolgu = aktif ? [styles.chip, styles.chipDolu, { backgroundColor: RENK[tone] }] : null;
+
   if (ANDROID) {
     // Dış kutu dokunulan alan (48dp, şeffaf); içindeki 36dp'lik cam çip yalnız
     // görsel. Ripple kutunun pill şeklinde — çipten 6dp taşan hafif bir hale.
     return (
-      <PressableScale
-        feedback="icon"
-        accessibilityRole="button"
-        accessibilityLabel={erisimEtiketi ?? label}
-        onPress={onPress}
-        style={styles.chipKutu}
-      >
-        <GlassSurface radius={radius.pill} strong style={styles.chip} pointerEvents="none">
-          <View style={styles.chipIcerik}>{icerik}</View>
-        </GlassSurface>
+      <PressableScale feedback="icon" {...erisim} onPress={onPress} style={styles.chipKutu}>
+        {dolgu ? (
+          <View style={dolgu} pointerEvents="none">
+            <View style={styles.chipIcerik}>{icerik}</View>
+          </View>
+        ) : (
+          <GlassSurface radius={radius.pill} strong style={styles.chip} pointerEvents="none">
+            <View style={styles.chipIcerik}>{icerik}</View>
+          </GlassSurface>
+        )}
       </PressableScale>
     );
   }
 
-  return (
+  const dokunma = (
+    <PressableScale feedback="icon" {...erisim} onPress={onPress} style={styles.chipIcerik}>
+      {icerik}
+    </PressableScale>
+  );
+  return dolgu ? (
+    <View style={dolgu}>{dokunma}</View>
+  ) : (
     <GlassSurface radius={radius.pill} strong style={styles.chip}>
-      <PressableScale
-        feedback="icon"
-        accessibilityRole="button"
-        accessibilityLabel={erisimEtiketi ?? label}
-        onPress={onPress}
-        style={styles.chipIcerik}
-      >
-        {icerik}
-      </PressableScale>
+      {dokunma}
     </GlassSurface>
   );
 }
@@ -172,5 +198,8 @@ const styles = StyleSheet.create({
     height: QUICK_FIND_BAR_HEIGHT,
     paddingHorizontal: spacing.md,
   },
+  // Aktif çip: cam yerine opak anlam rengi; gölge cam çiplerle aynı yükseklikte dursun.
+  chipDolu: { borderRadius: radius.pill, borderCurve: 'continuous', ...elevation.floating },
   chipMetni: { ...typeScale.footnote, color: colors.ink, fontWeight: '600' },
+  chipMetniAktif: { color: colors.onInk },
 });
