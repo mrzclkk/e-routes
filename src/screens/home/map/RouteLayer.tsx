@@ -4,6 +4,7 @@ import HaritaPini from '@/components/HaritaPini';
 import RouteEndPin from '@/components/RouteEndPin';
 import RouteLabelMarker from '@/components/RouteLabelMarker';
 import RouteStartDot from '@/components/RouteStartDot';
+import RouteStopPin from '@/components/RouteStopPin';
 import { useHome } from '@/screens/home/HomeContext';
 import StationLayer from '@/screens/home/map/StationLayer';
 import { sureBalonuAnahtari } from '@/screens/home/map/sureBalonuAnahtari';
@@ -142,6 +143,18 @@ export default function RouteLayer({
           <RouteStartDot />
         </HaritaPini>
       ) : null}
+      {/* Eklenen duraklar: sıra numaralı pin. Anahtarda sıra var — pin bitmap'i bir kez
+          alınıyor, sıralama değişince numara yenilenmeli (marker bitmap tuzağı). */}
+      {planner.stops.map((durak, i) => (
+        <HaritaPini
+          key={`durak:${durak.id}:${i + 1}`}
+          coordinate={durak.coords}
+          anchor={{ x: 0.5, y: 1 }}
+          zIndex={2}
+        >
+          <RouteStopPin sira={i + 1} />
+        </HaritaPini>
+      ))}
       {planner.destination ? (
         <HaritaPini coordinate={planner.destination.coords} anchor={{ x: 0.5, y: 1 }} zIndex={3}>
           <RouteEndPin />
