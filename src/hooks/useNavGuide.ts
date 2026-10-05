@@ -4,11 +4,14 @@ import { useLocation } from '@/hooks/useLocation';
 import { findStationsAlongRoute } from '@/services/routeStations';
 import {
   aheadStations,
+  approachHeading,
+  guidingHeading,
   followingManeuver,
   isOffRoute,
   nextManeuver,
   progressOnRoute,
   remaining,
+  routeHeadingAhead,
   routeMetrics,
   travelHeading,
 } from '@/utils/navGuide';
@@ -54,7 +57,8 @@ export function useNavGuide(
   stationsVisible: boolean,
 ): NavGuide {
   const { coords, heading: gpsYonu, speed, status } = useLocation();
-  // Sürüş boyunca pusula açık — kamerayı "baktığın yöne" çevirmenin tek yolu.
+  // Pusula sürüş boyunca açık. Kamera yönü rotadayken ROTADAN gelir (`guidingHeading`);
+  // pusula yalnız rota dışı aşamalarda (`toRoute`/`offRoute`) devreye giriyor.
   const pusula = useCompassHeading();
   const metrics = useMemo(() => routeMetrics(route), [route]);
   const son = route.points[route.points.length - 1];
@@ -177,7 +181,23 @@ export function useNavGuide(
 
   // Haritanın döneceği yön — saf hesap `travelHeading`'de (RouteScreen'in
   // canlı takibiyle paylaşılıyor, bkz. o fonksiyonun doc-comment'i).
-  const yon = travelHeading(gpsYonu, speed, pusula);
+  // Rotadayken (`guiding`) ve varışta (`arrived`, rotanın son 40 m'si) kamera GİDİLECEK yöne
+  // bakar: rotanın önündeki ~40 m'nin azimutu. Dururken/simülatörde GPS-pusula yönü yok ya da
+  // ilgisiz (telefonun baktığı yön), harita kuzeye bakıyordu; varışta da kamera pusulaya
+  // sallanmasın. Araç hareket ediyor ve gerçek gidiş yönü rotaya TERS ise GPS kazanır
+  // (`guidingHeading`). "Rotaya git" aşamasında GİDİLECEK yer rotadaki en yakın nokta:
+  // duruyorsak oraya dön. Rotadan çıkınca rota sürücünün gittiği yeri temsil etmez: eski
+  // GPS/pusula yönü.
+  const rotaYonu =
+    phase === 'guiding' || phase === 'arrived'
+      ? routeHeadingAhead(route, p.progressMeters, metrics)
+      : null;
+  const yon =
+    rotaYonu !== null
+      ? guidingHeading(rotaYonu, gpsYonu, speed)
+      : phase === 'toRoute' && coords
+        ? approachHeading(coords, p.snapped, gpsYonu, speed, pusula)
+        : travelHeading(gpsYonu, speed, pusula);
 
   return {
     phase,

@@ -69,26 +69,64 @@ test('rota başındaki konum → phase guiding, sıradaki manevra B', async () =
   const hook = await renderHook(() => useNavGuide(rota, undefined, false), undefined);
   expect(hook.result.phase).toBe('guiding');
   expect(hook.result.nextManeuver?.streetName).toBe('B');
-  expect(hook.result.heading).toBe(90);
+  // Rotadayken yön ROTANIN gittiği yön (doğu ≈ 90°), konum okumasının `heading` alanından değil.
+  expect(hook.result.heading).toBeCloseTo(90, 0);
   await hook.unmount();
 });
 
-test('dururken yön pusuladan, sürerken GPS gidiş yönünden gelir', async () => {
+test('rotadayken (guiding) kamera yönü rotadan gelir: pusula ve GPS yönü ne derse desin', async () => {
   vi.mocked(findStationsAlongRoute).mockResolvedValue([]);
   vi.mocked(useCompassHeading).mockReturnValue(200);
 
-  // Duruyor (speed null): GPS'in gidiş yönü anlamsız, pusula kazanır —
-  // kullanıcı telefonu çevirince harita da dönmeli.
-  vi.mocked(useLocation).mockReturnValue(konum({ heading: 90 }) as never);
+  // Duruyor ve pusula telefonun baktığı yönü (200°) söylüyor: araçta ilgisiz.
+  // Harita GİDİLECEK yöne (rota doğuya gidiyor, ≈90°) dönmeli.
+  vi.mocked(useLocation).mockReturnValue(konum({ heading: 45 }) as never);
   const duran = await renderHook(() => useNavGuide(rota, undefined, false), undefined);
-  expect(duran.result.heading).toBe(200);
+  expect(duran.result.phase).toBe('guiding');
+  expect(duran.result.heading).toBeCloseTo(90, 0);
   await duran.unmount();
 
-  // Sürüyor (10 m/s): araç içinde manyetik alan saptığı için GPS yönü kazanır.
-  vi.mocked(useLocation).mockReturnValue(konum({ heading: 90, speed: 10 }) as never);
+  // Hareket halinde de aynı: rota geometrisi GPS gidiş yönünden kararlı.
+  vi.mocked(useLocation).mockReturnValue(konum({ heading: 45, speed: 10 }) as never);
   const suren = await renderHook(() => useNavGuide(rota, undefined, false), undefined);
-  expect(suren.result.heading).toBe(90);
+  expect(suren.result.heading).toBeCloseTo(90, 0);
   await suren.unmount();
+});
+
+test('varışta (arrived) kamera rotanın yönünde kalır, pusulaya sallanmaz', async () => {
+  vi.mocked(findStationsAlongRoute).mockResolvedValue([]);
+  vi.mocked(useCompassHeading).mockReturnValue(200);
+  const varis = { latitude: 40, longitude: 30.9999 };
+
+  vi.mocked(useLocation).mockReturnValue(konum({ coords: varis, heading: 45 }) as never);
+  const hook = await renderHook(() => useNavGuide(rota, undefined, false), undefined);
+  expect(hook.result.phase).toBe('arrived');
+  expect(hook.result.heading).toBeCloseTo(90, 0);
+  await hook.unmount();
+});
+
+test('rotadayken hareketli araç rotaya TERS gidiyorsa GPS gidiş yönü kazanır', async () => {
+  vi.mocked(findStationsAlongRoute).mockResolvedValue([]);
+  vi.mocked(useCompassHeading).mockReturnValue(null);
+  vi.mocked(useLocation).mockReturnValue(konum({ heading: 270, speed: 10 }) as never);
+  const hook = await renderHook(() => useNavGuide(rota, undefined, false), undefined);
+  expect(hook.result.phase).toBe('guiding');
+  expect(hook.result.heading).toBe(270);
+  await hook.unmount();
+});
+
+// "Rotaya git" bağlantısı: rotanın ~100 m güneyinde duruyoruz; pusula 200° diyor ama
+// gidilecek yer (rotadaki en yakın nokta) KUZEYDE. Harita pusulaya değil oraya dönmeli.
+test('rotaya git aşamasında dururken kamera rotadaki en yakın noktaya döner (pusulaya değil)', async () => {
+  vi.mocked(findStationsAlongRoute).mockResolvedValue([]);
+  vi.mocked(useCompassHeading).mockReturnValue(200);
+  vi.mocked(useLocation).mockReturnValue(
+    konum({ coords: { latitude: 39.9991, longitude: 30.0 }, heading: 45 }) as never,
+  );
+  const hook = await renderHook(() => useNavGuide(rota, undefined, false), undefined);
+  expect(hook.result.phase).toBe('toRoute');
+  expect(hook.result.heading).toBeCloseTo(0, 0);
+  await hook.unmount();
 });
 
 test('hedefe çok yakın konum → phase arrived, nextManeuver null', async () => {

@@ -623,7 +623,12 @@ function NavRehber({
         // (gece uzun yolda açık harita göz kamaştırıyor).
         customMapStyle={gece ? karanlikHaritaStili : acikHaritaStili}
         style={StyleSheet.absoluteFill}
-        initialCamera={{ center: route.points[0], heading: 0, pitch: NAV_PITCH, zoom: NAV_ZOOM }}
+        initialCamera={{
+          center: route.points[0],
+          heading: guide.heading,
+          pitch: NAV_PITCH,
+          zoom: NAV_ZOOM,
+        }}
         mapPadding={{ top: 0, bottom: kapaliYukseklik, left: 0, right: 0 }}
         showsUserLocation
         showsMyLocationButton={false}

@@ -15,6 +15,20 @@ const DUNYA_YARICAPI_M = 6_371_000;
 const radyan = (derece: number) => (derece * Math.PI) / 180;
 
 /**
+ * `a`'dan `b`'ye başlangıç yönü (azimut), derece: 0 = kuzey, 90 = doğu,
+ * saat yönünde, [0, 360). Haritanın "yukarı"sı bu yöne çevrilince `b` ekranın
+ * üstünde kalır. Kısa mesafelerde (yüzlerce metre) küre eğriliği önemsiz.
+ */
+export function bearingDegrees(a: Coords, b: Coords): number {
+  const e1 = radyan(a.latitude);
+  const e2 = radyan(b.latitude);
+  const dB = radyan(b.longitude - a.longitude);
+  const y = Math.sin(dB) * Math.cos(e2);
+  const x = Math.cos(e1) * Math.sin(e2) - Math.sin(e1) * Math.cos(e2) * Math.cos(dB);
+  return ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
+}
+
+/**
  * İki koordinat arasındaki kuş uçuşu mesafe, metre.
  *
  * Haversine formülü: küre üzerindeki iki nokta arasındaki en kısa yayı verir.
