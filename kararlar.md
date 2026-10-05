@@ -900,6 +900,7 @@ olmayan, sonradan doğan dosyalar:
 | `SheetHeader`, `MapSheet`, `SheetContext`, `theme`, 4 panel (`Category/StationList/RouteStations/Directions`)            | Selim / Mirza      | **Selim**        | 2026-09-30 kapalı çekmece başlığı: Mirza (kullanıcı ekran görüntüsüyle bildirdi) `SheetHeader`'ı basamağa göre kompakt yaptı (+ `compactSubtitle` özeti, 4 panel besliyor), `MapSheet` bağlam sağlıyor, `SheetContext` yeni `sheet.collapsedBodyHeight` tokenını kullanıyor. Sahiplik Selim'de kalıyor, Selim'e haber verilmeli. Ayrıntı: "2026-09-30 — Kapalı çekmecede başlık".                                                                                                                    |
 | `SheetHeader`, `SectionHeader`, `Sheet`, `theme` (tipografi tokenları)                                                   | Selim / Mirza      | **Selim**        | 2026-10-01 başlık tipografisi: Mirza (kullanıcı "34 pt kalın başlıklar kaba duruyor" dedi) sayfa başlığını `sheetTitle`'a (28/34, 600), bölüm ve kapalı çekmece başlığını `sectionTitle`'a (20/25, 600) aldı; `title2` 700→600; Sheet.tsx modal başlığı da `sheetTitle`. Sahiplik Selim'de kalıyor, Selim'e haber verilmeli. Ayrıntı: "2026-10-01 — Başlık tipografisi".                                                                                                                             |
 | `HaritaPini`, `ilkCizimIzleme`, `RouteLayer`, `NavScreen`                                                                | Selim / Mirza      | **Selim**        | 2026-10-01 iOS performans: Mirza (kullanıcı "donmalar, kasmalar" dedi) `useIlkCizimIzleme`'yi iOS'ta da açık başlayıp kapanır yaptı, süre balonu ve NavScreen küme pin anahtarlarına eksik girdileri ekledi. Selim'e haber verilmeli. Ayrıntı: "2026-10-01 — iOS performans".                                                                                                                                                                                                                        |
+| `RouteStopPin` (yeni), `RouteLayer`, `components/index`                                                                  | Selim / Mirza      | **Selim**        | 2026-10-05 durak pini: Mirza (kullanıcı "eklediğimiz durak belli olsun" dedi) yol tarifi haritasına sıra numaralı durak pini ekledi. Selim'e haber verilmeli. Ayrıntı: "2026-10-05 — Yol tarifinde durak pini".                                                                                                                                                                                                                                                                                      |
 
 Hatırlatma: `src/types/` tiplerini **Mirza tanımlar**, Selim sadece kullanır.
 
@@ -5551,3 +5552,22 @@ Ek bulgu (inceleme): `NavScreen` küme/il pin anahtarında `count` yoktu (küme 
 sürekli açık olduğu için görünmüyordu), eklendi. **Doğrulanmadı / açık:** "kasma" nedeninin gerçek iPhone'daki karşılığı (ölçüm yalnız
 simülatörde); `setTimeout(0)` ile gelen ikinci `false`, ana iş parçacığı çok meşgulken Fabric tarafında ilk güncellemeyle birleşip yine yutulabilir
 (inceleme okumasından, ölçülmedi) — öneri: gecikmeyi 50–100 ms yapıp yoğun kaydırmada yeniden ölçmek.
+
+## 2026-10-05 — Yol tarifinde durak pini (Mirza, kullanıcı istedi)
+
+Kullanıcı "durak eklediğimiz zaman eklediğimiz durak belli olsun, bir pin kullanabilirsin" dedi. Yol Tarifi haritası yalnız başlangıç
+halkasını ve varış bayrağını çiziyordu; eklenen duraklar (`planner.stops`) haritada hiç işaretlenmiyordu (rota çizgisi üstünde
+görünmez bir geçiş noktası). **Yapılan:** her durak için **sıra numaralı pin** (`RouteStopPin`, `RouteLayer`'da). Durak sıralanabildiği
+için (2026-09-30 sürükle-bırak) numara "hangi sırayla uğranacak"ı gösteriyor; sıra değişince numaralar yer değiştiriyor.
+
+**Tasarım kararı — koyu dolgu:** ilk deneme beyaz balon + koyu çerçeveydi; simülatörde yeşil dolu **istasyon kümesi** ("2" = iki istasyon,
+`ClusterMarker`) ile karıştı (ikisi de numaralı daire). Koyu dolgulu + beyaz numara + beyaz çerçeve: varış bayrağıyla (`RouteEndPin`)
+aynı rota-işareti ailesi, yeşil kümelerden ayrışıyor. Boyut 30 pt (bayrak 36 pt), ucu koordinatı gösterir (`anchor {0.5, 1}`), `zIndex` 2
+(koridor istasyonları 0, varış 3). Gölge yok (bitmap'te saydam kare olarak çıkıyor, `RouteEndPin` notu).
+
+**Anahtar (marker bitmap tuzağı):** pin bitmap'i bir kez alınır; numara görünüşü değiştirdiği için `key` = `durak:${id}:${sıra}`. Sürükleyip
+sıra değişince pin yeniden kurulup numara yenileniyor — simülatörde görüldü (Charge Mahal "2" iken üste çekilince "1" oldu, TEDY "1"→"2").
+
+**Doğrulama (iOS simülatör, Release):** iki durak eklendi (TEDY, Charge Mahal): pinler rota çizgisinin üstünde, numaralar doğru; sıra
+değişince numaralar güncellendi; rota yeniden hesaplandı. **Yapılmayanlar:** `NavScreen` (sürüş ekranı) durak pinleri YOK — `params.waypoints`
+orada var ama geçilen durağı gizleme/vurgulama mantığı ayrı karar; Android'de görülmedi (aynı bileşen, aynı kod yolu); gerçek cihaz.

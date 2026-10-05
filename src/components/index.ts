@@ -12,6 +12,7 @@ export { default as MapAppButtons } from '@/components/MapAppButtons';
 export { default as ProvincePicker, type ProvinceSelection } from '@/components/ProvincePicker';
 export { default as RouteStartDot } from '@/components/RouteStartDot';
 export { default as RouteEndPin } from '@/components/RouteEndPin';
+export { default as RouteStopPin } from '@/components/RouteStopPin';
 export { default as SearchField } from '@/components/SearchField';
 export {
   default as SortableRows,
