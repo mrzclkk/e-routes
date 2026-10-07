@@ -9,6 +9,7 @@ import { useHome } from '@/screens/home/HomeContext';
 import { koridorPinleriniSuz } from '@/screens/home/map/koridorPinleri';
 import StationLayer from '@/screens/home/map/StationLayer';
 import { sureBalonuAnahtari } from '@/screens/home/map/sureBalonuAnahtari';
+import { sureBalonuNoktasi } from '@/screens/home/map/sureBalonuKonumu';
 import type { UseRoutePlannerResult } from '@/screens/home/useRoutePlanner';
 import {
   progressOnRoute,
@@ -16,14 +17,8 @@ import {
   splitRouteAtProgress,
   VARIS_YAKINLIK_ESIGI_M,
 } from '@/utils/navGuide';
-import type { Coords, Route, Station } from '@/types';
+import type { Coords, Station } from '@/types';
 import { colors } from '@/theme';
-
-/** Balonun rota üstündeki konumu — seçili ~%40, alternatif ~%60 (çakışmasınlar). */
-function noktaYuzdede(route: Route, oran: number): Coords {
-  const i = Math.min(route.points.length - 1, Math.max(0, Math.round(route.points.length * oran)));
-  return route.points[i];
-}
 
 type Props = {
   planner: UseRoutePlannerResult;
@@ -98,6 +93,22 @@ export default function RouteLayer({
     [routeStations, hedefLat, hedefLon, duraklar],
   );
   const baslangicNoktasi = planner.origin?.coords ?? location.coords ?? null;
+  const baslangicLat = baslangicNoktasi?.latitude;
+  const baslangicLon = baslangicNoktasi?.longitude;
+
+  // Süre balonu (seçili ~%40, alternatif ~%60) durak/başlangıç/varış pinlerinin
+  // üstüne binmesin: o noktalardan uzak, rotanın üstünde bir nokta seçilir.
+  const secilenId = selected?.id;
+  const balonNoktalari = useMemo(() => {
+    const engeller: Coords[] = duraklar.map((d) => d.coords);
+    if (baslangicLat !== undefined && baslangicLon !== undefined) {
+      engeller.push({ latitude: baslangicLat, longitude: baslangicLon });
+    }
+    if (hedefLat !== undefined && hedefLon !== undefined) {
+      engeller.push({ latitude: hedefLat, longitude: hedefLon });
+    }
+    return routes.map((r) => sureBalonuNoktasi(r, r.id === secilenId ? 0.4 : 0.6, engeller));
+  }, [routes, secilenId, duraklar, baslangicLat, baslangicLon, hedefLat, hedefLon]);
 
   return (
     <Fragment key={katmanSurumu}>
@@ -131,13 +142,15 @@ export default function RouteLayer({
         <Polyline coordinates={selected.points} strokeColor={colors.brand} strokeWidth={6} />
       ) : null}
 
-      {routes.map((r) => {
+      {routes.map((r, i) => {
         const secili = r.id === selected?.id;
         const enHizli = r.id === routes[0]?.id;
+        const balonNoktasi = balonNoktalari[i];
+        if (!balonNoktasi) return null;
         return (
           <HaritaPini
             key={sureBalonuAnahtari(r, secili, enHizli)}
-            coordinate={noktaYuzdede(r, secili ? 0.4 : 0.6)}
+            coordinate={balonNoktasi}
             anchor={{ x: 0.5, y: 1 }}
             zIndex={secili ? 2 : 1}
             onPress={(olay) => {
