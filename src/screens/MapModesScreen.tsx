@@ -1,6 +1,6 @@
-import { StyleSheet, Switch, Text, View } from 'react-native';
+import { Platform, StyleSheet, Switch, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   Icon,
   ListRow,
@@ -31,10 +31,14 @@ export default function MapModesScreen() {
   const setMapType = useMapPreferences((s) => s.setMapType);
   const showsTraffic = useMapPreferences((s) => s.showsTraffic);
   const setShowsTraffic = useMapPreferences((s) => s.setShowsTraffic);
+  // Alt güvenli alan `edges`te yok (sayfa içeriğe göre boyutlanıyor); Android'de
+  // "Harita verileri © Google" dipnotu hareketli gezinmede jest çubuğuna biniyordu
+  // (fark listesi N17). iOS'ta form sayfası bunu kendisi karşılıyor, değişmedi.
+  const altBosluk = useSafeAreaInsets().bottom;
 
   return (
     <SafeAreaView style={styles.dolu} edges={['top', 'left', 'right']}>
-      <View style={styles.icerik}>
+      <View style={[styles.icerik, Platform.OS === 'android' && { paddingBottom: altBosluk }]}>
         <SheetHeader layout="centered" title="Harita Modları" onClose={() => navigation.goBack()} />
         <View style={styles.karoSatiri}>
           {KAROLAR.map((karo) => {
