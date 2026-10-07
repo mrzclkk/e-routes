@@ -56,6 +56,11 @@ export default ({ config }: ConfigContext): ExpoConfig =>
             imageWidth: 300,
             resizeMode: 'contain',
             backgroundColor: '#F1F4F6',
+            // Android 12+ sistem açılış ekranı simgeyi DAİRE içine kırpıyor: geniş
+            // logo ("e-route", slogan) kesilip bozuk görünüyordu. Android'de native
+            // ekran yalnız zemin rengi (saydam simge); logoyu `AcilisAnimasyonu`
+            // JS'te yumuşak girişle çiziyor.
+            android: { image: './assets/splash-android-bos.png' },
           },
         ],
         // Konum izni metni burada tanımlanıyor: iOS izin penceresinde kullanıcıya

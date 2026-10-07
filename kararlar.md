@@ -5657,3 +5657,19 @@ Kullanıcı "açılış ekranında animasyon olsun, yüklemeyi konum pininin iç
 
 **Android (Pixel 9 emülatörü, API 36, Release).** Android 12+ sistem açılış ekranı önce çıkıyor, JS başlayınca animasyon aynı yerden devralıyor; dolum, pop ve solma çalışıyor. Soğuk açılış çizelgesi (logcat): süreç başlar → JS +2,6 sn → ikon fontu hemen → oturum +1,7 sn sonra çözülür. Yani animasyon ~3,5 sn sürüyor ve bu süre Android'de uygulamanın GERÇEK açılış süresi; animasyon onu perdeliyor, eskiden aynı süre 1,5 sn'lik statik logo + yükleme göstergesiydi. Oturum 6 sn içinde çözülmezse (ilk kurulumdan sonraki soğuk açılışta ağ yavaşsa) animasyon yine de çıkar ve altındaki `RootNavigator` yükleme göstergesi görünür; bu sınır önce 4 sn'ydi, ilk soğuk açılışta Home'dan önce bir an boş beyaz ekran gösterdiği için 6 sn yapıldı.
 **Görülmeyenler:** gerçek iPhone/Android cihazda akıcılık (yalnız simülatör/emülatör), `useReducedMotion` açıkken görünüm, koyu tema (uygulama açık tema), Android'de oturum çözülmeden zaman aşımına düşen yavaş-ağ yolu yalnız mantıkla incelendi.
+
+## 2026-10-07 — Android açılış ekranı: sistem splash'ı logoyu kırpıyordu (Selim, kullanıcı bildirdi)
+
+**Belirti:** Android'de açılışta logo bozuk görünüyordu ("e-route" yanlardan, slogan alttan kesik) ve iOS'taki pin dolum animasyonu yoktu.
+
+**Kök neden:** Android 12+ sistem açılış ekranı simgeyi **daire maskesi** içine kırpıyor (görünen alan ≈ simge kutusunun 2/3'ü); geniş logo (`splash-icon.png`) sığmıyor. JS animasyonu (`AcilisAnimasyonu`) ancak uygulama yüklenince devralıyor — debug'da bu uzun sürdüğü için kırpık logo uzun süre ekranda kalıyordu.
+
+| Konu                   | Karar                                                                                                                                                                                                             |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Native ekran (Android) | `app.config.ts` → `expo-splash-screen` `android.image: assets/splash-android-bos.png` (saydam 96×96): sistem açılışı yalnız zemin rengi (`#F1F4F6`). iOS değişmedi (`splash-icon.png`)                            |
+| Logo                   | Yalnız Android'de `AcilisAnimasyonu` logoyu `ACILIS.girisMs` (260 ms) boyunca yumuşakça gösteriyor (`giris` paylaşılan değeri); sonrası aynı dolum/pop/çıkış                                                      |
+| Bedel                  | JS başlayana kadar (release'te emülatörde ~2,6 sn) ekran düz zemin rengi. Alternatif: logoyu daireye sığacak kadar küçültüp native'e koymak + JS'te büyütmek — boyut eşlemesi cihaza göre doğrulanmalı, yapılmadı |
+
+**Doğrulama (2026-10-07, Pixel 9 emülatörü, debug):** `screenrecord` karelerinde boş zemin → logo belirmesi → pin alttan yukarı doluyor → çıkış. Dört kapı yeşil.
+
+**Tuzak:** `expo run:android --port 8082`'yi başlatan üst süreci öldürmek Metro'yu da öldürür; dev client varsayılan 8081'e bağlanır → `adb reverse tcp:8081 tcp:8082` ya da Metro'yu ayrı başlat.
