@@ -3,6 +3,7 @@ import { useNavigation } from '@react-navigation/native';
 import { ActivityIndicator, StyleSheet, Text, View, type ListRenderItem } from 'react-native';
 import { BottomSheetFlashList } from '@gorhom/bottom-sheet';
 import {
+  Button,
   Chip,
   ListSectionItem,
   ProvincePicker,
@@ -15,7 +16,12 @@ import { provinceForPoint } from '@/data/turkeyProvinces';
 import { useHome } from '@/screens/home/HomeContext';
 import { useSheet } from '@/screens/home/SheetContext';
 import SearchResultRow from '@/screens/home/panels/SearchResultRow';
-import { categoryPredicate, passesStationFilters, useStationFilters } from '@/store/stationFilters';
+import {
+  aktifFiltreSayisi,
+  categoryPredicate,
+  passesStationFilters,
+  useStationFilters,
+} from '@/store/stationFilters';
 import {
   ilceyeGoreSuz,
   siraliIstasyonlar,
@@ -91,6 +97,8 @@ export default function StationListPanel({
   const minPowerKw = useStationFilters((s) => s.minPowerKw);
   const showRestricted = useStationFilters((s) => s.showRestricted);
   const onlyCompatible = useStationFilters((s) => s.onlyCompatible);
+  const filtreSayisi = useStationFilters(aktifFiltreSayisi);
+  const filtreleriTemizle = useStationFilters((s) => s.clearFilters);
 
   const yakinIl = location.coords ? provinceForPoint(location.coords) : null;
   const etkinBolge = useMemo<ProvinceSelection>(
@@ -165,13 +173,28 @@ export default function StationListPanel({
         onClose={() => dispatch({ type: 'pop' })}
       />
       <View style={styles.cipSatiri}>
+        {/* Daraltan filtre açıkken çip dolu ve sayılı: yoksa "HPC + 150 kW" ile 38
+            istasyon 5'e inerken listenin neden kısa olduğu hiçbir yerde görünmüyordu.
+            `menu` çiplerinde seçili durum erişilebilirlik ağacına geçmiyor → etikette. */}
         <Chip
-          label="Filtrele"
+          label={filtreSayisi > 0 ? `Filtrele · ${filtreSayisi}` : 'Filtrele'}
+          accessibilityLabel={
+            filtreSayisi > 0 ? `Filtrele, ${filtreSayisi} filtre açık` : 'Filtrele'
+          }
           icon="filter"
           menu
+          selected={filtreSayisi > 0}
           onPress={() => navigation.navigate('StationFilters')}
         />
-        <Chip label={konumEtiketi} menu onPress={() => setIlPickerAcik(true)} />
+        {/* Ortadaki çip daralır: "Filtrele · 2" ile yan yana "<il> (yakınım)" 411 dp'ye
+            sığmıyor, "Sırala" sağ kenardan taşıp kırpılıyordu. Uzun ilçe listesi de
+            aynı şekilde taşıyordu; artık etiket `…` ile kısalıyor. */}
+        <Chip
+          label={konumEtiketi}
+          menu
+          onPress={() => setIlPickerAcik(true)}
+          style={styles.konumCipi}
+        />
         <Chip label="Sırala" menu onPress={siraSec} />
       </View>
 
@@ -197,6 +220,16 @@ export default function StationListPanel({
             </View>
           ) : error ? (
             <Text style={styles.hata}>{error}</Text>
+          ) : filtreSayisi > 0 ? (
+            <View style={styles.filtreBos}>
+              <Text style={styles.bos}>Seçili filtrelerle eşleşen istasyon bulunamadı.</Text>
+              <Button
+                label="Filtreleri temizle"
+                variant="secondary"
+                onPress={filtreleriTemizle}
+                style={styles.temizle}
+              />
+            </View>
           ) : (
             <Text style={styles.bos}>Bu bölgede istasyon bulunamadı.</Text>
           )
@@ -228,5 +261,9 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xl,
   },
   bos: { ...typeScale.subheadline, textAlign: 'center', paddingVertical: spacing.xl },
+  konumCipi: { flexShrink: 1 },
+  filtreBos: { gap: spacing.sm, paddingBottom: spacing.xl },
+  // `Button` kendi `alignSelf: 'flex-start'`ını getiriyor; üst kabın `alignItems`'ı onu ezemez.
+  temizle: { alignSelf: 'center' },
   atif: { ...typeScale.footnote, textAlign: 'center', marginTop: spacing.md },
 });

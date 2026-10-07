@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Platform, StyleSheet, Text } from 'react-native';
+import { Platform, StyleSheet, Text, type ViewStyle } from 'react-native';
 import Animated, {
   interpolateColor,
   useAnimatedStyle,
@@ -32,6 +32,8 @@ type Props = {
   /** Seçili zemin rengi. `dc`/`ac` yalnız şarj tipi çiplerinde (renk anlam taşır). */
   tone?: Tone;
   accessibilityLabel?: string;
+  /** Dış kap için ek stil — örn. uzun etiketli çipin satırda daralması (`flexShrink: 1`). */
+  style?: ViewStyle;
 };
 
 /**
@@ -46,6 +48,7 @@ export default function Chip({
   menu = false,
   tone = 'brand',
   accessibilityLabel,
+  style,
 }: Props) {
   const secili = useSharedValue(selected ? 1 : 0);
   const tonRengi = TON[tone];
@@ -70,7 +73,7 @@ export default function Chip({
       accessibilityLabel={accessibilityLabel ?? label}
       onPress={onPress}
       hitSlop={{ top: IOS_DOKUNMA_PAYI, bottom: IOS_DOKUNMA_PAYI }}
-      style={[styles.dokunma, ANDROID && styles.dokunmaAndroid]}
+      style={[styles.dokunma, ANDROID && styles.dokunmaAndroid, style]}
     >
       <Animated.View style={[styles.hap, zemin]}>
         {icon ? <Icon name={icon} size={14} color={metinRengi} /> : null}
@@ -114,5 +117,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     borderCurve: 'continuous',
   },
-  etiket: { ...typeScale.subheadline, fontWeight: '500' },
+  // `flexShrink`: dar bir kapta (daralan çip) `numberOfLines={1}` yazıyı `…` ile keser; kısıt yoksa etkisiz.
+  etiket: { ...typeScale.subheadline, fontWeight: '500', flexShrink: 1 },
 });

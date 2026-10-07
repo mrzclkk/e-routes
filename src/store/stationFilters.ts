@@ -32,6 +32,8 @@ interface StationFilterState extends StationFilterValues {
   toggleTier: (tier: ChargeTier) => void;
   setMinPowerKw: (kw: number | null) => void;
   setOnlyCompatible: (value: boolean) => void;
+  /** Yalnız DARALTAN filtreleri kaldırır (`aktifFiltreSayisi`); `showRestricted` tercihine dokunmaz. */
+  clearFilters: () => void;
   reset: () => void;
 }
 
@@ -54,9 +56,30 @@ export const useStationFilters = create<StationFilterState>((set) => ({
     }),
   setMinPowerKw: (minPowerKw) => set({ minPowerKw }),
   setOnlyCompatible: (onlyCompatible) => set({ onlyCompatible }),
+  clearFilters: () =>
+    set({ tiers: new Set<ChargeTier>(), minPowerKw: null, onlyCompatible: false }),
   // Yeni Set: varsayılan nesnenin kümesi paylaşılıp dışarıdan değiştirilmesin.
   reset: () => set({ ...DEFAULT_STATION_FILTERS, tiers: new Set<ChargeTier>() }),
 }));
+
+/**
+ * Listeyi/haritayı DARALTAN filtre sayısı — çipte "Filtrele · 2", harita filtre
+ * tuşunun vurgusu. Şarj tipleri (kaç tane seçilirse seçilsin) TEK filtre sayılır:
+ * kullanıcı "Şarj tipi, En düşük güç, Uyumlu" diye üç grup görüyor.
+ *
+ * `showRestricted` sayılmaz: o listeyi GENİŞLETEN bir tercih (varsayılan özel
+ * istasyonları gizli tutuyor) ve ayrıca Tercihler'de duruyor; açık olması
+ * "az sonuç" nedeni değil.
+ */
+export function aktifFiltreSayisi(
+  values: Pick<StationFilterValues, 'tiers' | 'minPowerKw' | 'onlyCompatible'>,
+): number {
+  return (
+    (values.tiers.size > 0 ? 1 : 0) +
+    (values.minPowerKw !== null ? 1 : 0) +
+    (values.onlyCompatible ? 1 : 0)
+  );
+}
 
 /** `access` süzmesi — `restricted` olanları, tercih kapalıysa eler. */
 export function passesAccessFilter(station: Station, showRestricted: boolean): boolean {

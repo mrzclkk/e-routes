@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import {
+  aktifFiltreSayisi,
   categoryPredicate,
   DEFAULT_STATION_FILTERS,
   isCompatible,
@@ -125,4 +126,44 @@ test('stationTiers: etiketlenen her tür, o türün filtresinden de geçer', () 
   for (const o of ornekler) {
     for (const tur of stationTiers(o)) expect(stationMatchesTier(o, tur)).toBe(true);
   }
+});
+
+test('aktifFiltreSayisi: yalnız daraltan gruplar sayılır, şarj tipleri tek filtre', () => {
+  const bos = { tiers: new Set<ChargeTier>(), minPowerKw: null, onlyCompatible: false };
+  expect(aktifFiltreSayisi(bos)).toBe(0);
+  expect(aktifFiltreSayisi({ ...bos, tiers: new Set<ChargeTier>(['hpc']) })).toBe(1);
+  // Üç tip seçili olsa da "Şarj tipi" tek grup.
+  expect(aktifFiltreSayisi({ ...bos, tiers: new Set<ChargeTier>(['ac', 'dc', 'hpc']) })).toBe(1);
+  // Kullanıcının bildirdiği durum: HPC + 150 kW.
+  expect(aktifFiltreSayisi({ ...bos, tiers: new Set<ChargeTier>(['hpc']), minPowerKw: 150 })).toBe(
+    2,
+  );
+  expect(
+    aktifFiltreSayisi({
+      tiers: new Set<ChargeTier>(['dc']),
+      minPowerKw: 50,
+      onlyCompatible: true,
+    }),
+  ).toBe(3);
+});
+
+test('aktifFiltreSayisi: showRestricted (genişleten tercih) sayılmaz', () => {
+  const degerler = { ...DEFAULT_STATION_FILTERS, showRestricted: true };
+  expect(aktifFiltreSayisi(degerler)).toBe(0);
+});
+
+test('mağaza: clearFilters daraltan filtreleri siler, showRestricted tercihine dokunmaz', () => {
+  const { toggleTier, setMinPowerKw, setOnlyCompatible, setShowRestricted, clearFilters, reset } =
+    useStationFilters.getState();
+  reset();
+  toggleTier('hpc');
+  setMinPowerKw(150);
+  setOnlyCompatible(true);
+  setShowRestricted(true);
+  expect(aktifFiltreSayisi(useStationFilters.getState())).toBe(3);
+  clearFilters();
+  const sonra = useStationFilters.getState();
+  expect(aktifFiltreSayisi(sonra)).toBe(0);
+  expect(sonra.showRestricted).toBe(true);
+  reset();
 });
