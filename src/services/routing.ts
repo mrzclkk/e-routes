@@ -89,6 +89,9 @@ function toStep(raw: OsrmStep): RouteStep {
   };
 }
 
+/** Rota isteğinin ilk denemesi için süre; asılı bağlantıda 15 sn beklemeden yeniden denenir. */
+const ILK_DENEME_MS = 6_000;
+
 /**
  * İki nokta arasında alternatifli rota hesaplar (OSRM `/route`).
  */
@@ -110,7 +113,17 @@ export async function computeRoutes(
     `${base}/route/v1/driving/${coords}` +
     `?alternatives=${alternatifIzinli ? 3 : 'false'}&overview=full&geometries=polyline&steps=true`;
 
-  const response = await fetchJson<OsrmRouteResponse>(url);
+  // Kendi OSRM sunucumuz arada bağlantıyı asılı bırakabiliyor (2026-10-07: aynı
+  // adrese art arda 12 istekten biri 15 sn'de zaman aşımına düştü, ilk rota
+  // isteği "İnternete ulaşılamıyor" verdi, "Tekrar dene" çalıştı). Kısa bir ilk
+  // deneme + tek otomatik yeniden deneme, kullanıcıyı elle dokunmaktan kurtarıyor.
+  // Yalnız AĞ hatasında (fetch fırlatır); OSRM'in kendi cevabı (NoRoute vb.) tekrarlanmaz.
+  let response: Awaited<ReturnType<typeof fetchJson<OsrmRouteResponse>>>;
+  try {
+    response = await fetchJson<OsrmRouteResponse>(url, undefined, ILK_DENEME_MS);
+  } catch {
+    response = await fetchJson<OsrmRouteResponse>(url);
+  }
   const body = response.body ?? {};
 
   // OSRM `NoRoute`'u HTTP 200 ile döndürebilir; koda `response.ok`'tan ÖNCE bak.
