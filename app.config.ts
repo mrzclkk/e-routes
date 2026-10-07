@@ -41,6 +41,9 @@ export default ({ config }: ConfigContext): ExpoConfig =>
         // Android `Alert.alert` düğmeleri BÜYÜK HARFE çevrilmesin (en-US cihazda
         // "NAVIGASYONU BAŞLAT"); bkz. plugins/withAndroidAlertDialog.js.
         './plugins/withAndroidAlertDialog',
+        // Android uygulama dili Türkçe'ye sabit: en-US cihazda "fi" ligatürü "i"nin
+        // noktasını yiyordu ("Misafır"); bkz. plugins/withAndroidTurkishLocale.js.
+        './plugins/withAndroidTurkishLocale',
         // Destek e-postasını uygulamadan çıkmadan iOS'un native e-posta
         // penceresinde hazırlamak için gereken native modül.
         'expo-mail-composer',
