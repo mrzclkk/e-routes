@@ -325,7 +325,7 @@ function NavRehber({
   // yüzden süre kısaltılıp gerçek okuma aralığının altına çekildi: animasyon
   // neredeyse her zaman bir sonraki okuma gelmeden BİTER, üst üste binmez.
   useEffect(() => {
-    if (!takip) return;
+    if (!takip || Platform.OS === 'android') return;
     mapRef.current?.animateCamera(
       { center: kameraHedefi, pitch: NAV_PITCH, zoom: NAV_ZOOM },
       { duration: 400 },
@@ -335,12 +335,29 @@ function NavRehber({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [takip, kameraHedefi.latitude, kameraHedefi.longitude]);
 
+  // ANDROID: konum ve yön TEK kamera çağrısında. Yukarıdaki iki ayrı çağrı
+  // (konum için `animateCamera`, yön için anlık `setCamera`) Android'de
+  // birbirini iptal ediyordu: yön her okumada birkaç derece oynadığı için
+  // `setCamera` her seferinde süren konum animasyonunu yarıda kesiyor, kamera
+  // hiç ilerleyemiyor, sürücü ekrandan çıkıyordu (emülatör, release, 2026-10-07;
+  // iki çağrı tek çağrıya birleşince takip düzeldi). iOS'ta iki çağrı sorunsuz
+  // çalışıyor, o yüzden orada eski yol aynen duruyor.
+  useEffect(() => {
+    if (!takip || Platform.OS !== 'android') return;
+    mapRef.current?.animateCamera(
+      { center: kameraHedefi, heading: guide.heading, pitch: NAV_PITCH, zoom: NAV_ZOOM },
+      { duration: 400 },
+    );
+    // `kameraHedefi` her render'da yeni bir nesne — koordinatlarına bağlan.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [takip, kameraHedefi.latitude, kameraHedefi.longitude, guide.heading]);
+
   // Harita YÖNÜ ayrı: pusula tikinde `setCamera` ile ANINDA döner (animasyon
   // yok). `animateCamera`'ya duration'lı heading vermek, her tikte 700ms'lik
   // animasyonu kesip yeniden başlatıyordu — dönüş donuk/takılmalı görünüyordu.
   // Ayrı ve anlık olunca harita telefona "yapışık" dönüyor (gerçek nav hissi).
   useEffect(() => {
-    if (takip) mapRef.current?.setCamera({ heading: guide.heading });
+    if (takip && Platform.OS !== 'android') mapRef.current?.setCamera({ heading: guide.heading });
   }, [takip, guide.heading]);
 
   // 8 sn içinde hiç sabit gelmediyse "Konum gerekli" (izin var ama servis
@@ -748,11 +765,14 @@ function NavRehber({
           <Animated.View style={[styles.kucukIcerik, icerikStili]}>
             <View>
               <Text style={[typeScale.headline, gece && styles.geceMetin]}>
-                Varış {saat(guide.eta)}
+                {guide.phase === 'arrived' ? 'Vardınız' : `Varış ${saat(guide.eta)}`}
               </Text>
-              <Text style={[typeScale.subheadline, gece && styles.geceMetinIkincil]}>
-                {`${formatDuration(guide.remainingSeconds)} · ${formatDistance(guide.remainingMeters)}`}
-              </Text>
+              {/* Varışta "1 dk · 0 m" yazıp duruyordu; kalan yol kalmadı, satır da kalkıyor. */}
+              {guide.phase === 'arrived' ? null : (
+                <Text style={[typeScale.subheadline, gece && styles.geceMetinIkincil]}>
+                  {`${formatDuration(guide.remainingSeconds)} · ${formatDistance(guide.remainingMeters)}`}
+                </Text>
+              )}
             </View>
             <BitirKapsulu onPress={() => setCikisSor(true)} />
           </Animated.View>
@@ -902,7 +922,9 @@ const styles = StyleSheet.create({
   ustRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   geri: { flexShrink: 0 },
   bannerSlot: { flex: 1 },
-  varisKart: { flex: 1 },
+  // `flex: 1` değil: `bannerSlot` yüksekliği içeriğe göre, `flex: 1` kartı sıkıştırıp
+  // "Bitir" kapsülünün altını kesiyordu (Android, 2026-10-07). Yatayda zaten uzar.
+  varisKart: { alignSelf: 'stretch' },
   kontrolKatman: {
     position: 'absolute',
     top: 0,
