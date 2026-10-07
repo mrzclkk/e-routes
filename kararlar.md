@@ -905,6 +905,7 @@ olmayan, sonradan doğan dosyalar:
 | `HomeScreen`, `RouteLayer`, `koridorPinleri` (yeni)                                                                                                         | Selim / Mirza      | **Selim**        | 2026-10-05 Android turu: Mirza, sürüşten dönünce kaybolan rota katmanı için `HomeScreen`'de geçiş bitince (`transitionEnd`) yeniden kurma ve durak altındaki istasyon pinini gizleyen süzgeci (`RouteLayer`, saf `koridorPinleri`) ekledi. Selim'e haber verilmeli. Ayrıntı: "2026-10-05 — Android turu".                                                                                                                                                                                            |
 | `AcilisAnimasyonu`, `acilisPlani` (yeni, `src/components/`)                                                                                                 | Selim / Mirza      | **Selim**        | 2026-10-05 açılış animasyonu: Mirza (kullanıcı "açılışta pin dolsun, animasyonlu açılsın" dedi) arayüz katmanına iki yeni dosya ekledi; `App.tsx` kökü onları kullanıyor. Selim'e haber verilmeli. Ayrıntı: "2026-10-05 — Açılış animasyonu".                                                                                                                                                                                                                                                        |
 | `NavScreen`, `CategoryPanel`, `ProvincePicker`, `MapModesScreen`, `src/services/{http,routing}`, `plugins/withAndroidTurkishLocale` (yeni), `app.config.ts` | Selim / Mirza      | **Mirza**        | 2026-10-07 Android son kontrol: Selim (kullanıcı "yayından önce son kontrol" dedi) bulduğu hataları düzeltti — sürüş kamerası, varış kartı, kategori sırası, ilçe satırı, dipnot, rota yeniden denemesi, Android dili. Limiti dolunca kalanı Mirza'ya devretti. Ayrıntı: "2026-10-07 — Android son kontrol" ve `docs/mirza-devir-notu-2026-10-07.md`.                                                                                                                                                |
+| `RouteLayer`, `sureBalonuKonumu` (yeni, `src/screens/home/map/`)                                                                                            | Selim / Mirza      | **Selim**        | 2026-10-07 H1: Mirza (Android son kontrol devri) süre balonunun durak pininin üstüne binmesini düzeltti; konum seçimi saf fonksiyona çıkarıldı. Selim'e haber verilmeli. Ayrıntı: "2026-10-07 — Süre balonu durak pininin üstüne biniyordu".                                                                                                                                                                                                                                                         |
 
 Hatırlatma: `src/types/` tiplerini **Mirza tanımlar**, Selim sadece kullanır.
 
@@ -5703,3 +5704,31 @@ Türkçe/İngilizce cihaz dili denendi. Çökme yok. **Ayrıntılı iş listesi 
 **Doğrulanmamış / açık** (hepsi devir notunda): sürüş kamerası düzeltmesi, varış kartı, kategori sırası, ilçe satırı,
 harita modları dipnotu, dilin release'te ve Android ≤12'de davranışı; durak pini–süre balonu çakışması, "Filtrele" çipinde
 aktif filtre göstergesi, fiyat sıralaması, N6/N8/N10/N15; gerçek telefon, kayıtlı hesapla yazma akışları, gece sürüşü.
+
+## 2026-10-07 — Süre balonu durak pininin üstüne biniyordu (Mirza, Selim'in devir notu H1)
+
+**Belirti:** Yol Tarifi'ne durak eklenince numaralı durak pini ("1"), rotanın süre balonunun ("8 dk · En hızlı") yazısını yarı örtüyordu
+(Android emülatör; Charge Mahal rotasına solarşarj durağı). Aynı kök H8 ("balon bazen okunmuyor").
+
+**Kök neden:** `RouteLayer` balonu rota noktalarının %40'ına (alternatifi %60'a) koyuyordu (`noktaYuzdede`); durak ya da başlangıç/varış
+o noktaya yakınsa pin balonun üstüne düşüyordu. Balonun nerede olduğu ile pinlerin nerede olduğu hiç karşılaştırılmıyordu.
+
+**Yapılan:** `sureBalonuNoktasi(rota, oran, engeller)` (saf, `src/screens/home/map/sureBalonuKonumu.ts`). Hedef dilim bir engelin
+(eklenen duraklar, başlangıç, varış) yanındaysa balon rota üstünde hedefe indeksçe en yakın TEMİZ noktaya kayıyor (önce +1, sonra −1,
+genişleyerek). Engel yoksa konum eskisiyle aynı. Hiçbir nokta temiz değilse (çok kısa rota, çok durak) en uzak kalan nokta; çökmez.
+
+**Tuzak 1 — eşik metre değil oran.** Devir notu "30 m (`DURAK_YAKINLIK_ESIGI_M`)" öneriyordu; yetmez: o eşik başka bir şey için (istasyon pini
+durağın altında kalmasın) ve balon ~63 dp geniş. Ekranda ayrışma rotanın ekrana sığdırılma ölçeğine bağlı (`fitCoordinates`), o yüzden
+eşik `rota kapsamı × BALON_ENGEL_ORANI (0,18)`. Ölçü (Pixel 9, 411 dp): rota görünür genişliğin ~%75'i, balon ~63 dp + pin ~30 dp →
+merkezleri en az ~47 dp ayrık → 47 / (0,75 × 411) ≈ 0,15, payla 0,18. Farklı ekran/yazı ölçeğinde bu oran yeniden bakılabilir.
+
+**Tuzak 2 — testte eşik sınırı.** 101 noktalı düz rotada eşik tam 18,0 adım; eşitlikte sonuç kayan nokta yuvarlamasına kalıyor, küçük ve
+büyük ölçekli rota farklı indeks seçti (test kırıldı, fonksiyon değil). Testler eşiğin adımlara denk gelmediği nokta sayısıyla (111) yazıldı.
+
+**Doğrulama (2026-10-07):** Android emülatör, release: önce balon pinle örtüşüyor; sonra balon rotada yukarı kaymış, "1" ayrı, yazı tam.
+İki durakta ("1" solarşarj, "2" TEDY) balon iki pinden de uzak. iOS simülatör, Release: duraksız rota birebir aynı (balon aynı yerde);
+durakla Android'dekiyle aynı sonuç. **iOS'ta "önce" hâli ayrıca gözlenmedi** (yalnız sonrası). Dört kapı yeşil (451 test).
+
+**Açık (H1'den bağımsız, bu işte düzeltilmedi):** rota ekrana sığdırılırken üstteki yüzen çip şeridi (DC / HPC / AC / İl-İlçe) hesaba katılmıyor;
+durak pini rotanın en üstünde kalınca çiplerin altında gizleniyor (emülatörde iki durakla "1" pini HPC çipinin altında kaldı). `HARITA_KENARI.top`
+(`HomeContext`, `spacing.xxl`) çip şeridinin yüksekliğini hesaba katmıyor; gözden geçirilmeli.
