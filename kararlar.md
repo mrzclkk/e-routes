@@ -906,6 +906,7 @@ olmayan, sonradan doğan dosyalar:
 | `AcilisAnimasyonu`, `acilisPlani` (yeni, `src/components/`)                                                                                                 | Selim / Mirza      | **Selim**        | 2026-10-05 açılış animasyonu: Mirza (kullanıcı "açılışta pin dolsun, animasyonlu açılsın" dedi) arayüz katmanına iki yeni dosya ekledi; `App.tsx` kökü onları kullanıyor. Selim'e haber verilmeli. Ayrıntı: "2026-10-05 — Açılış animasyonu".                                                                                                                                                                                                                                                        |
 | `NavScreen`, `CategoryPanel`, `ProvincePicker`, `MapModesScreen`, `src/services/{http,routing}`, `plugins/withAndroidTurkishLocale` (yeni), `app.config.ts` | Selim / Mirza      | **Mirza**        | 2026-10-07 Android son kontrol: Selim (kullanıcı "yayından önce son kontrol" dedi) bulduğu hataları düzeltti — sürüş kamerası, varış kartı, kategori sırası, ilçe satırı, dipnot, rota yeniden denemesi, Android dili. Limiti dolunca kalanı Mirza'ya devretti. Ayrıntı: "2026-10-07 — Android son kontrol" ve `docs/mirza-devir-notu-2026-10-07.md`.                                                                                                                                                |
 | `RouteLayer`, `sureBalonuKonumu` (yeni, `src/screens/home/map/`)                                                                                            | Selim / Mirza      | **Selim**        | 2026-10-07 H1: Mirza (Android son kontrol devri) süre balonunun durak pininin üstüne binmesini düzeltti; konum seçimi saf fonksiyona çıkarıldı. Selim'e haber verilmeli. Ayrıntı: "2026-10-07 — Süre balonu durak pininin üstüne biniyordu".                                                                                                                                                                                                                                                         |
+| `StationListPanel`, `MapChrome`, `Chip` (`src/screens/`, `src/components/`)                                                                                 | Selim / Mirza      | **Selim**        | 2026-10-07 H2: Mirza (Android son kontrol devri) İstasyonlar panelindeki "Filtrele" çipine açık filtre sayısını ve boş listede "Filtreleri temizle"yi ekledi; `Chip`'e isteğe bağlı `style`, `MapChrome`'da kural paylaşımı. Store tarafı (`aktifFiltreSayisi`, `clearFilters`) kendi katmanında. Selim'e haber verilmeli. Ayrıntı: "2026-10-07 — Filtrele çipi".                                                                                                                                    |
 
 Hatırlatma: `src/types/` tiplerini **Mirza tanımlar**, Selim sadece kullanır.
 
@@ -5732,3 +5733,33 @@ durakla Android'dekiyle aynı sonuç. **iOS'ta "önce" hâli ayrıca gözlenmedi
 **Açık (H1'den bağımsız, bu işte düzeltilmedi):** rota ekrana sığdırılırken üstteki yüzen çip şeridi (DC / HPC / AC / İl-İlçe) hesaba katılmıyor;
 durak pini rotanın en üstünde kalınca çiplerin altında gizleniyor (emülatörde iki durakla "1" pini HPC çipinin altında kaldı). `HARITA_KENARI.top`
 (`HomeContext`, `spacing.xxl`) çip şeridinin yüksekliğini hesaba katmıyor; gözden geçirilmeli.
+
+## 2026-10-07 — "Filtrele" çipi açık filtreyi göstermiyordu (Mirza, Selim'in devir notu H2)
+
+**Belirti:** İstasyonlar panelinde HPC + 150 kW seçilince liste 38 → 5 istasyona iniyordu ama "Filtrele" çipi aynı kalıyordu; kullanıcı neden az
+sonuç gördüğünü anlamıyordu. Haritadaki filtre tuşu zaten vurgulanıyordu (`MapChrome`); liste yüzeyinde yoktu.
+
+**Yapılan:**
+
+| Parça               | Karar                                                                                                                                                                                                                                 |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `aktifFiltreSayisi` | Saf, `src/store/stationFilters.ts`. DARALTAN gruplar: şarj tipi (kaç tip seçilirse seçilsin **tek** grup) + en düşük güç + yalnız uyumlu → 0–3. `showRestricted` sayılmaz: listeyi genişleten bir tercih, Tercihler'de ayrıca duruyor |
+| Çip                 | Açıkken `Filtrele · N`, dolu (seçili). `menu` çiplerinde seçili durum erişilebilirlik ağacına geçmiyor → `accessibilityLabel` "Filtrele, N filtre açık"                                                                               |
+| Boş liste           | Daraltan filtre açıkken "Seçili filtrelerle eşleşen istasyon bulunamadı." + **"Filtreleri temizle"** (`clearFilters`). Filtre yokken eski metin                                                                                       |
+| `clearFilters`      | Yalnız daraltan üç filtreyi siler, `showRestricted`'a dokunmaz. Filtre sayfasındaki "Sıfırla" (`reset`) hepsini sıfırlar; ikisi bilerek ayrı                                                                                          |
+| `MapChrome`         | Satır içi `tiers.size > 0 \|\| …` kuralı `aktifFiltreSayisi(s) > 0`'a bağlandı: iki yüzey "aktif"in ne olduğunda ayrışmasın. Davranış aynı                                                                                            |
+
+**Tuzak 1 — çip genişleyince satır taşıdı.** "Filtrele · 2" + "Sakarya (yakınım)" + "Sırala" 411 dp'de birkaç dp aşıyordu; "Sırala" sağ kenardan
+kırpıldı (Android emülatörde ekran görüntüsünde yakalandı, kodda fark edilmezdi). Çözüm: ortadaki konum çipi daralır — `Chip`'e isteğe bağlı `style`,
+etikete `flexShrink: 1`, konum çipine `flexShrink: 1`. Bedel: filtre açıkken `Sakarya (yakı…` diye kısalır. Aynı kusur uzun ilçe listesinde ("Ardahan · Çıld…")
+zaten vardı; o da düzeldi. `flexWrap` denenmedi: filtre açıkken en sık durumda ("<il> (yakınım)") "Sırala" ikinci satıra düşerdi.
+
+**Tuzak 2 — `Button` kendi `alignSelf: 'flex-start'`ını getiriyor.** Boş durumdaki düğme üst kabın `alignItems: 'center'` değerine rağmen sola yaslandı
+(ilk ekran görüntüsünde görüldü). `Button`'a `style={{ alignSelf: 'center' }}` verildi; kapta `alignItems` ile ortalanmaz.
+
+**Doğrulama (2026-10-07):** Android emülatör, release: filtresiz `Filtrele` / 218 istasyon → HPC + 150 kW `Filtrele · 2` dolu, 48 istasyon (hepsi HPC) →
+AC + 250 kW + Ardahan boş durum, düğme ortalı → "Filtreleri temizle" çipi eski hâline, 8 istasyon. Dört ilçe seçili uzun etikette satır sığıyor. Haritadaki filtre tuşu
+"İstasyon filtreleri, açık". iOS simülatör, Release: aynı üç adım (HPC + 150 kW → boş durum → temizle). Dört kapı yeşil (454 test).
+
+**Yapılmayan / açık:** `HomePanel` (Yakındaki İstasyonlar) ve `CategoryPanel` listeleri de aynı filtreleri sessizce uyguluyor ama çipleri yok; bu iş yalnız İstasyonlar paneline baktı.
+Büyük yazı ölçeğinde (%130) çip satırı denenmedi.
