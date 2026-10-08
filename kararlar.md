@@ -907,6 +907,7 @@ olmayan, sonradan doğan dosyalar:
 | `NavScreen`, `CategoryPanel`, `ProvincePicker`, `MapModesScreen`, `src/services/{http,routing}`, `plugins/withAndroidTurkishLocale` (yeni), `app.config.ts` | Selim / Mirza      | **Mirza**        | 2026-10-07 Android son kontrol: Selim (kullanıcı "yayından önce son kontrol" dedi) bulduğu hataları düzeltti — sürüş kamerası, varış kartı, kategori sırası, ilçe satırı, dipnot, rota yeniden denemesi, Android dili. Limiti dolunca kalanı Mirza'ya devretti. Ayrıntı: "2026-10-07 — Android son kontrol" ve `docs/mirza-devir-notu-2026-10-07.md`.                                                                                                                                                |
 | `RouteLayer`, `sureBalonuKonumu` (yeni, `src/screens/home/map/`)                                                                                            | Selim / Mirza      | **Selim**        | 2026-10-07 H1: Mirza (Android son kontrol devri) süre balonunun durak pininin üstüne binmesini düzeltti; konum seçimi saf fonksiyona çıkarıldı. Selim'e haber verilmeli. Ayrıntı: "2026-10-07 — Süre balonu durak pininin üstüne biniyordu".                                                                                                                                                                                                                                                         |
 | `StationListPanel`, `MapChrome`, `Chip` (`src/screens/`, `src/components/`)                                                                                 | Selim / Mirza      | **Selim**        | 2026-10-07 H2: Mirza (Android son kontrol devri) İstasyonlar panelindeki "Filtrele" çipine açık filtre sayısını ve boş listede "Filtreleri temizle"yi ekledi; `Chip`'e isteğe bağlı `style`, `MapChrome`'da kural paylaşımı. Store tarafı (`aktifFiltreSayisi`, `clearFilters`) kendi katmanında. Selim'e haber verilmeli. Ayrıntı: "2026-10-07 — Filtrele çipi".                                                                                                                                    |
+| `SearchResultRow`, `StationListPanel`, `stationListSort` (`src/screens/home/panels/`, `src/utils/`)                                                         | Selim / Mirza      | **Selim**        | 2026-10-07 H3: Mirza (Android son kontrol devri) fiyata göre sıralamayı operatör tarifesine bağladı; satıra isteğe bağlı fiyat metni, listeye alt not, sıralamada eşitlik kırıcı. Selim'e haber verilmeli. Ayrıntı: "2026-10-07 — Fiyata göre sıralama".                                                                                                                                                                                                                                             |
 
 Hatırlatma: `src/types/` tiplerini **Mirza tanımlar**, Selim sadece kullanır.
 
@@ -5763,3 +5764,41 @@ AC + 250 kW + Ardahan boş durum, düğme ortalı → "Filtreleri temizle" çipi
 
 **Yapılmayan / açık:** `HomePanel` (Yakındaki İstasyonlar) ve `CategoryPanel` listeleri de aynı filtreleri sessizce uyguluyor ama çipleri yok; bu iş yalnız İstasyonlar paneline baktı.
 Büyük yazı ölçeğinde (%130) çip satırı denenmedi.
+
+## 2026-10-07 — Fiyata göre sıralama hiçbir şey yapmıyordu (Mirza, Selim'in devir notu H3)
+
+**Belirti:** İstasyonlar → Sırala → "Fiyat: düşükten yükseğe / yüksekten düşüğe" listeyi değiştirmiyordu (detay ekranı ise tarifesi olan operatörlerde fiyatı gösteriyordu).
+
+**Kök neden (devir notunun varsayımı yanlıştı):** Devir notu "fiyat verisi yok, seçenekleri gizle" öneriyordu. Veri VAR, yanlış yere bakılıyordu. Uygulamada iki ayrı fiyat var:
+
+| Kaynak                                            | Durum                                                                                                                                                                                                                           |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Station.price` (ham metin)                       | TomTom'da hep `null`, OCM'de serbest metin. Liste sıralaması YALNIZ buna bakıyordu → hep `null` → hiçbir şey değişmiyordu                                                                                                       |
+| Operatör tarifesi (`operatorPrices` → `priceFor`) | Operatör + tip (AC/DC/HPC) tarifesi; istasyon detayı bunu "≈ 14,98 ₺/kWh" diye gösteriyor. Üretimde doğrulandı: Trugo DC 14,98, Oncharge DC 13,5, ZES AC 9,99 / HPC 16,49; Charge Mahal (tabloda olmayan operatör) "Bilinmiyor" |
+
+**Yapılan:**
+
+- `siraliIstasyonlar(…, fiyatOf?)`: isteğe bağlı fiyat işlevi; verilmezse eski davranış (ham metin). `StationListPanel` `priceFor(s)?.pricePerKwh ?? fiyatDegeri(s.price)` veriyor.
+  Bilinmeyen fiyat her iki yönde sonda (mevcut kural).
+- **Şeffaflık:** fiyata göre sıralıyken satırda `≈ 14,98 ₺` ve listenin altında "Fiyatlar kWh başına, operatörün ilan ettiği yaklaşık tarifedir. Fiyatı bilinmeyen istasyonlar
+  listenin sonundadır." Tarife yalnız birkaç operatör için var; not olmazsa sıra "en ucuz istasyonlar" gibi okunur (bilinmeyen = daha pahalı değil).
+- **Eşitlikte yakın olan önce** (`karsilastirSonaBilinmeyen`). Tarife az sayıda değer alıyor (operatör × tip), listede "9,99" ile dolu büyük gruplar çıkıyor; grup içi sıra veri
+  kaynağının sırasına kalınca 16 km'deki ZES 4,6 km'dekinin üstünde çıkıyordu. **Yan etki:** aynı kural güç sıralamasını da etkiliyor (çoğu istasyon 22 kW); mesafe sıralaması aynı.
+- `fiyatEtiketi(n, birimli)`: detaydaki "Fiyat" satırıyla aynı biçim (`≈ 14,98 ₺/kWh`); satırda birimsiz ve boşlukları bölünmez (U+00A0).
+
+**Tuzak 1 — `₺/kWh` `/` işaretinden kırılıyordu.** Dar satırda "≈ 14,98 ₺/" + "kWh" ikiye bölündü (Android ekran görüntüsü). Satırda birim kalktı (alt notta), boşluklar
+U+00A0 — satır dolarsa fiyat bütün iner.
+
+**Tuzak 2 — anonim REST okuması çalışmıyor.** `operatorPrices` kuralı giriş istiyor (`PERMISSION_DENIED`); veri uygulamanın misafir oturumuyla, ekrandan doğrulandı. Hesap açıp kuralı aşmak denenmedi.
+
+**Doğrulama (2026-10-07):** Android emülatör, release: Sakarya'da "yüksekten düşüğe": ZES HPC 16,49 (yakından uzağa 2,4 → 12 km) → Trugo DC 14,98 …; "düşükten yükseğe": Trugo AC 9,95 → ZES/Oncharge
+9,99 (yakın önce). Ardahan'da: 14,98 ×3 → 13,5 → 9,99 → fiyatı bilinmeyenler (Eşarj, GREEN SCIENCE ×2, yakından uzağa) + alt not. iOS simülatör, Release: Sakarya "yüksekten düşüğe" Android ile aynı.
+Mesafe sıralamasında satırlar eskisi gibi (fiyat metni yok). Dört kapı yeşil (463 test).
+
+**Açık:**
+
+- **Tarifeler eskiyor:** `checkedAt` 2026-09-07 (3 operatör); `scripts/seedOperatorPrices.ts` elle tazeleniyor. Fiyat sıralaması tarifenin doğruluğuna bağımlı hâle geldi; tarih arayüzde gösterilmiyor
+  (kullanıcı eski bir tarifeyi "≈" ile görür). Tazeleme sorumlusu ve sıklığı belirlenmeli.
+- Kapsam dar: yalnız tabloda olan operatörler. Charge Mahal ve Eşarj'ın tarifesi yok (ekranda görüldü); `seedOperatorPrices.ts` notuna göre WAT Mobilite, Voltrun, Otopriz da eklenmemiş
+  (Firebase Console'dan sonradan eklenenler bu kayıtta doğrulanmadı). Operatör eklendikçe sıralama kendiliğinden iyileşir.
+- `HomePanel` ve `CategoryPanel` sıralamaları fiyat içermiyor; bu iş yalnız İstasyonlar panelini ele aldı. %130 yazı ölçeğinde satır uzunluğu denenmedi.
