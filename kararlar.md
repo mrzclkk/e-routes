@@ -910,6 +910,7 @@ olmayan, sonradan doğan dosyalar:
 | `SearchResultRow`, `StationListPanel`, `stationListSort` (`src/screens/home/panels/`, `src/utils/`)                                                         | Selim / Mirza      | **Selim**        | 2026-10-07 H3: Mirza (Android son kontrol devri) fiyata göre sıralamayı operatör tarifesine bağladı; satıra isteğe bağlı fiyat metni, listeye alt not, sıralamada eşitlik kırıcı. Selim'e haber verilmeli. Ayrıntı: "2026-10-07 — Fiyata göre sıralama".                                                                                                                                                                                                                                             |
 | `mapStyle` (`src/theme/`), `HomeMap`, `NavScreen`, `plugins/withAndroidLightTheme` (yeni), `app.config.ts`                                                  | Selim / Mirza      | **Selim**        | 2026-10-08 H4: Mirza (Android son kontrol devri) sistem koyuyken harita ve uyarı kutusunun koyuya dönmesini düzeltti; `MapView`'lara `userInterfaceStyle`. Plugin ve `app.config.ts` kaydı Mirza'da kalır. Selim'e haber verilmeli. Ayrıntı: "2026-10-08 — Android sistem koyuyken".                                                                                                                                                                                                                 |
 | `uyariGoster` (yeni, `src/utils/uyari.ts`) ve 12 çağrı noktası (`src/screens/`, `src/components/`, `src/utils/`)                                            | Selim / Mirza      | **Selim**        | 2026-10-08 H5: Mirza (Android son kontrol devri) tüm `Alert.alert` çağrılarını geri tuşuyla kapanan tek yardımcıya taşıdı. Selim'e haber verilmeli. Ayrıntı: "2026-10-08 — Android uyarı kutuları".                                                                                                                                                                                                                                                                                                  |
+| `YerPini`, `PlaceLayer` (yeni), `HomeScreen`, `components/index`                                                                                            | Selim / Mirza      | **Selim**        | 2026-10-08 H6: Mirza (Android son kontrol devri) aramadan seçilen yerin haritada işaretlenmesini ekledi (`aktifYer` saf türetme `utils/sheetPanels`). Selim'e haber verilmeli. Ayrıntı: "2026-10-08 — Seçilen yer haritada işaretsizdi".                                                                                                                                                                                                                                                             |
 
 Hatırlatma: `src/types/` tiplerini **Mirza tanımlar**, Selim sadece kullanır.
 
@@ -5878,3 +5879,34 @@ Hesap silme gibi yıkıcı onaylarda dışarı dokunuş yanlışlıkla **iptal**
 
 **Denenmedi:** hesap silme, araç silme, yorum şikâyet/engelle, "Tam konum kapalı", e-posta sıfırlama kutuları (kayıtlı hesap / yazma gerektirir; hepsi aynı yardımcıdan geçiyor, koruma testi yönlendirmeyi kanıtlıyor).
 Gerçek cihazda 3 tuşlu gezinmede geri tuşu davranışı.
+
+## 2026-10-08 — Aramadan seçilen yer haritada işaretsizdi (Mirza, Selim'in devir notu H6)
+
+**Belirti (devir notu "önce doğrula" diyordu):** Arama → "Agora Alışveriş Merkezi": harita yere kayıyor, yer kartı doğru açılıyor ama o noktada **hiçbir işaret yok**.
+
+**Doğrulama:** Android emülatör, kart açıkken erişilebilirlik ağacında yerde işaret yoktu (yalnız yakındaki iki istasyon pini). Kodda da yoktu: `HomeScreen` haritaya yalnız istasyon (`StationLayer`) ya da rota
+(`RouteLayer`) çiziyor; yer kartı için katman hiç yazılmamıştı. **Tasarım kararı değil, eksik:** spec 2026-09-17 → `place` bölümü açıkça "Harita: büyük gri yer pini" der ("Yer kartı" satırı:
+"pin büyük daire + beyaz kenar + alt uç + altında ad"). Kod yolu iki platformda ortak (iOS'ta "önce" hâli ekranda görülmedi, kodda katman yok).
+
+**Yapılan:**
+
+| Parça                                   | Karar                                                                                                                                                                                                                                                                   |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `aktifYer(state)` (`utils/sheetPanels`) | Saf: panel yığınındaki EN ÜSTTEKİ yer kartı. Kartın üstüne panel açılınca ("Yakındaki istasyonlar", istasyon kartı) pin kalır — kart altta duruyor, geri dönünce aynı yer. Kart kapanınca ya da yol tarifine geçilince (kart `replaceTop` ile yer değiştirir) pin gider |
+| `YerPini`                               | Gri (`colors.placeIcon`, "istasyon değil, gidilecek yer"; varış bayrağı koyu, istasyonlar turuncu/teal) daire + beyaz kenar + uç + ad kapsülü. 44 dp (seçili istasyon pini ile aynı)                                                                                    |
+| `PlaceLayer`                            | `HaritaPini`, `anchor 0.5/0.5`, `zIndex 1`. `HomeScreen`'de YALNIZ rota modu dışında: rota modunda varışı `RouteLayer` bayrakla çiziyor, çift işaret olmasın                                                                                                            |
+
+**Tuzak 1 — ucun koordinatta olması için kap dengelenmeli.** Seçili istasyon pininde (`StationMarker`) etiket altta, çapa `y: 1` → uç, koordinattan etiket yüksekliği kadar YUKARIDA kalıyor. Arama sonucu gibi
+konumun kendisi önemli bir işarette bu kayma yanıltıcı. `YerPini` etiketin altına görünmez bir boşluk koyup uç kabın tam ortasına düşecek şekilde dengelendi (`ALT_BOSLUK`), çapa `0.5/0.5`. Ölçüm:
+geçici bir `RouteEndPin` (uç `y: 1`, ucu koordinatta olduğu bilinen) aynı koordinata çizildi; gri pinin ucu bayrağın ucunun arkasında kaldı (altından taşmadı), üst kenar farkı beklenen 44−36 = 8 dp'ye yakın görüldü (ekran görüntüsünden ~9 dp tahmin; piksel piksel ölçülmedi). Geçici kod geri alındı.
+
+**Tuzak 2 — etiket kırpılıyordu.** `maxWidth: 160` ile "Agora Alışveriş Merk…" (iOS'ta görüldü); 200'e çıkarıldı (Android'de tam yazıyor). Çok uzun adlar yine `…` ile kısalır (`numberOfLines={1}`).
+
+**Tuzak 3 — bitmap.** Pin bir kez bitmap'e çevrilir; `key` `yer:${id}:${ad}` (ad değişirse yeniden kurulur). Gölge yok (bitmap'te saydam kare).
+
+**Doğrulama (2026-10-08, Pixel 9 emülatörü, API 36, release):** yer pini sayısı (erişilebilirlik ağacındaki 155×102 dp'lik işaretçi) — açılışta 0 → yer kartı açıkken 1 → "Yakındaki istasyonlar" açıkken 1 → geri (kart kalır) 1 →
+✕ ile kart kapanınca 0. Yol tarifine geçince yer pini 0, varış bayrağı 1 (çift işaret yok). "Son Arananlar" satırından açınca da 1 (iki tekrarda). İlk denemede bu yolda 0 saymıştım; tıklama hatasını çıktıdan
+yuttuğum bir turdu, tekrarlanmadı. iOS simülatör, Release: **ana ekran öncekiyle birebir, yer pini yok.** Dört kapı yeşil (476 test; yeni: `aktifYer` 4 test).
+
+**Doğrulanmayan:** iOS'ta gerçek akış (arama): simülatör aracı arama kutusuna yazamıyor (`text` panoya yapıştırıyor, uygulama alanı kabul etmiyor). iOS'ta pin yalnız geçici SABİT koordinatlı bir derlemede çizdirilip görüldü
+(YerPini + etiket doğru çizildi; etiketi 160'ta kırpıldığı o derlemede fark edildi). 200'lük hâli iOS'ta görülmedi. Haritaya uzun basınca açılan yer (doğrudan Yol Tarifi'ne gidiyor, yer kartı açılmıyor) bu işin dışında.
