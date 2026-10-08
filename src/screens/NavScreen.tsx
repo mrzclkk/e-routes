@@ -126,6 +126,7 @@ export default function NavScreen() {
       route={params.route}
       planDuraklari={params.waypoints ?? []}
       varisKimligi={params.destinationId}
+      konumdan={params.konumdan !== false}
       onBitir={bitir}
     />
   );
@@ -176,11 +177,14 @@ function NavRehber({
   route,
   planDuraklari,
   varisKimligi,
+  konumdan,
   onBitir,
 }: {
   route: Route;
   planDuraklari: NavWaypoint[];
   varisKimligi: string | undefined;
+  /** Rota kullanıcının kendi konumundan mı başlıyor (Yol Tarifi'nde başlangıç seçilmediyse)? */
+  konumdan: boolean;
   onBitir: () => void;
 }) {
   useKeepAwake();
@@ -240,7 +244,14 @@ function NavRehber({
   // çekmece açıkken çalıştırıyor: pin'ler ve peek etiketi hep dolu olmalı.
   // `route` DEĞİL `canliRota`: bir durak eklendiğinde rehber de yeni rotaya
   // göre yeniden kurulmalı (ilerleme, istasyonlar, sonraki manevra).
-  const guide = useNavGuide(canliRota, defaultVehicle?.connectorTypes, cekmeceAcik);
+  // Yeniden hesaplanmış rota (sapma ya da "Durağa ekle") kullanıcının konumundan
+  // başlar: o andan sonra "konumdan başlayan rota" kuralları geçerli.
+  const guide = useNavGuide(
+    canliRota,
+    defaultVehicle?.connectorTypes,
+    cekmeceAcik,
+    konumdan || hesaplananRota !== null,
+  );
   const mapRef = useRef<MapView>(null);
   const sheetRef = useRef<BottomSheet>(null);
 
