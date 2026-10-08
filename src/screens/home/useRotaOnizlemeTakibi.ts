@@ -14,13 +14,14 @@ import type { Route } from '@/types';
  * yakınlaşarak odaklanma). Karar `rotaTakibiAdimi`'nda (saf, testli); burası
  * yalnız konumu ve ana ekranın önde olup olmadığını ona besleyen kabuk.
  *
- * `rota`: seçili rota (`planner.selected`). `konumdan`: rota "Konumunuz"dan
- * mı başlıyor (`planner.origin === null`).
+ * `rota`: hesaplanan rota kümesi (`planner.routes`; yoksa `null`). Kimliği yeni
+ * hesapta değişir, alternatif SEÇİMİNDE değişmez (kamera da seçimde oynamıyor).
+ * `konumdan`: rota "Konumunuz"dan mı başlıyor (`planner.origin === null`).
  *
  * Dönen `kaydirildi`: kullanıcı haritayı elle kaydırdı — bu rota için bir daha
  * kendiliğinden takip açılmaz.
  */
-export function useRotaOnizlemeTakibi(rota: Route | null, konumdan: boolean) {
+export function useRotaOnizlemeTakibi(rota: Route[] | null, konumdan: boolean) {
   const { location, trackingMode, setTrackingMode, focusCoords } = useHome();
   const odakta = useIsFocused();
   const durumRef = useRef<RotaTakipDurumu>(BOS_TAKIP_DURUMU);
@@ -32,7 +33,7 @@ export function useRotaOnizlemeTakibi(rota: Route | null, konumdan: boolean) {
 
   useEffect(() => {
     const konum = lat === undefined || lon === undefined ? null : { latitude: lat, longitude: lon };
-    const { durum, ac } = rotaTakibiAdimi(durumRef.current, {
+    const { durum, ac, kapat } = rotaTakibiAdimi(durumRef.current, {
       rota,
       konumdan,
       odakta,
@@ -40,14 +41,17 @@ export function useRotaOnizlemeTakibi(rota: Route | null, konumdan: boolean) {
       konum,
     });
     durumRef.current = durum;
-    if (!ac || !konum) return undefined;
     // `setTimeout`: effect gövdesinde senkron setState yok (React Compiler kuralı).
-    // Zamanlayıcı temizlenmiyor: `durum.bitti` zaten kapandı, temizlenirse (bir
-    // sonraki okuma effect'i yeniden çalıştırırsa) karar bir daha verilmez.
-    setTimeout(() => {
-      setTrackingMode('follow');
-      focusCoords(konum);
-    }, 0);
+    // Zamanlayıcılar temizlenmiyor: karar `durum`a işlendi, temizlenirse (bir
+    // sonraki okuma effect'i yeniden çalıştırırsa) bir daha verilmezdi.
+    if (kapat) {
+      setTimeout(() => setTrackingMode('none'), 0);
+    } else if (ac && konum) {
+      setTimeout(() => {
+        setTrackingMode('follow');
+        focusCoords(konum);
+      }, 0);
+    }
     return undefined;
   }, [rota, konumdan, odakta, trackingMode, lat, lon, setTrackingMode, focusCoords]);
 
