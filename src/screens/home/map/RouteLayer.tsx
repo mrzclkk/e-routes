@@ -14,6 +14,7 @@ import { onizlemeBolumleri } from '@/screens/home/map/onizlemeBolumleri';
 import { ayrismaBalonNoktasi } from '@/screens/home/map/sureBalonuKonumu';
 import type { UseRoutePlannerResult } from '@/screens/home/useRoutePlanner';
 import { decimatePolyline } from '@/utils/geo';
+import { yumusatPolyline } from '@/utils/polylineYumusat';
 import { VARIS_YAKINLIK_ESIGI_M } from '@/utils/navGuide';
 import type { Coords, Station } from '@/types';
 import { colors } from '@/theme';
@@ -114,6 +115,23 @@ export default function RouteLayer({
   const baslangicLat = baslangicNoktasi?.latitude;
   const baslangicLon = baslangicNoktasi?.longitude;
 
+  // Çizim için köşeleri yuvarlanmış kopyalar (`yumusatPolyline`): keskin kavşak
+  // köşeleri yerine yaylar. Mesafe/ilerleme/balon hesapları ORİJİNAL noktalarda
+  // kalır. Rota kümesi (yeni hesap) değişmedikçe bir kez; geçilen/kalan parçalar
+  // konum her değiştiğinde yeniden kesildiği için o parçalar `bolumler`e bağlı.
+  const yumusakRotalar = useMemo(
+    () => new Map(routes.map((r) => [r.id, yumusatPolyline(r.points)])),
+    [routes],
+  );
+  const secilenYumusak = selected ? (yumusakRotalar.get(selected.id) ?? selected.points) : null;
+  const yumusakBolumler = useMemo(
+    () =>
+      bolumler
+        ? { gecilen: yumusatPolyline(bolumler.gecilen), kalan: yumusatPolyline(bolumler.kalan) }
+        : null,
+    [bolumler],
+  );
+
   // Süre balonları durak/başlangıç/varış pinlerinin üstüne binmesin: o
   // noktalardan uzak, rotanın üstünde bir nokta seçilir.
   const balonNoktalari = useMemo(() => {
@@ -150,7 +168,7 @@ export default function RouteLayer({
         .map((r) => (
           <Polyline
             key={r.id}
-            coordinates={r.points}
+            coordinates={yumusakRotalar.get(r.id) ?? r.points}
             strokeColor={colors.inkMuted}
             strokeWidth={ALTERNATIF_KALINLIK}
             zIndex={Z_ALTERNATIF}
@@ -159,37 +177,37 @@ export default function RouteLayer({
           />
         ))}
 
-      {selected ? (
+      {selected && secilenYumusak ? (
         // Beyaz kenar: tüm seçili rota boyunca, geçilen/kalan ayrımının altında.
         <Polyline
-          coordinates={selected.points}
+          coordinates={secilenYumusak}
           strokeColor={colors.surface}
           strokeWidth={SECILI_KALINLIK + SECILI_KENAR_PAYI * 2}
           zIndex={Z_SECILI_KENAR}
         />
       ) : null}
-      {selected && bolumler ? (
+      {selected && yumusakBolumler ? (
         <>
-          {bolumler.gecilen.length >= 2 ? (
+          {yumusakBolumler.gecilen.length >= 2 ? (
             <Polyline
-              coordinates={bolumler.gecilen}
+              coordinates={yumusakBolumler.gecilen}
               strokeColor={colors.routeTraveled}
               strokeWidth={SECILI_KALINLIK}
               zIndex={Z_SECILI}
             />
           ) : null}
-          {bolumler.kalan.length >= 2 ? (
+          {yumusakBolumler.kalan.length >= 2 ? (
             <Polyline
-              coordinates={bolumler.kalan}
+              coordinates={yumusakBolumler.kalan}
               strokeColor={colors.brand}
               strokeWidth={SECILI_KALINLIK}
               zIndex={Z_SECILI}
             />
           ) : null}
         </>
-      ) : selected ? (
+      ) : selected && secilenYumusak ? (
         <Polyline
-          coordinates={selected.points}
+          coordinates={secilenYumusak}
           strokeColor={colors.brand}
           strokeWidth={SECILI_KALINLIK}
           zIndex={Z_SECILI}
