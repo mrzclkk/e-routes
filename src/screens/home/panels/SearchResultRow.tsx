@@ -57,6 +57,8 @@ type Props = {
   onPress: () => void;
   /** Yer satırında sağdaki rota oku — verilmezse gizli. */
   onDirections?: () => void;
+  /** İstasyon satırında alt satırın sonuna eklenir (örn. fiyata göre sıralıyken "≈ 14,98 ₺/kWh"). */
+  fiyatMetni?: string | null;
   first?: boolean;
 };
 
@@ -69,13 +71,16 @@ export default function SearchResultRow({
   query = '',
   onPress,
   onDirections,
+  fiyatMetni = null,
   first,
 }: Props) {
   const mesafe = result.distanceM !== null ? formatDistance(result.distanceM) : null;
 
   if (result.kind === 'station') {
     const { station } = result;
-    const alt = [mesafe, distinctOperator(station), station.town].filter(Boolean).join(' · ');
+    const alt = [mesafe, distinctOperator(station), station.town, fiyatMetni]
+      .filter(Boolean)
+      .join(' · ');
     // Sağ sütun: güç + istasyonun barındırdığı türler (AC / DC / HPC). İkon tek
     // renk olduğu için türleri etiketler söylüyor (bkz. `TurEtiketleri`).
     const turler = stationTiers(station);

@@ -11,7 +11,7 @@ import {
   secimSor,
   type ProvinceSelection,
 } from '@/components';
-import { useProvinceStations, useTomTomAttribution, useVehicles } from '@/hooks';
+import { useOperatorPrices, useProvinceStations, useTomTomAttribution, useVehicles } from '@/hooks';
 import { provinceForPoint } from '@/data/turkeyProvinces';
 import { useHome } from '@/screens/home/HomeContext';
 import { useSheet } from '@/screens/home/SheetContext';
@@ -23,6 +23,8 @@ import {
   useStationFilters,
 } from '@/store/stationFilters';
 import {
+  fiyatDegeri,
+  fiyatEtiketi,
   ilceyeGoreSuz,
   siraliIstasyonlar,
   type MesafeliIstasyon,
@@ -49,17 +51,21 @@ const IstasyonSatiri = memo(function IstasyonSatiri({
   oge,
   first,
   last,
+  fiyat,
   onSelect,
 }: {
   oge: MesafeliIstasyon;
   first: boolean;
   last: boolean;
+  /** Yalnız fiyata göre sıralıyken dolu; `memo` için düz metin. */
+  fiyat: string | null;
   onSelect: (station: Station) => void;
 }) {
   return (
     <ListSectionItem first={first} last={last}>
       <SearchResultRow
         first={first}
+        fiyatMetni={fiyat}
         result={{
           kind: 'station',
           id: oge.station.id,
@@ -99,6 +105,13 @@ export default function StationListPanel({
   const onlyCompatible = useStationFilters((s) => s.onlyCompatible);
   const filtreSayisi = useStationFilters(aktifFiltreSayisi);
   const filtreleriTemizle = useStationFilters((s) => s.clearFilters);
+  const { priceFor } = useOperatorPrices();
+  // İstasyonun kWh fiyatı: önce operatör tarifesi (TomTom'da `Station.price` hep boş),
+  // yoksa sağlayıcının ham metni (OCM). Sıralama ve satırdaki fiyat aynı kaynağı kullanır.
+  const fiyatOf = useCallback(
+    (s: Station) => priceFor(s)?.pricePerKwh ?? fiyatDegeri(s.price),
+    [priceFor],
+  );
 
   const yakinIl = location.coords ? provinceForPoint(location.coords) : null;
   const etkinBolge = useMemo<ProvinceSelection>(
@@ -113,7 +126,7 @@ export default function StationListPanel({
     const suzulmus = ilceyeGoreSuz(stations, etkinBolge?.districts ?? []).filter(
       (s) => yuklem(s) && passesStationFilters(s, degerler, defaultVehicle?.connectorTypes),
     );
-    return siraliIstasyonlar(suzulmus, siralama, location.coords);
+    return siraliIstasyonlar(suzulmus, siralama, location.coords, fiyatOf);
   }, [
     stations,
     etkinBolge,
@@ -124,6 +137,7 @@ export default function StationListPanel({
     onlyCompatible,
     defaultVehicle,
     location.coords,
+    fiyatOf,
   ]);
   const tomtomVar = useMemo(
     () => siraliListe.some((x) => x.station.source === 'tomtom'),
@@ -131,16 +145,28 @@ export default function StationListPanel({
   );
 
   const sonIndeks = siraliListe.length - 1;
+  const fiyataGore = siralama.anahtar === 'price';
   const satirCiz = useCallback<ListRenderItem<MesafeliIstasyon>>(
-    ({ item, index }) => (
-      <IstasyonSatiri
-        oge={item}
-        first={index === 0}
-        last={index === sonIndeks}
-        onSelect={onSelectStation}
-      />
-    ),
-    [sonIndeks, onSelectStation],
+    ({ item, index }) => {
+      // Fiyata göre sıralıyken sıranın nedeni satırda görünsün: değer yoksa boş kalır.
+      const tarife = fiyataGore ? priceFor(item.station)?.pricePerKwh : undefined;
+      const fiyat =
+        tarife !== undefined
+          ? fiyatEtiketi(tarife, false)
+          : fiyataGore && fiyatDegeri(item.station.price) !== null
+            ? item.station.price
+            : null;
+      return (
+        <IstasyonSatiri
+          oge={item}
+          first={index === 0}
+          last={index === sonIndeks}
+          fiyat={fiyat}
+          onSelect={onSelectStation}
+        />
+      );
+    },
+    [sonIndeks, onSelectStation, fiyataGore, priceFor],
   );
 
   const siraSec = () =>
@@ -235,7 +261,19 @@ export default function StationListPanel({
           )
         }
         ListFooterComponent={
-          tomtomVar && !loading && !error ? <Text style={styles.atif}>{tomtomAtfi}</Text> : null
+          !loading && !error ? (
+            <>
+              {/* Tarife yalnız tabloda olan operatörler için var; sıralama "en ucuz istasyonlar"
+                  gibi okunmasın. Satırda değer görünmeyenlerin fiyatı bilinmiyor. */}
+              {fiyataGore && siraliListe.length > 0 ? (
+                <Text style={styles.atif}>
+                  Fiyatlar kWh başına, operatörün ilan ettiği yaklaşık tarifedir. Fiyatı bilinmeyen
+                  istasyonlar listenin sonundadır.
+                </Text>
+              ) : null}
+              {tomtomVar ? <Text style={styles.atif}>{tomtomAtfi}</Text> : null}
+            </>
+          ) : null
         }
       />
 
