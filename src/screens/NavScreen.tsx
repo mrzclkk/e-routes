@@ -61,6 +61,7 @@ import {
   splitRouteAtProgress,
   VARIS_YAKINLIK_ESIGI_M,
 } from '@/utils/navGuide';
+import { yumusatPolyline } from '@/utils/polylineYumusat';
 import {
   colors,
   dokunmaPayi,
@@ -548,6 +549,15 @@ function NavRehber({
       ),
     [canliRota, rotaMetrikleri, guide.progressMeters, guide.snapped],
   );
+  // Çizim için köşeleri yuvarlanmış kopyalar (`yumusatPolyline`); ilerleme/mesafe
+  // hesapları orijinal noktalarda (`rotaBolumleri`, `guide`).
+  const yumusakBolumler = useMemo(
+    () => ({
+      gecilen: yumusatPolyline(rotaBolumleri.gecilen),
+      kalan: yumusatPolyline(rotaBolumleri.kalan),
+    }),
+    [rotaBolumleri],
+  );
 
   /**
    * Çekmecenin küçük basamağı: `sheet.collapsedContentHeight` (Home'un
@@ -676,15 +686,19 @@ function NavRehber({
         {/* `canliRota`: durak eklenmediyse `route` ile aynı referans, eklendiyse
             yeniden hesaplanmış güncel yol. Geçilen kesim soluk, kalan marka
             yeşili — ikisi `snapped` noktasında buluşuyor, arada boşluk yok. */}
-        {rotaBolumleri.gecilen.length >= 2 ? (
+        {yumusakBolumler.gecilen.length >= 2 ? (
           <Polyline
-            coordinates={rotaBolumleri.gecilen}
+            coordinates={yumusakBolumler.gecilen}
             strokeColor={colors.routeTraveled}
             strokeWidth={6}
           />
         ) : null}
-        {rotaBolumleri.kalan.length >= 2 ? (
-          <Polyline coordinates={rotaBolumleri.kalan} strokeColor={colors.brand} strokeWidth={6} />
+        {yumusakBolumler.kalan.length >= 2 ? (
+          <Polyline
+            coordinates={yumusakBolumler.kalan}
+            strokeColor={colors.brand}
+            strokeWidth={6}
+          />
         ) : null}
 
         {/* Önümüzdeki istasyonlar rota çizgisinin üstünde. B7'nin
