@@ -10,11 +10,11 @@ import { reorderRouteChain } from '@/utils/routeOrder';
  * (`rotayiHesapla` bir effect DEĞİL, konum her değiştiğinde yeniden
  * hesaplamayı önlemek için).
  *
- * Kamera: yalnızca rota seçilince/değişince tüm rotaya sığdırılır
- * (`RouteLayer` → `HomeContext.fitCoordinates`). v1'deki sürekli "rotaya
- * oturmuş noktayı takip et" kamerası burada YOK — Apple Haritalar'ın "Yol
- * Tarifi" önizlemesi de canlı takip etmiyor, o yalnızca "Başlat"tan sonra
- * (bizde `NavScreen`, Mirza A5) başlıyor. Bilinçli kapsam daraltması.
+ * Kamera: rota seçilince/değişince tüm rotaya sığdırılır (`RouteLayer` →
+ * `HomeContext.fitCoordinates`). Sürekli takip YOK — yerinde duran kullanıcı
+ * rotayı bütün hâliyle görsün. Kullanıcı rota boyunca ilerlemeye başlayınca
+ * takip bir kez kendiliğinden açılır (`useRotaOnizlemeTakibi`, kararlar.md
+ * 2026-10-08); sürüş kamerası ise "Başlat"tan sonra `NavScreen`'in işi.
  */
 export interface UseRoutePlannerResult {
   /** `null` = kullanıcının şu anki konumu ("Konumunuz"). */

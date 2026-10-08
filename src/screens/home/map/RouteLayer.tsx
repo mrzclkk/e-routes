@@ -42,9 +42,8 @@ type Props = {
  * soluk gri ve dokunulabilir, süre balonları, başlangıç/varış işaretleri,
  * koridor istasyonları aynı kümeleme katmanıyla (`StationLayer`, `source`).
  *
- * Kamera yalnızca rota DEĞİŞİNCE tüm rotaya sığdırılır — sürekli takip yok
- * (bkz. `useRoutePlanner` üstteki not: Apple'ın "Yol Tarifi" önizlemesi de
- * canlı takip etmiyor, o `NavScreen`'in işi).
+ * Kamera rota DEĞİŞİNCE tüm rotaya sığdırılır; kullanıcı ilerlemeye başlayınca
+ * takibe geçişi `useRotaOnizlemeTakibi` yapar (bkz. `useRoutePlanner` notu).
  */
 export default function RouteLayer({
   planner,
