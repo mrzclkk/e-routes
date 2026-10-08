@@ -1,11 +1,13 @@
 import { expect, test } from 'vitest';
 import {
+  aktifYer,
   INITIAL_SHEET,
   sheetReducer,
   topEntry,
   type Panel,
   type SheetDetent,
 } from '@/utils/sheetPanels';
+import type { PlaceResult } from '@/services/providers/placeSearch';
 import type { Station } from '@/types';
 
 const station = (id: string) => ({ id }) as Station;
@@ -134,4 +136,45 @@ test('hızlı filtre çipi: aktif kategori üstteki kategori panelidir; aynı ç
   // (harita da o anda kategoriye süzülmüyor — ikisi aynı kaynaktan).
   const kart = sheetReducer(dcAcik, push({ kind: 'station', station: station('a') }));
   expect(aktifKategori(kart)).toBeNull();
+});
+
+const yer = (id: string): PlaceResult =>
+  ({ id, name: `Yer ${id}`, coords: { latitude: 40, longitude: 30 } }) as PlaceResult;
+
+test('aktifYer: yığında yer kartı yoksa null', () => {
+  expect(aktifYer(INITIAL_SHEET)).toBeNull();
+  const s = sheetReducer(INITIAL_SHEET, push({ kind: 'station', station: station('a') }));
+  expect(aktifYer(s)).toBeNull();
+});
+
+test('aktifYer: yer kartı açıkken o yer; üstüne panel açılınca da kalır', () => {
+  let s = sheetReducer(INITIAL_SHEET, push({ kind: 'place', place: yer('agora') }));
+  expect(aktifYer(s)?.id).toBe('agora');
+  s = sheetReducer(
+    s,
+    push({ kind: 'category', category: 'all', center: { latitude: 40, longitude: 30 } }),
+  );
+  expect(aktifYer(s)?.id).toBe('agora');
+  s = sheetReducer(s, push({ kind: 'station', station: station('a') }));
+  expect(aktifYer(s)?.id).toBe('agora');
+});
+
+test('aktifYer: kart kapanınca (pop) pin de gider; aramadan yer değişince yenisi', () => {
+  let s = sheetReducer(INITIAL_SHEET, push({ kind: 'place', place: yer('agora') }));
+  s = sheetReducer(s, { type: 'pop' });
+  expect(aktifYer(s)).toBeNull();
+
+  s = sheetReducer(INITIAL_SHEET, push({ kind: 'search', mode: 'explore' }));
+  s = sheetReducer(s, { type: 'replaceTop', panel: { kind: 'place', place: yer('a') } });
+  expect(aktifYer(s)?.id).toBe('a');
+  s = sheetReducer(s, push({ kind: 'search', mode: 'explore' }));
+  s = sheetReducer(s, { type: 'replaceTop', panel: { kind: 'place', place: yer('b') } });
+  // En üstteki yer kartı kazanır.
+  expect(aktifYer(s)?.id).toBe('b');
+});
+
+test('aktifYer: yol tarifine geçilince (kart yer değiştirir) yer pini bırakılır, rota varışı çizer', () => {
+  let s = sheetReducer(INITIAL_SHEET, push({ kind: 'place', place: yer('agora') }));
+  s = sheetReducer(s, { type: 'replaceTop', panel: { kind: 'directions' } });
+  expect(aktifYer(s)).toBeNull();
 });
