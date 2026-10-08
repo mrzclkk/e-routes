@@ -10,15 +10,11 @@ import { koridorPinleriniSuz } from '@/screens/home/map/koridorPinleri';
 import StationLayer from '@/screens/home/map/StationLayer';
 import { balonEtiketi } from '@/screens/home/map/rotaEtiketi';
 import { sureBalonuAnahtari } from '@/screens/home/map/sureBalonuAnahtari';
+import { onizlemeBolumleri } from '@/screens/home/map/onizlemeBolumleri';
 import { ayrismaBalonNoktasi } from '@/screens/home/map/sureBalonuKonumu';
 import type { UseRoutePlannerResult } from '@/screens/home/useRoutePlanner';
 import { decimatePolyline } from '@/utils/geo';
-import {
-  progressOnRoute,
-  routeMetrics,
-  splitRouteAtProgress,
-  VARIS_YAKINLIK_ESIGI_M,
-} from '@/utils/navGuide';
+import { VARIS_YAKINLIK_ESIGI_M } from '@/utils/navGuide';
 import type { Coords, Station } from '@/types';
 import { colors } from '@/theme';
 
@@ -91,17 +87,13 @@ export default function RouteLayer({
     if (noktalar.length > 0) fitCoordinates(noktalar);
   }, [routes, fitCoordinates]);
 
-  const bolumler = useMemo(() => {
-    if (!selected || !location.coords) return null;
-    const metrikler = routeMetrics(selected);
-    const ilerleme = progressOnRoute(selected, location.coords, metrikler);
-    return splitRouteAtProgress(
-      selected.points,
-      metrikler.cumulative,
-      ilerleme.progressMeters,
-      ilerleme.snapped,
-    );
-  }, [selected, location.coords]);
+  // Geçilen/kalan ayrımı yalnız rota "Konumunuz"dan başlıyor ve konum rotanın
+  // ÜSTÜNDEYSE (`onizlemeBolumleri`); aksi hâlde rotanın tamamı yeşil.
+  const konumdan = planner.origin === null;
+  const bolumler = useMemo(
+    () => (selected ? onizlemeBolumleri(selected, location.coords, konumdan) : null),
+    [selected, location.coords, konumdan],
+  );
 
   const hedefLat = planner.destination?.coords.latitude;
   const hedefLon = planner.destination?.coords.longitude;
