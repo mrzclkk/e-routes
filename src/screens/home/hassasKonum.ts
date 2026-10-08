@@ -1,4 +1,5 @@
-import { Alert, Linking, Platform } from 'react-native';
+import { Linking, Platform } from 'react-native';
+import { uyariGoster } from '@/utils/uyari';
 import type { UseLocationResult } from '@/hooks/useLocation';
 
 /**
@@ -41,7 +42,7 @@ export async function hassasKonumIste(
   location: Pick<UseLocationResult, 'requestPrecise'>,
 ): Promise<boolean> {
   if (await location.requestPrecise()) return true;
-  Alert.alert('Tam konum kapalı', `E-Route yalnızca yaklaşık konumunu görüyor. ${ayarYolu()}`, [
+  uyariGoster('Tam konum kapalı', `E-Route yalnızca yaklaşık konumunu görüyor. ${ayarYolu()}`, [
     { text: 'Vazgeç', style: 'cancel' },
     { text: 'Ayarları aç', onPress: () => void Linking.openSettings() },
   ]);

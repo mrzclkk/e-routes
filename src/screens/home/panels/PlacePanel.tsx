@@ -1,4 +1,5 @@
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { uyariGoster } from '@/utils/uyari';
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import {
   ActionTile,
@@ -36,7 +37,7 @@ export default function PlacePanel({ place, onDirections }: Props) {
         label: secenek.label,
         onPress: () => {
           void openDirections(secenek.id, place.coords, place.name).then((acildi) => {
-            if (!acildi) Alert.alert('Açılamadı', 'Uygulama kaldırılmış olabilir, diğerini dene.');
+            if (!acildi) uyariGoster('Açılamadı', 'Uygulama kaldırılmış olabilir, diğerini dene.');
           });
         },
       })),

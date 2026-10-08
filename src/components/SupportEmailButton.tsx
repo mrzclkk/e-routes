@@ -1,4 +1,4 @@
-import { Alert } from 'react-native';
+import { uyariGoster } from '@/utils/uyari';
 import * as MailComposer from 'expo-mail-composer';
 import Button from '@/components/Button';
 
@@ -16,7 +16,7 @@ type Props = {
 export async function destekEpostasiAc(konu = 'E-Route destek'): Promise<void> {
   try {
     if (!(await MailComposer.isAvailableAsync())) {
-      Alert.alert(
+      uyariGoster(
         'E-posta hesabı gerekli',
         `Bu cihazda e-posta gönderimi ayarlı değil. Bize ${SUPPORT_EMAIL} adresinden ulaşabilirsin.`,
       );
@@ -25,7 +25,7 @@ export async function destekEpostasiAc(konu = 'E-Route destek'): Promise<void> {
 
     await MailComposer.composeAsync({ recipients: [SUPPORT_EMAIL], subject: konu });
   } catch {
-    Alert.alert('Destek', `Bize ${SUPPORT_EMAIL} adresinden ulaşabilirsin.`);
+    uyariGoster('Destek', `Bize ${SUPPORT_EMAIL} adresinden ulaşabilirsin.`);
   }
 }
 

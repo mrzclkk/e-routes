@@ -1,4 +1,5 @@
-import { ActionSheetIOS, Alert, Platform } from 'react-native';
+import { ActionSheetIOS, Platform } from 'react-native';
+import { uyariGoster } from '@/utils/uyari';
 
 export type SecimSecenegi = {
   label: string;
@@ -31,7 +32,7 @@ export function secimSor(baslik: string, secenekler: SecimSecenegi[], mesaj?: st
     );
     return;
   }
-  Alert.alert(baslik, mesaj, [
+  uyariGoster(baslik, mesaj, [
     ...secenekler.map((s) => ({
       text: s.label,
       style: s.destructive ? ('destructive' as const) : ('default' as const),

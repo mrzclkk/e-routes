@@ -3,7 +3,6 @@ import { useNavigation } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -11,6 +10,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { uyariGoster } from '@/utils/uyari';
 import { Button, ListRow, ListSection, SectionHeader, SheetHeader } from '@/components';
 import ListInputRow from '@/components/ListInputRow';
 import { useAuth } from '@/hooks';
@@ -147,7 +147,7 @@ function AyarlarFormu({ user, profile }: { user: AuthUser | null; profile: UserP
       return;
     }
     setSilHatasi(undefined);
-    Alert.alert(
+    uyariGoster(
       'Hesabını sil',
       'Bu işlem geri alınamaz. Hesabın, profilin, araçların, puanların ve yorumların kalıcı olarak silinecek.',
       [

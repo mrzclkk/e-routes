@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { uyariGoster } from '@/utils/uyari';
 import { useNavigation } from '@react-navigation/native';
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import {
@@ -135,7 +136,7 @@ export default function DirectionsPanel({
 
   const guvenlikSor = () => {
     if (!selected) return;
-    Alert.alert(
+    uyariGoster(
       'Sürüş güvenliği',
       'Trafik kurallarına uy ve sürüş sırasında telefonu kullanma. Rota ve istasyon bilgileri değişebilir.',
       [
@@ -163,7 +164,7 @@ export default function DirectionsPanel({
       guvenlikSor();
       return;
     }
-    Alert.alert(
+    uyariGoster(
       'Navigasyon için tam konum gerekli',
       'Yaklaşık konumla dönüşler ve “rotadan çıktın” uyarısı doğru çalışmaz.',
       [
