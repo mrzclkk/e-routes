@@ -45,7 +45,17 @@ export type RootStackParamList = {
    * (istasyonsa istasyon kimliği) çekmecede "eklendi" işareti ve varışı
    * rota-üstü listeden ayıklamak için.
    */
-  Navigation: { route: Route; waypoints?: NavWaypoint[]; destinationId?: string };
+  Navigation: {
+    route: Route;
+    waypoints?: NavWaypoint[];
+    destinationId?: string;
+    /**
+     * Rota kullanıcının kendi konumundan mı başlıyor? Verilmezse `true` (eski
+     * çağıranlar). `false`: kullanıcı rotaya oturana kadar "Rotaya git",
+     * yeniden hesap yok (`useNavGuide`).
+     */
+    konumdan?: boolean;
+  };
 
   /** V2 formSheet'leri (native iOS sayfası). */
   Account: undefined;
