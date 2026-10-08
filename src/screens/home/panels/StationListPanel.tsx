@@ -3,6 +3,7 @@ import { useNavigation } from '@react-navigation/native';
 import { ActivityIndicator, StyleSheet, Text, View, type ListRenderItem } from 'react-native';
 import { BottomSheetFlashList } from '@gorhom/bottom-sheet';
 import {
+  Button,
   Chip,
   ListSectionItem,
   ProvincePicker,
@@ -10,13 +11,20 @@ import {
   secimSor,
   type ProvinceSelection,
 } from '@/components';
-import { useProvinceStations, useTomTomAttribution, useVehicles } from '@/hooks';
+import { useOperatorPrices, useProvinceStations, useTomTomAttribution, useVehicles } from '@/hooks';
 import { provinceForPoint } from '@/data/turkeyProvinces';
 import { useHome } from '@/screens/home/HomeContext';
 import { useSheet } from '@/screens/home/SheetContext';
 import SearchResultRow from '@/screens/home/panels/SearchResultRow';
-import { categoryPredicate, passesStationFilters, useStationFilters } from '@/store/stationFilters';
 import {
+  aktifFiltreSayisi,
+  categoryPredicate,
+  passesStationFilters,
+  useStationFilters,
+} from '@/store/stationFilters';
+import {
+  fiyatDegeri,
+  fiyatEtiketi,
   ilceyeGoreSuz,
   siraliIstasyonlar,
   type MesafeliIstasyon,
@@ -43,17 +51,21 @@ const IstasyonSatiri = memo(function IstasyonSatiri({
   oge,
   first,
   last,
+  fiyat,
   onSelect,
 }: {
   oge: MesafeliIstasyon;
   first: boolean;
   last: boolean;
+  /** Yalnız fiyata göre sıralıyken dolu; `memo` için düz metin. */
+  fiyat: string | null;
   onSelect: (station: Station) => void;
 }) {
   return (
     <ListSectionItem first={first} last={last}>
       <SearchResultRow
         first={first}
+        fiyatMetni={fiyat}
         result={{
           kind: 'station',
           id: oge.station.id,
@@ -91,6 +103,15 @@ export default function StationListPanel({
   const minPowerKw = useStationFilters((s) => s.minPowerKw);
   const showRestricted = useStationFilters((s) => s.showRestricted);
   const onlyCompatible = useStationFilters((s) => s.onlyCompatible);
+  const filtreSayisi = useStationFilters(aktifFiltreSayisi);
+  const filtreleriTemizle = useStationFilters((s) => s.clearFilters);
+  const { priceFor } = useOperatorPrices();
+  // İstasyonun kWh fiyatı: önce operatör tarifesi (TomTom'da `Station.price` hep boş),
+  // yoksa sağlayıcının ham metni (OCM). Sıralama ve satırdaki fiyat aynı kaynağı kullanır.
+  const fiyatOf = useCallback(
+    (s: Station) => priceFor(s)?.pricePerKwh ?? fiyatDegeri(s.price),
+    [priceFor],
+  );
 
   const yakinIl = location.coords ? provinceForPoint(location.coords) : null;
   const etkinBolge = useMemo<ProvinceSelection>(
@@ -105,7 +126,7 @@ export default function StationListPanel({
     const suzulmus = ilceyeGoreSuz(stations, etkinBolge?.districts ?? []).filter(
       (s) => yuklem(s) && passesStationFilters(s, degerler, defaultVehicle?.connectorTypes),
     );
-    return siraliIstasyonlar(suzulmus, siralama, location.coords);
+    return siraliIstasyonlar(suzulmus, siralama, location.coords, fiyatOf);
   }, [
     stations,
     etkinBolge,
@@ -116,6 +137,7 @@ export default function StationListPanel({
     onlyCompatible,
     defaultVehicle,
     location.coords,
+    fiyatOf,
   ]);
   const tomtomVar = useMemo(
     () => siraliListe.some((x) => x.station.source === 'tomtom'),
@@ -123,16 +145,28 @@ export default function StationListPanel({
   );
 
   const sonIndeks = siraliListe.length - 1;
+  const fiyataGore = siralama.anahtar === 'price';
   const satirCiz = useCallback<ListRenderItem<MesafeliIstasyon>>(
-    ({ item, index }) => (
-      <IstasyonSatiri
-        oge={item}
-        first={index === 0}
-        last={index === sonIndeks}
-        onSelect={onSelectStation}
-      />
-    ),
-    [sonIndeks, onSelectStation],
+    ({ item, index }) => {
+      // Fiyata göre sıralıyken sıranın nedeni satırda görünsün: değer yoksa boş kalır.
+      const tarife = fiyataGore ? priceFor(item.station)?.pricePerKwh : undefined;
+      const fiyat =
+        tarife !== undefined
+          ? fiyatEtiketi(tarife, false)
+          : fiyataGore && fiyatDegeri(item.station.price) !== null
+            ? item.station.price
+            : null;
+      return (
+        <IstasyonSatiri
+          oge={item}
+          first={index === 0}
+          last={index === sonIndeks}
+          fiyat={fiyat}
+          onSelect={onSelectStation}
+        />
+      );
+    },
+    [sonIndeks, onSelectStation, fiyataGore, priceFor],
   );
 
   const siraSec = () =>
@@ -165,13 +199,28 @@ export default function StationListPanel({
         onClose={() => dispatch({ type: 'pop' })}
       />
       <View style={styles.cipSatiri}>
+        {/* Daraltan filtre açıkken çip dolu ve sayılı: yoksa "HPC + 150 kW" ile 38
+            istasyon 5'e inerken listenin neden kısa olduğu hiçbir yerde görünmüyordu.
+            `menu` çiplerinde seçili durum erişilebilirlik ağacına geçmiyor → etikette. */}
         <Chip
-          label="Filtrele"
+          label={filtreSayisi > 0 ? `Filtrele · ${filtreSayisi}` : 'Filtrele'}
+          accessibilityLabel={
+            filtreSayisi > 0 ? `Filtrele, ${filtreSayisi} filtre açık` : 'Filtrele'
+          }
           icon="filter"
           menu
+          selected={filtreSayisi > 0}
           onPress={() => navigation.navigate('StationFilters')}
         />
-        <Chip label={konumEtiketi} menu onPress={() => setIlPickerAcik(true)} />
+        {/* Ortadaki çip daralır: "Filtrele · 2" ile yan yana "<il> (yakınım)" 411 dp'ye
+            sığmıyor, "Sırala" sağ kenardan taşıp kırpılıyordu. Uzun ilçe listesi de
+            aynı şekilde taşıyordu; artık etiket `…` ile kısalıyor. */}
+        <Chip
+          label={konumEtiketi}
+          menu
+          onPress={() => setIlPickerAcik(true)}
+          style={styles.konumCipi}
+        />
         <Chip label="Sırala" menu onPress={siraSec} />
       </View>
 
@@ -197,12 +246,34 @@ export default function StationListPanel({
             </View>
           ) : error ? (
             <Text style={styles.hata}>{error}</Text>
+          ) : filtreSayisi > 0 ? (
+            <View style={styles.filtreBos}>
+              <Text style={styles.bos}>Seçili filtrelerle eşleşen istasyon bulunamadı.</Text>
+              <Button
+                label="Filtreleri temizle"
+                variant="secondary"
+                onPress={filtreleriTemizle}
+                style={styles.temizle}
+              />
+            </View>
           ) : (
             <Text style={styles.bos}>Bu bölgede istasyon bulunamadı.</Text>
           )
         }
         ListFooterComponent={
-          tomtomVar && !loading && !error ? <Text style={styles.atif}>{tomtomAtfi}</Text> : null
+          !loading && !error ? (
+            <>
+              {/* Tarife yalnız tabloda olan operatörler için var; sıralama "en ucuz istasyonlar"
+                  gibi okunmasın. Satırda değer görünmeyenlerin fiyatı bilinmiyor. */}
+              {fiyataGore && siraliListe.length > 0 ? (
+                <Text style={styles.atif}>
+                  Fiyatlar kWh başına, operatörün ilan ettiği yaklaşık tarifedir. Fiyatı bilinmeyen
+                  istasyonlar listenin sonundadır.
+                </Text>
+              ) : null}
+              {tomtomVar ? <Text style={styles.atif}>{tomtomAtfi}</Text> : null}
+            </>
+          ) : null
         }
       />
 
@@ -228,5 +299,9 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xl,
   },
   bos: { ...typeScale.subheadline, textAlign: 'center', paddingVertical: spacing.xl },
+  konumCipi: { flexShrink: 1 },
+  filtreBos: { gap: spacing.sm, paddingBottom: spacing.xl },
+  // `Button` kendi `alignSelf: 'flex-start'`ını getiriyor; üst kabın `alignItems`'ı onu ezemez.
+  temizle: { alignSelf: 'center' },
   atif: { ...typeScale.footnote, textAlign: 'center', marginTop: spacing.md },
 });

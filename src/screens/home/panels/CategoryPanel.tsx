@@ -93,6 +93,19 @@ export default function CategoryPanel({
     merkezLon,
   ]);
 
+  // `liste` ~1 km'ye yuvarlanmış merkezle seçildi (pahalı kısım: tüm ilin süzülmesi
+  // ve sıralanması). Ekranda gösterilen mesafe ise GERÇEK konumdan; ikisi arasındaki
+  // fark yakın istasyonlarda sırayı bozuyordu ("2,1 km", "2,0 km"den önce çıkıyordu —
+  // emülatör, 2026-10-07). Seçilmiş en fazla `EN_FAZLA` kaydı gerçek konuma göre
+  // yeniden sıralamak ucuz; her GPS okumasında yapılması sorun değil.
+  const gosterilen = useMemo(() => {
+    if (!merkez) return liste;
+    return liste
+      .map((s) => ({ s, d: distanceMeters(merkez, s.coords) }))
+      .sort((a, b) => a.d - b.d)
+      .map((x) => x.s);
+  }, [liste, merkez]);
+
   return (
     <View style={styles.kap}>
       <SheetHeader
@@ -105,11 +118,11 @@ export default function CategoryPanel({
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.govde}
       >
-        {liste.length === 0 ? (
+        {gosterilen.length === 0 ? (
           <Text style={styles.bos}>Yakında istasyon bulunamadı.</Text>
         ) : (
           <ListSection>
-            {liste.map((station) => (
+            {gosterilen.map((station) => (
               <SearchResultRow
                 key={station.id}
                 result={{

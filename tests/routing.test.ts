@@ -134,3 +134,23 @@ test('geometrisi çözülemeyen rota atlanır, geçerli olan kalır', async () =
   );
   expect(routes.map((r) => r.durationSeconds)).toEqual([400]);
 });
+
+test('ağ hatasında tek kez yeniden dener; OSRM cevabı (NoRoute) tekrarlanmaz', async () => {
+  const mock = vi.mocked(fetchJson);
+  mock.mockReset();
+  mock
+    .mockRejectedValueOnce(new TypeError('Network request failed'))
+    .mockResolvedValueOnce(
+      okBody([{ geometry: GEOM, distance: 100, duration: 100, legs: [{ steps: [] }] }]),
+    );
+  const p = { latitude: 41, longitude: 29 };
+  const q = { latitude: 39, longitude: 32 };
+  const routes = await computeRoutes(p, q);
+  expect(routes).toHaveLength(1);
+  expect(mock).toHaveBeenCalledTimes(2);
+
+  mock.mockReset();
+  mock.mockResolvedValue({ ok: true, status: 200, body: { code: 'NoRoute', routes: [] } });
+  await expect(computeRoutes(p, q)).rejects.toThrow();
+  expect(mock).toHaveBeenCalledTimes(1);
+});

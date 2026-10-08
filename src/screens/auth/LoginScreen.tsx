@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { uyariGoster } from '@/utils/uyari';
 import AuthLayout from '@/screens/auth/AuthLayout';
 import { Button, LegalLinks, ListSection, PressableScale, SupportEmailButton } from '@/components';
 import ListInputRow from '@/components/ListInputRow';
@@ -47,7 +48,7 @@ export default function LoginScreen() {
     const ok = await sendPasswordReset(adres);
     setIslem(null);
     if (ok) {
-      Alert.alert(
+      uyariGoster(
         'E-postanı kontrol et',
         'Bu adres kayıtlıysa şifre sıfırlama bağlantısı gönderildi.',
       );

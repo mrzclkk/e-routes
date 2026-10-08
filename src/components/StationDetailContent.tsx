@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { uyariGoster } from '@/utils/uyari';
 import { useNavigation } from '@react-navigation/native';
 import ActionTile from '@/components/ActionTile';
 import { secimSor } from '@/components/actionSheet';
@@ -97,7 +98,7 @@ export default function StationDetailContent({ station, distanceM, onDirections 
         label: secenek.label,
         onPress: () => {
           void openDirections(secenek.id, station.coords, station.name).then((acildi) => {
-            if (!acildi) Alert.alert('Açılamadı', 'Uygulama kaldırılmış olabilir, diğerini dene.');
+            if (!acildi) uyariGoster('Açılamadı', 'Uygulama kaldırılmış olabilir, diğerini dene.');
           });
         },
       })),
@@ -106,7 +107,7 @@ export default function StationDetailContent({ station, distanceM, onDirections 
 
   const puanVer = useCallback(() => {
     if (isGuest) {
-      Alert.alert(
+      uyariGoster(
         'Hesap gerekiyor',
         'Puan ve yorum için hesap aç ya da giriş yap. Misafir hesabın silinir.',
         [
@@ -126,7 +127,7 @@ export default function StationDetailContent({ station, distanceM, onDirections 
           label: 'Yorumu şikâyet et',
           destructive: true,
           onPress: () =>
-            Alert.alert(
+            uyariGoster(
               'Yorumu şikâyet et',
               'Bu yorum moderasyon ekibine gönderilecek. Yorumu yazan kullanıcı da senin için engellenecek.',
               [
@@ -137,7 +138,7 @@ export default function StationDetailContent({ station, distanceM, onDirections 
                   onPress: () => {
                     void reportRating(rating).then((ok) => {
                       if (ok) {
-                        Alert.alert('Şikâyet alındı', 'Yorum gizlendi ve kullanıcı engellendi.');
+                        uyariGoster('Şikâyet alındı', 'Yorum gizlendi ve kullanıcı engellendi.');
                       }
                     });
                   },
@@ -149,7 +150,7 @@ export default function StationDetailContent({ station, distanceM, onDirections 
           label: 'Kullanıcıyı engelle',
           destructive: true,
           onPress: () =>
-            Alert.alert(
+            uyariGoster(
               'Kullanıcıyı engelle',
               'Bu kullanıcının puanları ve yorumları artık sana gösterilmeyecek.',
               [

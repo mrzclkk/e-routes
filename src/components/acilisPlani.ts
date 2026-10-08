@@ -47,6 +47,8 @@ export function pinKutusuPt(): PinKutusu {
 }
 
 export const ACILIS = {
+  /** Android: native açılış ekranı boş (zemin rengi); logo bu sürede yumuşakça belirir. */
+  girisMs: 260,
   /** 0 → `ilkHedef` dolumu: gerçek yükleme beklenirken pin bu kadar dolu bekler. */
   ilkAsamaMs: 900,
   ilkHedef: 0.85,

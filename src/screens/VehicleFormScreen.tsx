@@ -3,7 +3,6 @@ import { useNavigation, useRoute, type RouteProp } from '@react-navigation/nativ
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -11,6 +10,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { uyariGoster } from '@/utils/uyari';
 import {
   Button,
   IconCircle,
@@ -156,7 +156,7 @@ function VehicleEditor({ duzenlenen }: { duzenlenen: Vehicle | undefined }) {
 
   const sil = () => {
     if (!duzenlenen) return;
-    Alert.alert('Aracı sil', `${duzenlenen.make} ${duzenlenen.model} silinsin mi?`, [
+    uyariGoster('Aracı sil', `${duzenlenen.make} ${duzenlenen.model} silinsin mi?`, [
       { text: 'Vazgeç', style: 'cancel' },
       {
         text: 'Sil',

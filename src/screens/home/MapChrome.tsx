@@ -18,6 +18,7 @@ import {
   type MapControlItem,
 } from '@/components';
 import { useStationFilters } from '@/hooks';
+import { aktifFiltreSayisi } from '@/store/stationFilters';
 import { useHome } from '@/screens/home/HomeContext';
 import { useSheet } from '@/screens/home/SheetContext';
 import { colors, radius, spacing, type as typeScale } from '@/theme';
@@ -58,9 +59,7 @@ export default function MapChrome({
   const [dokunulmaz, setDokunulmaz] = useState(false);
   // Daraltan bir filtre açıksa tuş vurgulu: yoksa "yalnız DC" seçiliyken
   // haritada/listede AC'nin neden görünmediği hiçbir yerde anlaşılmıyordu.
-  const filtreAcik = useStationFilters(
-    (s) => s.tiers.size > 0 || s.minPowerKw !== null || s.onlyCompatible,
-  );
+  const filtreAcik = useStationFilters((s) => aktifFiltreSayisi(s) > 0);
 
   // Solma eşiği geçilince JS'e tek sefer haber ver (her karede değil).
   useAnimatedReaction(

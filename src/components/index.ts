@@ -14,6 +14,7 @@ export { default as RouteStartDot } from '@/components/RouteStartDot';
 export { default as RouteEndPin } from '@/components/RouteEndPin';
 export { default as RouteStopPin } from '@/components/RouteStopPin';
 export { default as SearchField } from '@/components/SearchField';
+export { default as YerPini } from '@/components/YerPini';
 export {
   default as SortableRows,
   TUTAMAC_GENISLIGI,

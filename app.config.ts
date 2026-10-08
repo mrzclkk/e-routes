@@ -41,6 +41,13 @@ export default ({ config }: ConfigContext): ExpoConfig =>
         // Android `Alert.alert` düğmeleri BÜYÜK HARFE çevrilmesin (en-US cihazda
         // "NAVIGASYONU BAŞLAT"); bkz. plugins/withAndroidAlertDialog.js.
         './plugins/withAndroidAlertDialog',
+        // Android uygulama dili Türkçe'ye sabit: en-US cihazda "fi" ligatürü "i"nin
+        // noktasını yiyordu ("Misafır"); bkz. plugins/withAndroidTurkishLocale.js.
+        './plugins/withAndroidTurkishLocale',
+        // Android'de uygulama sistem koyuyken de AÇIK temada kalır (harita, uyarı kutusu
+        // başlığı koyuya dönüyordu); `Application.onCreate`'te, etkinlikten ÖNCE.
+        // `expo-system-ui` yetmedi; bkz. plugins/withAndroidLightTheme.js.
+        './plugins/withAndroidLightTheme',
         // Destek e-postasını uygulamadan çıkmadan iOS'un native e-posta
         // penceresinde hazırlamak için gereken native modül.
         'expo-mail-composer',
@@ -56,6 +63,11 @@ export default ({ config }: ConfigContext): ExpoConfig =>
             imageWidth: 300,
             resizeMode: 'contain',
             backgroundColor: '#F1F4F6',
+            // Android 12+ sistem açılış ekranı simgeyi DAİRE içine kırpıyor: geniş
+            // logo ("e-route", slogan) kesilip bozuk görünüyordu. Android'de native
+            // ekran yalnız zemin rengi (saydam simge); logoyu `AcilisAnimasyonu`
+            // JS'te yumuşak girişle çiziyor.
+            android: { image: './assets/splash-android-bos.png' },
           },
         ],
         // Konum izni metni burada tanımlanıyor: iOS izin penceresinde kullanıcıya
