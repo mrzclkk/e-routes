@@ -1,4 +1,4 @@
-import { Alert } from 'react-native';
+import { uyariGoster } from '@/utils/uyari';
 
 /**
  * Misafirden giriş ekranına geçiş onayı. `signOut` misafirde geçici anonim
@@ -7,7 +7,7 @@ import { Alert } from 'react-native';
  * göstersin diye tek yerde.
  */
 export function misafirdenCikOnayi(signOut: () => Promise<boolean>) {
-  Alert.alert(
+  uyariGoster(
     'Giriş yap veya hesap oluştur',
     'Devam edersen geçici misafir hesabın ve bu oturumdaki engel/şikâyet kayıtların kalıcı olarak silinecek.',
     [
@@ -17,7 +17,7 @@ export function misafirdenCikOnayi(signOut: () => Promise<boolean>) {
         onPress: () => {
           void signOut().then((ok) => {
             if (!ok) {
-              Alert.alert(
+              uyariGoster(
                 'Geçici hesap silinemedi',
                 'İnternet bağlantını kontrol edip tekrar dene.',
               );

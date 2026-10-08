@@ -1,4 +1,5 @@
-import { Alert, Linking, StyleSheet, Text, View } from 'react-native';
+import { Linking, StyleSheet, Text, View } from 'react-native';
+import { uyariGoster } from '@/utils/uyari';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import PressableScale from '@/components/PressableScale';
 import { colors, HIT_SLOP_MIN, spacing, type as typeScale } from '@/theme';
@@ -40,7 +41,7 @@ export async function yasalMetniAc(url: string) {
   try {
     await Linking.openURL(url);
   } catch {
-    Alert.alert('Bağlantı açılamadı', `Metne tarayıcından ulaşabilirsin: ${url}`);
+    uyariGoster('Bağlantı açılamadı', `Metne tarayıcından ulaşabilirsin: ${url}`);
   }
 }
 
