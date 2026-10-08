@@ -909,6 +909,7 @@ olmayan, sonradan doğan dosyalar:
 | `StationListPanel`, `MapChrome`, `Chip` (`src/screens/`, `src/components/`)                                                                                 | Selim / Mirza      | **Selim**        | 2026-10-07 H2: Mirza (Android son kontrol devri) İstasyonlar panelindeki "Filtrele" çipine açık filtre sayısını ve boş listede "Filtreleri temizle"yi ekledi; `Chip`'e isteğe bağlı `style`, `MapChrome`'da kural paylaşımı. Store tarafı (`aktifFiltreSayisi`, `clearFilters`) kendi katmanında. Selim'e haber verilmeli. Ayrıntı: "2026-10-07 — Filtrele çipi".                                                                                                                                    |
 | `SearchResultRow`, `StationListPanel`, `stationListSort` (`src/screens/home/panels/`, `src/utils/`)                                                         | Selim / Mirza      | **Selim**        | 2026-10-07 H3: Mirza (Android son kontrol devri) fiyata göre sıralamayı operatör tarifesine bağladı; satıra isteğe bağlı fiyat metni, listeye alt not, sıralamada eşitlik kırıcı. Selim'e haber verilmeli. Ayrıntı: "2026-10-07 — Fiyata göre sıralama".                                                                                                                                                                                                                                             |
 | `mapStyle` (`src/theme/`), `HomeMap`, `NavScreen`, `plugins/withAndroidLightTheme` (yeni), `app.config.ts`                                                  | Selim / Mirza      | **Selim**        | 2026-10-08 H4: Mirza (Android son kontrol devri) sistem koyuyken harita ve uyarı kutusunun koyuya dönmesini düzeltti; `MapView`'lara `userInterfaceStyle`. Plugin ve `app.config.ts` kaydı Mirza'da kalır. Selim'e haber verilmeli. Ayrıntı: "2026-10-08 — Android sistem koyuyken".                                                                                                                                                                                                                 |
+| `uyariGoster` (yeni, `src/utils/uyari.ts`) ve 12 çağrı noktası (`src/screens/`, `src/components/`, `src/utils/`)                                            | Selim / Mirza      | **Selim**        | 2026-10-08 H5: Mirza (Android son kontrol devri) tüm `Alert.alert` çağrılarını geri tuşuyla kapanan tek yardımcıya taşıdı. Selim'e haber verilmeli. Ayrıntı: "2026-10-08 — Android uyarı kutuları".                                                                                                                                                                                                                                                                                                  |
 
 Hatırlatma: `src/types/` tiplerini **Mirza tanımlar**, Selim sadece kullanır.
 
@@ -5843,3 +5844,37 @@ iken görünüm değişmedi (regresyon yok). iOS simülatör, Release: ana ekran
 - Gerçek cihazlarda üreticinin "uygulamalarda zorla koyu mod" (Force Dark / Samsung, Xiaomi) ayarı: açık temalı uygulamayı sistem darkenlemesi ayrı bir mekanizma, bu iş onu ele almadı.
 - Sistemin çizdiği parçalar (izin kutuları, Google "Konum Doğruluğu" penceresi, klavye) sistem temasını izlemeye devam eder; uygulamanın elinde değil.
 - Android 11/12 ve Türkçe dilli cihaz denenmedi (emülatörde yalnız API 36 imajı var).
+
+## 2026-10-08 — Android uyarı kutuları geri tuşuyla kapanmıyordu (Mirza, Selim'in devir notu H5 / N10)
+
+**Belirti:** Android'de `Alert.alert` kutuları ("Sürüş güvenliği", "Giriş yap veya hesap oluştur", silme onayları …) geri tuşuyla da kutunun dışına dokunarak da kapanmıyordu;
+kullanıcı bir düğmeye basmaya zorlanıyordu.
+
+**Neden:** React Native Android'de `cancelable` varsayılanı `false` (`Libraries/Alert/Alert.js`: yalnız `options.cancelable` doğruysa ezilir). Uygulamada hiçbir çağrı bunu vermiyordu.
+
+**Karar (devir notundaki soru: "kapansın mı, bilinçli kalsın mı"): HEPSİ kapanır.** 19 çağrı tek tek okundu, iki gruba ayrılıyor:
+
+| Grup                                | Çağrı | Kapatınca olan                                                                                               |
+| ----------------------------------- | ----- | ------------------------------------------------------------------------------------------------------------ |
+| Onay + hiçbir şey yapmayan "Vazgeç" | 11    | "Vazgeç"in kendisiyle aynı: onaylanan eylem (silme, çıkış, navigasyon başlatma, engelleme, şikâyet) YAPILMAZ |
+| Tek düğmeli bilgi kutusu ("Tamam")  | 8     | "Tamam" ile aynı                                                                                             |
+
+"Sürüş güvenliği": devir notu "kalması savunulabilir" diyordu; kapatmak navigasyonu **başlatmaz** (denendi), uyarı navigasyon her başlatılırken yine gösteriliyor → güvenlik kaybı yok.
+Hesap silme gibi yıkıcı onaylarda dışarı dokunuş yanlışlıkla **iptal** demek, yani güvenli yönde.
+
+**Yapılan:** `src/utils/uyari.ts` → `uyariGoster(baslik, mesaj?, dugmeler?, onDismiss?)` = `Alert.alert(…, { cancelable: true, onDismiss })`. 12 dosyadaki 19 çağrı buna taşındı.
+`tests/uyariKurali.test.ts` kaynakta çıplak `Alert.alert` / `Alert.prompt` aranır ve bulursa kırılır (geçici çıplak çağrıyla kırdığı görüldü). iOS `cancelable`'ı yok sayar; davranış aynı.
+
+**Tuzaklar / yeni kutu yazarken:**
+
+- Kutu kapanınca düğmelerin `onPress`'i ÇAĞRILMAZ; RN yalnız `onDismiss`'i çağırır. "Kapatma = Vazgeç" olmayan bir kutuda (kapanınca bir şey yapılması gerekiyorsa, ya da bir `Promise`
+  düğmeyi bekliyorsa) `onDismiss` ver. Mevcut 19 çağrıda böyle bir durum yok (hepsi okundu).
+- ESLint kuralı yerine test seçildi: `eslint.config` ortak dosya. İstenirse `no-restricted-properties` ile de bağlanabilir.
+- `actionSheet.ts` içindeki Android dalı ölü kod (Android `actionSheet.android.ts`/`SecimMenusu` kullanıyor); yine de aynı yardımcıyı kullanıyor, tutarlılık için.
+- "Navigasyonu bitir?" bir `Alert` DEĞİL, sürüş ekranının kendi katmanı; geri tuşunu zaten `surusGeriEylemi` ile işliyor (kodda; bu işte yeniden denenmedi).
+
+**Doğrulama (2026-10-08, Pixel 9 emülatörü, API 36, release):** "Giriş yap veya hesap oluştur": geri tuşu → kutu kapandı, hesap sayfası yerinde, "Misafir" hesap silinmedi; kutunun dışına dokunuş → kapandı.
+"Sürüş güvenliği": geri tuşu → kutu kapandı, Yol Tarifi paneli yerinde, sürüş ekranı AÇILMADI. iOS simülatör, Release: "Sürüş güvenliği" iki düğmeyle ve aynı görünümle açılıyor. Dört kapı yeşil (472 test).
+
+**Denenmedi:** hesap silme, araç silme, yorum şikâyet/engelle, "Tam konum kapalı", e-posta sıfırlama kutuları (kayıtlı hesap / yazma gerektirir; hepsi aynı yardımcıdan geçiyor, koruma testi yönlendirmeyi kanıtlıyor).
+Gerçek cihazda 3 tuşlu gezinmede geri tuşu davranışı.
