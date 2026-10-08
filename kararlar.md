@@ -6012,3 +6012,15 @@ Rota değişince (alternatif seçimi, yeni varış) karar baştan verilir; takip
 **Doğrulama:** Pixel 9 emülatörü (İzmit → İstanbul, 4 rota; 4. karta dokununca D100 kıyı hattı kalın yeşil beyaz kenarlı, ötekiler ince gri) ve iPhone 17 Pro Max simülatörü (Serdivan içi 2 rota; alternatife dokununca yeşil/gri yer değiştirdi, yeşil trafik çizgilerinin yanında da seçili belli). Dört kapı yeşil.
 
 **Not:** Rota konumun bulunduğu yere BİTİYORSA (ör. varış "Konumunuz", takas sonrası) tüm rota "geçilmiş" sayılıp soluk griye dönüyor — mevcut davranış (`splitRouteAtProgress`), bu işte değişmedi; ama seçili rotanın gri görünmesine yol açıyor. Gerekirse ayrı bir iş: geçilen/kalan ayrımı yalnız konum rotanın BAŞINDAYSA/üstündeyse anlamlı.
+
+## 2026-10-08 — Önizlemede rota yeşil değil, tamamen soluk griydi (Mirza, kullanıcı telefonda gördü)
+
+**Belirti:** Avcılar → İzmit rotası kuruldu (başlangıç elle seçildi), harita rotayı yeşil değil soluk gri gösterdi.
+
+**Neden:** Önizleme, rotayı telefonun konumuna göre "geçilen" (soluk gri) ve "kalan" (yeşil) diye bölüyor (2026-09-09, canlı takip işi). Konum, rotaya uzaklığına bakılmadan en yakın rota noktasına oturtuluyordu (`progressOnRoute`'un `perpendicularMeters`'ı hiç kullanılmıyordu). Başlangıcı elle seçince rota kullanıcının bulunduğu yerden geçmiyor; Sakarya/İzmit'te duran kullanıcının konumu rotanın İzmit ucuna en yakın noktaya oturup rotanın TAMAMINI "geçilmiş" sayıyordu. Aynı hata, varışı "Konumunuz" olan (takaslı) rotada da vardı — 2026-10-08 seçili-rota-yolda turunda bunu not etmiştim ("Not: rota konumun bulunduğu yere BİTİYORSA…"), düzeltmemiştim.
+
+**Yapılan (`src/screens/home/map/onizlemeBolumleri.ts`, saf):** ayrım YALNIZ rota "Konumunuz"dan başlıyorsa (`planner.origin === null`) VE konum rotanın `ROTA_UZERINDE_M` (100 m, sürüş sapma eşiği 50 m'nin iki katı) yakınındaysa yapılıyor; aksi hâlde `null` → rotanın tamamı yeşil. Önizleme planlanan bir rotayı gösteriyor; sürülmeyen rotada "geçilen" yok. Sürüş ekranı (`NavScreen`, `useNavGuide`) kendi hesabını kullanıyor, değişmedi. "Konumunuz"dan başlayan rotada davranış aynı: ilerledikçe geçilen yol grileşiyor.
+
+**Doğrulama (2026-10-08):** Pixel 9 emülatörü, release, konum Serdivan: başlangıç Avcılar, varış İzmit (Kocaeli) → seçili `O-4` rotası baştan sona yeşil, beyaz kenarlı. `tests/onizlemeBolumleri.test.ts` 6 test (konum yok, rota başı, rota ortası, uzakta, eşik payı, elle seçilmiş başlangıç). Dört kapı yeşil.
+
+**Doğrulanmayan:** iOS simülatörü (aynı saf mantık, kod iki platformda ortak); iPhone 13'e yeni Release kuruldu, gözle bakılmadı.
