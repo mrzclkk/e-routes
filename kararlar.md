@@ -914,6 +914,7 @@ olmayan, sonradan doğan dosyalar:
 | `SupportEmailButton` (`src/components/`), `destekEposta` (yeni, `src/utils/`)                                                                               | Selim / Mirza      | **Selim**        | 2026-10-08 H7: Mirza (Android son kontrol devri) Android'de destek e-postasını `Linking.openURL(mailto:)` ile kendi görevinde açtı. Selim'e haber verilmeli. Ayrıntı: "2026-10-08 — Android destek e-postası".                                                                                                                                                                                                                                                                                       |
 | `HomeScreen`, `useRoutePlanner`, `RouteLayer` (`src/screens/home/`), `rotaOnizlemeTakibi` + `useRotaOnizlemeTakibi` (yeni, `src/screens/home/`)             | Selim / Mirza      | **Selim**        | 2026-10-08 rota önizlemesi takibi: Mirza (kullanıcı "rota oluşturduğumuzda canlı konumu kamera takip etmiyor" dedi) önizlemede ilerleyince konum takibini otomatik açan kuralı ekledi. Selim'e haber verilmeli. Ayrıntı: "2026-10-08 — Rota önizlemesinde kamera canlı konumu takip etmiyordu".                                                                                                                                                                                                      |
 | `RouteLayer`, `DirectionsPanel`, `RouteLabelMarker`, `sureBalonuKonumu`, `rotaEtiketi` (yeni), `routeVia` (yeni, `src/services/`)                           | Selim / Mirza      | **Selim**        | 2026-10-08 alternatif rota adları: Mirza (kullanıcı "İzmit–İstanbul 4 rota çıktı, hangisi hangi yol anlayamadım" dedi) rota kartına/balonlara yol adını, balon yerleşimini ve tüm alternatifleri birlikte sığdıran kamerayı ekledi; servis tarafı `routeVia` (yeni) + `Route.via`/`RouteStep.ref` (`src/types`). Selim'e haber verilmeli. Ayrıntı: "2026-10-08 — Alternatif rotalar hangi yol belli değildi".                                                                                        |
+| `DirectionsPanel` (`konumdan` param), `navigation/types` (`Navigation.konumdan`)                                                                            | Selim / Mirza      | **Selim**        | 2026-10-08 konumdan başlamayan rota: Mirza (kullanıcı "konumdan başlatmadığım rota için bile rotadan çıkıp yeni rota oluşturuyor" dedi) Yol Tarifi'nden sürüşe `konumdan: origin === null` geçirdi; asıl iş `useNavGuide`/`NavScreen` (Mirza'nın katmanı). Selim'e haber verilmeli. Ayrıntı: "2026-10-08 — Konumdan başlamayan rota sürüşte ezilmesin".                                                                                                                                              |
 
 Hatırlatma: `src/types/` tiplerini **Mirza tanımlar**, Selim sadece kullanır.
 
@@ -6024,3 +6025,25 @@ Rota değişince (alternatif seçimi, yeni varış) karar baştan verilir; takip
 **Doğrulama (2026-10-08):** Pixel 9 emülatörü, release, konum Serdivan: başlangıç Avcılar, varış İzmit (Kocaeli) → seçili `O-4` rotası baştan sona yeşil, beyaz kenarlı. `tests/onizlemeBolumleri.test.ts` 6 test (konum yok, rota başı, rota ortası, uzakta, eşik payı, elle seçilmiş başlangıç). Dört kapı yeşil.
 
 **Doğrulanmayan:** iOS simülatörü (aynı saf mantık, kod iki platformda ortak); iPhone 13'e yeni Release kuruldu, gözle bakılmadı.
+
+## 2026-10-08 — Konumdan başlamayan rota sürüşte ezilmesin (Mirza, kullanıcı telefonda gördü)
+
+**Belirti (iPhone, ekran görüntüsü):** Yol Tarifi'nde başlangıç elle seçilmiş bir rota (Avcılar → İzmit) için "Başlat" denince sürüş ekranı kırmızı "Rotadan çıktın — Yeni rota aranıyor" gösteriyor; seçilen rota kullanıcının konumundan yeniden hesaplanıp EZİLİYORDU.
+
+**Neden:** `useNavGuide` rotaya yakın başlamayan (300 m'den uzak) konumu "sapma" sayıp `offRoute` yapıyor, `NavScreen` da 10 sn'de bir rotayı KONUMDAN varışa yeniden hesaplıyordu (`REROUTE_MS`, en çok 3 deneme). Konumdan başlayan rotada bu doğru (rota zaten konumdan kurulur); elle seçilmiş başlangıçta kullanıcı doğal olarak rotanın başında değil. Yan etki: uzaktaki konum rotanın SON noktasına oturunca ilerleme %100 oluyor, "Vardınız" çıkabiliyor ve alt kart "1 dk · 0 m" yazıyordu.
+
+**Yapılan:**
+
+- `Navigation` parametresine `konumdan?: boolean` (varsayılan `true`); `DirectionsPanel` `origin === null` geçiriyor.
+- `useNavGuide(…, rotaKonumdanBaslar = true)`: `false` iken kullanıcı rotaya İLK kez oturana kadar uzaklık ne olursa olsun `toRoute` ("Rotaya git · 35 km ötede"), sapma sayılmaz, yeniden hesap yok. Rotaya oturduktan sonra sapma normal (`offRoute` → yeniden hesap). `true`: eski davranış aynen.
+- `NavScreen`: yeniden hesaplanmış rota (`hesaplananRota`, sapma ya da "Durağa ekle") konumdan başlar, o andan sonra `konumdan` gibi davranır.
+- Rotadan UZAKTAKİ `toRoute`'ta referans rotanın BAŞI (ilerleme 0, oturan nokta ilk köşe): kalan yol rotanın tamamı, geçilen yol yok.
+- "Vardınız" ilerleme koşulu yalnız rotaya yakınken (`perpendicularMeters ≤ 300 m`); hedefe fiilen ≤ 40 m yaklaşmak her durumda varış.
+
+**Doğrulama (2026-10-08):** Pixel 9 emülatörü, release, konum Serdivan: Avcılar (elle) → İzmit/Kocaeli, Başlat → "Rotaya git · 35 km ötede", alt kart "1 sa 29 dk · 125 km"; 30 sn sonra hâlâ aynı, rota yeniden hesaplanmadı (önce 7. sn'de "1 dk · 0 m"). Konumdan başlayan rota (Serdivan → Körfez) eskisi gibi. `tests/useNavGuide.test.ts` +6 test (uzak + konumdan değil → toRoute kalır; varsayılan hâlâ offRoute; oturduktan sonra sapma offRoute; uzak konum "Vardınız" demez; hedefe yaklaşınca varış; uzakta kalan yol tamamı). Dört kapı yeşil.
+
+**Doğrulanmayan / not:**
+
+- iOS: simülatör aracı arama kutusuna yazamadığı için iOS'ta elle seçilmiş başlangıç denenmedi; mantık iki platformda ortak (`useNavGuide`). iPhone 13'te bakılmalı.
+- Sürüş ekranında "Durağa ekle" hâlâ rotayı KONUMDAN yeniden kurar (eski karar); elle seçilmiş başlangıçlı bir rotada durak eklemek rotayı konumdan başlatır. Bu turda dokunulmadı.
+- Başka şehirde duran kullanıcı için "Rotaya git · 35 km" yol tarifi vermiyor, yalnız mesafe söylüyor; rotanın başına kadar yönlendirme kapsam dışı.
