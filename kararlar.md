@@ -908,6 +908,7 @@ olmayan, sonradan doğan dosyalar:
 | `RouteLayer`, `sureBalonuKonumu` (yeni, `src/screens/home/map/`)                                                                                            | Selim / Mirza      | **Selim**        | 2026-10-07 H1: Mirza (Android son kontrol devri) süre balonunun durak pininin üstüne binmesini düzeltti; konum seçimi saf fonksiyona çıkarıldı. Selim'e haber verilmeli. Ayrıntı: "2026-10-07 — Süre balonu durak pininin üstüne biniyordu".                                                                                                                                                                                                                                                         |
 | `StationListPanel`, `MapChrome`, `Chip` (`src/screens/`, `src/components/`)                                                                                 | Selim / Mirza      | **Selim**        | 2026-10-07 H2: Mirza (Android son kontrol devri) İstasyonlar panelindeki "Filtrele" çipine açık filtre sayısını ve boş listede "Filtreleri temizle"yi ekledi; `Chip`'e isteğe bağlı `style`, `MapChrome`'da kural paylaşımı. Store tarafı (`aktifFiltreSayisi`, `clearFilters`) kendi katmanında. Selim'e haber verilmeli. Ayrıntı: "2026-10-07 — Filtrele çipi".                                                                                                                                    |
 | `SearchResultRow`, `StationListPanel`, `stationListSort` (`src/screens/home/panels/`, `src/utils/`)                                                         | Selim / Mirza      | **Selim**        | 2026-10-07 H3: Mirza (Android son kontrol devri) fiyata göre sıralamayı operatör tarifesine bağladı; satıra isteğe bağlı fiyat metni, listeye alt not, sıralamada eşitlik kırıcı. Selim'e haber verilmeli. Ayrıntı: "2026-10-07 — Fiyata göre sıralama".                                                                                                                                                                                                                                             |
+| `mapStyle` (`src/theme/`), `HomeMap`, `NavScreen`, `plugins/withAndroidLightTheme` (yeni), `app.config.ts`                                                  | Selim / Mirza      | **Selim**        | 2026-10-08 H4: Mirza (Android son kontrol devri) sistem koyuyken harita ve uyarı kutusunun koyuya dönmesini düzeltti; `MapView`'lara `userInterfaceStyle`. Plugin ve `app.config.ts` kaydı Mirza'da kalır. Selim'e haber verilmeli. Ayrıntı: "2026-10-08 — Android sistem koyuyken".                                                                                                                                                                                                                 |
 
 Hatırlatma: `src/types/` tiplerini **Mirza tanımlar**, Selim sadece kullanır.
 
@@ -5802,3 +5803,43 @@ Mesafe sıralamasında satırlar eskisi gibi (fiyat metni yok). Dört kapı yeş
 - Kapsam dar: yalnız tabloda olan operatörler. Charge Mahal ve Eşarj'ın tarifesi yok (ekranda görüldü); `seedOperatorPrices.ts` notuna göre WAT Mobilite, Voltrun, Otopriz da eklenmemiş
   (Firebase Console'dan sonradan eklenenler bu kayıtta doğrulanmadı). Operatör eklendikçe sıralama kendiliğinden iyileşir.
 - `HomePanel` ve `CategoryPanel` sıralamaları fiyat içermiyor; bu iş yalnız İstasyonlar panelini ele aldı. %130 yazı ölçeğinde satır uzunluğu denenmedi.
+
+## 2026-10-08 — Android sistem koyuyken harita ve uyarı kutusu koyuya dönüyordu (Mirza, Selim'in devir notu H4)
+
+**Belirti:** Uygulama yalnız açık tema (`app.json` → `userInterfaceStyle: light`; arayüz renkleri `theme/`'de sabit). Android'de sistem koyu temadayken
+(`adb shell cmd uimode night yes`) **Google haritası teal zeminle koyu** açılıyor, sayfa/çip/kartlar açık kalıyordu; `Alert` kutuları koyu.
+`expo prebuild` bu ayarın Android'de işlemediğini söylüyordu ("Install expo-system-ui").
+
+**Devir notunun önerisi (`expo-system-ui` ekle) denendi ve YETMEDİ.** Paket kuruldu, prebuild uyarısı gitti, `strings.xml`'e `light` yazıldı; sistem koyuyken harita ve kutu yine
+koyuydu. Ölçüm (`MainActivity`'ye geçici günlük): `defaultNightMode=1` (MODE_NIGHT_NO), **etkinlik** `uiMode` açık (16) ama **uygulama bağlamı** gece (32). Paket aynı çağrıyı etkinliğin
+`onCreate`'inde yapıyor; etkinlik teması (`DayNight`) o sırada sistem koyuyken **koyu kolla zaten çözülmüş**. `uiMode` sonradan açık görünüyor ama tema koyu kalıyor.
+
+**İki ayrı kök neden, iki ayrı düzeltme:**
+
+| Parça        | Neden                                                                                                                                                                                                                                                                            | Düzeltme                                                                                                                                                                        |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Uyarı kutusu | React Native uyarı BAŞLIĞINI kutunun temasıyla değil, etkinlik bağlamıyla şişiriyor (`AlertFragment.getAccessibleTitle` → `LayoutInflater.from(activityContext)`). Etkinlik teması koyu çözüldüyse başlık beyaz yazı + beyaz zemin: **görünmez**                                 | `AppCompatDelegate.setDefaultNightMode(MODE_NIGHT_NO)` `Application.onCreate`'te, HİÇBİR etkinlik yaratılmadan önce (`plugins/withAndroidLightTheme.js` → `MainApplication.kt`) |
+| Harita       | Etkinlik açık olduğu hâlde harita koyu kaldı → Google Maps SDK renk şemasını etkinliğin değil uygulama bağlamının yapılandırmasından okuyor (mekanizma okunmadı; muhtemelen RN görünümleri uygulama bağlamıyla kuruluyor). Doğrulanan: `MapColorScheme` `light` verilince açıldı | `MapView`'a `userInterfaceStyle="light"` (`theme/mapStyle.ts` → `haritaRenkSemasi`, yalnız Android; iOS'ta `undefined`). `HomeMap` ve `NavScreen`                               |
+
+`expo-system-ui` **eklenmedi** (artık gereksiz: aynı çağrı daha erken yapılıyor; ek native bağımlılık ve iOS pod'u getirirdi). `package.json` / `package-lock.json` değişmedi.
+**Etki:** `expo prebuild` "Install expo-system-ui" uyarısını vermeye devam eder (eskiden de veriyordu); `userInterfaceStyle`'ı Android'de bu plugin karşılıyor. Etkinlik yeniden başlatılmıyor
+(soğuk açılışta tek `onCreate`).
+
+**Tuzaklar (bu iş sırasında yaşandı):**
+
+- **`Light` uyarı teması da yetmedi, başlık yine görünmedi.** `withAndroidAlertDialog.js`'te `DayNight` → `Light` denendi; başlık etkinlik bağlamında şişiriliyor, kutu temasından etkilenmiyor. Geri alındı.
+  Kutu `DayNight` kalıyor, Application seviyesindeki düzeltmeyle açık çözülüyor.
+- **Native modülleri kaynaktan düzenlemek etkisiz.** Expo SDK 57 modülleri `local-maven-repo`'dan ÖNCEDEN DERLENMİŞ getiriyor; `node_modules/expo-system-ui/.../SystemUI.kt`'ye eklenen günlük hiç çalışmadı.
+  Tanılama için günlüğü uygulamanın kendi `MainActivity.kt`'sine koy (`android/` yeniden üretilir, gitignore'da).
+- **`dumpsys activity` AppCompat'in uygulama içi geçersiz kılmasını göstermez** (yalnız sistemin bildirdiği yapılandırma); etkinliğin `resources.configuration.uiMode`'unu uygulamada günlükle.
+- **Gece sürüşü testi için konum saate bağlı.** Tokyo şu an (UTC 07:57) gündüz; `geceMi` Tokyo'da `false` verdi. O sırada gece olan bir yer seç (New York). Tokyo'ya taşımak "Vardınız" gösterdi (gözlem; muhtemelen konum rotanın en yakın noktasında varışa kıstırıldı, doğrulanmadı) ve gece/gündüz kararını etkilemedi.
+
+**Doğrulama (2026-10-08, Pixel 9 emülatörü, API 36, release; sistem `night yes`):** ana ekran haritası açık; "Giriş yap veya hesap oluştur" kutusu beyaz ve **başlığı görünüyor**; yol tarifi haritası açık;
+sürüş ekranı gündüz görünümünde (açık harita); konum New York'a taşınınca uygulamanın kendi gece sürüşü bozulmadı (koyu lacivert harita, koyu alt çubuk, beyaz geri oku); geri alınınca gündüz. Sistem `night no`
+iken görünüm değişmedi (regresyon yok). iOS simülatör, Release: ana ekran öncekiyle birebir. Dört kapı yeşil (468 test; yeni: `tests/androidAcikTema.test.ts`).
+
+**Açık / denenmedi:**
+
+- Gerçek cihazlarda üreticinin "uygulamalarda zorla koyu mod" (Force Dark / Samsung, Xiaomi) ayarı: açık temalı uygulamayı sistem darkenlemesi ayrı bir mekanizma, bu iş onu ele almadı.
+- Sistemin çizdiği parçalar (izin kutuları, Google "Konum Doğruluğu" penceresi, klavye) sistem temasını izlemeye devam eder; uygulamanın elinde değil.
+- Android 11/12 ve Türkçe dilli cihaz denenmedi (emülatörde yalnız API 36 imajı var).
