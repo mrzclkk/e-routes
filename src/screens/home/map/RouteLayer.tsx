@@ -22,6 +22,22 @@ import {
 import type { Coords, Station } from '@/types';
 import { colors } from '@/theme';
 
+/**
+ * Çizgi kalınlıkları ve katman sırası. Seçili rota öteki rotalardan YOLUN
+ * KENDİSİNDE ayırt edilsin diye: kalın marka yeşili + altında beyaz kenar
+ * (casing), alternatifler ince ve soluk, hepsi seçilinin altında. Dört
+ * alternatifli İzmit → İstanbul'da hangisinin seçili olduğu yalnız karttan
+ * anlaşılıyordu; ortak yollarda gri çizgiler yeşilin yanında aynı kalınlıktaydı
+ * (2026-10-08, kullanıcı bildirdi). Beyaz kenar trafik katmanının (iOS'ta yeşil)
+ * ve gri alternatiflerin üstünde seçiliyi ayırır.
+ */
+const ALTERNATIF_KALINLIK = 5;
+const SECILI_KALINLIK = 7;
+const SECILI_KENAR_PAYI = 3;
+const Z_ALTERNATIF = 1;
+const Z_SECILI_KENAR = 2;
+const Z_SECILI = 3;
+
 /** Kamerayı sığdırırken rota başına en çok nokta (karar: seyreltme yalnız sığdırma için). */
 const SIGDIRMA_NOKTA = 400;
 
@@ -144,27 +160,48 @@ export default function RouteLayer({
             key={r.id}
             coordinates={r.points}
             strokeColor={colors.inkMuted}
-            strokeWidth={4}
+            strokeWidth={ALTERNATIF_KALINLIK}
+            zIndex={Z_ALTERNATIF}
             tappable
             onPress={() => select(r.id)}
           />
         ))}
 
+      {selected ? (
+        // Beyaz kenar: tüm seçili rota boyunca, geçilen/kalan ayrımının altında.
+        <Polyline
+          coordinates={selected.points}
+          strokeColor={colors.surface}
+          strokeWidth={SECILI_KALINLIK + SECILI_KENAR_PAYI * 2}
+          zIndex={Z_SECILI_KENAR}
+        />
+      ) : null}
       {selected && bolumler ? (
         <>
           {bolumler.gecilen.length >= 2 ? (
             <Polyline
               coordinates={bolumler.gecilen}
               strokeColor={colors.routeTraveled}
-              strokeWidth={6}
+              strokeWidth={SECILI_KALINLIK}
+              zIndex={Z_SECILI}
             />
           ) : null}
           {bolumler.kalan.length >= 2 ? (
-            <Polyline coordinates={bolumler.kalan} strokeColor={colors.brand} strokeWidth={6} />
+            <Polyline
+              coordinates={bolumler.kalan}
+              strokeColor={colors.brand}
+              strokeWidth={SECILI_KALINLIK}
+              zIndex={Z_SECILI}
+            />
           ) : null}
         </>
       ) : selected ? (
-        <Polyline coordinates={selected.points} strokeColor={colors.brand} strokeWidth={6} />
+        <Polyline
+          coordinates={selected.points}
+          strokeColor={colors.brand}
+          strokeWidth={SECILI_KALINLIK}
+          zIndex={Z_SECILI}
+        />
       ) : null}
 
       {routes.map((r, i) => {
