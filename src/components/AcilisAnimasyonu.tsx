@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Image, StyleSheet } from 'react-native';
+import { Image, Platform, StyleSheet } from 'react-native';
 import Animated, {
   Easing,
   interpolate,
@@ -61,6 +61,8 @@ export default function AcilisAnimasyonu({ hazir, onIlkCizim, onBitti }: Props) 
   const ilerleme = useSharedValue(0);
   /** 0..1: pop (pinin dolunca yerine oturması). */
   const pop = useSharedValue(0);
+  /** 0 = görünmez, 1 = görünür. Yalnız Android: native ekran boş, logo yumuşak girer. */
+  const giris = useSharedValue(Platform.OS === 'android' ? 0 : 1);
   /** 0 = görünür, 1 = tamamen çıkmış. */
   const cikis = useSharedValue(0);
 
@@ -74,6 +76,9 @@ export default function AcilisAnimasyonu({ hazir, onIlkCizim, onBitti }: Props) 
 
   // Açılış: dolum başlar, asgari süre ve zaman aşımı sayaçları kurulur.
   useEffect(() => {
+    if (Platform.OS === 'android') {
+      giris.set(withTiming(1, { duration: ACILIS.girisMs, easing: Easing.out(Easing.quad) }));
+    }
     if (azHareket) {
       ilerleme.set(1);
     } else {
@@ -96,7 +101,7 @@ export default function AcilisAnimasyonu({ hazir, onIlkCizim, onBitti }: Props) 
       clearTimeout(asimi);
       clearTimeout(yedek);
     };
-  }, [azHareket, ilerleme, onIlkCizim]);
+  }, [azHareket, ilerleme, giris, onIlkCizim]);
 
   // Üç katman da çözülünce (ilk karede logo eksik görünmesin) native ekranı kapat.
   useEffect(() => {
@@ -179,6 +184,7 @@ export default function AcilisAnimasyonu({ hazir, onIlkCizim, onBitti }: Props) 
     opacity: interpolate(cikis.get(), [0, 0.7, 1], [1, 0.35, 0]),
   }));
   const icerikStil = useAnimatedStyle(() => ({
+    opacity: giris.get(),
     transform: [{ scale: interpolate(cikis.get(), [0, 1], [1, cikisOlcek]) }],
   }));
   const pinStil = useAnimatedStyle(() => ({

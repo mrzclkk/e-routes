@@ -1,3 +1,5 @@
+import { Platform } from 'react-native';
+
 /**
  * Google Maps stili — POI gürültüsü kapalı, zemin Google'ın kendi renklerinde.
  *
@@ -20,6 +22,16 @@
  *
  * TEK İSTİSNA aşağıdaki `karanlikHaritaStili` — gerekçesi orada.
  */
+/**
+ * Haritanın renk şeması. Uygulama yalnız AÇIK tema: Android'de `MapView` bunu
+ * vermezse Google Maps SDK sistemi izliyor ve sistem koyuyken harita koyu
+ * (teal zemin) açılıyor, sayfa/çip/kartlar açık kalıyordu. `expo-system-ui` tek
+ * başına yetmedi: etkinliği açığa çeviriyor ama harita görünümü etkinliğin değil
+ * uygulama bağlamının yapılandırmasını okuyor (kararlar.md → "2026-10-08 — Android
+ * sistem koyu temada…"). iOS'ta `undefined` → davranış aynı (uygulama zaten açık).
+ */
+export const haritaRenkSemasi = Platform.OS === 'android' ? ('light' as const) : undefined;
+
 export const acikHaritaStili = [
   { featureType: 'poi.business', stylers: [{ visibility: 'off' }] },
   { featureType: 'poi.attraction', stylers: [{ visibility: 'off' }] },

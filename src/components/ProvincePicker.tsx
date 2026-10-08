@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { ScrollView, SectionList, StyleSheet, Text, View } from 'react-native';
+import { Platform, ScrollView, SectionList, StyleSheet, Text, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import Button from '@/components/Button';
 import PressableScale from '@/components/PressableScale';
@@ -7,7 +7,7 @@ import SearchField from '@/components/SearchField';
 import Sheet from '@/components/Sheet';
 import { TURKEY_PROVINCES, type Province } from '@/data/turkeyProvinces';
 import type { ProvinceSelection } from '@/hooks';
-import { colors, HIT_SLOP_MIN, radius, spacing, type as typeScale } from '@/theme';
+import { colors, DOKUNMA_MIN, HIT_SLOP_MIN, radius, spacing, type as typeScale } from '@/theme';
 
 export type { ProvinceSelection };
 
@@ -288,7 +288,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    minHeight: HIT_SLOP_MIN - 6,
+    // iOS'ta sıkı liste (38); Android'de Material'ın 48dp dokunma alt sınırı (denetim D8).
+    minHeight: Platform.OS === 'android' ? DOKUNMA_MIN : HIT_SLOP_MIN - 6,
     paddingHorizontal: spacing.md,
     borderRadius: radius.sm,
   },

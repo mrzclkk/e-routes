@@ -1,4 +1,5 @@
-import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { uyariGoster } from '@/utils/uyari';
 import { useNavigation } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
@@ -50,7 +51,7 @@ export default function AccountScreen() {
    */
   const cikisYap = () => {
     if (busy) return;
-    Alert.alert('Çıkış yap', 'Hesabından çıkmak istediğine emin misin?', [
+    uyariGoster('Çıkış yap', 'Hesabından çıkmak istediğine emin misin?', [
       { text: 'Vazgeç', style: 'cancel' },
       { text: 'Çıkış yap', style: 'destructive', onPress: () => void signOut() },
     ]);

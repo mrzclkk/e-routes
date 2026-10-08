@@ -5,6 +5,9 @@ Android sürecinde (Faz 1–3) **senin katmanında** (`src/services|hooks|store|
 `main`'de; ayrıntı ve gerekçe `kararlar.md`'de (bağlantılar aşağıda). Sahiplik değişmedi — bu dosyalar senin,
 yalnız bu işler Selim'in yönlendirmesiyle yapıldı (`kararlar.md` → "Sahiplik" istisnaları).
 
+> **GÜNCEL DEVİR (2026-10-07):** Android'in kalan düzeltmeleri ve Play yayını artık tamamen Mirza'da —
+> [`mirza-devir-notu-2026-10-07.md`](mirza-devir-notu-2026-10-07.md) (önce onu oku; Claude'a verilecek hazır prompt orada).
+
 **Bu belge canlı:** Selim senin maddelerinden birini daha yaparsa buraya eklenir. Okuyup üstlendiğin maddeyi
 "Sana kalan" listesinde işaretle.
 
