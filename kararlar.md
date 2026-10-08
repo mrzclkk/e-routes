@@ -911,6 +911,7 @@ olmayan, sonradan doğan dosyalar:
 | `mapStyle` (`src/theme/`), `HomeMap`, `NavScreen`, `plugins/withAndroidLightTheme` (yeni), `app.config.ts`                                                  | Selim / Mirza      | **Selim**        | 2026-10-08 H4: Mirza (Android son kontrol devri) sistem koyuyken harita ve uyarı kutusunun koyuya dönmesini düzeltti; `MapView`'lara `userInterfaceStyle`. Plugin ve `app.config.ts` kaydı Mirza'da kalır. Selim'e haber verilmeli. Ayrıntı: "2026-10-08 — Android sistem koyuyken".                                                                                                                                                                                                                 |
 | `uyariGoster` (yeni, `src/utils/uyari.ts`) ve 12 çağrı noktası (`src/screens/`, `src/components/`, `src/utils/`)                                            | Selim / Mirza      | **Selim**        | 2026-10-08 H5: Mirza (Android son kontrol devri) tüm `Alert.alert` çağrılarını geri tuşuyla kapanan tek yardımcıya taşıdı. Selim'e haber verilmeli. Ayrıntı: "2026-10-08 — Android uyarı kutuları".                                                                                                                                                                                                                                                                                                  |
 | `YerPini`, `PlaceLayer` (yeni), `HomeScreen`, `components/index`                                                                                            | Selim / Mirza      | **Selim**        | 2026-10-08 H6: Mirza (Android son kontrol devri) aramadan seçilen yerin haritada işaretlenmesini ekledi (`aktifYer` saf türetme `utils/sheetPanels`). Selim'e haber verilmeli. Ayrıntı: "2026-10-08 — Seçilen yer haritada işaretsizdi".                                                                                                                                                                                                                                                             |
+| `SupportEmailButton` (`src/components/`), `destekEposta` (yeni, `src/utils/`)                                                                               | Selim / Mirza      | **Selim**        | 2026-10-08 H7: Mirza (Android son kontrol devri) Android'de destek e-postasını `Linking.openURL(mailto:)` ile kendi görevinde açtı. Selim'e haber verilmeli. Ayrıntı: "2026-10-08 — Android destek e-postası".                                                                                                                                                                                                                                                                                       |
 
 Hatırlatma: `src/types/` tiplerini **Mirza tanımlar**, Selim sadece kullanır.
 
@@ -5910,3 +5911,36 @@ yuttuğum bir turdu, tekrarlanmadı. iOS simülatör, Release: **ana ekran önce
 
 **Doğrulanmayan:** iOS'ta gerçek akış (arama): simülatör aracı arama kutusuna yazamıyor (`text` panoya yapıştırıyor, uygulama alanı kabul etmiyor). iOS'ta pin yalnız geçici SABİT koordinatlı bir derlemede çizdirilip görüldü
 (YerPini + etiket doğru çizildi; etiketi 160'ta kırpıldığı o derlemede fark edildi). 200'lük hâli iOS'ta görülmedi. Haritaya uzun basınca açılan yer (doğrudan Yol Tarifi'ne gidiyor, yer kartı açılmıyor) bu işin dışında.
+
+## 2026-10-08 — Android destek e-postası: Gmail karşılaması uygulamayı arka plana atıyordu (Mirza, Selim'in devir notu H7 / N8)
+
+**Belirti (devir notu):** İstasyon kartı → "Sorun bildir" (ve Hesap → "Destek") → Gmail karşılama ekranı; oradan geri tuşu "ana ekrana düşüyor". Devir notu "Gmail kurulu bir cihazla tekrar bak" diyordu.
+
+**Yeniden üretildi ve nedeni bulundu (emülatörde Gmail kurulu ama hesapsız):** geri tuşu E-Route'a değil Android ana ekranına gidiyordu; `dumpsys`: Gmail'in `WelcomeTourActivity`'si **E-Route'un görevinin içindeydi**
+(`Hist #1`, altında `MainActivity`), geri tuşundan sonra da ORADA duruyordu (kapanmamış), görev ise arka plana alınmıştı. Yani Gmail kendi ekranını kapatmıyor, görevi arka plana atıyor; görev bizimle ortak
+olduğu için **uygulamanın tamamı** gidiyor. Ek tuzak: "Son uygulamalar"dan E-Route'a dönmeye çalışan kullanıcı Gmail karşılamasını görüyor (görevin en üstü o). `MAIN/LAUNCHER` intent'iyle dönüş sorunsuz (adb ile gönderildi; gerçek simge dokunuşu denenmedi)
+(`MainActivity` `singleTask`: üstündeki Gmail ekranını temizliyor).
+
+**Neden:** `expo-mail-composer` Android'de `composeAsync` içinde `startActivityForResult(chooser)` kullanıyor, `NEW_TASK` yok → e-posta uygulaması bizim görevde açılıyor.
+
+**Yapılan:** Android'de `destekEpostasiAc` `Linking.openURL('mailto:eroute.dev@gmail.com?subject=…')` kullanıyor. RN `IntentModule.sendOSIntent`, hedef BAŞKA paketse `FLAG_ACTIVITY_NEW_TASK` ekliyor
+(ActivityTaskManager günlüğünde `flg=0x10000000`, uygulamamızın uid'inden görüldü). iOS aynen `composeAsync`. Konu `encodeURIComponent` ile (`utils/destekEposta.ts`, saf, testli).
+`MailComposer.isAvailableAsync` iki platformda da kullanılmaya devam ediyor (cihazda e-posta uygulaması yoksa adresi gösteren uyarı).
+
+**Bedel:** `composeAsync`'in "birden fazla e-posta uygulaması" seçicisi Android'de yok; sistem varsayılan uygulamayı kendisi seçiyor ya da kendi seçicisini gösteriyor (her uygulamada olan davranış).
+
+**Doğrulama (2026-10-08, Pixel 9 emülatörü, API 36, release; Gmail kurulu, hesap YOK):** Sorun bildir → Gmail `Task #84` (E-Route `#83`'ten AYRI); geri tuşu → **E-Route**, kart ve kaydırma konumu yerinde; Home → "Son uygulamalar"da iki
+ayrı kart (Gmail, E-Route), E-Route kartına dokununca E-Route üstte, kart yerinde. Hesap sayfası → Destek → geri → hesap sayfası yerinde. Önce: aynı akışta geri tuşu launcher'a, son uygulamalardan dönüş Gmail'e.
+iOS simülatör, Release: Destek → "E-posta hesabı gerekli" uyarısı (simülatörde hesap yok; mevcut davranış). Dört kapı yeşil (482 test; yeni: `tests/destekEposta.test.ts`, Android dalı geçici olarak
+eski hâle çevrilince 2 test kırıldı).
+
+**Gözlem (düzeltilmedi, uygulamamızın dışında):** hesapsız Gmail'e aynı `mailto` intent'ini `adb` ile art arda göndermek tutarsız: 1. ve 3.'de karşılama, 2.'de HİÇBİR ŞEY (ekran değişmiyor). Uygulamadan
+"Destek"e art arda basınca da ikinci basış sessiz kaldı. Bu Gmail'in hesapsız davranışı; yalnız emülatör/hesapsız-Gmail durumunda görünür.
+
+**Açık / denenmedi:**
+
+- **Hesaplı Gmail ile oluşturma ekranı** (alıcı, konu dolu mu): emülatörde Gmail hesabı yok, ekleyemem (kimlik bilgisi girmem). Konunun intent'e girdiği yalnız günlükte `dat=mailto:…` uzunluğundan ve birim testlerinden
+  görüldü (günlük içeriği maskeliyor). **Telefonda elle bakılacak:** Sorun bildir → Gmail'de "Kime: eroute.dev@gmail.com", "Konu: İstasyon bildirimi: <ad>" dolu mu.
+- **Başka e-posta uygulaması (Outlook vb.)** ve Android 11/12: denenmedi.
+- **"Adresi kopyala" yedeği** (devir notunun önerisi) yapılmadı: panoya kopyalama `expo-clipboard` (yeni native bağımlılık, `package.json`) ister; yeni yol sorunu yapısal olarak çözdüğü için gerekmedi.
+  Hesapsız Gmail'de kullanıcı yine e-posta gönderemez (Gmail'in kurulumunu bitirmesi gerek); bu uygulamanın çözebileceği bir şey değil.
