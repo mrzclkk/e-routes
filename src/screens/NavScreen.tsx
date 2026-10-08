@@ -46,7 +46,7 @@ import {
   collapsedBottomGap,
   useSheetIcerikYuksekligi,
 } from '@/components';
-import { acikHaritaStili, karanlikHaritaStili } from '@/theme/mapStyle';
+import { acikHaritaStili, haritaRenkSemasi, karanlikHaritaStili } from '@/theme/mapStyle';
 import { useGeriTusu } from '@/navigation/useGeriTusu';
 import { surusGeriEylemi } from '@/utils/geriTusu';
 import { useMapStations, useNavGuide, useRoutes, useTomTomAttribution, useVehicles } from '@/hooks';
@@ -636,6 +636,7 @@ function NavRehber({
       <MapView
         ref={mapRef}
         provider={PROVIDER_GOOGLE}
+        userInterfaceStyle={haritaRenkSemasi}
         // Gündüz Google'ın kendi renkleri; güneş batınca koyu sürüş zemini
         // (gece uzun yolda açık harita göz kamaştırıyor).
         customMapStyle={gece ? karanlikHaritaStili : acikHaritaStili}
