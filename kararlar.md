@@ -6002,3 +6002,13 @@ Rota değişince (alternatif seçimi, yeni varış) karar baştan verilir; takip
 - Birbirine paralel giden iki rotanın (ör. `O-4 + D100` ile `D100`) balonları 110 km'lik görünümde yine yan yana/kısmen değebiliyor; okunur kalıyor. Etiketler ancak OSM'de `ref`/`name` varsa çıkar (kırsalda adsız yolda etiket yok → eski "Alternatif").
 - iOS'ta dört rotalı İzmit → İstanbul denenemedi: simülatör aracı arama kutusuna yazamıyor (ekran klavyesi de güvenilir değil). iOS'ta çok rotalı görünüm yakın bir rotayla (3 rota: Kirişhane Caddesi / Muhsin Yazıcıoğlu / Üstün Sokak) doğrulandı: alternatife dokununca kamera ve balonlar yerinde kaldı, yalnız renk değişti; kod iki platformda ortak.
 - Etiket "yol adı" veriyor, trafik/ücret (köprü-otoyol) bilgisi vermiyor.
+
+## 2026-10-08 — Seçili rota yolun kendisinde belirgin (Mirza, kullanıcı bildirdi)
+
+**İstek:** "Seçtiğim rota yalnız kartta değil, yol üzerinde belli olsun." Dört alternatifli rotada hangisinin seçili olduğu ancak karta bakınca anlaşılıyordu; haritada seçili çizgi (6 px yeşil) ile alternatifler (4 px gri) yan yana, ortak yollarda ve iOS'ta yeşil trafik çizgilerinin yanında ayırt edilmiyordu.
+
+**Yapılan (`RouteLayer`):** seçili rota 7 px marka yeşili + altında TÜM rota boyunca 13 px beyaz kenar (casing), katman sırası açık (`zIndex`: alternatif 1 < kenar 2 < seçili 3); alternatifler 5 px soluk gri. Geçilen/kalan ayrımı (`routeTraveled` / `brand`) aynen duruyor, kenar ikisinin altında. Renkler token'dan (`colors.surface`, `brand`, `inkMuted`); `NavScreen` bu çizimi kullanmıyor, dokunulmadı.
+
+**Doğrulama:** Pixel 9 emülatörü (İzmit → İstanbul, 4 rota; 4. karta dokununca D100 kıyı hattı kalın yeşil beyaz kenarlı, ötekiler ince gri) ve iPhone 17 Pro Max simülatörü (Serdivan içi 2 rota; alternatife dokununca yeşil/gri yer değiştirdi, yeşil trafik çizgilerinin yanında da seçili belli). Dört kapı yeşil.
+
+**Not:** Rota konumun bulunduğu yere BİTİYORSA (ör. varış "Konumunuz", takas sonrası) tüm rota "geçilmiş" sayılıp soluk griye dönüyor — mevcut davranış (`splitRouteAtProgress`), bu işte değişmedi; ama seçili rotanın gri görünmesine yol açıyor. Gerekirse ayrı bir iş: geçilen/kalan ayrımı yalnız konum rotanın BAŞINDAYSA/üstündeyse anlamlı.
