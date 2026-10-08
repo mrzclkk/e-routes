@@ -149,6 +149,9 @@ export default function DirectionsPanel({
               route: selected,
               waypoints: stops.map((d) => ({ id: d.id, coords: d.coords })),
               destinationId: destination?.id,
+              // Başlangıç elle seçildiyse (Avcılar gibi) sürüş ekranı rotayı konumdan
+              // yeniden hesaplayıp EZMEZ, kullanıcı rotaya oturana kadar "Rotaya git".
+              konumdan: origin === null,
             }),
         },
       ],

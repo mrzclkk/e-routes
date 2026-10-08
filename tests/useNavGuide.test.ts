@@ -264,3 +264,91 @@ test('rotaya uzak (>300 m) başlangıç → toRoute değil, sönümleme sonrası
   await hook.unmount();
   vi.useRealTimers();
 });
+
+// --- Konumdan başlamayan rota (Yol Tarifi'nde başlangıç elle seçildi: Avcılar → İzmit) ---
+
+/** Rotanın son noktasına boylamca yakın ama ~55 km kuzeyde: başka şehirde duran kullanıcı. */
+const UZAKTA_SONA_YAKIN = { latitude: 40.5, longitude: 30.99 };
+
+test('konumdan başlamayan rota + rotadan çok uzak → toRoute kalır, sönümleme dolsa da offRoute (yeniden hesap) olmaz', async () => {
+  vi.useFakeTimers();
+  vi.mocked(findStationsAlongRoute).mockResolvedValue([]);
+  vi.mocked(useLocation).mockReturnValue(
+    konum({ coords: { latitude: 40.5, longitude: 30.5 } }) as never,
+  ); // ~55 km dik
+  const hook = await renderHook(() => useNavGuide(rota, undefined, false, false), undefined);
+  expect(hook.result.phase).toBe('toRoute');
+  expect(hook.result.offsetMeters).toBeGreaterThan(50_000);
+  await act(async () => {
+    vi.advanceTimersByTime(20_000);
+  });
+  expect(hook.result.phase).toBe('toRoute');
+  await hook.unmount();
+  vi.useRealTimers();
+});
+
+test('konumdan başlayan rotada (varsayılan) aynı uzaklık hâlâ offRoute — eski davranış korunur', async () => {
+  vi.useFakeTimers();
+  vi.mocked(findStationsAlongRoute).mockResolvedValue([]);
+  vi.mocked(useLocation).mockReturnValue(
+    konum({ coords: { latitude: 40.5, longitude: 30.5 } }) as never,
+  );
+  const hook = await renderHook(() => useNavGuide(rota, undefined, false, true), undefined);
+  await act(async () => {
+    vi.advanceTimersByTime(6000);
+  });
+  expect(hook.result.phase).toBe('offRoute');
+  await hook.unmount();
+  vi.useRealTimers();
+});
+
+test('konumdan başlamayan rotada kullanıcı rotaya OTURDUKTAN sonra sapınca offRoute olur', async () => {
+  vi.useFakeTimers();
+  vi.mocked(findStationsAlongRoute).mockResolvedValue([]);
+  vi.mocked(useLocation).mockReturnValue(
+    konum({ coords: { latitude: 40.5, longitude: 30.5 } }) as never,
+  );
+  const hook = await renderHook(() => useNavGuide(rota, undefined, false, false), 0);
+  expect(hook.result.phase).toBe('toRoute');
+  vi.mocked(useLocation).mockReturnValue(konum({}) as never); // rotanın üstüne geldi
+  await hook.rerender(1);
+  expect(hook.result.phase).toBe('guiding');
+  vi.mocked(useLocation).mockReturnValue(konum({ coords: SEKSEN_M_DIK }) as never);
+  await hook.rerender(2);
+  await act(async () => {
+    vi.advanceTimersByTime(6000);
+  });
+  expect(hook.result.phase).toBe('offRoute');
+  await hook.unmount();
+  vi.useRealTimers();
+});
+
+test('rotadan çok uzaktaki konum rotanın son noktasına oturunca "Vardınız" DEMEZ', async () => {
+  vi.mocked(findStationsAlongRoute).mockResolvedValue([]);
+  vi.mocked(useLocation).mockReturnValue(konum({ coords: UZAKTA_SONA_YAKIN }) as never);
+  const hook = await renderHook(() => useNavGuide(rota, undefined, false, false), undefined);
+  expect(hook.result.phase).not.toBe('arrived');
+  await hook.unmount();
+});
+
+test('hedefe fiilen yaklaşınca (≤ 40 m) varış, rota nasıl başlamış olursa olsun', async () => {
+  vi.mocked(findStationsAlongRoute).mockResolvedValue([]);
+  vi.mocked(useLocation).mockReturnValue(
+    konum({ coords: { latitude: 40, longitude: 30.9997 } }) as never,
+  );
+  const hook = await renderHook(() => useNavGuide(rota, undefined, false, false), undefined);
+  expect(hook.result.phase).toBe('arrived');
+  await hook.unmount();
+});
+
+test('toRoute + rotadan çok uzak: kalan yol rotanın TAMAMI, ilerleme 0, oturan nokta rotanın başı', async () => {
+  vi.mocked(findStationsAlongRoute).mockResolvedValue([]);
+  vi.mocked(useLocation).mockReturnValue(konum({ coords: UZAKTA_SONA_YAKIN }) as never);
+  const hook = await renderHook(() => useNavGuide(rota, undefined, false, false), undefined);
+  expect(hook.result.phase).toBe('toRoute');
+  expect(hook.result.progressMeters).toBe(0);
+  expect(hook.result.snapped).toEqual(rota.points[0]);
+  // Eskiden rotanın son noktasına oturup "kalan 0 m" yazıyordu.
+  expect(hook.result.remainingMeters).toBeGreaterThan(80_000);
+  await hook.unmount();
+});

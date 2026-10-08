@@ -55,6 +55,16 @@ export function useNavGuide(
    * "N istasyon önünde" ipucu çekmece kapalıyken de doğru olmalı.
    */
   stationsVisible: boolean,
+  /**
+   * Rota kullanıcının KENDİ konumundan mı başlıyor ("Konumunuz")? `false`
+   * (Yol Tarifi'nde başlangıç elle seçildi, ör. Avcılar → İzmit): kullanıcı
+   * rotadan ne kadar uzakta olursa olsun, rotaya İLK kez oturana kadar
+   * `toRoute` ("Rotaya git") kalır — sapma sayılmaz, seçilen rota kullanıcının
+   * konumundan yeniden hesaplanıp EZİLMEZ (2026-10-08, kullanıcı: "konumdan
+   * başlatmadığım rota için bile rotadan çıkıp yeni rota oluşturuyor").
+   * `true`: eski davranış (300 m'den uzaktaysa sapma → yeniden hesap).
+   */
+  rotaKonumdanBaslar = true,
 ): NavGuide {
   const { coords, heading: gpsYonu, speed, status } = useLocation();
   // Pusula sürüş boyunca açık. Kamera yönü rotadayken ROTADAN gelir (`guidingHeading`);
@@ -82,7 +92,8 @@ export function useNavGuide(
   const rotada = coords !== null && !isOffRoute(p.perpendicularMeters, false);
   if (rotada && !rotayaOturdu) setRotayaOturdu(true);
   const oturdu = rotayaOturdu || rotada;
-  const rotayaGit = !oturdu && coords !== null && p.perpendicularMeters <= TO_ROUTE_MAX_M;
+  const rotayaGit =
+    !oturdu && coords !== null && (!rotaKonumdanBaslar || p.perpendicularMeters <= TO_ROUTE_MAX_M);
 
   // Ham okuma histerezisten (isOffRoute) geçer; yalnız GİRİŞ ertelenir.
   const rawOff = !rotayaGit && isOffRoute(p.perpendicularMeters, offRoute);
@@ -162,9 +173,15 @@ export function useNavGuide(
   // kuruyoruz — React bunu destekliyor (anında yeniden render, döngü yok).
   // Yeni rota = NavScreen yeniden mount, o yüzden sıfırlamaya gerek yok.
   const [arrivedLatch, setArrivedLatch] = useState(false);
+  // İlerleme tabanlı koşul YALNIZ rotaya yakınken: rotadan uzaktaki konum rotanın
+  // SON noktasına oturunca (ör. başka şehirde duran kullanıcı) ilerleme rota
+  // uzunluğuna eşitleniyor ve "Vardınız" çıkıyordu. Hedefe fiilen yaklaşmak
+  // (`ARRIVE_M`) her durumda varıştır.
   const varisaUlasildi =
     (coords ? distanceMeters(coords, son) < ARRIVE_M : false) ||
-    p.progressMeters >= metrics.totalMeters - ARRIVE_M;
+    (coords !== null &&
+      p.perpendicularMeters <= TO_ROUTE_MAX_M &&
+      p.progressMeters >= metrics.totalMeters - ARRIVE_M);
   if (varisaUlasildi && !arrivedLatch) setArrivedLatch(true);
   const arrived = arrivedLatch || varisaUlasildi;
 
@@ -175,9 +192,16 @@ export function useNavGuide(
       : offRoute
         ? 'offRoute'
         : 'guiding';
-  const nm = phase === 'guiding' ? nextManeuver(route, p.progressMeters, metrics) : null;
-  const nm2 = phase === 'guiding' ? followingManeuver(route, p.progressMeters, metrics) : null;
-  const rem = remaining(route, p.progressMeters, metrics);
+  // Rotadan UZAKTAKİ ve henüz oturmamış konum (`toRoute`, rota konumdan başlamıyor:
+  // başka şehirde duran kullanıcı) rotadaki rastgele bir noktaya — çoğu zaman SON
+  // noktaya — oturuyor: "kalan 0 m", geçilen yol tamamen soluk, ilerleme %100.
+  // Rotaya gelene kadar referans rotanın BAŞI: yolun tamamı kalan.
+  const rotadanUzak = phase === 'toRoute' && p.perpendicularMeters > TO_ROUTE_MAX_M;
+  const ilerleme = rotadanUzak ? 0 : p.progressMeters;
+  const oturan = rotadanUzak ? route.points[0] : p.snapped;
+  const nm = phase === 'guiding' ? nextManeuver(route, ilerleme, metrics) : null;
+  const nm2 = phase === 'guiding' ? followingManeuver(route, ilerleme, metrics) : null;
+  const rem = remaining(route, ilerleme, metrics);
 
   // Haritanın döneceği yön — saf hesap `travelHeading`'de (RouteScreen'in
   // canlı takibiyle paylaşılıyor, bkz. o fonksiyonun doc-comment'i).
@@ -189,20 +213,18 @@ export function useNavGuide(
   // duruyorsak oraya dön. Rotadan çıkınca rota sürücünün gittiği yeri temsil etmez: eski
   // GPS/pusula yönü.
   const rotaYonu =
-    phase === 'guiding' || phase === 'arrived'
-      ? routeHeadingAhead(route, p.progressMeters, metrics)
-      : null;
+    phase === 'guiding' || phase === 'arrived' ? routeHeadingAhead(route, ilerleme, metrics) : null;
   const yon =
     rotaYonu !== null
       ? guidingHeading(rotaYonu, gpsYonu, speed)
       : phase === 'toRoute' && coords
-        ? approachHeading(coords, p.snapped, gpsYonu, speed, pusula)
+        ? approachHeading(coords, oturan, gpsYonu, speed, pusula)
         : travelHeading(gpsYonu, speed, pusula);
 
   return {
     phase,
-    snapped: p.snapped,
-    progressMeters: p.progressMeters,
+    snapped: oturan,
+    progressMeters: ilerleme,
     offsetMeters: Math.round(p.perpendicularMeters),
     heading: yon,
     nextManeuver: nm,
@@ -210,7 +232,7 @@ export function useNavGuide(
     remainingMeters: Math.round(rem.meters),
     remainingSeconds: Math.round(rem.seconds),
     eta: new Date(nowMs + rem.seconds * 1000),
-    stationsAhead: aheadStations(guncel?.list ?? NO_STATIONS, p.progressMeters),
+    stationsAhead: aheadStations(guncel?.list ?? NO_STATIONS, ilerleme),
     locationStatus: status,
     hasFix: coords !== null,
     coords,
