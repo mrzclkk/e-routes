@@ -8,7 +8,7 @@ import MapView, {
   type Region,
 } from 'react-native-maps';
 import { useCompassHeading, useMapPreferences } from '@/hooks';
-import { acikHaritaStili } from '@/theme/mapStyle';
+import { acikHaritaStili, haritaRenkSemasi } from '@/theme/mapStyle';
 import { ODAK_ZOOM, useHome } from '@/screens/home/HomeContext';
 import { ayniBolge, sinirlardanBolge } from '@/screens/home/haritaBolgesi';
 import { takipKamerasi } from '@/screens/home/takipKamerasi';
@@ -186,6 +186,7 @@ export default function HomeMap({
       <MapView
         ref={mapRef}
         provider={PROVIDER_GOOGLE}
+        userInterfaceStyle={haritaRenkSemasi}
         style={StyleSheet.absoluteFill}
         initialRegion={TURKIYE}
         mapType={mapType}
