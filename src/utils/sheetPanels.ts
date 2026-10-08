@@ -188,6 +188,21 @@ export function aktifKategori(state: SheetState): StationCategory | null {
 }
 
 /**
+ * Haritada İŞARETLENECEK yer: panel yığınındaki EN ÜSTTEKİ yer kartı (`place`).
+ * Aramadan seçilen yerin kartı açıkken ve üstüne bir panel açılınca ("Yakındaki
+ * istasyonlar", istasyon kartı) da yer pini haritada kalır — kart hâlâ altta
+ * duruyor, geri dönülünce aynı yere. Kart kapanınca (yığından çıkınca) pin de gider.
+ * Yığında yer kartı yoksa `null`.
+ */
+export function aktifYer(state: SheetState): PlaceResult | null {
+  for (let i = state.stack.length - 1; i >= 0; i--) {
+    const { panel } = state.stack[i];
+    if (panel.kind === 'place') return panel.place;
+  }
+  return null;
+}
+
+/**
  * Hızlı filtre çipine dokunuş (2026-10-01, kullanıcı istedi): aktif çipe
  * tekrar dokunmak filtreyi KALDIRIR (kategori paneli kapanır, önceki panele
  * dönülür); başka bir çip kategoriyi değiştirir. Eskiden aktif çip her

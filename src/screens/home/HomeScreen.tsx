@@ -23,12 +23,13 @@ import RouteStationsPanel from '@/screens/home/panels/RouteStationsPanel';
 import StationListPanel from '@/screens/home/panels/StationListPanel';
 import StationPanel from '@/screens/home/panels/StationPanel';
 import RouteLayer from '@/screens/home/map/RouteLayer';
+import PlaceLayer from '@/screens/home/map/PlaceLayer';
 import StationLayer from '@/screens/home/map/StationLayer';
 import { useRoutePlanner } from '@/screens/home/useRoutePlanner';
 import { useGeriTusu } from '@/navigation/useGeriTusu';
 import { anaEkranGeriEylemi } from '@/utils/geriTusu';
 import type { RootStackParamList } from '@/navigation/types';
-import type { PanelEntry } from '@/utils/sheetPanels';
+import { aktifYer, type PanelEntry } from '@/utils/sheetPanels';
 import type { ConnectorType, Coords, Station, StationCategory } from '@/types';
 import { colors, spacing, type as typeScale } from '@/theme';
 
@@ -140,6 +141,8 @@ function HomeIcerik() {
   // süzülmüş, değilse 'all' (yalnızca kullanıcının filtreleri — B7).
   const haritaKategorisi = top.panel.kind === 'category' ? top.panel.category : 'all';
   const seciliIstasyonId = top.panel.kind === 'station' ? top.panel.station.id : null;
+  // Aramadan seçilen yerin kartı yığındaysa haritada o yer işaretlenir (spec: büyük gri yer pini).
+  const seciliYer = aktifYer(state);
 
   const renderPanel = useCallback(
     (entry: PanelEntry) => {
@@ -235,12 +238,16 @@ function HomeIcerik() {
             onSelectStation={istasyonAc}
           />
         ) : (
-          <StationLayer
-            category={haritaKategorisi}
-            vehicleConnectors={defaultVehicle?.connectorTypes}
-            selectedStationId={seciliIstasyonId}
-            onSelectStation={istasyonAc}
-          />
+          <>
+            <StationLayer
+              category={haritaKategorisi}
+              vehicleConnectors={defaultVehicle?.connectorTypes}
+              selectedStationId={seciliIstasyonId}
+              onSelectStation={istasyonAc}
+            />
+            {/* Rota modunda varış pinini `RouteLayer` çiziyor; yer pini yalnız o yokken. */}
+            {seciliYer ? <PlaceLayer place={seciliYer} /> : null}
+          </>
         )}
       </HomeMap>
       <QuickFindBar />
