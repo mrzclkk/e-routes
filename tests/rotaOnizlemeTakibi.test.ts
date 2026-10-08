@@ -64,10 +64,54 @@ test('rota yokken hiçbir şey olmaz', () => {
   expect(sonuc.durum.baslangic).toBeNull();
 });
 
-test('kullanıcı konum tuşunu kendisi açtıysa o rota için karar kapanır', () => {
-  const sonuc = rotaTakibiAdimi(BOS_TAKIP_DURUMU, girdi({ mod: 'follow' }));
+test('kullanıcı konum tuşunu rota varken kendisi açtıysa o rota için karar kapanır', () => {
+  const baslangic = rotaTakibiAdimi(BOS_TAKIP_DURUMU, girdi()).durum;
+  const sonuc = rotaTakibiAdimi(baslangic, girdi({ mod: 'follow' }));
   expect(sonuc.ac).toBe(false);
+  expect(sonuc.kapat).toBe(false);
   expect(sonuc.durum.bitti).toBe(true);
+});
+
+test('takip açıkken yeni rota gelirse takip kapatılır (sığdırılan görünüm ezilmesin)', () => {
+  const sonuc = rotaTakibiAdimi(BOS_TAKIP_DURUMU, girdi({ mod: 'follow' }));
+  expect(sonuc.kapat).toBe(true);
+  expect(sonuc.ac).toBe(false);
+  expect(sonuc.durum.rota).toBe(ROTA);
+  expect(sonuc.durum.kapaniyor).toBe(true);
+  // Kapanış bekleniyor: mod hâlâ 'follow' iken "kullanıcı kendisi açtı" denmez.
+  const bekle = rotaTakibiAdimi(sonuc.durum, girdi({ mod: 'follow' }));
+  expect(bekle.kapat).toBe(false);
+  expect(bekle.durum.bitti).toBe(false);
+  // Mod 'none' olunca normal akış: ilk okuma başlangıç noktası olur, sonra eşikle yeniden açılır.
+  const kapandi = rotaTakibiAdimi(bekle.durum, girdi());
+  expect(kapandi.durum.kapaniyor).toBe(false);
+  expect(kapandi.durum.baslangic).toEqual(SERDIVAN);
+  const ilerledi = rotaTakibiAdimi(kapandi.durum, girdi({ konum: kuzeye(SERDIVAN, 80) }));
+  expect(ilerledi.ac).toBe(true);
+});
+
+test('otomatik takip açıkken yeni rota kümesi gelirse (yeni hesap) takip kapanır ve yeniden kurulur', () => {
+  const baslangic = rotaTakibiAdimi(BOS_TAKIP_DURUMU, girdi()).durum;
+  const acildi = rotaTakibiAdimi(baslangic, girdi({ konum: kuzeye(SERDIVAN, 80) }));
+  expect(acildi.ac).toBe(true);
+
+  const yeniKume = [{ id: 'route-1' }];
+  const sonuc = rotaTakibiAdimi(
+    acildi.durum,
+    girdi({ rota: yeniKume, mod: 'follow', konum: kuzeye(SERDIVAN, 80) }),
+  );
+  expect(sonuc.kapat).toBe(true);
+  expect(sonuc.durum.rota).toBe(yeniKume);
+  expect(sonuc.durum.bitti).toBe(false);
+});
+
+test('rota kapanınca (rota yok) takibe dokunulmaz', () => {
+  const sonuc = rotaTakibiAdimi(
+    { ...BOS_TAKIP_DURUMU, rota: ROTA, bitti: true },
+    girdi({ rota: null, mod: 'follow' }),
+  );
+  expect(sonuc.kapat).toBe(false);
+  expect(sonuc.ac).toBe(false);
 });
 
 test('ana ekran önde değilken ölçüm durur; dönünce yeni noktadan başlar', () => {

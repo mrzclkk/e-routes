@@ -8,9 +8,11 @@ import RouteStopPin from '@/components/RouteStopPin';
 import { useHome } from '@/screens/home/HomeContext';
 import { koridorPinleriniSuz } from '@/screens/home/map/koridorPinleri';
 import StationLayer from '@/screens/home/map/StationLayer';
+import { balonEtiketi } from '@/screens/home/map/rotaEtiketi';
 import { sureBalonuAnahtari } from '@/screens/home/map/sureBalonuAnahtari';
-import { sureBalonuNoktasi } from '@/screens/home/map/sureBalonuKonumu';
+import { ayrismaBalonNoktasi } from '@/screens/home/map/sureBalonuKonumu';
 import type { UseRoutePlannerResult } from '@/screens/home/useRoutePlanner';
+import { decimatePolyline } from '@/utils/geo';
 import {
   progressOnRoute,
   routeMetrics,
@@ -19,6 +21,9 @@ import {
 } from '@/utils/navGuide';
 import type { Coords, Station } from '@/types';
 import { colors } from '@/theme';
+
+/** Kamerayı sığdırırken rota başına en çok nokta (karar: seyreltme yalnız sığdırma için). */
+const SIGDIRMA_NOKTA = 400;
 
 type Props = {
   planner: UseRoutePlannerResult;
@@ -55,14 +60,20 @@ export default function RouteLayer({
   const { location, fitCoordinates } = useHome();
   const { routes, selected, select, routeStations } = planner;
 
-  // Rota NESNESİ değişince (yeni hesap ya da başka alternatif seçimi). Kimliğe
-  // (`selected.id`) bağlanamaz: kimlikler her hesapta `route-0`'dan yeniden
-  // veriliyor (`computeRoutes`), yani varış/başlangıç değişince ya da takasta
-  // yeni rota AYNI kimliği alıyor ve kamera eski bölgede kalıyordu. `selected`
-  // `useRoutes`'ta memo'lu — her render'da değişmez.
+  // Rota KÜMESİ değişince (yeni hesap: varış/başlangıç/durak değişti ya da takas)
+  // TÜM alternatifler birlikte sığdırılır; bir alternatife dokunmak kamerayı
+  // OYNATMAZ (Google/Apple Haritalar gibi). Eskiden yalnız seçili rotaya
+  // sığdırılıyordu: dört rota arasında teker teker gezerken harita her
+  // dokunuşta zıplıyor, seçilmeyen rotaların balonları da çerçevenin dışında
+  // kalıyordu (2026-10-08, İzmit → İstanbul). `routes` yalnız yeni hesapta
+  // değişir (`useRoutes` `setRoutes`); seçim `selectedId`'de, `routes`'a dokunmaz.
+  // Kimliğe bağlanamaz: kimlikler her hesapta `route-0`'dan yeniden veriliyor.
+  // Şehirlerarası rota 10–40 bin nokta: sığdırma için seyreltilir.
   useEffect(() => {
-    if (selected && selected.points.length > 0) fitCoordinates(selected.points);
-  }, [selected, fitCoordinates]);
+    if (routes.length === 0) return;
+    const noktalar = routes.flatMap((r) => decimatePolyline(r.points, SIGDIRMA_NOKTA));
+    if (noktalar.length > 0) fitCoordinates(noktalar);
+  }, [routes, fitCoordinates]);
 
   const bolumler = useMemo(() => {
     if (!selected || !location.coords) return null;
@@ -95,9 +106,8 @@ export default function RouteLayer({
   const baslangicLat = baslangicNoktasi?.latitude;
   const baslangicLon = baslangicNoktasi?.longitude;
 
-  // Süre balonu (seçili ~%40, alternatif ~%60) durak/başlangıç/varış pinlerinin
-  // üstüne binmesin: o noktalardan uzak, rotanın üstünde bir nokta seçilir.
-  const secilenId = selected?.id;
+  // Süre balonları durak/başlangıç/varış pinlerinin üstüne binmesin: o
+  // noktalardan uzak, rotanın üstünde bir nokta seçilir.
   const balonNoktalari = useMemo(() => {
     const engeller: Coords[] = duraklar.map((d) => d.coords);
     if (baslangicLat !== undefined && baslangicLon !== undefined) {
@@ -106,8 +116,24 @@ export default function RouteLayer({
     if (hedefLat !== undefined && hedefLon !== undefined) {
       engeller.push({ latitude: hedefLat, longitude: hedefLon });
     }
-    return routes.map((r) => sureBalonuNoktasi(r, r.id === secilenId ? 0.4 : 0.6, engeller));
-  }, [routes, secilenId, duraklar, baslangicLat, baslangicLon, hedefLat, hedefLon]);
+    // Balonlar rota SIRASIYLA (en hızlı önce) yerleşir, seçimden bağımsız: seçimi
+    // değiştirmek balonları oynatmaz, yalnız renkleri değişir. Her balon, rotanın
+    // ötekilerden AYRIŞTIĞI yere konur (ortak yolda hangi balonun hangi çizgiye
+    // ait olduğu belli olmuyordu) ve öncekilerden uzak durur.
+    const sonuc: (Coords | null)[] = routes.map(() => null);
+    const yerlesen: Coords[] = [];
+    for (let i = 0; i < routes.length; i++) {
+      const nokta = ayrismaBalonNoktasi(
+        routes[i],
+        routes.filter((_, j) => j !== i),
+        engeller,
+        yerlesen,
+      );
+      sonuc[i] = nokta;
+      if (nokta) yerlesen.push(nokta);
+    }
+    return sonuc;
+  }, [routes, duraklar, baslangicLat, baslangicLon, hedefLat, hedefLon]);
 
   return (
     <Fragment key={katmanSurumu}>
@@ -160,7 +186,7 @@ export default function RouteLayer({
             <RouteLabelMarker
               seconds={r.durationSeconds}
               selected={secili}
-              label={enHizli ? 'En hızlı' : 'Alternatif'}
+              label={balonEtiketi(r, enHizli, routes.length)}
             />
           </HaritaPini>
         );

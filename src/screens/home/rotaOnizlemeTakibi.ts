@@ -16,9 +16,16 @@ export interface RotaTakipDurumu {
   baslangic: Coords | null;
   /** Bu rota için karar verildi: bir daha otomatik açılmaz. */
   bitti: boolean;
+  /** Yeni rota için takibin kapanması isteniyor, `mod` henüz `none` olmadı. */
+  kapaniyor: boolean;
 }
 
-export const BOS_TAKIP_DURUMU: RotaTakipDurumu = { rota: null, baslangic: null, bitti: false };
+export const BOS_TAKIP_DURUMU: RotaTakipDurumu = {
+  rota: null,
+  baslangic: null,
+  bitti: false,
+  kapaniyor: false,
+};
 
 export interface RotaTakipGirdisi {
   /** Haritada gösterilen seçili rota; yoksa `null`. */
@@ -48,23 +55,41 @@ export interface RotaTakipGirdisi {
  * Açılmaz: rota kullanıcının konumundan başlamıyorsa (başka şehirde planlama),
  * ana ekran önde değilse, takip zaten açıksa (kullanıcı kendi açtı).
  *
- * Saf: durumu verir, yeni durumu ve "şimdi aç" kararını döner.
+ * KAPANIR: takip açıkken yeni bir rota kümesi gelirse (kapatıp yenisini
+ * kurmak, varışı/başlangıcı değiştirmek, durak eklemek) takip kapatılır. Alternatif
+ * SEÇMEK yeni küme değil: kamera oynamıyor, takip sürer. Rota az önce ekrana
+ * sığdırıldı; takip açık kalsaydı bir sonraki GPS okuması kamerayı kullanıcıya
+ * çekip bu görünümü ezerdi (2026-10-08, emülatörde görüldü). Karar yeni rota
+ * için baştan verilir: kullanıcı yine ilerlerse takip yeniden açılır.
+ *
+ * Saf: durumu verir, yeni durumu ve "şimdi aç / kapat" kararını döner.
  */
 export function rotaTakibiAdimi(
   onceki: RotaTakipDurumu,
   girdi: RotaTakipGirdisi,
-): { durum: RotaTakipDurumu; ac: boolean } {
+): { durum: RotaTakipDurumu; ac: boolean; kapat: boolean } {
   // Yeni rota ya da rota yok: baştan başla.
-  const durum = onceki.rota === girdi.rota ? onceki : { ...BOS_TAKIP_DURUMU, rota: girdi.rota };
-  const degismedi = { durum, ac: false };
+  const yeniRota = onceki.rota !== girdi.rota;
+  const durum = yeniRota ? { ...BOS_TAKIP_DURUMU, rota: girdi.rota } : onceki;
 
-  if (!girdi.rota || !girdi.konumdan || durum.bitti) return degismedi;
+  if (yeniRota && girdi.rota && girdi.mod !== 'none') {
+    return { durum: { ...durum, kapaniyor: true }, ac: false, kapat: true };
+  }
+  // Kapatma isteği verildi, mod henüz `none` olmadı: o kapanmadan karar verme
+  // (aksi hâlde bizim isteğimiz "kullanıcı kendisi açtı" diye okunurdu).
+  if (durum.kapaniyor && girdi.mod !== 'none') return { durum, ac: false, kapat: false };
+  const guncel = durum.kapaniyor ? { ...durum, kapaniyor: false } : durum;
+  const degismedi = { durum: guncel, ac: false, kapat: false };
+
+  if (!girdi.rota || !girdi.konumdan || guncel.bitti) return degismedi;
   // Ana ekran önde değil: hareket ölçümü de durur; dönünce yeni noktadan başlar.
-  if (!girdi.odakta) return { durum: { ...durum, baslangic: null }, ac: false };
+  if (!girdi.odakta) return { durum: { ...guncel, baslangic: null }, ac: false, kapat: false };
   // Kullanıcı konum tuşunu kendisi açtı: bu rota için bizim işimiz yok.
-  if (girdi.mod !== 'none') return { durum: { ...durum, bitti: true }, ac: false };
+  if (girdi.mod !== 'none') return { durum: { ...guncel, bitti: true }, ac: false, kapat: false };
   if (!girdi.konum) return degismedi;
-  if (!durum.baslangic) return { durum: { ...durum, baslangic: girdi.konum }, ac: false };
-  if (distanceMeters(durum.baslangic, girdi.konum) < HAREKET_ESIGI_M) return degismedi;
-  return { durum: { ...durum, bitti: true }, ac: true };
+  if (!guncel.baslangic) {
+    return { durum: { ...guncel, baslangic: girdi.konum }, ac: false, kapat: false };
+  }
+  if (distanceMeters(guncel.baslangic, girdi.konum) < HAREKET_ESIGI_M) return degismedi;
+  return { durum: { ...guncel, bitti: true }, ac: true, kapat: false };
 }

@@ -21,6 +21,7 @@ import {
 import { useTomTomAttribution } from '@/hooks';
 import { useHome } from '@/screens/home/HomeContext';
 import { hassasKonumIste, yaklasikKonumMu } from '@/screens/home/hassasKonum';
+import { kartEtiketi } from '@/screens/home/map/rotaEtiketi';
 import { useSheet } from '@/screens/home/SheetContext';
 import type { UseRoutePlannerResult } from '@/screens/home/useRoutePlanner';
 import { formatDetourLabel, formatDuration } from '@/types';
@@ -301,7 +302,7 @@ export default function DirectionsPanel({
                       Varış {varisSaati(simdi, r.durationSeconds)} ·{' '}
                       {formatDistance(r.distanceMeters)}
                     </Text>
-                    <Text style={styles.etiket}>{i === 0 ? 'En hızlı' : 'Alternatif'}</Text>
+                    <Text style={styles.etiket}>{kartEtiketi(r, i === 0)}</Text>
                   </View>
                   {secili ? (
                     <Button label="Başlat" size="lg" onPress={baslat} style={styles.baslatButonu} />
