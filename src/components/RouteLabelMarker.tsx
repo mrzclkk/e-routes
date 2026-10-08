@@ -6,7 +6,7 @@ type Props = {
   seconds: number;
   /** Seçili rota marka yeşili dolu; alternatif beyaz + koyu yazı. */
   selected: boolean;
-  /** "En hızlı" / "Alternatif". */
+  /** Yol adı ("O-4 + O-1") ya da "En hızlı" / "Alternatif". */
   label: string;
 };
 
@@ -25,7 +25,11 @@ export default function RouteLabelMarker({ seconds, selected, label }: Props) {
       <Text style={[styles.sure, selected && styles.sureSecili]} allowFontScaling={false}>
         {formatDuration(seconds)}
       </Text>
-      <Text style={[styles.etiket, selected && styles.etiketSecili]} allowFontScaling={false}>
+      <Text
+        style={[styles.etiket, selected && styles.etiketSecili]}
+        allowFontScaling={false}
+        numberOfLines={1}
+      >
         {label}
       </Text>
       <View style={[styles.uc, selected ? styles.ucSecili : styles.ucAlternatif]} />

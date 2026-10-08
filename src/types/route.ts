@@ -27,6 +27,12 @@ export interface Route {
    * Spec 2B (NavScreen) manevra banner'ı için tüketir.
    */
   steps: RouteStep[];
+  /**
+   * Bu rotayı diğer alternatiflerden ayıran yol adı: `"O-4 + O-1"`, `"D100"`.
+   * `computeRoutes` doldurur (alternatiflere BAKARAK — tek başına anlamsız);
+   * yol adı bulunamazsa yok.
+   */
+  via?: string;
 }
 
 /**
@@ -47,6 +53,8 @@ export interface RouteStep {
   };
   /** Adımın üzerinde ilerlenen yol/sokak adı. `""` olabilir. */
   name: string;
+  /** Yol numarası (OSRM `ref`): `"O-4"`, `"D100"`. Yoksa tanımsız. */
+  ref?: string;
   /** Bu adımın uzunluğu, metre. */
   distanceMeters: number;
   /** Bu adımın süresi, saniye. */
