@@ -2,6 +2,7 @@ import { env } from '@/config/env';
 import { UserError } from '@/services/errors';
 import { decodePolyline } from '@/services/polyline';
 import { fetchJson } from '@/services/http';
+import { yolEtiketleri } from '@/services/routeVia';
 import type { Coords, Route, RouteStep, Station } from '@/types';
 import type { PlaceResult } from '@/services/providers/tomtom';
 
@@ -35,6 +36,7 @@ import type { PlaceResult } from '@/services/providers/tomtom';
 interface OsrmStep {
   maneuver?: { type?: string; modifier?: string; location?: [number, number] };
   name?: string;
+  ref?: string;
   distance?: number;
   duration?: number;
 }
@@ -84,6 +86,7 @@ function toStep(raw: OsrmStep): RouteStep {
       location: loc ? { latitude: loc[1], longitude: loc[0] } : { latitude: 0, longitude: 0 },
     },
     name: raw.name ?? '',
+    ref: raw.ref || undefined,
     distanceMeters: raw.distance ?? 0,
     durationSeconds: raw.duration ?? 0,
   };
@@ -177,7 +180,10 @@ export async function computeRoutes(
   // id'ler sıralama SONRASI veriliyor: "en hızlı = route-0" sözleşmesi
   // (kararlar.md → Faz 7) yalnız böyle korunur — OSRM alternatifleri hangi
   // sırada döndürürse döndürsün.
-  return rotalar.map((r, i) => ({ ...r, id: `route-${i}` }));
+  // Etiketler SIRALAMADAN sonra: "bu rotayı ötekilerden ayıran yol" tüm
+  // alternatiflere bakılarak seçiliyor (kararlar.md → 2026-10-08, alternatif adları).
+  const etiketler = yolEtiketleri(rotalar);
+  return rotalar.map((r, i) => ({ ...r, id: `route-${i}`, via: etiketler[i] }));
 }
 
 /**

@@ -59,7 +59,10 @@ function HomeIcerik() {
   const { defaultVehicle } = useVehicles();
   const planner = useRoutePlanner();
   // Rota önizlemesinde kullanıcı ilerlemeye başlayınca kamera canlı konuma bağlanır.
-  const rotaTakibi = useRotaOnizlemeTakibi(planner.selected, planner.origin === null);
+  const rotaTakibi = useRotaOnizlemeTakibi(
+    planner.routes.length > 0 ? planner.routes : null,
+    planner.origin === null,
+  );
   // Rota üstü istasyon pinlerini haritada geçici gizleme (DirectionsPanel çipi).
   const [corridorVisible, setCorridorVisible] = useState(true);
 

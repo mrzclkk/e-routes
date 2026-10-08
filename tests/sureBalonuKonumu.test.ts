@@ -1,6 +1,11 @@
 import { expect, test } from 'vitest';
-import { BALON_ENGEL_ORANI, sureBalonuNoktasi } from '@/screens/home/map/sureBalonuKonumu';
-import { distanceMeters } from '@/utils/geo';
+import {
+  BALON_BALON_ORANI,
+  BALON_ENGEL_ORANI,
+  ayrismaBalonNoktasi,
+  sureBalonuNoktasi,
+} from '@/screens/home/map/sureBalonuKonumu';
+import { distanceMeters, distanceToPolylineMeters } from '@/utils/geo';
 import type { Coords } from '@/types';
 
 /** Kuzeye düz giden rota: `n` nokta, toplam `enlemFarki` derece. */
@@ -82,4 +87,73 @@ test('rota noktası yoksa null', () => {
 test('tek noktalı rota çökmez', () => {
   const tek = { points: [{ latitude: 40, longitude: 30 }] };
   expect(sureBalonuNoktasi(tek, 0.4, [{ latitude: 40, longitude: 30 }])).toBe(tek.points[0]);
+});
+
+// --- ayrismaBalonNoktasi: balon, rotanın ötekilerden ayrıştığı yere konur ---
+
+/** `n` noktaya bölünmüş düz çizgi. */
+function cizgi(a: Coords, b: Coords, n: number): Coords[] {
+  return Array.from({ length: n }, (_, i) => ({
+    latitude: a.latitude + ((b.latitude - a.latitude) * i) / (n - 1),
+    longitude: a.longitude + ((b.longitude - a.longitude) * i) / (n - 1),
+  }));
+}
+
+const BASLANGIC = { latitude: 40.0, longitude: 30.0 };
+const AYRIM = { latitude: 40.1, longitude: 30.0 };
+/** İlk yarı ortak, sonra A kuzeydoğuya, B kuzeybatıya ayrılıyor. */
+const ortak = cizgi(BASLANGIC, AYRIM, 60);
+const rotaA = { points: [...ortak, ...cizgi(AYRIM, { latitude: 40.2, longitude: 30.1 }, 60)] };
+const rotaB = { points: [...ortak, ...cizgi(AYRIM, { latitude: 40.2, longitude: 29.9 }, 60)] };
+
+test('ayrışma: balon ortak yola değil, rotanın ayrışan kısmına konur', () => {
+  for (const [rota, diger] of [
+    [rotaA, rotaB],
+    [rotaB, rotaA],
+  ] as const) {
+    const nokta = ayrismaBalonNoktasi(rota, [diger], []) as Coords;
+    expect(nokta.latitude).toBeGreaterThan(AYRIM.latitude); // ortak yolun ötesinde
+    // Öteki rotadan en az birkaç km uzak: balon kendi çizgisinin üstünde belli.
+    expect(distanceToPolylineMeters(nokta, diger.points)).toBeGreaterThan(3_000);
+    expect(distanceToPolylineMeters(nokta, rota.points)).toBeLessThan(50);
+  }
+});
+
+test('ayrışma: önce yerleşen balona yakın nokta seçilmez (balonlar birbirine binmesin)', () => {
+  const ilk = ayrismaBalonNoktasi(rotaA, [rotaB], []) as Coords;
+  const ikinci = ayrismaBalonNoktasi(rotaA, [rotaB], [], [ilk]) as Coords;
+  const balonEsigi =
+    distanceMeters({ latitude: 40, longitude: 30 }, { latitude: 40.2, longitude: 30 }) *
+    BALON_BALON_ORANI;
+  expect(distanceMeters(ikinci, ilk)).toBeGreaterThanOrEqual(balonEsigi);
+});
+
+test('ayrışma: engel (durak pini) yakınsa başka bir ayrışan nokta seçilir', () => {
+  const ilk = ayrismaBalonNoktasi(rotaA, [rotaB], []) as Coords;
+  const ikinci = ayrismaBalonNoktasi(rotaA, [rotaB], [ilk]) as Coords;
+  // Kapsam: rotanın kapladığı alanın uzun kenarı (bu rotada enlem farkı, 40° → 40,2°).
+  const esik =
+    distanceMeters({ latitude: 40, longitude: 30 }, { latitude: 40.2, longitude: 30 }) *
+    BALON_ENGEL_ORANI;
+  expect(distanceMeters(ikinci, ilk)).toBeGreaterThanOrEqual(esik);
+});
+
+test('ayrışma: öteki rota yoksa orta dilim', () => {
+  expect(ayrismaBalonNoktasi(rotaA, [], [])).toBe(sureBalonuNoktasi(rotaA, 0.5, []));
+});
+
+test('ayrışma: rotalar neredeyse aynıysa orta dilim (ayrışma yok)', () => {
+  expect(ayrismaBalonNoktasi(rotaA, [rotaA], [])).toBe(sureBalonuNoktasi(rotaA, 0.5, []));
+});
+
+test('ayrışma: başlangıç ve varış ucuna balon konmaz', () => {
+  const nokta = ayrismaBalonNoktasi(rotaA, [rotaB], []) as Coords;
+  expect(distanceMeters(nokta, rotaA.points[0])).toBeGreaterThan(kapsam(rotaA) * 0.05);
+  expect(distanceMeters(nokta, rotaA.points[rotaA.points.length - 1])).toBeGreaterThan(
+    kapsam(rotaA) * 0.05,
+  );
+});
+
+test('ayrışma: rota noktası yoksa null', () => {
+  expect(ayrismaBalonNoktasi({ points: [] }, [rotaB], [])).toBeNull();
 });

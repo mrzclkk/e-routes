@@ -1,0 +1,1153 @@
+{
+  "bakirkoy": [
+    {
+      "distanceMeters": 129733,
+      "durationSeconds": 5731,
+      "steps": [
+        {
+          "name": "Gazanfer Bilge Bulvarı",
+          "ref": "",
+          "distanceMeters": 1031
+        },
+        {
+          "name": "",
+          "ref": "",
+          "distanceMeters": 307
+        },
+        {
+          "name": "",
+          "ref": "D100",
+          "distanceMeters": 4832
+        },
+        {
+          "name": "",
+          "ref": "",
+          "distanceMeters": 1832
+        },
+        {
+          "name": "İzmit Açık Tüneli",
+          "ref": "",
+          "distanceMeters": 487
+        },
+        {
+          "name": "İzmit Batı Kavşağı",
+          "ref": "",
+          "distanceMeters": 1262
+        },
+        {
+          "name": "Anadolu Otoyolu",
+          "ref": "O-4",
+          "distanceMeters": 70030
+        },
+        {
+          "name": "İMES Köprülü Kavşağı",
+          "ref": "",
+          "distanceMeters": 1214
+        },
+        {
+          "name": "Anadolu Otoyolu",
+          "ref": "O-4",
+          "distanceMeters": 1485
+        },
+        {
+          "name": "O-1-O-2 Çamlıca Bağlantısı",
+          "ref": "O-4",
+          "distanceMeters": 2553
+        },
+        {
+          "name": "Rıdvan Dedeoğlu Viyadüğü",
+          "ref": "O-4",
+          "distanceMeters": 443
+        },
+        {
+          "name": "O1-O2 Çamlıca Bağlantısı",
+          "ref": "O-4",
+          "distanceMeters": 1017
+        },
+        {
+          "name": "O-1-O-2 Çamlıca Bağlantısı",
+          "ref": "O-4",
+          "distanceMeters": 2122
+        },
+        {
+          "name": "",
+          "ref": "O-4",
+          "distanceMeters": 980
+        },
+        {
+          "name": "",
+          "ref": "O-1",
+          "distanceMeters": 17990
+        },
+        {
+          "name": "1. Çevre Yolu",
+          "ref": "D-100",
+          "distanceMeters": 1400
+        },
+        {
+          "name": "Londra Asfaltı",
+          "ref": "D-100",
+          "distanceMeters": 17216
+        },
+        {
+          "name": "",
+          "ref": "",
+          "distanceMeters": 583
+        },
+        {
+          "name": "Bağlariçi Caddesi",
+          "ref": "",
+          "distanceMeters": 1639
+        },
+        {
+          "name": "Hasan Önel Caddesi",
+          "ref": "",
+          "distanceMeters": 200
+        },
+        {
+          "name": "Kara Ali Caddesi",
+          "ref": "",
+          "distanceMeters": 421
+        },
+        {
+          "name": "",
+          "ref": "",
+          "distanceMeters": 689
+        }
+      ]
+    },
+    {
+      "distanceMeters": 144953,
+      "durationSeconds": 6267,
+      "steps": [
+        {
+          "name": "Gazanfer Bilge Bulvarı",
+          "ref": "",
+          "distanceMeters": 1031
+        },
+        {
+          "name": "",
+          "ref": "",
+          "distanceMeters": 307
+        },
+        {
+          "name": "",
+          "ref": "D100",
+          "distanceMeters": 4832
+        },
+        {
+          "name": "",
+          "ref": "",
+          "distanceMeters": 1832
+        },
+        {
+          "name": "İzmit Açık Tüneli",
+          "ref": "",
+          "distanceMeters": 487
+        },
+        {
+          "name": "İzmit Batı Kavşağı",
+          "ref": "",
+          "distanceMeters": 1262
+        },
+        {
+          "name": "Anadolu Otoyolu",
+          "ref": "O-4",
+          "distanceMeters": 55993
+        },
+        {
+          "name": "Mecidiye 1 Kavşağı",
+          "ref": "",
+          "distanceMeters": 1961
+        },
+        {
+          "name": "Mecidiye Kavşağı",
+          "ref": "",
+          "distanceMeters": 2426
+        },
+        {
+          "name": "Kuzey Marmara Otoyolu",
+          "ref": "O-7",
+          "distanceMeters": 6402
+        },
+        {
+          "name": "Viyadük-29",
+          "ref": "O-7",
+          "distanceMeters": 661
+        },
+        {
+          "name": "Kuzey Marmara Otoyolu",
+          "ref": "O-7",
+          "distanceMeters": 2974
+        },
+        {
+          "name": "Reşadiye Kavşağı",
+          "ref": "O-7",
+          "distanceMeters": 1440
+        },
+        {
+          "name": "Kuzey Marmara Otoyolu",
+          "ref": "O-7",
+          "distanceMeters": 11938
+        },
+        {
+          "name": "Viyadük-35",
+          "ref": "O-7",
+          "distanceMeters": 448
+        },
+        {
+          "name": "Çamlık Kavşağı",
+          "ref": "O-7",
+          "distanceMeters": 1465
+        },
+        {
+          "name": "İstanbul 2. Çevre Yolu",
+          "ref": "O-2",
+          "distanceMeters": 6452
+        },
+        {
+          "name": "Fatih Sultan Mehmet Köprüsü",
+          "ref": "O-2",
+          "distanceMeters": 1158
+        },
+        {
+          "name": "2. Çevre Yolu",
+          "ref": "O-2",
+          "distanceMeters": 19042
+        },
+        {
+          "name": "Mahmutbey Viyadüğü",
+          "ref": "O-2",
+          "distanceMeters": 406
+        },
+        {
+          "name": "2. Çevre Yolu",
+          "ref": "O-2",
+          "distanceMeters": 152
+        },
+        {
+          "name": "Mahmutbey Doğu Kavşağı",
+          "ref": "",
+          "distanceMeters": 593
+        },
+        {
+          "name": "Avrupa Otoyolu",
+          "ref": "O-3",
+          "distanceMeters": 1706
+        },
+        {
+          "name": "Mahmutbey Batı Kavşağı",
+          "ref": "",
+          "distanceMeters": 1232
+        },
+        {
+          "name": "Basın Ekspress Yolu",
+          "ref": "",
+          "distanceMeters": 5113
+        },
+        {
+          "name": "Sefaköy Kavşağı",
+          "ref": "",
+          "distanceMeters": 371
+        },
+        {
+          "name": "20 Temmuz Caddesi",
+          "ref": "",
+          "distanceMeters": 288
+        },
+        {
+          "name": "",
+          "ref": "",
+          "distanceMeters": 999
+        },
+        {
+          "name": "D-100 Yanyol",
+          "ref": "",
+          "distanceMeters": 863
+        },
+        {
+          "name": "",
+          "ref": "",
+          "distanceMeters": 102
+        },
+        {
+          "name": "",
+          "ref": "D-100",
+          "distanceMeters": 7486
+        },
+        {
+          "name": "",
+          "ref": "",
+          "distanceMeters": 583
+        },
+        {
+          "name": "Bağlariçi Caddesi",
+          "ref": "",
+          "distanceMeters": 1639
+        },
+        {
+          "name": "Hasan Önel Caddesi",
+          "ref": "",
+          "distanceMeters": 200
+        },
+        {
+          "name": "Kara Ali Caddesi",
+          "ref": "",
+          "distanceMeters": 421
+        },
+        {
+          "name": "",
+          "ref": "",
+          "distanceMeters": 689
+        }
+      ]
+    },
+    {
+      "distanceMeters": 132781,
+      "durationSeconds": 6221,
+      "steps": [
+        {
+          "name": "Gazanfer Bilge Bulvarı",
+          "ref": "",
+          "distanceMeters": 1031
+        },
+        {
+          "name": "",
+          "ref": "",
+          "distanceMeters": 307
+        },
+        {
+          "name": "",
+          "ref": "D100",
+          "distanceMeters": 4832
+        },
+        {
+          "name": "",
+          "ref": "",
+          "distanceMeters": 1832
+        },
+        {
+          "name": "İzmit Açık Tüneli",
+          "ref": "",
+          "distanceMeters": 487
+        },
+        {
+          "name": "İzmit Batı Kavşağı",
+          "ref": "",
+          "distanceMeters": 1262
+        },
+        {
+          "name": "Anadolu Otoyolu",
+          "ref": "O-4",
+          "distanceMeters": 65976
+        },
+        {
+          "name": "Samandıra Kavşağı",
+          "ref": "",
+          "distanceMeters": 1224
+        },
+        {
+          "name": "Samandıra - Kartal Bağlantısı",
+          "ref": "",
+          "distanceMeters": 1106
+        },
+        {
+          "name": "K21 Samandıra 1 Köprülü Kavşağı",
+          "ref": "",
+          "distanceMeters": 133
+        },
+        {
+          "name": "K-21 Samandıra 1 Köprülü Kavşağı",
+          "ref": "",
+          "distanceMeters": 365
+        },
+        {
+          "name": "Süreyya İlmen Paşa Caddesi",
+          "ref": "",
+          "distanceMeters": 8278
+        },
+        {
+          "name": "",
+          "ref": "",
+          "distanceMeters": 1037
+        },
+        {
+          "name": "D100 Karayolu",
+          "ref": "D100",
+          "distanceMeters": 7645
+        },
+        {
+          "name": "D-100 Karayolu",
+          "ref": "D-100",
+          "distanceMeters": 446
+        },
+        {
+          "name": "Eski D-100 Karayolu",
+          "ref": "",
+          "distanceMeters": 2218
+        },
+        {
+          "name": "",
+          "ref": "",
+          "distanceMeters": 206
+        },
+        {
+          "name": "Avrasya Tüneli",
+          "ref": "",
+          "distanceMeters": 6106
+        },
+        {
+          "name": "",
+          "ref": "",
+          "distanceMeters": 201
+        },
+        {
+          "name": "Kennedy Caddesi",
+          "ref": "",
+          "distanceMeters": 8883
+        },
+        {
+          "name": "Rauf Orbay Caddesi",
+          "ref": "",
+          "distanceMeters": 523
+        },
+        {
+          "name": "Ataköy Galleria Kavşağı",
+          "ref": "",
+          "distanceMeters": 274
+        },
+        {
+          "name": "Strasburg Caddesi",
+          "ref": "",
+          "distanceMeters": 503
+        },
+        {
+          "name": "Doktor Remzi Kazancıgil Caddesi",
+          "ref": "",
+          "distanceMeters": 1152
+        },
+        {
+          "name": "Mustafa Sarıçiçek Bulvarı",
+          "ref": "",
+          "distanceMeters": 626
+        },
+        {
+          "name": "Ataköy Kavşağı",
+          "ref": "",
+          "distanceMeters": 234
+        },
+        {
+          "name": "",
+          "ref": "D-100",
+          "distanceMeters": 12362
+        },
+        {
+          "name": "",
+          "ref": "",
+          "distanceMeters": 583
+        },
+        {
+          "name": "Bağlariçi Caddesi",
+          "ref": "",
+          "distanceMeters": 1639
+        },
+        {
+          "name": "Hasan Önel Caddesi",
+          "ref": "",
+          "distanceMeters": 200
+        },
+        {
+          "name": "Kara Ali Caddesi",
+          "ref": "",
+          "distanceMeters": 421
+        },
+        {
+          "name": "",
+          "ref": "",
+          "distanceMeters": 689
+        }
+      ]
+    },
+    {
+      "distanceMeters": 125961,
+      "durationSeconds": 6340,
+      "steps": [
+        {
+          "name": "Gazanfer Bilge Bulvarı",
+          "ref": "",
+          "distanceMeters": 1031
+        },
+        {
+          "name": "",
+          "ref": "",
+          "distanceMeters": 307
+        },
+        {
+          "name": "",
+          "ref": "D100",
+          "distanceMeters": 4832
+        },
+        {
+          "name": "",
+          "ref": "",
+          "distanceMeters": 1832
+        },
+        {
+          "name": "İzmit Açık Tüneli",
+          "ref": "",
+          "distanceMeters": 487
+        },
+        {
+          "name": "İzmit Batı Kavşağı",
+          "ref": "",
+          "distanceMeters": 1262
+        },
+        {
+          "name": "Anadolu Otoyolu",
+          "ref": "O-4",
+          "distanceMeters": 33983
+        },
+        {
+          "name": "Gebze Kavşağı",
+          "ref": "",
+          "distanceMeters": 1105
+        },
+        {
+          "name": "Gebze 1 Kavşağı",
+          "ref": "",
+          "distanceMeters": 555
+        },
+        {
+          "name": "Kocaeli - İstanbul Yolu",
+          "ref": "D100",
+          "distanceMeters": 10147
+        },
+        {
+          "name": "D-100 Karayolu",
+          "ref": "D-100",
+          "distanceMeters": 587
+        },
+        {
+          "name": "D100 Karayolu",
+          "ref": "D100",
+          "distanceMeters": 8866
+        },
+        {
+          "name": "D-100 Karayolu",
+          "ref": "D-100",
+          "distanceMeters": 2119
+        },
+        {
+          "name": "D100 Karayolu",
+          "ref": "D100",
+          "distanceMeters": 21580
+        },
+        {
+          "name": "D-100 Karayolu",
+          "ref": "D-100",
+          "distanceMeters": 446
+        },
+        {
+          "name": "Eski D-100 Karayolu",
+          "ref": "",
+          "distanceMeters": 2218
+        },
+        {
+          "name": "",
+          "ref": "",
+          "distanceMeters": 206
+        },
+        {
+          "name": "Avrasya Tüneli",
+          "ref": "",
+          "distanceMeters": 6106
+        },
+        {
+          "name": "",
+          "ref": "",
+          "distanceMeters": 201
+        },
+        {
+          "name": "Kennedy Caddesi",
+          "ref": "",
+          "distanceMeters": 8883
+        },
+        {
+          "name": "Rauf Orbay Caddesi",
+          "ref": "",
+          "distanceMeters": 523
+        },
+        {
+          "name": "Ataköy Galleria Kavşağı",
+          "ref": "",
+          "distanceMeters": 274
+        },
+        {
+          "name": "Strasburg Caddesi",
+          "ref": "",
+          "distanceMeters": 503
+        },
+        {
+          "name": "Doktor Remzi Kazancıgil Caddesi",
+          "ref": "",
+          "distanceMeters": 1152
+        },
+        {
+          "name": "Mustafa Sarıçiçek Bulvarı",
+          "ref": "",
+          "distanceMeters": 626
+        },
+        {
+          "name": "Ataköy Kavşağı",
+          "ref": "",
+          "distanceMeters": 234
+        },
+        {
+          "name": "",
+          "ref": "D-100",
+          "distanceMeters": 12362
+        },
+        {
+          "name": "",
+          "ref": "",
+          "distanceMeters": 583
+        },
+        {
+          "name": "Bağlariçi Caddesi",
+          "ref": "",
+          "distanceMeters": 1639
+        },
+        {
+          "name": "Hasan Önel Caddesi",
+          "ref": "",
+          "distanceMeters": 200
+        },
+        {
+          "name": "Kara Ali Caddesi",
+          "ref": "",
+          "distanceMeters": 421
+        },
+        {
+          "name": "",
+          "ref": "",
+          "distanceMeters": 689
+        }
+      ]
+    }
+  ],
+  "taksim": [
+    {
+      "distanceMeters": 100420,
+      "durationSeconds": 4398,
+      "steps": [
+        {
+          "name": "Gazanfer Bilge Bulvarı",
+          "ref": "",
+          "distanceMeters": 1031
+        },
+        {
+          "name": "",
+          "ref": "",
+          "distanceMeters": 307
+        },
+        {
+          "name": "",
+          "ref": "D100",
+          "distanceMeters": 4832
+        },
+        {
+          "name": "",
+          "ref": "",
+          "distanceMeters": 1832
+        },
+        {
+          "name": "İzmit Açık Tüneli",
+          "ref": "",
+          "distanceMeters": 487
+        },
+        {
+          "name": "İzmit Batı Kavşağı",
+          "ref": "",
+          "distanceMeters": 1262
+        },
+        {
+          "name": "Anadolu Otoyolu",
+          "ref": "O-4",
+          "distanceMeters": 70030
+        },
+        {
+          "name": "İMES Köprülü Kavşağı",
+          "ref": "",
+          "distanceMeters": 1214
+        },
+        {
+          "name": "Anadolu Otoyolu",
+          "ref": "O-4",
+          "distanceMeters": 1485
+        },
+        {
+          "name": "O-1-O-2 Çamlıca Bağlantısı",
+          "ref": "O-4",
+          "distanceMeters": 2553
+        },
+        {
+          "name": "Rıdvan Dedeoğlu Viyadüğü",
+          "ref": "O-4",
+          "distanceMeters": 443
+        },
+        {
+          "name": "O1-O2 Çamlıca Bağlantısı",
+          "ref": "O-4",
+          "distanceMeters": 1017
+        },
+        {
+          "name": "O-1-O-2 Çamlıca Bağlantısı",
+          "ref": "O-4",
+          "distanceMeters": 2122
+        },
+        {
+          "name": "",
+          "ref": "O-4",
+          "distanceMeters": 980
+        },
+        {
+          "name": "",
+          "ref": "O-1",
+          "distanceMeters": 5888
+        },
+        {
+          "name": "Balmumcu Kavşağı",
+          "ref": "",
+          "distanceMeters": 1388
+        },
+        {
+          "name": "",
+          "ref": "",
+          "distanceMeters": 103
+        },
+        {
+          "name": "Barbaros Bulvarı",
+          "ref": "",
+          "distanceMeters": 1050
+        },
+        {
+          "name": "Beşiktaş Caddesi",
+          "ref": "",
+          "distanceMeters": 472
+        },
+        {
+          "name": "Dolmabahçe Caddesi",
+          "ref": "",
+          "distanceMeters": 486
+        },
+        {
+          "name": "Meclis-i Mebusan Caddesi",
+          "ref": "",
+          "distanceMeters": 308
+        },
+        {
+          "name": "Inebolu Sokağı",
+          "ref": "",
+          "distanceMeters": 252
+        },
+        {
+          "name": "Beyatülmalcı Sokak",
+          "ref": "",
+          "distanceMeters": 85
+        },
+        {
+          "name": "Muhtar Leyla Ildır Sokağı",
+          "ref": "",
+          "distanceMeters": 78
+        },
+        {
+          "name": "Sulak Çeşme Sokağı",
+          "ref": "",
+          "distanceMeters": 73
+        },
+        {
+          "name": "Yarasa Sokağı",
+          "ref": "",
+          "distanceMeters": 48
+        },
+        {
+          "name": "Çiftevav Sokağı",
+          "ref": "",
+          "distanceMeters": 136
+        },
+        {
+          "name": "İnonü Caddesi",
+          "ref": "",
+          "distanceMeters": 281
+        },
+        {
+          "name": "",
+          "ref": "",
+          "distanceMeters": 20
+        },
+        {
+          "name": "Tak-ı Zafer Caddesi",
+          "ref": "",
+          "distanceMeters": 158
+        },
+        {
+          "name": "Sıraselviler Caddesi",
+          "ref": "",
+          "distanceMeters": 0
+        }
+      ]
+    },
+    {
+      "distanceMeters": 101942,
+      "durationSeconds": 5111,
+      "steps": [
+        {
+          "name": "Gazanfer Bilge Bulvarı",
+          "ref": "",
+          "distanceMeters": 1031
+        },
+        {
+          "name": "",
+          "ref": "",
+          "distanceMeters": 307
+        },
+        {
+          "name": "",
+          "ref": "D100",
+          "distanceMeters": 4832
+        },
+        {
+          "name": "",
+          "ref": "",
+          "distanceMeters": 1832
+        },
+        {
+          "name": "İzmit Açık Tüneli",
+          "ref": "",
+          "distanceMeters": 487
+        },
+        {
+          "name": "İzmit Batı Kavşağı",
+          "ref": "",
+          "distanceMeters": 1262
+        },
+        {
+          "name": "Anadolu Otoyolu",
+          "ref": "O-4",
+          "distanceMeters": 33983
+        },
+        {
+          "name": "Gebze Kavşağı",
+          "ref": "",
+          "distanceMeters": 1105
+        },
+        {
+          "name": "Gebze 1 Kavşağı",
+          "ref": "",
+          "distanceMeters": 555
+        },
+        {
+          "name": "Kocaeli - İstanbul Yolu",
+          "ref": "D100",
+          "distanceMeters": 10147
+        },
+        {
+          "name": "D-100 Karayolu",
+          "ref": "D-100",
+          "distanceMeters": 587
+        },
+        {
+          "name": "D100 Karayolu",
+          "ref": "D100",
+          "distanceMeters": 8866
+        },
+        {
+          "name": "D-100 Karayolu",
+          "ref": "D-100",
+          "distanceMeters": 2119
+        },
+        {
+          "name": "D100 Karayolu",
+          "ref": "D100",
+          "distanceMeters": 21580
+        },
+        {
+          "name": "D-100 Karayolu",
+          "ref": "D-100",
+          "distanceMeters": 446
+        },
+        {
+          "name": "Uzunçayır Köprülü Kavşağı",
+          "ref": "D-100",
+          "distanceMeters": 547
+        },
+        {
+          "name": "",
+          "ref": "O-1",
+          "distanceMeters": 7319
+        },
+        {
+          "name": "Balmumcu Kavşağı",
+          "ref": "",
+          "distanceMeters": 1388
+        },
+        {
+          "name": "",
+          "ref": "",
+          "distanceMeters": 103
+        },
+        {
+          "name": "Barbaros Bulvarı",
+          "ref": "",
+          "distanceMeters": 1050
+        },
+        {
+          "name": "Beşiktaş Caddesi",
+          "ref": "",
+          "distanceMeters": 472
+        },
+        {
+          "name": "Dolmabahçe Caddesi",
+          "ref": "",
+          "distanceMeters": 486
+        },
+        {
+          "name": "Meclis-i Mebusan Caddesi",
+          "ref": "",
+          "distanceMeters": 308
+        },
+        {
+          "name": "Inebolu Sokağı",
+          "ref": "",
+          "distanceMeters": 252
+        },
+        {
+          "name": "Beyatülmalcı Sokak",
+          "ref": "",
+          "distanceMeters": 85
+        },
+        {
+          "name": "Muhtar Leyla Ildır Sokağı",
+          "ref": "",
+          "distanceMeters": 78
+        },
+        {
+          "name": "Sulak Çeşme Sokağı",
+          "ref": "",
+          "distanceMeters": 73
+        },
+        {
+          "name": "Yarasa Sokağı",
+          "ref": "",
+          "distanceMeters": 48
+        },
+        {
+          "name": "Çiftevav Sokağı",
+          "ref": "",
+          "distanceMeters": 136
+        },
+        {
+          "name": "İnonü Caddesi",
+          "ref": "",
+          "distanceMeters": 281
+        },
+        {
+          "name": "",
+          "ref": "",
+          "distanceMeters": 20
+        },
+        {
+          "name": "Tak-ı Zafer Caddesi",
+          "ref": "",
+          "distanceMeters": 158
+        },
+        {
+          "name": "Sıraselviler Caddesi",
+          "ref": "",
+          "distanceMeters": 0
+        }
+      ]
+    },
+    {
+      "distanceMeters": 114492,
+      "durationSeconds": 5060,
+      "steps": [
+        {
+          "name": "Gazanfer Bilge Bulvarı",
+          "ref": "",
+          "distanceMeters": 1031
+        },
+        {
+          "name": "",
+          "ref": "",
+          "distanceMeters": 307
+        },
+        {
+          "name": "",
+          "ref": "D100",
+          "distanceMeters": 4832
+        },
+        {
+          "name": "",
+          "ref": "",
+          "distanceMeters": 1832
+        },
+        {
+          "name": "İzmit Açık Tüneli",
+          "ref": "",
+          "distanceMeters": 487
+        },
+        {
+          "name": "İzmit Batı Kavşağı",
+          "ref": "",
+          "distanceMeters": 1262
+        },
+        {
+          "name": "Anadolu Otoyolu",
+          "ref": "O-4",
+          "distanceMeters": 55993
+        },
+        {
+          "name": "Mecidiye 1 Kavşağı",
+          "ref": "",
+          "distanceMeters": 1961
+        },
+        {
+          "name": "Mecidiye Kavşağı",
+          "ref": "",
+          "distanceMeters": 2426
+        },
+        {
+          "name": "Kuzey Marmara Otoyolu",
+          "ref": "O-7",
+          "distanceMeters": 6402
+        },
+        {
+          "name": "Viyadük-29",
+          "ref": "O-7",
+          "distanceMeters": 661
+        },
+        {
+          "name": "Kuzey Marmara Otoyolu",
+          "ref": "O-7",
+          "distanceMeters": 2974
+        },
+        {
+          "name": "Reşadiye Kavşağı",
+          "ref": "O-7",
+          "distanceMeters": 1440
+        },
+        {
+          "name": "Kuzey Marmara Otoyolu",
+          "ref": "O-7",
+          "distanceMeters": 11938
+        },
+        {
+          "name": "Viyadük-35",
+          "ref": "O-7",
+          "distanceMeters": 448
+        },
+        {
+          "name": "Çamlık Kavşağı",
+          "ref": "O-7",
+          "distanceMeters": 1465
+        },
+        {
+          "name": "İstanbul 2. Çevre Yolu",
+          "ref": "O-2",
+          "distanceMeters": 6452
+        },
+        {
+          "name": "Fatih Sultan Mehmet Köprüsü",
+          "ref": "O-2",
+          "distanceMeters": 1158
+        },
+        {
+          "name": "2. Çevre Yolu",
+          "ref": "O-2",
+          "distanceMeters": 1661
+        },
+        {
+          "name": "Levent 1 Kavşağı",
+          "ref": "",
+          "distanceMeters": 2890
+        },
+        {
+          "name": "Büyükdere Caddesi",
+          "ref": "",
+          "distanceMeters": 1290
+        },
+        {
+          "name": "Barbaros Bulvarı",
+          "ref": "",
+          "distanceMeters": 3187
+        },
+        {
+          "name": "Beşiktaş Caddesi",
+          "ref": "",
+          "distanceMeters": 472
+        },
+        {
+          "name": "Dolmabahçe Caddesi",
+          "ref": "",
+          "distanceMeters": 486
+        },
+        {
+          "name": "Meclis-i Mebusan Caddesi",
+          "ref": "",
+          "distanceMeters": 308
+        },
+        {
+          "name": "Inebolu Sokağı",
+          "ref": "",
+          "distanceMeters": 252
+        },
+        {
+          "name": "Beyatülmalcı Sokak",
+          "ref": "",
+          "distanceMeters": 85
+        },
+        {
+          "name": "Muhtar Leyla Ildır Sokağı",
+          "ref": "",
+          "distanceMeters": 78
+        },
+        {
+          "name": "Sulak Çeşme Sokağı",
+          "ref": "",
+          "distanceMeters": 73
+        },
+        {
+          "name": "Yarasa Sokağı",
+          "ref": "",
+          "distanceMeters": 48
+        },
+        {
+          "name": "Çiftevav Sokağı",
+          "ref": "",
+          "distanceMeters": 136
+        },
+        {
+          "name": "İnonü Caddesi",
+          "ref": "",
+          "distanceMeters": 281
+        },
+        {
+          "name": "",
+          "ref": "",
+          "distanceMeters": 20
+        },
+        {
+          "name": "Tak-ı Zafer Caddesi",
+          "ref": "",
+          "distanceMeters": 158
+        },
+        {
+          "name": "Sıraselviler Caddesi",
+          "ref": "",
+          "distanceMeters": 0
+        }
+      ]
+    }
+  ]
+}
