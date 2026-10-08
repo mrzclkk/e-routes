@@ -44,6 +44,10 @@ export default ({ config }: ConfigContext): ExpoConfig =>
         // Android uygulama dili Türkçe'ye sabit: en-US cihazda "fi" ligatürü "i"nin
         // noktasını yiyordu ("Misafır"); bkz. plugins/withAndroidTurkishLocale.js.
         './plugins/withAndroidTurkishLocale',
+        // Android'de uygulama sistem koyuyken de AÇIK temada kalır (harita, uyarı kutusu
+        // başlığı koyuya dönüyordu); `Application.onCreate`'te, etkinlikten ÖNCE.
+        // `expo-system-ui` yetmedi; bkz. plugins/withAndroidLightTheme.js.
+        './plugins/withAndroidLightTheme',
         // Destek e-postasını uygulamadan çıkmadan iOS'un native e-posta
         // penceresinde hazırlamak için gereken native modül.
         'expo-mail-composer',
