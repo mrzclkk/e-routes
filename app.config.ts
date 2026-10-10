@@ -145,8 +145,8 @@ export default ({ config }: ConfigContext): ExpoConfig =>
         // işlemesinde "Failed" oldu (2026-09-15, hata 90683 — eksik
         // NSMotionUsageDescription). Build 5 iOS 27'de açılışta çöktü (UIScene,
         // 2026-09-17, bkz. plugins/withSceneLifecycle.js); yeni bir arşiv almadan
-        // önce bunu artır.
-        buildNumber: '6',
+        // önce bunu artır. Build 6 = 1.0.0; sürüm 1.1.1'e çıkarken (2026-10-11) 7.
+        buildNumber: '7',
         infoPlist: {
           ...config.ios?.infoPlist,
           // Uygulama yalnız iOS/Firebase/HTTPS'in standart ve muaf şifrelemesini
@@ -188,7 +188,7 @@ export default ({ config }: ConfigContext): ExpoConfig =>
         // ilerler (`version` iki platformda ortak). Tanımlı olmazsa Expo
         // prebuild'de 1 yazıyor; `build.gradle`'da elle artırmak kalıcı olmaz.
         // Her Play yüklemesinden önce artır.
-        versionCode: 1,
+        versionCode: 2,
         // Expo şablonu `true` veriyor: AsyncStorage'daki Firebase oturumu dahil
         // uygulama verisi Google yedeğine ve cihaz aktarımına giriyordu (Android
         // fark listesi N11). Play'deki Veri güvenliği formunun yedekleme
