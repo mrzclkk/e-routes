@@ -1,7 +1,7 @@
 import Supercluster from 'supercluster';
 import { distanceMeters } from '@/utils/geo';
 import {
-  CLUSTER_MAX_ZOOM,
+  CLUSTER_OFF_ZOOM,
   zoomForViewport,
   type GeoBounds,
   type MapItem,
@@ -14,8 +14,15 @@ import {
  *
  * Eşik EKRAN mesafesi: iki istasyon ekranda 56 pt'den yakınsa birleşir. Bu
  * yakınlığa göre gerçek mesafeye döner (spec K7 tablosu: z10 ≈ 6,5 km,
- * z12 ≈ 1,6 km, z14 ≈ 410 m, z15 ≈ 200 m; z ≥ 16 kümeleme yok). Sabit km
- * eşiği her yakınlıkta çalışmaz — bkz. kararlar.md.
+ * z12 ≈ 1,6 km, z14 ≈ 410 m, z15 ≈ 200 m; z ≥ `CLUSTER_OFF_ZOOM` kümeleme
+ * yok). Sabit km eşiği her yakınlıkta çalışmaz — bkz. kararlar.md.
+ *
+ * KESİR ZOOM: supercluster yalnız tam sayı zoom kademesi biliyor. Eskiden aşağı
+ * yuvarlanıyordu (z15,9 → kademe 15): 56 pt'lik eşik fiilen 112 pt oluyor,
+ * birbirinden ekranın dörtte biri uzaktaki pinler hâlâ kümede kalıp kapanış
+ * zoom'unda birden patlıyordu (gerçek veriyle ölçüldü, kararlar.md 2026-10-10). Artık
+ * YUKARI yuvarlanıyor: eşik en çok 56 pt, kademeye göre 28–56 pt — küme
+ * içindeki hiçbir pin ekranda 56 pt'den uzak değil.
  */
 export const CLUSTER_RADIUS_PT = 56;
 /** Karo birimi = 256 pt (Google/Web Mercator). `radius` bu birimde pt demek. */
@@ -24,6 +31,11 @@ export const CLUSTER_EXTENT = 256;
 const CERCEVE_PAYI = 0.15;
 /** Bu kadar ya da daha az yapraklı kümede yaprak sınırları hesaplanır. */
 const SINIR_YAPRAK_TAVANI = 50;
+/**
+ * supercluster kademesi tam sayı: kapanış zoom'u kesirliyse (ör. 14,9) kümeli
+ * kademeler onun tavanına (15) kadar kurulur; (OFF, tavan] aralığı zaten ham.
+ */
+const KADEME_TAVANI = Math.ceil(CLUSTER_OFF_ZOOM);
 const VARSAYILAN_LIMIT = 250;
 
 type Ozellik = { stationId: string };
@@ -37,7 +49,9 @@ export function buildStationIndex(stations: readonly Station[]): StationIndex {
   const index = new Supercluster<Ozellik>({
     radius: CLUSTER_RADIUS_PT,
     extent: CLUSTER_EXTENT,
-    maxZoom: CLUSTER_MAX_ZOOM,
+    // Tavan kademesi de kümeli: kesir zoom yukarı yuvarlandığı için kapanıştan
+    // hemen önceki zoom'lar tavan kademesini kullanıyor. Ham noktalar maxZoom + 1'de.
+    maxZoom: KADEME_TAVANI,
     minPoints: 2,
   });
   const byId = new Map<string, Station>();
@@ -72,6 +86,12 @@ export function queryMapItems(
   { index, byId }: StationIndex,
   viewport: MapViewport,
   limit = VARSAYILAN_LIMIT,
+  /**
+   * `false`: hiçbir yakınlıkta kümeleme yok, çerçevedeki her istasyon ayrı döner.
+   * Rota koridoru bunu kullanıyor (kullanıcı: "rota üzerinde küme pin olmasın,
+   * istasyonlar direkt gözüksün"). `limit` yine merkeze en yakın N ile sınırlar.
+   */
+  kumele = true,
 ): MapItem[] {
   const { region } = viewport;
   const yariLat = (region.latitudeDelta / 2) * (1 + CERCEVE_PAYI);
@@ -82,9 +102,14 @@ export function queryMapItems(
     region.longitude + yariLon,
     Math.min(85, region.latitude + yariLat),
   ];
-  // CLUSTER_MAX_ZOOM + 1 verilince supercluster ham noktaları döndürür.
-  // +1e-6: tam zoom çerçevesinde kayan nokta 9.9999999 verip bir alt kademeye düşmesin.
-  const zoom = Math.min(Math.floor(zoomForViewport(viewport) + 1e-6), CLUSTER_MAX_ZOOM + 1);
+  // `CLUSTER_OFF_ZOOM` + 1 verilince supercluster ham noktaları döndürür.
+  // Kesir zoom YUKARI yuvarlanır (bkz. dosya başı). -1e-6: tam zoom çerçevesinde
+  // kayan nokta 10.0000001 verip bir üst kademeye çıkmasın.
+  const yakinlik = zoomForViewport(viewport);
+  const zoom =
+    !kumele || yakinlik >= CLUSTER_OFF_ZOOM
+      ? KADEME_TAVANI + 1
+      : Math.max(0, Math.ceil(yakinlik - 1e-6));
   const merkez = { latitude: region.latitude, longitude: region.longitude };
 
   const ogeler: MapItem[] = [];
@@ -103,7 +128,8 @@ export function queryMapItems(
         id: `cluster:${zoom}:${p.cluster_id}`,
         coords,
         count,
-        expansionZoom: index.getClusterExpansionZoom(p.cluster_id),
+        // Tavandan sonra kademe yok (z ≥ OFF'ta ham nokta): açılma zamanı tavanla sınırlı.
+        expansionZoom: Math.min(index.getClusterExpansionZoom(p.cluster_id), KADEME_TAVANI),
         bounds: count <= SINIR_YAPRAK_TAVANI ? yaprakSinirlari(index, p.cluster_id) : null,
       });
     } else {

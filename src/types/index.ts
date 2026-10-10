@@ -51,7 +51,7 @@ export type {
   StationCategory,
 } from '@/types/map';
 export {
-  CLUSTER_MAX_ZOOM,
+  CLUSTER_OFF_ZOOM,
   HPC_THRESHOLD_KW,
   MAX_PROVINCES_FOR_STATIONS,
   zoomForViewport,

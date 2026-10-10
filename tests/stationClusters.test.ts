@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import { buildStationIndex, queryMapItems } from '@/services/stationClusters';
+import { CLUSTER_OFF_ZOOM as KAPANIS } from '@/types';
 import type { MapViewport, Station } from '@/types';
 
 const ist = (id: string, latitude: number, longitude: number) =>
@@ -33,6 +34,82 @@ test('zoom 17: kümeleme yok, hepsi tek istasyon', () => {
   const ogeler = queryMapItems(buildStationIndex(istasyonlar), cerceve(17));
   expect(ogeler.every((o) => o.kind === 'station')).toBe(true);
   expect(ogeler.map((o) => o.id).sort()).toEqual(['a', 'b', 'c']);
+});
+
+/**
+ * Aynı enlemde, `aralikPt` ekran noktası arayla iki istasyon (verilen zoom'da).
+ * Boylam derecesi/pt = 360 / (256 · 2^z) — enlemden bağımsız.
+ */
+function ciftIstasyon(aralikPt: number, zoom: number) {
+  const dBoylam = (aralikPt * 360) / (256 * 2 ** zoom);
+  return [ist('x', 40.76, 30.34), ist('y', 40.76, 30.34 + dBoylam)];
+}
+const kumeSayisi = (ogeler: ReturnType<typeof queryMapItems>) =>
+  ogeler.filter((o) => o.kind === 'cluster').length;
+
+// Aşağıdaki testler kapanış zoom'una (`CLUSTER_OFF_ZOOM`) göre yazıldı: sabit değişince
+// (ör. 15 → 16) sayıya gömülü kalıp yanlış geçmesin.
+test('kesir zoom YUKARI yuvarlanır: kapanıştan 0,5 önce 70 pt arayla iki istasyon ayrı kalır', () => {
+  // Eskiden aşağı yuvarlanıyordu (kademe = zoom'un tam kısmı → eşik fiilen ~79 pt):
+  // bu çift birleşiyordu.
+  const z = KAPANIS - 0.5;
+  const ogeler = queryMapItems(buildStationIndex(ciftIstasyon(70, z)), cerceve(z));
+  expect(kumeSayisi(ogeler)).toBe(0);
+  expect(ogeler).toHaveLength(2);
+});
+
+test('kesir zoom: kapanıştan 0,5 önce 30 pt arayla iki istasyon (pinler değer) birleşir', () => {
+  const z = KAPANIS - 0.5;
+  const ogeler = queryMapItems(buildStationIndex(ciftIstasyon(30, z)), cerceve(z));
+  expect(kumeSayisi(ogeler)).toBe(1);
+});
+
+test("kümedeki istasyonlar ekranda hiçbir kesir zoom'da 56 pt'den uzak değil", () => {
+  for (const ek of [0.01, 0.25, 0.5, 0.75, 0.99]) {
+    const zoom = KAPANIS - 1 + ek;
+    // 60 pt: eşiğin üstünde → her kesir zoom'da ayrı olmalı.
+    const ayri = queryMapItems(buildStationIndex(ciftIstasyon(60, zoom)), cerceve(zoom));
+    expect(kumeSayisi(ayri), `zoom ${zoom}`).toBe(0);
+  }
+});
+
+test("kümeleme CLUSTER_OFF_ZOOM'da tam kapanır: 5 pt arayla iki istasyon bile ayrı", () => {
+  for (const zoom of [KAPANIS, KAPANIS + 0.5, KAPANIS + 2]) {
+    const ogeler = queryMapItems(buildStationIndex(ciftIstasyon(5, zoom)), cerceve(zoom));
+    expect(kumeSayisi(ogeler), `zoom ${zoom}`).toBe(0);
+    expect(ogeler).toHaveLength(2);
+  }
+});
+
+test('kapanıştan hemen önce (−0,01): 5 pt arayla iki istasyon hâlâ kümede', () => {
+  const z = KAPANIS - 0.01;
+  const ogeler = queryMapItems(buildStationIndex(ciftIstasyon(5, z)), cerceve(z));
+  expect(kumeSayisi(ogeler)).toBe(1);
+});
+
+test("küme dokununca yakınlaşılacak zoom kapanış zoom'unun tavanını aşmaz", () => {
+  // İki istasyon 2 m arayla: supercluster bunları kapanıştan önce ayıramaz.
+  const cokYakin = [ist('p', 40.76, 30.34), ist('q', 40.76, 30.340002)];
+  const [kume] = queryMapItems(buildStationIndex(cokYakin), cerceve(10));
+  expect(kume.kind).toBe('cluster');
+  if (kume.kind === 'cluster') expect(kume.expansionZoom).toBeLessThanOrEqual(Math.ceil(KAPANIS));
+});
+
+test("kumele=false: düşük zoom'da bile kümelenmez, çerçevedeki her istasyon ayrı gelir", () => {
+  // Zoom 10'da normalde yakın üçlü tek kümeye girer (yukarıdaki test); rota koridorunda girmez.
+  const idx = buildStationIndex(istasyonlar);
+  const cerc = cerceve(10, 40.76, 30.14);
+  expect(queryMapItems(idx, cerc).some((o) => o.kind === 'cluster')).toBe(true);
+  const ogeler = queryMapItems(idx, cerc, undefined, false);
+  expect(ogeler.every((o) => o.kind === 'station')).toBe(true);
+  expect(ogeler.map((o) => o.id).sort()).toEqual(['a', 'b', 'c', 'uzak']);
+});
+
+test('kumele=false: limit yine merkeze en yakın N ile sınırlar', () => {
+  const idx = buildStationIndex(istasyonlar);
+  const ogeler = queryMapItems(idx, cerceve(10, 40.76, 30.14), 2, false);
+  expect(ogeler).toHaveLength(2);
+  expect(ogeler.every((o) => o.kind === 'station')).toBe(true);
 });
 
 test('küme: expansionZoom kümeden büyük, küçük kümede bounds dolu', () => {
