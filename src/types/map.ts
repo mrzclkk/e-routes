@@ -57,8 +57,20 @@ export type ChargeTier = 'hpc' | 'dc' | 'ac';
 export type StationCategory = ChargeTier | 'compatible' | 'all';
 export type MapType = 'standard' | 'satellite' | 'hybrid';
 
-/** Bu zoom'un üstünde (≥ 16) kümeleme yok, her istasyon ayrı çizilir. */
-export const CLUSTER_MAX_ZOOM = 15;
+/**
+ * Kümelemenin KAPANDIĞI yakınlık: bu zoom'da ve üstünde (≥ 14,9, ekranda ~1,5 km)
+ * kümeleme yok, her istasyon ayrı çizilir. Tek ayar noktası; kesirli olabilir
+ * (supercluster kademesi `Math.ceil` ile türetilir, bkz. `stationClusters`).
+ *
+ * 2026-10-10: kullanıcı telefonda z15–16 arasında "2/3" kümeleri görüp "bu
+ * yakınlıkta hepsini göster" dedi; önceki değer 16'ydı. Bedel (gerçek veri,
+ * kararlar.md): kümeleme kapatılınca 30 pt'lik pinlerin başka bir pine değme
+ * oranı z15'te %34–40, z16'da %16–22 (z17'de %6–9). Geri almak için 16 yap.
+ * 14,9 (15 değil): uygulamanın açılış yakınlığı (Google zoom 15) `zoomForViewport`
+ * ile ölçülünce 14,99x çıkıyor; tam 15 eşiğinde ilk açılışta kümeler kalıyordu.
+ * `StationLayer.etiketliZoom` (≥ 15) ile neredeyse aynı eşik kasıtlı.
+ */
+export const CLUSTER_OFF_ZOOM = 14.9;
 /** Çerçeve bundan fazla ili kesiyorsa il özeti balonları gösterilir. */
 export const MAX_PROVINCES_FOR_STATIONS = 12;
 

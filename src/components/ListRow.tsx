@@ -27,6 +27,12 @@ type Props = {
   first?: boolean;
   /** Başlık tek satır mı (liste), çok satır mı (açıklama). */
   titleLines?: number;
+  /**
+   * Başlık kendi genişliğinde kalsın, `trailing` kalan alanın TAMAMINI alsın.
+   * Varsayılan (`flex: 1`) başlık ile sağ öğe satırı yarı yarıya bölüyor; giriş
+   * satırlarında bu uzun bir e-postayı kesiyordu (`ListInputRow` kullanıyor).
+   */
+  titleFit?: boolean;
 };
 
 /**
@@ -48,6 +54,7 @@ export default function ListRow({
   accessibilityLabel,
   first = false,
   titleLines = 1,
+  titleFit = false,
 }: Props) {
   const icerik = (
     <View style={styles.satir}>
@@ -55,7 +62,12 @@ export default function ListRow({
       <View style={styles.govde}>
         {/* Ayraç metnin başladığı yerden: önde ikon varsa ikonun sağından (Apple). */}
         {first ? null : <View style={styles.ayrac} />}
-        <View style={[styles.metin, value ? styles.metinOncelikli : styles.metinEsnek]}>
+        <View
+          style={[
+            styles.metin,
+            value ? styles.metinOncelikli : titleFit ? styles.metinIcerik : styles.metinEsnek,
+          ]}
+        >
           {titleNode ?? (
             <Text
               style={[typeScale.body, destructive && styles.yikici, tint && styles.renkli]}
@@ -131,6 +143,8 @@ const styles = StyleSheet.create({
   // ar… Tesla Model Y RWD" yerine "Varsayılan araç  Tesla Model…"). `flex: 1`
   // burada OLMAMALI: RN'de taban genişliği 0 yapıyor, başlık yine eziliyor.
   metinOncelikli: { flexShrink: 0, maxWidth: '65%' },
+  // Başlık içeriği kadar; çok uzunsa en fazla %55 (sonra `titleLines` kadar sarar).
+  metinIcerik: { flexShrink: 1, maxWidth: '55%' },
   deger: {
     ...typeScale.body,
     color: colors.inkSoft,

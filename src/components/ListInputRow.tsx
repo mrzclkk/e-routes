@@ -33,6 +33,10 @@ export default function ListInputRow({ label, error, first, ...input }: Props) {
         // sarsın (form satırında gezinme oku yok, sarma Apple Ayarlar'daki
         // gibi normal).
         titleLines={2}
+        // Etiket kendi genişliğinde, girdi kalan alanın TAMAMI: eşit paylaşımda
+        // satırın yarısına sıkışan e-posta tam görünmüyordu (kullanıcı bildirdi,
+        // 2026-10-10).
+        titleFit
         trailing={
           <>
             <TextInput
@@ -55,9 +59,9 @@ const styles = StyleSheet.create({
   giris: {
     // `lineHeight` yok — iOS'ta `TextInput`'e satır yüksekliği verilince yazı
     // kutunun içinde kayıyor (bkz. `Input`, `SearchField`).
-    // `flex: 1` — etiketle eşit pay. Daha geniş verilince "En yüksek güç (kW)"
-    // gibi etiketler kırpılıyordu; kırpılan etiket okunamaz, dar giriş alanı
-    // ise yazarken yatay kayıyor.
+    // `flex: 1` — etiket (`titleFit`) kendi genişliğini alır, girdi geri kalanı.
+    // Eskiden eşit paylaşım vardı (etiket kırpılmasın diye); bu da uzun e-postayı
+    // satırın yarısına sıkıştırıyordu. Çok uzun etiket %55'te durur ve sarar.
     flex: 1,
     fontFamily: typeScale.body.fontFamily,
     fontSize: typeScale.body.fontSize,
