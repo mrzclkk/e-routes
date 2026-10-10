@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { Platform, ScrollView, SectionList, StyleSheet, Text, View } from 'react-native';
+import { Keyboard, Platform, ScrollView, SectionList, StyleSheet, Text, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import Button from '@/components/Button';
 import PressableScale from '@/components/PressableScale';
@@ -71,6 +71,9 @@ function ProvincePickerContent({
   );
 
   const ilSec = useCallback((province: Province) => {
+    // Liste değişiyor; açık kalan klavye yeni (ilçe) listesinin yarısını örter.
+    // İlçe aramak isteyen kutuya yeniden dokunur.
+    Keyboard.dismiss();
     setTaslakIlceler([]);
     setArama('');
     setTaslakIl((onceki) => {
@@ -136,7 +139,11 @@ function ProvincePickerContent({
       />
 
       {secilenIl ? (
-        <ScrollView style={styles.sabitAlan} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          style={styles.sabitAlan}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+        >
           <PressableScale
             feedback="row"
             haptic={false}
@@ -205,6 +212,7 @@ function ProvincePickerContent({
           style={styles.sabitAlan}
           stickySectionHeadersEnabled
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           ListEmptyComponent={<Text style={styles.bosSonuc}>Eşleşen il yok</Text>}
           renderSectionHeader={({ section }) => (
             <Text style={styles.bolumBasligi}>{section.title}</Text>
@@ -251,7 +259,11 @@ const styles = StyleSheet.create({
   //
   // Arama kutusu eklenince panelin toplam boyu aynı kalsın diye kısaltıldı
   // (420 → 364): `Sheet` %85 ile sınırlı, taşarsa "Uygula" butonu kırpılırdı.
-  sabitAlan: { height: 364, marginTop: spacing.md },
+  //
+  // `flexShrink: 1`: klavye açılınca `Sheet` klavyenin üstünde kalan alana
+  // kısalıyor; liste bu yüksekliğe kadar küçülüp "Uygula"yı görünür tutuyor
+  // (`minHeight` en az iki-üç satır bıraksın diye).
+  sabitAlan: { height: 364, flexShrink: 1, minHeight: 96, marginTop: spacing.md },
   bosSonuc: { ...typeScale.small, color: colors.inkSoft, paddingVertical: spacing.lg },
   bolumBasligi: {
     ...typeScale.caption,

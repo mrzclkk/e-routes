@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Keyboard, StyleSheet, View } from 'react-native';
 import BottomSheet, { useBottomSheetSpringConfigs } from '@gorhom/bottom-sheet';
 import Animated, {
   Extrapolation,
@@ -105,7 +105,13 @@ export default function MapSheet({
       keyboardBehavior="extend"
       keyboardBlurBehavior="none"
       android_keyboardInputMode="adjustResize"
-      onAnimate={(_, hedefIndex) => {
+      onAnimate={(kaynakIndex, hedefIndex) => {
+        // Sayfa daha alçak basamağa iniyor: açık klavye inmeli. Arama panelinde
+        // sayfayı aşağı çekince klavye açık kalıp küçük sayfanın üstünü örtüyordu;
+        // gorhom'un `enableBlurKeyboardOnGesture`'ı Android'de bunu yapmadı (klavye
+        // durumunu kendi takip ediyor), bu yüzden burada açıkça kapatılıyor
+        // (kararlar.md, 2026-10-10). Klavye yoksa zararsız.
+        if (hedefIndex < kaynakIndex) Keyboard.dismiss();
         bekleyenRef.current = sayfaAnimasyonuBasladi(bekleyenRef.current, hedefIndex);
         // Kullanıcı sürükleyip bıraktı: hedefi animasyon BAŞLARKEN bildir ki
         // harita payı sayfayla birlikte kaysın (bkz. `sayfaErkenBildirimi`).
