@@ -15,8 +15,8 @@ import type { ReactNode } from 'react';
 type Props = {
   /** Ekranın işi ("Giriş yap", "Hesap oluştur") — marka adının altında. */
   title: string;
-  /** Başlığın altındaki tek cümle: kullanıcı burada ne yapacak. */
-  intro: string;
+  /** Başlığın altındaki tek cümle: kullanıcı burada ne yapacak. Sade ekranlarda (giriş) verilmez. */
+  intro?: string;
   children: ReactNode;
   footer: ReactNode;
   /** Verilirse üstte bir geri tuşu çıkar (Register → Login). Login'de yok. */
@@ -64,7 +64,7 @@ export default function AuthLayout({ title, intro, children, footer, onBack }: P
               E-Route
             </Text>
             <Text style={styles.title}>{title}</Text>
-            <Text style={styles.intro}>{intro}</Text>
+            {intro ? <Text style={styles.intro}>{intro}</Text> : null}
           </View>
           <View style={styles.form}>{children}</View>
           <View style={styles.footer}>{footer}</View>
