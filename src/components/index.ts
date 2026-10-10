@@ -36,6 +36,7 @@ export {
   GOOGLE_MAPS_SARTLARI_URL,
   KOSULLAR_URL,
   KVKK_URL,
+  YasalBaglanti,
   yasalMetniAc,
 } from '@/components/LegalLinks';
 export { default as VehiclePicker } from '@/components/VehiclePicker';
