@@ -6189,3 +6189,13 @@ Senin katmanındaki dosyalara üç iş dokundu (hepsi `main`'de, ayrıntılar yu
 **Test:** `tests/stationClusters.test.ts` +5 (güçlü kalır, bilinmeyen güç en sona, eşitlikte kimlik kararlı, aralığın dışındaki çift ikisi çizilir, bitiş zoom'unda ayıklama yok) ve kümeli modda ayıklama olmadığı; `tests/hooks.test.ts` koridor testleri güncellendi. Dört kapı temiz (549 test).
 
 **Bilinen sınır:** yoğun ama kısa rotalarda (z ≥ 15) ayıklama yok, hepsi çizilir (≤ 250 sınırı). Debug emülatör sayıları mutlak değil, ORAN anlamlı; Release telefonda daha iyi beklenir ama ölçülmedi. Aralık (36 pt) ve bitiş zoom'u (15) tek sabit; çok ayıklıyor ya da az ayıklıyorsa oradan ayarlanır.
+
+## 2026-10-11 — App Store Connect durumu ve 1.1.1 arşivi (Mirza, kullanıcı istedi)
+
+**Mağaza durumu (App Store Connect'ten okundu, 2026-10-11):** yayında **1.1.0 (7)** (6 Ekim'de yüklendi, repoya HİÇ yansımamıştı: repoda 1.0.0 / build 6 yazıyordu). TestFlight yüklemeleri: 1.1.0 (7), 1.0.0 (6), 1.0.0 (5), 1.0.0 (4) iki kez "Failed" (eksik `NSMotionUsageDescription`, bkz. önceki kayıt). **1.1.1 "Prepare for Submission" taslağı açık**; build bağlı DEĞİL, "What's New" boş, ekran görüntüleri (7/10) devralınmış, review bilgisi/demo hesap dolu, yayın "otomatik, herkese anında".
+
+**Build numarası:** 1.1.0 (7) zaten var; Apple farklı sürümde aynı numarayı kabul eder ama TestFlight'ta karışmasın diye 1.1.1 için **8** seçildi (`app.config.ts` `buildNumber: '8'`). Android `versionCode` 2 (Play'e hiç yüklenmediyse 1 de olurdu; yükseltilmesi zararsız).
+
+**Arşiv (2026-10-11):** `npm run prebuild:ios:release` + `pod install` + `xcodebuild … archive` → `build/ERoute-1.1.1-8.xcarchive` (160 MB, gitignore'da). Doğrulama: `ARCHIVE SUCCEEDED`; Info.plist sürüm 1.1.1, build 8, `NSLocalNetworkUsageDescription` yok, `ITSAppUsesNonExemptEncryption=false`; `main.jsbundle` gömülü; bundle `com.eroutes.app`, takım `2U56CW5JDG`. Arşivdeki imza "Apple Development" (otomatik imzada beklenen); Apple Distribution imzası dışa aktarma/yükleme sırasında atılır. `build/ExportOptions.plist` (app-store-connect, upload) hazır.
+
+**YÜKLEME YAPILMADI** (Mirza'nın Apple hesabı ister). Yol: `open build/ERoute-1.1.1-8.xcarchive` → Organizer → Distribute App → App Store Connect → Upload; ya da `xcodebuild -exportArchive -archivePath build/ERoute-1.1.1-8.xcarchive -exportOptionsPlist build/ExportOptions.plist -exportPath build/export-8 -allowProvisioningUpdates`. Sonra: build işlenince 1.1.1 sayfasında seç, "What's New" yaz, "Add for Review".
