@@ -3,7 +3,15 @@ import { useNavigation } from '@react-navigation/native';
 import { StyleSheet, Text, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import AuthLayout from '@/screens/auth/AuthLayout';
-import { Button, LegalLinks, ListSection, PressableScale } from '@/components';
+import {
+  Button,
+  GIZLILIK_URL,
+  KOSULLAR_URL,
+  KVKK_URL,
+  ListSection,
+  PressableScale,
+  YasalBaglanti,
+} from '@/components';
 import ListInputRow from '@/components/ListInputRow';
 import { useAuth } from '@/hooks';
 import { colors, HIT_SLOP_MIN, spacing, type as typeScale } from '@/theme';
@@ -48,21 +56,20 @@ export default function RegisterScreen() {
   return (
     <AuthLayout
       title="Hesap oluştur"
-      intro="Aracını bir kez tanımla; istasyon önerileri ona göre gelsin."
       onBack={() => navigation.goBack()}
       footer={
-        <View style={styles.footerRow}>
-          <Text style={typeScale.subheadline}>Zaten hesabın var mı?</Text>
-          <Button label="Giriş yap" variant="quiet" onPress={() => navigation.navigate('Login')} />
-        </View>
+        <Text style={styles.kvkkNot}>
+          Verilerin <YasalBaglanti etiket="KVKK Aydınlatma Metni" url={KVKK_URL} />
+          &apos;ne göre işlenir.
+        </Text>
       }
     >
-      <ListSection footer={`Şifre en az ${MIN_SIFRE} karakter.`}>
+      <ListSection>
         <ListInputRow
           label="Ad"
           value={ad}
           onChangeText={setAd}
-          placeholder="Selim"
+          placeholder="Adın"
           autoComplete="name"
           textContentType="name"
           error={alanHatalari.ad}
@@ -72,7 +79,7 @@ export default function RegisterScreen() {
           label="E-posta"
           value={email}
           onChangeText={setEmail}
-          placeholder="ornek@eposta.com"
+          placeholder="E-posta adresin"
           keyboardType="email-address"
           autoCapitalize="none"
           autoComplete="email"
@@ -84,7 +91,7 @@ export default function RegisterScreen() {
           label="Şifre"
           value={sifre}
           onChangeText={setSifre}
-          placeholder="••••••"
+          placeholder={`En az ${MIN_SIFRE} karakter`}
           secureTextEntry
           autoComplete="new-password"
           textContentType="newPassword"
@@ -97,9 +104,12 @@ export default function RegisterScreen() {
 
       {/* Hesaplı kullanıcı yorum yazabiliyor (kullanıcı içeriği). App Review
           UGC uygulamalarında kullanıcının, uygunsuz içeriğe sıfır tolerans
-          içeren koşulları KABUL etmesini istiyor — bu yüzden burada pasif
-          bildirim değil, işaretlenmesi zorunlu kutu var. KVKK aydınlatması ise
-          rızaya bağlanmıyor (KVKK: aydınlatma ≠ açık rıza); yalnız bilgi. */}
+          içeren koşulları KABUL etmesini istiyor — bu yüzden pasif bildirim
+          değil, kullanıcının işaretlemesi zorunlu kutu var; sadeleştirmede
+          KALDIRILMADI. Sıfır tolerans maddesi koşullar sayfasında
+          (`eroute.tr/kullanim-kosullari`); satırdaki metin kısa, iki isim
+          bağlantı. KVKK aydınlatması rızaya bağlanmıyor (aydınlatma ≠ açık
+          rıza); alttaki cümle yalnız bilgi. */}
       <View style={styles.kabulBlok}>
         <PressableScale
           feedback="toggle"
@@ -119,34 +129,52 @@ export default function RegisterScreen() {
             color={kabul ? colors.brand : colors.inkSoft}
           />
           <Text style={styles.kabulMetin}>
-            Kullanım Koşulları&apos;nı ve Gizlilik Sözleşmesi&apos;ni okudum, kabul ediyorum.
-            Uygunsuz, saldırgan veya yanıltıcı içerik paylaşmayacağımı; bu tür içeriklerin
-            kaldırılacağını ve hesabımın kapatılabileceğini biliyorum.
+            <YasalBaglanti etiket="Kullanım Koşulları" url={KOSULLAR_URL} /> ve{' '}
+            <YasalBaglanti etiket="Gizlilik Sözleşmesi" url={GIZLILIK_URL} />
+            &apos;ni kabul ediyorum.
           </Text>
         </PressableScale>
         {alanHatalari.kabul ? <Text style={styles.hata}>{alanHatalari.kabul}</Text> : null}
-        <Text style={styles.kvkkNot}>
-          Kişisel verilerin KVKK Aydınlatma Metni&apos;nde anlatıldığı şekilde işlenir.
-        </Text>
-        <LegalLinks compact />
       </View>
 
       {hata ? <Text style={styles.hata}>{hata}</Text> : null}
       <Button label="Hesap oluştur" size="lg" block loading={busy} onPress={gonder} />
+
+      {/* "Giriş yap" eskiden ekranın en altındaydı; düğmenin hemen altında. */}
+      <View style={styles.girisSatiri}>
+        <Text style={typeScale.subheadline}>Zaten hesabın var mı?</Text>
+        <PressableScale
+          feedback="icon"
+          haptic={false}
+          accessibilityRole="button"
+          disabled={busy}
+          onPress={() => navigation.navigate('Login')}
+          style={styles.girisBaglanti}
+        >
+          <Text style={styles.girisMetni}>Giriş yap</Text>
+        </PressableScale>
+      </View>
     </AuthLayout>
   );
 }
 
 const styles = StyleSheet.create({
   hata: { ...typeScale.footnote, color: colors.danger, paddingHorizontal: spacing.lg },
-  footerRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   kabulBlok: { gap: spacing.sm, paddingHorizontal: spacing.xs },
   kabulSatir: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     gap: spacing.md,
     minHeight: HIT_SLOP_MIN,
   },
   kabulMetin: { ...typeScale.subheadline, color: colors.ink, flex: 1 },
-  kvkkNot: { ...typeScale.footnote },
+  girisSatiri: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
+  },
+  girisBaglanti: { minHeight: HIT_SLOP_MIN, justifyContent: 'center' },
+  girisMetni: { ...typeScale.body, color: colors.brand, fontWeight: '600' },
+  kvkkNot: { ...typeScale.footnote, textAlign: 'center' },
 });

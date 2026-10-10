@@ -11,24 +11,11 @@ import {
   KVKK_URL,
   ListSection,
   PressableScale,
-  yasalMetniAc,
+  YasalBaglanti,
 } from '@/components';
 import ListInputRow from '@/components/ListInputRow';
 import { useAuth } from '@/hooks';
 import { colors, HIT_SLOP_MIN, spacing, type as typeScale } from '@/theme';
-
-/** Cümlenin içinde alt çizgili, dokunulabilir yasal metin bağlantısı. */
-function YasalBaglanti({ etiket, url }: { etiket: string; url: string }) {
-  return (
-    <Text
-      accessibilityRole="link"
-      onPress={() => void yasalMetniAc(url)}
-      style={styles.yasalBaglanti}
-    >
-      {etiket}
-    </Text>
-  );
-}
 
 export default function LoginScreen() {
   const navigation = useNavigation();
@@ -201,8 +188,6 @@ const styles = StyleSheet.create({
   baglantiVurgu: { fontWeight: '600' },
   altBilgi: { gap: spacing.xs, alignItems: 'center' },
   yasalNot: { ...typeScale.footnote, textAlign: 'center' },
-  // Alt çizgi bağlantıyı belli ediyor (marka yeşili küçük metinde yeterli kontrast vermiyor).
-  yasalBaglanti: { color: colors.ink, textDecorationLine: 'underline' },
   destekBaglantisi: {
     ...typeScale.caption,
     color: colors.ink,

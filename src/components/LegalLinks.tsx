@@ -45,6 +45,23 @@ export async function yasalMetniAc(url: string) {
   }
 }
 
+/**
+ * Cümlenin içinde alt çizgili, dokunulabilir yasal metin bağlantısı. Renk ve
+ * boyutu çevreleyen `Text`'ten alır; alt çizgi bağlantıyı belli ediyor (marka
+ * yeşili küçük metinde yeterli kontrast vermiyor). Giriş ve kayıt ekranları kullanıyor.
+ */
+export function YasalBaglanti({ etiket, url }: { etiket: string; url: string }) {
+  return (
+    <Text
+      accessibilityRole="link"
+      onPress={() => void yasalMetniAc(url)}
+      style={styles.yasalBaglanti}
+    >
+      {etiket}
+    </Text>
+  );
+}
+
 type Props = {
   /**
    * `compact`: giriş/kayıt formunun altındaki yan yana küçük bağlantılar.
@@ -98,6 +115,7 @@ export default function LegalLinks({ compact = false, google = false }: Props) {
 }
 
 const styles = StyleSheet.create({
+  yasalBaglanti: { color: colors.ink, textDecorationLine: 'underline' },
   kompakt: {
     flexDirection: 'row',
     flexWrap: 'wrap',
