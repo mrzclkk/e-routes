@@ -3,10 +3,32 @@ import { useNavigation } from '@react-navigation/native';
 import { StyleSheet, Text, View } from 'react-native';
 import { uyariGoster } from '@/utils/uyari';
 import AuthLayout from '@/screens/auth/AuthLayout';
-import { Button, LegalLinks, ListSection, PressableScale, SupportEmailButton } from '@/components';
+import {
+  Button,
+  destekEpostasiAc,
+  GIZLILIK_URL,
+  KOSULLAR_URL,
+  KVKK_URL,
+  ListSection,
+  PressableScale,
+  yasalMetniAc,
+} from '@/components';
 import ListInputRow from '@/components/ListInputRow';
 import { useAuth } from '@/hooks';
 import { colors, HIT_SLOP_MIN, spacing, type as typeScale } from '@/theme';
+
+/** Cümlenin içinde alt çizgili, dokunulabilir yasal metin bağlantısı. */
+function YasalBaglanti({ etiket, url }: { etiket: string; url: string }) {
+  return (
+    <Text
+      accessibilityRole="link"
+      onPress={() => void yasalMetniAc(url)}
+      style={styles.yasalBaglanti}
+    >
+      {etiket}
+    </Text>
+  );
+}
 
 export default function LoginScreen() {
   const navigation = useNavigation();
@@ -64,15 +86,25 @@ export default function LoginScreen() {
   return (
     <AuthLayout
       title="Giriş yap"
-      intro="Araç profilin ve kayıtlı tercihlerin hesabına bağlı."
       footer={
-        <View style={styles.footerRow}>
-          <Text style={typeScale.subheadline}>Hesabın yok mu?</Text>
-          <Button
-            label="Hesap oluştur"
-            variant="quiet"
-            onPress={() => navigation.navigate('Register')}
-          />
+        // Apple 5.1.1(i): gizlilik politikası uygulama içinden kolay erişilebilir
+        // olmalı; bu ekran hem giriş hem misafir girişinin kapısı. KVKK aydınlatması
+        // bilgilendirme (rıza değil): "işlenir" deniyor, onay istenmiyor.
+        <View style={styles.altBilgi}>
+          <Text style={styles.yasalNot}>
+            Devam ederek <YasalBaglanti etiket="Kullanım Koşulları" url={KOSULLAR_URL} />
+            &apos;nı ve <YasalBaglanti etiket="Gizlilik Sözleşmesi" url={GIZLILIK_URL} />
+            &apos;ni kabul etmiş olursun; verilerin{' '}
+            <YasalBaglanti etiket="KVKK Aydınlatma Metni" url={KVKK_URL} />
+            &apos;ne göre işlenir.
+          </Text>
+          <Text
+            accessibilityRole="link"
+            onPress={() => void destekEpostasiAc()}
+            style={styles.destekBaglantisi}
+          >
+            Destekle iletişime geç
+          </Text>
         </View>
       }
     >
@@ -103,20 +135,6 @@ export default function LoginScreen() {
       </ListSection>
       {hata ? <Text style={styles.hata}>{hata}</Text> : null}
 
-      {/* Bağlantı rengi metin — hap değil (Apple giriş formu). */}
-      <PressableScale
-        feedback="icon"
-        haptic={false}
-        accessibilityRole="button"
-        disabled={busy}
-        onPress={() => void sifremiUnuttum()}
-        style={styles.baglanti}
-      >
-        <Text style={styles.baglantiMetni}>
-          {busy && islem === 'sifre' ? 'Gönderiliyor…' : 'Şifremi unuttum'}
-        </Text>
-      </PressableScale>
-
       <Button
         label="Giriş yap"
         size="lg"
@@ -125,6 +143,34 @@ export default function LoginScreen() {
         disabled={busy}
         onPress={gonder}
       />
+
+      {/* İki yan eylem tek satırda, düğmenin hemen altında: "Hesap oluştur" eskiden
+          ekranın en altındaydı (kullanıcı bildirdi). Bağlantı rengi metin — hap
+          değil (Apple giriş formu). */}
+      <View style={styles.baglantiSatiri}>
+        <PressableScale
+          feedback="icon"
+          haptic={false}
+          accessibilityRole="button"
+          disabled={busy}
+          onPress={() => void sifremiUnuttum()}
+          style={styles.baglanti}
+        >
+          <Text style={styles.baglantiMetni}>
+            {busy && islem === 'sifre' ? 'Gönderiliyor…' : 'Şifremi unuttum'}
+          </Text>
+        </PressableScale>
+        <PressableScale
+          feedback="icon"
+          haptic={false}
+          accessibilityRole="button"
+          disabled={busy}
+          onPress={() => navigation.navigate('Register')}
+          style={styles.baglanti}
+        >
+          <Text style={[styles.baglantiMetni, styles.baglantiVurgu]}>Hesap oluştur</Text>
+        </PressableScale>
+      </View>
 
       {/* Misafir girişi hesapsız kullanım DEĞİL: Firebase'in anonim
           oturumuyla gerçek bir uid alınıyor, çünkü veri katmanının tamamı
@@ -138,33 +184,29 @@ export default function LoginScreen() {
         loading={busy && islem === 'misafir'}
         onPress={() => void misafirGirisi()}
       />
-      <Text style={styles.misafirNot}>
-        Harita, istasyonlar ve rota hesabı misafir olarak kullanılabilir. Araç profili, puanlar ve
-        kayıtlı tercihler hesap gerektirir.
-      </Text>
-      <SupportEmailButton block disabled={busy} />
-
-      {/* Apple 5.1.1(i): gizlilik politikası uygulama içinden kolay
-          erişilebilir olmalı. Bu ekran hem giriş hem misafir girişinin
-          kapısı; bildirim ikisini de kapsıyor. KVKK aydınlatması bir onay
-          değil bilgilendirme — bu yüzden "işlenir" deniyor, rıza istenmiyor. */}
-      <View style={styles.yasal}>
-        <Text style={styles.yasalNot}>
-          Devam ederek Kullanım Koşulları&apos;nı ve Gizlilik Sözleşmesi&apos;ni kabul etmiş
-          olursun. Kişisel verilerin KVKK Aydınlatma Metni&apos;nde anlatıldığı şekilde işlenir.
-        </Text>
-        <LegalLinks compact />
-      </View>
     </AuthLayout>
   );
 }
 
 const styles = StyleSheet.create({
   hata: { ...typeScale.footnote, color: colors.danger, paddingHorizontal: spacing.lg },
-  baglanti: { alignSelf: 'center', minHeight: HIT_SLOP_MIN, justifyContent: 'center' },
+  baglantiSatiri: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.xs,
+  },
+  baglanti: { minHeight: HIT_SLOP_MIN, justifyContent: 'center' },
   baglantiMetni: { ...typeScale.body, color: colors.brand },
-  misafirNot: { ...typeScale.footnote, textAlign: 'center', marginTop: -spacing.xs },
-  footerRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  yasal: { gap: spacing.xs },
+  baglantiVurgu: { fontWeight: '600' },
+  altBilgi: { gap: spacing.xs, alignItems: 'center' },
   yasalNot: { ...typeScale.footnote, textAlign: 'center' },
+  // Alt çizgi bağlantıyı belli ediyor (marka yeşili küçük metinde yeterli kontrast vermiyor).
+  yasalBaglanti: { color: colors.ink, textDecorationLine: 'underline' },
+  destekBaglantisi: {
+    ...typeScale.caption,
+    color: colors.ink,
+    textDecorationLine: 'underline',
+    paddingVertical: spacing.xs,
+  },
 });
