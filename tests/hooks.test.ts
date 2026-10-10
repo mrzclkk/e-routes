@@ -365,6 +365,19 @@ test('useMapStations zoom 17de kümeleme yapmaz, iki ayrı istasyon döner', asy
   await hook.unmount();
 });
 
+test("useMapStations source (rota koridoru) verilince düşük zoom'da bile kümelemez", async () => {
+  // Aynı iki yakın istasyon: il verisiyle zoom 10'da tek kümeydi (yukarıdaki test); koridorda ayrı pin.
+  const viewport = sakaryaCercevesi(10);
+  const hook = await renderHook(
+    (v: MapViewport | null) => useMapStations(v, { source: sakaryaStations }),
+    viewport,
+  );
+  expect(hook.result.items.every((o) => o.kind === 'station')).toBe(true);
+  expect(hook.result.items.map((o) => o.id).sort()).toEqual(['a', 'b']);
+  expect(loadProvince).not.toHaveBeenCalled();
+  await hook.unmount();
+});
+
 test('useMapStations aynı iller içinde kaydırınca kümeleme indeksini yeniden kurmaz', async () => {
   vi.mocked(loadProvince).mockResolvedValue({ stations: sakaryaStations, source: 'cache' });
   const ilk = sakaryaCercevesi(12);
