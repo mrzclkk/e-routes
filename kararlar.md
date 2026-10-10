@@ -6169,3 +6169,23 @@ Senin katmanındaki dosyalara üç iş dokundu (hepsi `main`'de, ayrıntılar yu
 **Doğrulama:** `tests/stationClusters.test.ts` 13 test (kumele=false: düşük zoom'da kümelenmez, limit uygulanır), `tests/hooks.test.ts` +1 (source ile zoom 10'da iki istasyon ayrı pin; il yüklemesi yok), mutasyon denemesi: hook `kumele`'yi `true`'ya çevirince test kırılıyor. iPhone 17 Pro simülatörü (Maslak): açılış görünümünde (z≈15,0) küme yok, tüm istasyonlar tekil pin; Maslak → Taksim Meydanı rotası kuruldu: tüm rota boyunca küme balonu yok, koridor istasyonları tekil pin. **Görülen bedel:** rota tüm uzunluğuyla göründüğünde (z≈11–12) Etiler/Beşiktaş/Kabataş kesimlerinde pinler yığın hâlinde üst üste biniyor (kümeler tam bunun için vardı); açılış görünümünde de bazı pinler kısmen örtüşüyor. İstenirse alternatif: yalnız çok uzaklaşınca (örn. z < 12) kümelemek. **Denenmedi:** Android, gerçek telefon, sürüş ekranı (`NavScreen`) simülatörde (aynı hook, aynı seçenek), uzun şehirlerarası rota (250 pin sınırı).
 
 **Selim'e:** `RouteLayer.tsx` (satır ~61 "aynı kümeleme katmanıyla") ve `StationLayer.tsx` (`source` yorumu "kümelenir") yorumları artık yanlış; Mirza kendi katmanı dışında olduğu için dokunmadı, güncellenmeli. `StationLayer.etiketliZoom` (≥ 15) eşiği kümeleme eşiğine (14,9) çok yakın; 14,9–15 arası pinler etiketsiz.
+
+## 2026-10-11 — Rota koridorunda pin ayıklama: Android'de kasma ölçüldü ve giderildi (Mirza, kullanıcı istedi)
+
+**İstek:** "Android ve iOS için test et, her telefonda en optimize şekilde çalışsın." Önceki tur kümeyi kapattı (14,9) ve rota koridorunu hiç kümelemez yaptı; bunun performans bedeli ölçüldü.
+
+**Ölçüm A — kaç öğe çiziliyor (gerçek veri, uygulamanın kendi `queryMapItems` kodu, 4 ekran boyutu):** ana harita, kümeleme kapanırken (z14,9) İstanbul'da p95 ≈ 47–61, en kötü 74–94 pin (360×640 → 430×800); tablet (820×1100) p95 ≈ 127, en kötü 145. Bunlar ÜST SINIR: analiz kısıtlı (erişimi sınırlı) istasyonları da sayıyor, uygulama filtre ile gizliyor. Sorgu süresi p95 ≤ 0,17 ms — hesaplama sorun değil.
+
+**Ölçüm B — Android emülatörü (Pixel 9, debug), `dumpsys gfxinfo`, aynı kaydırma betiği:** ana harita Maslak, 31 pin: takılan kare %7,4 (medyan 16 ms). İstanbul→Ankara (449 km) rota önizlemesi, koridor 250 pin (üst sınır): **%49–62 takılma, medyan 31 ms, p99 101–450 ms**. Aynı rota, koridor pinleri kapalı: %3,4.
+
+**Neden:** kümesiz modda rota boyunca 250 pin (hepsi native bitmap) üst üste binip okunmayan bir zincire dönüyordu; maliyet pin başına native marker.
+
+**Çözüm:** `cakismaAyikla` (`src/services/stationClusters.ts`): kümesiz (rota koridoru) modda `KORIDOR_AYIKLAMA_BITIS_ZOOM` (15) altında birbirine `KORIDOR_PIN_ARALIGI_PT` (36 pt, pin çapı 30 pt) içindeki pinlerden yalnız en güçlü (`maxPowerKw`, boşsa en sona, eşitte kimlik) çizilir. Küme balonu YOK (kullanıcı isteği korundu); yaklaşınca (zoom ≥ 15) hepsi ayrı pin. Öncelik güce bağlı, merkeze uzaklığa değil: kaydırırken aynı pinler kalır, pin ekleme/çıkarma (her biri bitmap) en aza iner.
+
+**Sonuç (aynı rota, aynı betik, debug):** koridor 250 → 8 pin; takılan kare **%5,6 – %10,6, medyan 16 ms, p99 17 ms**. Kontrol: ayıklamayı geçici kapatınca (eşik 0) aynı rota yine %49–62 → kazanç ayıklamadan. (Bir ara ölçümde geçici günlük satırı yüzünden %46 görülmüştü; günlük kaldırıldı, günlüksüz yeniden ölçüldü.)
+
+**iOS:** simülatör, aynı kod yolu. Maslak→Kocaeli (103 km) rotasında 7 koridor pini, küme yok, okunaklı; ana harita 14,9 görünümünde küme yok. **iOS'ta kare hızı ÖLÇÜLMEDİ** (Instruments gerekir; simülatör sayıları gerçek cihazı yansıtmaz).
+
+**Test:** `tests/stationClusters.test.ts` +5 (güçlü kalır, bilinmeyen güç en sona, eşitlikte kimlik kararlı, aralığın dışındaki çift ikisi çizilir, bitiş zoom'unda ayıklama yok) ve kümeli modda ayıklama olmadığı; `tests/hooks.test.ts` koridor testleri güncellendi. Dört kapı temiz (549 test).
+
+**Bilinen sınır:** yoğun ama kısa rotalarda (z ≥ 15) ayıklama yok, hepsi çizilir (≤ 250 sınırı). Debug emülatör sayıları mutlak değil, ORAN anlamlı; Release telefonda daha iyi beklenir ama ölçülmedi. Aralık (36 pt) ve bitiş zoom'u (15) tek sabit; çok ayıklıyor ya da az ayıklıyorsa oradan ayarlanır.

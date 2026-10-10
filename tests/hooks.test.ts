@@ -365,16 +365,28 @@ test('useMapStations zoom 17de kümeleme yapmaz, iki ayrı istasyon döner', asy
   await hook.unmount();
 });
 
-test("useMapStations source (rota koridoru) verilince düşük zoom'da bile kümelemez", async () => {
-  // Aynı iki yakın istasyon: il verisiyle zoom 10'da tek kümeydi (yukarıdaki test); koridorda ayrı pin.
+test('useMapStations source (rota koridoru) verilince küme yapmaz, il yüklemez', async () => {
+  // Aynı iki yakın istasyon: il verisiyle zoom 10'da tek kümeydi (yukarıdaki test). Koridorda küme
+  // yok: uzaktan bakışta üst üste bindikleri için biri ayıklanır (ayrıntı: stationClusters testleri).
   const viewport = sakaryaCercevesi(10);
   const hook = await renderHook(
     (v: MapViewport | null) => useMapStations(v, { source: sakaryaStations }),
     viewport,
   );
   expect(hook.result.items.every((o) => o.kind === 'station')).toBe(true);
-  expect(hook.result.items.map((o) => o.id).sort()).toEqual(['a', 'b']);
+  expect(hook.result.items).toHaveLength(1);
   expect(loadProvince).not.toHaveBeenCalled();
+  await hook.unmount();
+});
+
+test('useMapStations source (rota koridoru) yakınlaşınca iki istasyonu da ayrı pin verir', async () => {
+  const viewport = sakaryaCercevesi(17);
+  const hook = await renderHook(
+    (v: MapViewport | null) => useMapStations(v, { source: sakaryaStations }),
+    viewport,
+  );
+  expect(hook.result.items.every((o) => o.kind === 'station')).toBe(true);
+  expect(hook.result.items.map((o) => o.id).sort()).toEqual(['a', 'b']);
   await hook.unmount();
 });
 

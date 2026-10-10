@@ -36,6 +36,18 @@ const SINIR_YAPRAK_TAVANI = 50;
  * kademeler onun tavanına (15) kadar kurulur; (OFF, tavan] aralığı zaten ham.
  */
 const KADEME_TAVANI = Math.ceil(CLUSTER_OFF_ZOOM);
+/**
+ * ROTA KORİDORU (kümesiz mod, `kumele = false`): üst üste binen pinler ayıklanır.
+ * Ölçüm (Android emülatörü, debug, 2026-10-10): İstanbul→Ankara rotasında kümesiz
+ * ham pin 250'ye (üst sınır) dayanıyor, kaydırmada kareler %68 takılıyordu
+ * (medyan 31 ms); ana haritadaki ~30 pinde %7. Pinler zaten üst üste basıp
+ * okunmayan bir zincire dönüşüyordu. Küme balonu geri GELMİYOR: birbirine
+ * `KORIDOR_PIN_ARALIGI_PT`'den yakın pinlerden yalnız en güçlüsü çizilir,
+ * yakınlaşınca ötekiler ayrı pin olarak çıkar.
+ */
+export const KORIDOR_PIN_ARALIGI_PT = 36;
+/** Bu yakınlıkta ve üstünde (ekran ≲ 1,5 km) koridorda ayıklama yok: hepsi gelir. */
+export const KORIDOR_AYIKLAMA_BITIS_ZOOM = 15;
 const VARSAYILAN_LIMIT = 250;
 
 type Ozellik = { stationId: string };
@@ -87,9 +99,10 @@ export function queryMapItems(
   viewport: MapViewport,
   limit = VARSAYILAN_LIMIT,
   /**
-   * `false`: hiçbir yakınlıkta kümeleme yok, çerçevedeki her istasyon ayrı döner.
-   * Rota koridoru bunu kullanıyor (kullanıcı: "rota üzerinde küme pin olmasın,
-   * istasyonlar direkt gözüksün"). `limit` yine merkeze en yakın N ile sınırlar.
+   * `false` (rota koridoru modu): hiçbir yakınlıkta KÜME yok (kullanıcı: "rota
+   * üzerinde küme pin olmasın, istasyonlar direkt gözüksün"); ama
+   * `KORIDOR_AYIKLAMA_BITIS_ZOOM`'un altında üst üste binen pinler ayıklanır
+   * (`cakismaAyikla`, performans). `limit` yine merkeze en yakın N ile sınırlar.
    */
   kumele = true,
 ): MapItem[] {
@@ -138,7 +151,15 @@ export function queryMapItems(
         ogeler.push({ kind: 'station', id: station.id, coords: station.coords, station });
     }
   }
-  return ogeler
+  // Koridor modu (kümesiz): uzaktan bakışta üst üste binen pinler ayıklanır.
+  const aday =
+    !kumele && yakinlik < KORIDOR_AYIKLAMA_BITIS_ZOOM
+      ? cakismaAyikla(
+          ogeler.filter((o): o is IstasyonOgesi => o.kind === 'station'),
+          yakinlik,
+        )
+      : ogeler;
+  return aday
     .map((o) => ({ o, d: distanceMeters(merkez, o.coords) }))
     .sort((a, b) => a.d - b.d)
     .slice(0, limit)
@@ -197,4 +218,49 @@ export function mergeProvinceItems(
     };
   }
   return gruplar.map(({ oge, ek }) => (ek > 0 ? { ...oge, label: `${oge.province} +${ek}` } : oge));
+}
+
+type IstasyonOgesi = Extract<MapItem, { kind: 'station' }>;
+
+/**
+ * Üst üste binen istasyon pinlerini ayıklar (koridor modu): öncelik sırasıyla
+ * (en yüksek `maxPowerKw`, boşsa en sona; eşitte kimlik) gidilip ekranda
+ * `aralikPt`'den yakın başka bir SEÇİLMİŞ pin yoksa tutulur. Öncelik merkeze
+ * uzaklığa DEĞİL güce bağlı: kaydırırken aynı pinler kalır, pin ekleyip çıkarma
+ * (her biri native bitmap) en aza iner. Hücre ızgarasıyla O(n).
+ */
+export function cakismaAyikla(
+  ogeler: readonly IstasyonOgesi[],
+  zoom: number,
+  aralikPt = KORIDOR_PIN_ARALIGI_PT,
+): IstasyonOgesi[] {
+  const dunya = 256 * 2 ** zoom;
+  const sirali = [...ogeler].sort(
+    (a, b) => (b.station.maxPowerKw ?? -1) - (a.station.maxPowerKw ?? -1) || (a.id < b.id ? -1 : 1),
+  );
+  const hucreler = new Map<string, { x: number; y: number }[]>();
+  const tutulan: IstasyonOgesi[] = [];
+  for (const oge of sirali) {
+    const { x, y } = ekranNoktasi(oge.coords, dunya);
+    const cx = Math.floor(x / aralikPt);
+    const cy = Math.floor(y / aralikPt);
+    let cakisiyor = false;
+    for (let dx = -1; dx <= 1 && !cakisiyor; dx++) {
+      for (let dy = -1; dy <= 1 && !cakisiyor; dy++) {
+        for (const p of hucreler.get(`${cx + dx}:${cy + dy}`) ?? []) {
+          if (Math.hypot(p.x - x, p.y - y) < aralikPt) {
+            cakisiyor = true;
+            break;
+          }
+        }
+      }
+    }
+    if (cakisiyor) continue;
+    const anahtar = `${cx}:${cy}`;
+    const liste = hucreler.get(anahtar);
+    if (liste) liste.push({ x, y });
+    else hucreler.set(anahtar, [{ x, y }]);
+    tutulan.push(oge);
+  }
+  return tutulan;
 }
