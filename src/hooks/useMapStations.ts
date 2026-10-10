@@ -18,7 +18,11 @@ export interface UseMapStationsOptions {
   category?: StationCategory;
   /** `category: 'compatible'` ve `onlyCompatible` için. REFERANSI STABİL geç. */
   vehicleConnectors?: readonly ConnectorType[];
-  /** Verilirse il yüklemesi yerine bu liste kümelenir (rota koridoru). STABİL geç. */
+  /**
+   * Verilirse il yüklemesi yerine bu liste çizilir (rota koridoru) ve KÜMELENMEZ:
+   * rota üstündeki istasyonlar her yakınlıkta tek tek pin olarak gelir (kullanıcı
+   * isteği, 2026-10-10). Sınır: çerçevedeki merkeze en yakın 250 istasyon. STABİL geç.
+   */
   source?: readonly Station[];
   /**
    * Yalnız `loading`/`error`/`scope` gerekiyor (ana ekranın durum çipi):
@@ -168,7 +172,7 @@ export function useMapStations(
       return { items: [], loading: false, error: null, zoom, scope: 'stations' };
     }
 
-    const items = queryMapItems(indeks, viewport);
+    const items = queryMapItems(indeks, viewport, undefined, !source);
 
     if (source) {
       return { items, loading: false, error: null, zoom, scope: 'stations' };
