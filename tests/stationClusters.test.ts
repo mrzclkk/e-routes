@@ -1,5 +1,10 @@
 import { expect, test } from 'vitest';
-import { buildStationIndex, queryMapItems } from '@/services/stationClusters';
+import {
+  buildStationIndex,
+  KORIDOR_AYIKLAMA_BITIS_ZOOM,
+  KORIDOR_PIN_ARALIGI_PT,
+  queryMapItems,
+} from '@/services/stationClusters';
 import { CLUSTER_OFF_ZOOM as KAPANIS } from '@/types';
 import type { MapViewport, Station } from '@/types';
 
@@ -95,21 +100,76 @@ test("küme dokununca yakınlaşılacak zoom kapanış zoom'unun tavanını aşm
   if (kume.kind === 'cluster') expect(kume.expansionZoom).toBeLessThanOrEqual(Math.ceil(KAPANIS));
 });
 
-test("kumele=false: düşük zoom'da bile kümelenmez, çerçevedeki her istasyon ayrı gelir", () => {
-  // Zoom 10'da normalde yakın üçlü tek kümeye girer (yukarıdaki test); rota koridorunda girmez.
+test("kumele=false: düşük zoom'da küme YOK; yakın üçlüden yalnız biri (ayıklama), uzak olan kalır", () => {
+  // Zoom 10'da normalde yakın üçlü tek kümeye girer (yukarıdaki test). Koridorda küme yok,
+  // ama üçü de birbirine 1 pt'den yakın: yalnız biri çizilir (üst üste bindiği için).
   const idx = buildStationIndex(istasyonlar);
   const cerc = cerceve(10, 40.76, 30.14);
   expect(queryMapItems(idx, cerc).some((o) => o.kind === 'cluster')).toBe(true);
   const ogeler = queryMapItems(idx, cerc, undefined, false);
   expect(ogeler.every((o) => o.kind === 'station')).toBe(true);
-  expect(ogeler.map((o) => o.id).sort()).toEqual(['a', 'b', 'c', 'uzak']);
+  expect(ogeler).toHaveLength(2);
+  expect(ogeler.some((o) => o.id === 'uzak')).toBe(true);
 });
 
 test('kumele=false: limit yine merkeze en yakın N ile sınırlar', () => {
   const idx = buildStationIndex(istasyonlar);
-  const ogeler = queryMapItems(idx, cerceve(10, 40.76, 30.14), 2, false);
+  const ogeler = queryMapItems(idx, cerceve(17, 40.76, 30.34), 2, false);
   expect(ogeler).toHaveLength(2);
   expect(ogeler.every((o) => o.kind === 'station')).toBe(true);
+});
+
+// Ayıklama testleri: iki istasyon aralıkPt ekran noktası arayla, öncelik = maxPowerKw.
+const ciftGuc = (
+  aralikPt: number,
+  zoom: number,
+  g1: number | null,
+  g2: number | null,
+  id1 = 'x',
+  id2 = 'y',
+) => {
+  const [x, y] = ciftIstasyon(aralikPt, zoom);
+  return [
+    { ...x, id: id1, maxPowerKw: g1 },
+    { ...y, id: id2, maxPowerKw: g2 },
+  ] as unknown as Station[];
+};
+const AYIKLAMA_ZOOMU = KORIDOR_AYIKLAMA_BITIS_ZOOM - 3;
+const koridor = (liste: Station[], z: number) =>
+  queryMapItems(buildStationIndex(liste), cerceve(z), undefined, false);
+
+test('koridor ayıklama: üst üste binen çiftte en güçlü olan kalır, zayıf olan gizlenir', () => {
+  const ogeler = koridor(ciftGuc(10, AYIKLAMA_ZOOMU, 22, 150, 'zayif', 'guclu'), AYIKLAMA_ZOOMU);
+  expect(ogeler.map((o) => o.id)).toEqual(['guclu']);
+});
+
+test('koridor ayıklama: gücü bilinmeyen en sona kalır; eşitlikte kimlik belirler (kararlı)', () => {
+  expect(
+    koridor(ciftGuc(10, AYIKLAMA_ZOOMU, null, 7, 'b', 'a'), AYIKLAMA_ZOOMU).map((o) => o.id),
+  ).toEqual(['a']);
+  expect(
+    koridor(ciftGuc(10, AYIKLAMA_ZOOMU, 50, 50, 'z', 'm'), AYIKLAMA_ZOOMU).map((o) => o.id),
+  ).toEqual(['m']);
+});
+
+test('koridor ayıklama: aralık eşiğinin dışındaki çift ikisi de çizilir', () => {
+  const ogeler = koridor(
+    ciftGuc(KORIDOR_PIN_ARALIGI_PT + 14, AYIKLAMA_ZOOMU, 22, 150),
+    AYIKLAMA_ZOOMU,
+  );
+  expect(ogeler).toHaveLength(2);
+});
+
+test("koridor ayıklama BİTİŞ zoom'unda ve üstünde yok: 10 pt arayla iki istasyon da çizilir", () => {
+  for (const z of [KORIDOR_AYIKLAMA_BITIS_ZOOM, KORIDOR_AYIKLAMA_BITIS_ZOOM + 1.5]) {
+    expect(koridor(ciftGuc(10, z, 22, 150), z), `zoom ${z}`).toHaveLength(2);
+  }
+});
+
+test('ayıklama yalnız koridor modunda: kümeli modda (kumele=true) küme olur, ayıklanmaz', () => {
+  const z = KAPANIS - 1;
+  const ogeler = queryMapItems(buildStationIndex(ciftGuc(10, z, 22, 150)), cerceve(z));
+  expect(ogeler.some((o) => o.kind === 'cluster')).toBe(true);
 });
 
 test('küme: expansionZoom kümeden büyük, küçük kümede bounds dolu', () => {
