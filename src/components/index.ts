@@ -30,7 +30,6 @@ export {
 export { secimSor, type SecimSecenegi } from '@/components/actionSheet';
 export { default as StationDetailContent } from '@/components/StationDetailContent';
 export {
-  default as LegalLinks,
   GIZLILIK_URL,
   GOOGLE_GIZLILIK_URL,
   GOOGLE_MAPS_SARTLARI_URL,

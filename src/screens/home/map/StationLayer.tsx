@@ -11,7 +11,10 @@ function kisaltIsim(ad: string, sinir = 18): string {
 type Props = {
   category?: StationCategory;
   vehicleConnectors?: readonly ConnectorType[];
-  /** Verilirse il yerine bu liste kümelenir (rota koridoru — `RouteLayer`). */
+  /**
+   * Verilirse il yerine bu liste çizilir (rota koridoru — `RouteLayer`);
+   * kümelenmez, her yakınlıkta tekil pin (`useMapStations`).
+   */
   source?: readonly Station[];
   selectedStationId?: string | null;
   onSelectStation: (station: Station) => void;
@@ -20,7 +23,7 @@ type Props = {
 /**
  * İstasyon kümeleme katmanı (V2, spec K7) — `MapView` çocuğu. Çerçeveye göre
  * tek istasyon / küme / il balonu çizer; dokunma sırasıyla kartı açar,
- * kümeyi/ili sınırına yakınlaştırır.
+ * kümeyi/ili sınırına yakınlaştırır. `source` verilirse kümeleme yok.
  */
 export default function StationLayer({
   category = 'all',
