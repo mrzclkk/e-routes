@@ -6132,7 +6132,7 @@ Senin katmanındaki dosyalara üç iş dokundu (hepsi `main`'de, ayrıntılar yu
 - **Kayıt ekranı sade:** tek onay kutusu "Kullanım Koşulları ve Gizlilik Sözleşmesi'ni kabul ediyorum"; örnek ad/e-posta metinlerinde kişi adı yok. Ortak `YasalBaglanti` `LegalLinks.tsx`'te (iç içe `Text` bağlantısı; kutuyu değiştirmez).
 - **Geri alınabilir iki ödün:** (1) onay satırından "uygunsuz içeriğin kaldırılıp hesabımın kapatılabileceğini biliyorum" cümlesi çıktı — App Review ekranda görünür uyarı isterse `RegisterScreen`'e `footnote` olarak geri ekle; (2) giriş ekranından misafir notu çıktı.
 - **Test edilmedi:** iPhone'da gerçek cihaz (Release derlemesi yenilenmedi); Android'de araç formu/hesap ayarları/puan ver klavyesi ve son kayıt onay satırı; gerçek hesap oluşturma.
-- **Not:** `LegalLinks` içindeki `compact` kipi ve varsayılan bileşen artık hiçbir ekranda kullanılmıyor (`YasalBaglanti` ve URL sabitleri kullanılıyor) — istersen sil.
+- **Not:** `LegalLinks` içindeki `compact` kipi ve varsayılan bileşen artık hiçbir ekranda kullanılmıyor (`YasalBaglanti` ve URL sabitleri kullanılıyor) — istersen sil. **→ Silindi (Selim, 2026-10-11):** varsayılan `LegalLinks` bileşeni ve `compact` kipi kaldırıldı; dosyada URL sabitleri, `yasalMetniAc` ve `YasalBaglanti` kaldı.
 
 ## 2026-10-10 — E-posta alanı tam görünsün (Mirza, kullanıcı bildirdi)
 
@@ -6168,7 +6168,7 @@ Senin katmanındaki dosyalara üç iş dokundu (hepsi `main`'de, ayrıntılar yu
 
 **Doğrulama:** `tests/stationClusters.test.ts` 13 test (kumele=false: düşük zoom'da kümelenmez, limit uygulanır), `tests/hooks.test.ts` +1 (source ile zoom 10'da iki istasyon ayrı pin; il yüklemesi yok), mutasyon denemesi: hook `kumele`'yi `true`'ya çevirince test kırılıyor. iPhone 17 Pro simülatörü (Maslak): açılış görünümünde (z≈15,0) küme yok, tüm istasyonlar tekil pin; Maslak → Taksim Meydanı rotası kuruldu: tüm rota boyunca küme balonu yok, koridor istasyonları tekil pin. **Görülen bedel:** rota tüm uzunluğuyla göründüğünde (z≈11–12) Etiler/Beşiktaş/Kabataş kesimlerinde pinler yığın hâlinde üst üste biniyor (kümeler tam bunun için vardı); açılış görünümünde de bazı pinler kısmen örtüşüyor. İstenirse alternatif: yalnız çok uzaklaşınca (örn. z < 12) kümelemek. **Denenmedi:** Android, gerçek telefon, sürüş ekranı (`NavScreen`) simülatörde (aynı hook, aynı seçenek), uzun şehirlerarası rota (250 pin sınırı).
 
-**Selim'e:** `RouteLayer.tsx` (satır ~61 "aynı kümeleme katmanıyla") ve `StationLayer.tsx` (`source` yorumu "kümelenir") yorumları artık yanlış; Mirza kendi katmanı dışında olduğu için dokunmadı, güncellenmeli. `StationLayer.etiketliZoom` (≥ 15) eşiği kümeleme eşiğine (14,9) çok yakın; 14,9–15 arası pinler etiketsiz.
+**Selim'e:** `RouteLayer.tsx` (satır ~61 "aynı kümeleme katmanıyla") ve `StationLayer.tsx` (`source` yorumu "kümelenir") yorumları artık yanlış; Mirza kendi katmanı dışında olduğu için dokunmadı, güncellenmeli. `StationLayer.etiketliZoom` (≥ 15) eşiği kümeleme eşiğine (14,9) çok yakın; 14,9–15 arası pinler etiketsiz. **→ Yorumlar güncellendi (Selim, 2026-10-11);** etiket eşiğine dokunulmadı (`CLUSTER_OFF_ZOOM` yorumu yakınlığı kasıtlı sayıyor).
 
 ## 2026-10-11 — Rota koridorunda pin ayıklama: Android'de kasma ölçüldü ve giderildi (Mirza, kullanıcı istedi)
 
