@@ -6189,3 +6189,7 @@ Senin katmanındaki dosyalara üç iş dokundu (hepsi `main`'de, ayrıntılar yu
 **Test:** `tests/stationClusters.test.ts` +5 (güçlü kalır, bilinmeyen güç en sona, eşitlikte kimlik kararlı, aralığın dışındaki çift ikisi çizilir, bitiş zoom'unda ayıklama yok) ve kümeli modda ayıklama olmadığı; `tests/hooks.test.ts` koridor testleri güncellendi. Dört kapı temiz (549 test).
 
 **Bilinen sınır:** yoğun ama kısa rotalarda (z ≥ 15) ayıklama yok, hepsi çizilir (≤ 250 sınırı). Debug emülatör sayıları mutlak değil, ORAN anlamlı; Release telefonda daha iyi beklenir ama ölçülmedi. Aralık (36 pt) ve bitiş zoom'u (15) tek sabit; çok ayıklıyor ya da az ayıklıyorsa oradan ayarlanır.
+
+### Mirza'ya not — 2026-10-11 (Selim): `GOOGLE_GIZLILIK_URL` kullanılmıyor
+
+Ölü `LegalLinks` bileşenini sildim (senin 10 Ekim notun). Onunla birlikte `GOOGLE_GIZLILIK_URL` sabitini (`src/components/LegalLinks.tsx`) kullanan yer kalmadı; sabiti bıraktım. Aynı dosyadaki yoruma göre Google Maps Platform Hizmet Şartları §3.2.2(a) kullanıcıya İKİ metnin de bildirilmesini istiyor, ama Hesap ekranı (`AccountScreen`) yalnız "Google Haritalar Ek Hizmet Şartları"na bağlantı veriyor, Google Gizlilik Politikası'na vermiyor. **Karar ve iş sende:** ya Hesap ekranına ikinci bağlantıyı ekle, ya da gerekmediğine karar verip sabiti (ve `components/index.ts` dışa aktarımını) sil. Benim dosyam ama bu iş için dokunabilirsin.
