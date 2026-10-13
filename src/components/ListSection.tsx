@@ -7,6 +7,12 @@ type Props = {
   /** Kartın altındaki gri açıklama. */
   footer?: string;
   style?: StyleProp<ViewStyle>;
+  /**
+   * Gece sürüşü: koyu kart + açık metin. Satırlara (`ListRow koyu`) kendiliğinden
+   * geçer. Beyaz kart koyu cam sayfanın üstünde göz alıyordu (kullanıcı bildirdi).
+   * Yalnız `NavScreen` veriyor; vermeyen çağıranlar değişmez.
+   */
+  koyu?: boolean;
 };
 
 /**
@@ -15,19 +21,23 @@ type Props = {
  * İlk satıra `first` geçer ki üstünde ayraç çizilmesin; ayraçları satırlar
  * kendisi çiziyor (ikon genişliği kadar içeriden başlaması için).
  */
-export default function ListSection({ children, footer, style }: Props) {
+export default function ListSection({ children, footer, style, koyu = false }: Props) {
   // Önce geçerli öğeleri süz, sonra sıraya göre `first` ver — dışarıdaki bir
   // değişkeni `map` içinde değiştirmek React Compiler'ın saflık kuralına takılıyor.
+  // `koyu` yalnız açıkken geçiyor: `ListRow` dışı çocuklara fazladan prop gitmesin.
   const satirlar = Children.toArray(children)
     .filter(isValidElement)
     .map((cocuk, i) =>
-      cloneElement(cocuk as ReactElement<{ first?: boolean }>, { first: i === 0 }),
+      cloneElement(
+        cocuk as ReactElement<{ first?: boolean; koyu?: boolean }>,
+        koyu ? { first: i === 0, koyu } : { first: i === 0 },
+      ),
     );
 
   return (
     <View style={style}>
-      <View style={styles.kart}>{satirlar}</View>
-      {footer ? <Text style={styles.dipnot}>{footer}</Text> : null}
+      <View style={[styles.kart, koyu && styles.kartKoyu]}>{satirlar}</View>
+      {footer ? <Text style={[styles.dipnot, koyu && styles.dipnotKoyu]}>{footer}</Text> : null}
     </View>
   );
 }
@@ -77,9 +87,11 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
     overflow: 'hidden',
   },
+  kartKoyu: { backgroundColor: colors.surfaceDark },
   dipnot: {
     ...typeScale.footnote,
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.sm,
   },
+  dipnotKoyu: { color: colors.onInkSoft },
 });
