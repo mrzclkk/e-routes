@@ -920,6 +920,7 @@ olmayan, sonradan doğan dosyalar:
 | `LoginScreen`, `RegisterScreen`, `AuthLayout`, `LegalLinks` (sadeleştirme)                                                                                  | Selim              | **Selim**        | 2026-10-10 giriş/kayıt ekranı sadeleştirme: Mirza (kullanıcı istedi) `LoginScreen` ve `RegisterScreen` düzenini yeniden kurdu, `AuthLayout`'ta `intro` isteğe bağlı oldu, `LegalLinks.tsx`'e ortak `YasalBaglanti` eklendi. Sahiplik Selim'de kalıyor, Selim'e haber verilmeli. Ayrıntı: "2026-10-10 — Giriş ekranı sadeleştirildi".                                                                                                                                                                 |
 | `ListRow`, `ListInputRow` (e-posta genişliği)                                                                                                               | Selim              | **Selim**        | 2026-10-10 giriş/kayıt/ayarlarda e-posta alanı: Mirza (kullanıcı bildirdi) `ListRow`'a isteğe bağlı `titleFit` ekledi, `ListInputRow` kullanıyor. Sahiplik Selim'de kalıyor, Selim'e haber verilmeli. Ayrıntı: "2026-10-10 — E-posta alanı tam görünsün".                                                                                                                                                                                                                                            |
 | `NavScreen`, `ListSection`, `ListRow`, `theme` (gece listesi), `utils/surusKamerasi` (yeni)                                                                 | Selim / Mirza      | **Mirza**        | 2026-10-13 sürüş ekranı: Selim (kullanıcı "konum tuşu ilk basışta çalışmıyor, gece listesi beyaz" dedi) konum tuşunu ana ekrandaki üç kipli döngüye çevirdi, iOS'ta kamera takibini tek `animateCamera`'ya indirdi, `ListSection`/`ListRow`'a `koyu` ekledi. `NavScreen` Mirza'nın katmanı, sahiplik onda kalıyor, Mirza'ya haber verilmeli. Ayrıntı: "2026-10-13 — Sürüş ekranı konum tuşu".                                                                                                        |
+| `src/services/*`, `src/hooks/*`, `src/config/env.ts`, `package.json` (ölü kod temizliği)                                                                    | Selim / Mirza      | **Mirza**        | 2026-10-13 ölü kod ve güvenlik taraması: Selim (kullanıcı "gereksiz/ölü kod, güvenlik açığı olmasın" dedi) kullanılmayan servis/hook fonksiyonlarını sildi, `env.ts`'den ölü alanı kaldırdı, iki paketi çıkarıp güvenlik yamalarını işledi. Davranış değişmedi. Mirza'ya haber verilmeli. Ayrıntı: "2026-10-13 — Ölü kod ve güvenlik taraması".                                                                                                                                                      |
 
 Hatırlatma: `src/types/` tiplerini **Mirza tanımlar**, Selim sadece kullanır.
 
@@ -6218,3 +6219,41 @@ Senin katmanındaki dosyalara üç iş dokundu (hepsi `main`'de, ayrıntılar yu
 **Doğrulanmadı:** Android (emülatör açılmadı; Android dalı zaten tek çağrıydı, davranışı değişmedi — yalnız bağımlılık dizisi `kameraYonu`ya geçti). Gece "Vardınız" kartı (varışa gidilmedi, yalnız aynı bileşenin liste hâli görüldü). Gerçek cihazda GPS (simülatör düzgün bir akış veriyor, gerçek GPS'te yön gürültüsü olabilir). Pusula aşamalarında (`toRoute`/`offRoute`) iOS'ta yön artık anlık `setCamera` değil animasyonlu `animateCamera` ile dönüyor; kısa süreli takılma olursa yön için `useCompassHeading`'in eşiği büyütülebilir.
 
 **Mirza'ya not:** `NavScreen` senin katmanın; kamera effect'leri ve konum tuşu değişti (yukarıdaki sahiplik tablosuna satır eklendi). Yeni bir kamera çağrısı eklerken tek `animateCamera` kuralını koru.
+
+## 2026-10-13 — Ölü kod ve güvenlik taraması (Selim, kullanıcı istedi)
+
+**İstek:** "Gereksiz kodları tara; ölü kod, güvenlik açığı vs. olmasın."
+
+**Yöntem:** `knip` (kullanılmayan dosya/export/bağımlılık), `tsc --noUnusedLocals --noUnusedParameters`, kimlik bazlı `grep` doğrulaması (knip'in "kullanılmıyor" dediği her şey tek tek aranıp barrel dışında kullanıcı olup olmadığına bakıldı), `npm audit`, takipli dosyalarda gizli anahtar taraması, `firestore.rules` ve `app.config.ts` okuması, URL kurma/`Linking.openURL`/`eval` kalıpları.
+
+**Silinen ölü kod (kullanıcısı yoktu, davranış değişmedi):**
+
+- Bileşenler: `Badge`, `Input`, `MapAppButtons`; `SupportEmailButton`'ın düğmesi (yalnız `destekEpostasiAc`/`SUPPORT_EMAIL` kullanılıyordu → `components/destekEpostasiAc.ts`'e taşındı).
+- Hook'lar: `useAreaStations` (+ `filterToViewport`, `Region`, 5 test — üretimde `useMapStations` kullanılıyor), `usePlaceSearch` (yerini `useUnifiedSearch` almıştı), `useVehicle`.
+- Servis/veri: `isFirebaseConfigured`, `getUserProfile`, `listVehicles`, `requestsUsedToday`, `VEHICLE_MAKES`, `modelsForMake` (veri dosyasındaki kopya; hook kendi türevini kullanıyor), `sonYerEkle`/`sonIstasyonEkle` (v1 yazıcıları; v1 anahtarları artık yalnız ilk açılışta okunup `recents:v2`'ye birleştirilir), `SORT_PREFERENCES`/`SORT_PREFERENCE_LABELS`, `env.googleMapsIosConfigured`.
+- Script: `scripts/scanGoogleStations.ts` (yalnız `throw` eden devre dışı taslak; politika CLAUDE.md'de duruyor).
+- Bağımlılıklar: `@react-navigation/bottom-tabs` (hiçbir yerde import edilmiyordu, glass tab denemesinden kalmış), `@types/supercluster` (supercluster 9 kendi tiplerini getiriyor).
+- Yalnız belge: `.env.example`'a `GOOGLE_PLACES_API_KEY` eklendi (`scripts/geocodeEpdk.ts` okuyor, listede yoktu); CLAUDE.md'deki `useAreaStations`/`scanGoogleStations` anmaları güncellendi.
+
+**Bilerek bırakılanlar:**
+
+- `@shopify/flash-list`: knip "kullanılmıyor" diyor ama `@gorhom/bottom-sheet`'in `BottomSheetFlashList`'i peer olarak ister (`StationListPanel`, `RouteStationsPanel` kullanıyor).
+- `scripts/applyEpdkAccess.ts`: npm script'i yok ama `match-epdk` akışının belgelenmiş ikinci adımı.
+- `GOOGLE_GIZLILIK_URL`: ayrı karar bekliyor (2026-10-11 "Mirza'ya not").
+- Barrel (`services/index.ts` vb.) yeniden dışa aktarımları ve yalnız dosya içinde kullanılan `export`'lar (ör. `HARITA_KENARI`): ölü kod değil, dışa açık yüzey; knip gürültüsü.
+- Eski belgeler (`docs/perf-rota-olusturma-2026-09-09.md` vb.) tarihsel, silinen sembollere atıf yapıyor; düzeltilmedi.
+
+**Güvenlik bulguları:**
+
+1. **Gizli anahtar:** takipli dosyalarda yok; `.env`, `*.pem`, `*.p8`, `scripts/.credentials/` `.gitignore`'da. İyi.
+2. **Firestore kuralları:** varsayılan kapalı, alan beyaz listeli, sahiplik yoldan çıkıyor, misafir yazamıyor, `serverTimestamp` zorunlu, collection-group listesi `userId == auth.uid` ile kısıtlı. Değişiklik gerekmedi.
+3. **`app.config.ts`:** `allowBackup: false`, gereksiz Android izinleri bloklu, arka plan konumu kapalı, şifreleme beyanı doğru. Not: `withUserScriptSandboxingDisabled` plugin'i Xcode "User Script Sandboxing"i kapatıyor (build zamanı sertleştirmesi; "module map file not found" hatası için bilinçli) — kabul edilmiş risk, yalnız derleme makinesini etkiler.
+4. **İstemci kodu:** `eval`/`innerHTML` yok; dış URL'lerde (`directionsUrl`, TomTom, `mailto`) kullanıcı girdisi `encodeURIComponent`'ten geçiyor; `Linking.openURL` yalnız sabit/kurulmuş URL alıyor; günlükte (`console.warn`) kişisel veri yok.
+5. **`npm audit`: 43 → 37** (kritik 1 → 0, yüksek 26 → 24). Düzeltilen (bu sürümde, `npm update` ile YALNIZ ilgili paketler, `audit fix` bütün ağacı oynattığı için kullanılmadı): `shell-quote` 1.10→1.12 (**kritik**, komut enjeksiyonu; dev sunucusu zincirinde), `brace-expansion`, `source-map-js`, `decode-uri-component`+`query-string` (`@react-navigation/core` 7.21.13→7.23.0 ile kalktı; derin bağlantı çözümlemesinde DoS).
+   **Kalan 37**: hepsi Expo/React Native/Metro araç zinciri (`@expo/cli`, `metro*`, `node-forge` ← kod imzalama sertifikaları, `xcode`/`uuid` ← config plugin'leri) ya da `firebase`'in Node'da kullandığı `@grpc/grpc-js`. Uygulama paketine girmiyorlar (RN'de Firestore WebChannel kullanır, grpc-js değil) ve `npm audit`'in önerdiği "düzeltme" `expo@44` / `react-native@0.72` gibi **eski sürüme düşmek**; Expo SDK matrisini bozar (CLAUDE.md → "Sürümleri elle yükseltme"). Çözüm: sonraki Expo SDK yaması + `npx expo install --fix`.
+6. **Sürüm kayması (düzeltilmedi, haberdar et):** `npx expo install --check` → `expo-navigation-bar` 57.0.2 (beklenen ~57.0.3), `expo-splash-screen` 57.0.9 (~57.0.10), `react-native-worklets` 0.10.2 (beklenen 0.10.1). Bu paketler native; değiştirmek yeni iOS/Android derlemesi ister, bu işin kapsamı dışında.
+7. **Yerel `.env` (repoda değil):** Selim'in makinesindeki `.env`'de artık okunmayan `EXPO_PUBLIC_GOOGLE_DIRECTIONS_API_KEY` ve `GOOGLE_PLACES_API_KEY` duruyor. Directions kaldırıldı (kod okumuyor, pakete girmiyor), ama anahtar Google Cloud'da hâlâ geçerli: **kullanılmıyorsa silinmeli ya da kısıtlanmalı**.
+
+**Doğrulama:** `typecheck`, `lint` (kullanılmayan import dahil), `format:check`, `test` 550/550; `expo export` iOS + Android paketleri derlendi (bütün import'lar çözülüyor); iOS simülatöründe açılış, istasyon detayı, hesap sayfası, araçlar listesi, araç ekleme formu ve marka seçici (yeni `@react-navigation/core` ile) elle gezildi.
+
+**Mirza'ya not:** `src/services`, `src/hooks`, `src/config/env.ts` senin katmanın; silinenlerin hiçbirinin kullanıcısı yoktu (knip + grep). Yeni bir servis fonksiyonu eklerken barrel'a eklemeden önce gerçekten kullanıldığından emin ol; kullanılmayan "olur da lazım olur" fonksiyonları buraya birikiyordu.
