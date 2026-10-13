@@ -315,11 +315,3 @@ export const VEHICLE_CATALOG: readonly VehicleModel[] = [
     connectorTypes: AC_DC_STANDART,
   },
 ] as const;
-
-/** Marka adları, katalogdaki sırayla, tekrarsız — seçici bu sırayı gösteriyor. */
-export const VEHICLE_MAKES: readonly string[] = [...new Set(VEHICLE_CATALOG.map((v) => v.make))];
-
-/** Bir markanın modelleri, katalogdaki sırayla. */
-export function modelsForMake(make: string): VehicleModel[] {
-  return VEHICLE_CATALOG.filter((v) => v.make === make);
-}

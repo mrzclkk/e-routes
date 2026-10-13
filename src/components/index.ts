@@ -1,14 +1,11 @@
 export { default as BackButton } from '@/components/BackButton';
-export { default as Badge } from '@/components/Badge';
 export { default as Button } from '@/components/Button';
 export { default as Card } from '@/components/Card';
 export { default as GlassSurface } from '@/components/Glass';
-export { default as Input } from '@/components/Input';
 export { default as KlavyeBitti, useKlavyeBitti } from '@/components/KlavyeBitti';
 export { default as ListInputRow } from '@/components/ListInputRow';
 export { default as LoadingOverlay } from '@/components/LoadingOverlay';
 export { default as ManeuverBanner } from '@/components/ManeuverBanner';
-export { default as MapAppButtons } from '@/components/MapAppButtons';
 export { default as ProvincePicker, type ProvinceSelection } from '@/components/ProvincePicker';
 export { default as RouteStartDot } from '@/components/RouteStartDot';
 export { default as RouteEndPin } from '@/components/RouteEndPin';
@@ -22,11 +19,7 @@ export {
 } from '@/components/SortableRows';
 export { default as Sheet } from '@/components/Sheet';
 export { default as StarRating } from '@/components/StarRating';
-export {
-  default as SupportEmailButton,
-  destekEpostasiAc,
-  SUPPORT_EMAIL,
-} from '@/components/SupportEmailButton';
+export { destekEpostasiAc, SUPPORT_EMAIL } from '@/components/destekEpostasiAc';
 export { secimSor, type SecimSecenegi } from '@/components/actionSheet';
 export { default as StationDetailContent } from '@/components/StationDetailContent';
 export {

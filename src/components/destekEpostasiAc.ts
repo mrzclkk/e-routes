@@ -1,19 +1,13 @@
 import { Linking, Platform } from 'react-native';
 import * as MailComposer from 'expo-mail-composer';
-import Button from '@/components/Button';
 import { destekMailtoAdresi } from '@/utils/destekEposta';
 import { uyariGoster } from '@/utils/uyari';
 
 export const SUPPORT_EMAIL = 'eroute.dev@gmail.com';
 
-type Props = {
-  block?: boolean;
-  disabled?: boolean;
-};
-
 /**
  * Destek e-postasını açar: iOS'ta native e-posta oluşturma ekranı, Android'de cihazın
- * e-posta uygulaması. V2'de liste satırları da (Hesap sayfası "Destek", istasyon kartı
+ * e-posta uygulaması. Liste satırları (Hesap sayfası "Destek", giriş ekranı, istasyon kartı
  * "Sorun bildir") bunu çağırıyor.
  *
  * ANDROID `Linking.openURL(mailto:…)`, `MailComposer.composeAsync` DEĞİL (Android son
@@ -44,19 +38,4 @@ export async function destekEpostasiAc(konu = 'E-Route destek'): Promise<void> {
   } catch {
     uyariGoster('Destek', `Bize ${SUPPORT_EMAIL} adresinden ulaşabilirsin.`);
   }
-}
-
-/** iOS'un native e-posta oluşturma ekranını açan ortak destek eylemi. */
-export default function SupportEmailButton({ block = false, disabled = false }: Props) {
-  const open = () => destekEpostasiAc();
-
-  return (
-    <Button
-      label="Destekle iletişime geç"
-      variant="secondary"
-      block={block}
-      disabled={disabled}
-      onPress={() => void open()}
-    />
-  );
 }

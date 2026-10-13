@@ -6,12 +6,7 @@
  * ekrandan değil, buradan başlanır.
  */
 export type { SortPreference, UserProfile, UserProfileInput, UserProfilePatch } from '@/types/user';
-export {
-  DISPLAY_NAME_MAX_LENGTH,
-  SORT_PREFERENCES,
-  SORT_PREFERENCE_LABELS,
-  validateDisplayName,
-} from '@/types/user';
+export { DISPLAY_NAME_MAX_LENGTH, validateDisplayName } from '@/types/user';
 
 export type { ConnectorType, Vehicle, VehicleInput, VehiclePatch } from '@/types/vehicle';
 export { CONNECTOR_INFO, CONNECTOR_TYPES, VEHICLE_LIMITS, validateVehicle } from '@/types/vehicle';

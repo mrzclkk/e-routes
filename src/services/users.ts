@@ -2,7 +2,6 @@ import {
   collection,
   collectionGroup,
   doc,
-  getDoc,
   getDocs,
   onSnapshot,
   query,
@@ -111,10 +110,6 @@ function fallbackProfile(uid: string, input: UserProfileInput): UserProfile {
     createdAt: now,
     updatedAt: now,
   };
-}
-
-export async function getUserProfile(uid: string): Promise<UserProfile | null> {
-  return fromDoc(await getDoc(userRef(uid)));
 }
 
 export async function updateUserProfile(uid: string, patch: UserProfilePatch): Promise<void> {

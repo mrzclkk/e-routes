@@ -223,8 +223,3 @@ export async function fetchAvailability(
   requestCount += 1;
   return tomtom.fetchAvailability(station.availabilityId).catch(() => null);
 }
-
-/** Hata ayıklama ve testler için: bugünkü istek sayısı. */
-export function requestsUsedToday(): number {
-  return requestCount;
-}

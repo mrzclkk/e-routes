@@ -127,17 +127,3 @@ export function useVehicles(): UseVehiclesResult {
     clearError,
   };
 }
-
-/**
- * Tek bir aracı seçer — düzenleme ekranı için.
- *
- * Ayrı bir Firestore okuması yapmıyor: liste zaten canlı dinleniyor, aynı
- * veriyi ikinci kez çekmek boşuna istek olurdu.
- */
-export function useVehicle(vehicleId: string | null | undefined): Vehicle | null {
-  const { vehicles } = useVehicles();
-  return useMemo(
-    () => vehicles.find((vehicle) => vehicle.id === vehicleId) ?? null,
-    [vehicles, vehicleId],
-  );
-}
