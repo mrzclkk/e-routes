@@ -1,7 +1,6 @@
 import {
   collection,
   doc,
-  getDocs,
   onSnapshot,
   orderBy,
   query,
@@ -180,12 +179,6 @@ export async function deleteVehicle(
       });
     }
   });
-}
-
-/** Tek seferlik okuma. Ekranlar genelde `subscribeToVehicles` kullanmalı. */
-export async function listVehicles(uid: string): Promise<Vehicle[]> {
-  const snapshot = await getDocs(query(vehiclesRef(uid), orderBy('createdAt', 'asc')));
-  return snapshot.docs.map((item) => fromDoc(item, uid));
 }
 
 /**

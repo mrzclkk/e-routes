@@ -33,26 +33,14 @@ async function yaz<T>(anahtar: string, liste: T[]): Promise<void> {
   }
 }
 
-export function sonYerleriYukle(): Promise<PlaceResult[]> {
+// v1 anahtarları artık YALNIZ okunuyor (ilk açılışta `recents:v2`'ye bir kez
+// birleştirilir) ve temizlenirken siliniyor; yeni kayıt hep `recents:v2`'ye yazılır.
+function sonYerleriYukle(): Promise<PlaceResult[]> {
   return yukle<PlaceResult>(YER_ANAHTARI);
 }
 
-export async function sonYerEkle(yer: PlaceResult): Promise<PlaceResult[]> {
-  const mevcut = await sonYerleriYukle();
-  const guncel = [yer, ...mevcut.filter((y) => y.id !== yer.id)].slice(0, EN_FAZLA);
-  await yaz(YER_ANAHTARI, guncel);
-  return guncel;
-}
-
-export function sonIstasyonlariYukle(): Promise<Station[]> {
+function sonIstasyonlariYukle(): Promise<Station[]> {
   return yukle<Station>(ISTASYON_ANAHTARI);
-}
-
-export async function sonIstasyonEkle(istasyon: Station): Promise<Station[]> {
-  const mevcut = await sonIstasyonlariYukle();
-  const guncel = [istasyon, ...mevcut.filter((s) => s.id !== istasyon.id)].slice(0, EN_FAZLA);
-  await yaz(ISTASYON_ANAHTARI, guncel);
-  return guncel;
 }
 
 /*
@@ -61,8 +49,7 @@ export async function sonIstasyonEkle(istasyon: Station): Promise<Station[]> {
  * Tek arama kutusu hem istasyon hem yer aradığı için tek liste: en yeni başta,
  * satırın ikonu türünü söylüyor. v1'in iki ayrı listesi ilk okumada bir kez
  * birleştirilip yeni anahtara yazılıyor (önce istasyonlar — v1'de zaman damgası
- * yoktu, gerçek sıra bilinmiyor). Eski iki anahtar B10'a kadar v1 ekranları
- * için duruyor.
+ * yoktu, gerçek sıra bilinmiyor). Eski iki anahtar yalnız bu geçiş için okunuyor.
  */
 
 const BIRLESIK_ANAHTAR = 'recents:v2';

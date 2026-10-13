@@ -108,12 +108,3 @@ export function getDb(): Firestore {
   }
   return cachedDb;
 }
-
-/**
- * `.env` dolu mu? Ekranların "Firebase yapılandırılmamış" durumunu, hata
- * fırlatmadan önce sorabilmesi için.
- */
-export function isFirebaseConfigured(): boolean {
-  const { firebase } = env;
-  return Boolean(firebase.apiKey && firebase.projectId && firebase.appId);
-}
