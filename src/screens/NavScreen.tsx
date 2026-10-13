@@ -63,6 +63,13 @@ import {
 } from '@/utils/navGuide';
 import { yumusatPolyline } from '@/utils/polylineYumusat';
 import {
+  SURUS_EGIMI,
+  SURUS_ZOOM,
+  sonrakiSurusTakibi,
+  surusKamerasi,
+  type SurusTakibi,
+} from '@/utils/surusKamerasi';
+import {
   colors,
   dokunmaPayi,
   elevation,
@@ -73,8 +80,6 @@ import {
   type as typeScale,
 } from '@/theme';
 
-const NAV_ZOOM = 17;
-const NAV_PITCH = 45;
 /** İzin var ama bu süre boyunca hiç sabit gelmediyse "Konum gerekli" kartı. */
 const KONUM_BEKLEME_MS = 8000;
 /** Listedeki "Durağa ekle" ikonunun boyutu. */
@@ -197,7 +202,9 @@ function NavRehber({
 
   const [cekmeceAcik, setCekmeceAcik] = useState(false);
   const [cikisSor, setCikisSor] = useState(false);
-  const [takip, setTakip] = useState(true);
+  // Konum tuşunun kipi (ana ekrandaki `TrackingMode` ile aynı üç durum, bkz.
+  // `@/utils/surusKamerasi`). Sürüş gidiş yönüne dönük takiple başlar.
+  const [takip, setTakip] = useState<SurusTakibi>('heading');
   // Gece mi: saat render'da OKUNMAZ (saf değil) — tembel başlangıç + aralıkla
   // tazeleme. Gün doğumu/batımı dakikalarca yaklaşmaz, 5 dk fazlasıyla sık.
   const [simdiMs, setSimdiMs] = useState(() => Date.now());
@@ -323,54 +330,45 @@ function NavRehber({
     ilerlemeRef.current = guide.progressMeters;
   }, [guide.progressMeters]);
 
-  // Takip kilidi açıkken kamerayı her guide değişiminde konuma + yöne taşı.
-  // Render sırasında DEĞİL — `mapRef.current` bir yan etki, effect'e ait.
+  // Takip açıkken (`heading` ya da `follow`) kamerayı her konum ya da yön
+  // değişiminde TEK `animateCamera` çağrısıyla taşı: merkez + yön + eğim + zoom
+  // birlikte. Render sırasında DEĞİL — `mapRef.current` bir yan etki, effect'e ait.
+  //
+  // Neden tek çağrı, neden `setCamera` yok (iOS ve Android AYNI): react-native-maps
+  // yeni mimaride `setCamera`'yı `[GMSMapView setCamera:]` ile ANINDA uyguluyor,
+  // eksik alanları haritanın O ANKİ (animasyon ortası) kamerasından dolduruyor.
+  // Aynı render'da önce `animateCamera(merkez)`, ardından `setCamera({heading})`
+  // gelirse ikincisi birincisini iptal edip kamerayı eski merkezde bırakıyordu:
+  // sürüşte harita yön olarak dönüyor ama konumu takip etmiyor, sürücü ekranın
+  // kenarına kayıyordu (simülatörde `simctl location start` ile yeniden üretildi,
+  // 2026-10-13; Android'de aynı hata 2026-10-07'de bulunmuş ve tek çağrıyla
+  // çözülmüştü). Aynı sebep "konuma dön" tuşunu da ilk dokunuşta bozuyordu
+  // (kararlar.md → "2026-09-15 — Rota ekranı 'konumuma dön'").
+  //
+  // KİP (`takip`) bağımlılıklarda YOK, bilerek: kip değişimini `konumTusu`
+  // uyguluyor. `takip` bağımlılıkta olsaydı tuşa basınca effect ayrıca
+  // çalışırdı; kuzeye kilitli kipte ise yön bağımlılığı sabit 0 (`kameraYonu`),
+  // gidiş yönü değişince effect boşuna çalışmasın. Effect gövdesindeki `takip`
+  // o render'ın değeri — bayat değil, güncel.
   //
   // Süre 400ms: `watchCoords` `distanceInterval: 10` ile geliyor, sürüş
   // hızında (özellikle şehir içi 40-60 km/s) bu iki okuma arasını genelde
   // 700-900ms yapar ama garanti değil — okumalar 700ms'den sık gelirse bir
   // önceki animasyon YARIDA kesilip yenisi o an bulunduğu ARA konumdan
   // başlar; bu üst üste binme haritanın sürekli "kayması"/geri sıçraması
-  // gibi görünüyordu (pusula yönünde de aynı sebep vardı, bkz.
-  // `useCompassHeading` — orada eşik + anlık `setCamera`'yla çözüldü). Burada
-  // konum yönü de aynı yolla çözülemez (eşiklemek konumu ATLAMAK olur), o
-  // yüzden süre kısaltılıp gerçek okuma aralığının altına çekildi: animasyon
-  // neredeyse her zaman bir sonraki okuma gelmeden BİTER, üst üste binmez.
+  // gibi görünüyordu. Süre kısaltılıp gerçek okuma aralığının altına çekildi:
+  // animasyon neredeyse her zaman bir sonraki okuma gelmeden BİTER.
+  const kameraYonu = takip === 'heading' ? guide.heading : 0;
   useEffect(() => {
-    if (!takip || Platform.OS === 'android') return;
-    mapRef.current?.animateCamera(
-      { center: kameraHedefi, pitch: NAV_PITCH, zoom: NAV_ZOOM },
-      { duration: 400 },
-    );
+    if (takip === 'none') return;
+    mapRef.current?.animateCamera(surusKamerasi(takip, kameraHedefi, guide.heading), {
+      duration: 400,
+    });
     // `kameraHedefi` her render'da yeni bir nesne — koordinatlarına bağlan,
-    // yoksa her render kamerayı yeniden oynatır (gereksiz titreme).
+    // yoksa her render kamerayı yeniden oynatır (gereksiz titreme). `takip` ve
+    // `guide.heading` bilerek yok (yukarıdaki açıklama).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [takip, kameraHedefi.latitude, kameraHedefi.longitude]);
-
-  // ANDROID: konum ve yön TEK kamera çağrısında. Yukarıdaki iki ayrı çağrı
-  // (konum için `animateCamera`, yön için anlık `setCamera`) Android'de
-  // birbirini iptal ediyordu: yön her okumada birkaç derece oynadığı için
-  // `setCamera` her seferinde süren konum animasyonunu yarıda kesiyor, kamera
-  // hiç ilerleyemiyor, sürücü ekrandan çıkıyordu (emülatör, release, 2026-10-07;
-  // iki çağrı tek çağrıya birleşince takip düzeldi). iOS'ta iki çağrı sorunsuz
-  // çalışıyor, o yüzden orada eski yol aynen duruyor.
-  useEffect(() => {
-    if (!takip || Platform.OS !== 'android') return;
-    mapRef.current?.animateCamera(
-      { center: kameraHedefi, heading: guide.heading, pitch: NAV_PITCH, zoom: NAV_ZOOM },
-      { duration: 400 },
-    );
-    // `kameraHedefi` her render'da yeni bir nesne — koordinatlarına bağlan.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [takip, kameraHedefi.latitude, kameraHedefi.longitude, guide.heading]);
-
-  // Harita YÖNÜ ayrı: pusula tikinde `setCamera` ile ANINDA döner (animasyon
-  // yok). `animateCamera`'ya duration'lı heading vermek, her tikte 700ms'lik
-  // animasyonu kesip yeniden başlatıyordu — dönüş donuk/takılmalı görünüyordu.
-  // Ayrı ve anlık olunca harita telefona "yapışık" dönüyor (gerçek nav hissi).
-  useEffect(() => {
-    if (takip && Platform.OS !== 'android') mapRef.current?.setCamera({ heading: guide.heading });
-  }, [takip, guide.heading]);
+  }, [kameraHedefi.latitude, kameraHedefi.longitude, kameraYonu]);
 
   // 8 sn içinde hiç sabit gelmediyse "Konum gerekli" (izin var ama servis
   // takılı olabilir). Sabit gelince ya da izin reddedilince timer anlamsız —
@@ -381,13 +379,19 @@ function NavRehber({
     return () => clearTimeout(id);
   }, [konumHazir, konumYok]);
 
-  const ortala = useCallback(() => {
-    setTakip(true);
-    mapRef.current?.animateCamera(
-      { center: kameraHedefi, heading: guide.heading, pitch: NAV_PITCH, zoom: NAV_ZOOM },
-      { duration: 300 },
-    );
-  }, [kameraHedefi, guide.heading]);
+  /**
+   * Konum tuşu — ana ekrandakiyle aynı döngü: takip kapalıyken ya da kuzeye
+   * kilitliyken gidiş yönüne dön, gidiş yönündeyken kuzeye kilitle. Kamera
+   * geçişi BURADA, tek `animateCamera` çağrısıyla yapılıyor (merkez + yön +
+   * eğim); takip effect'leri kipe bağlı değil, araya girip kesmiyor.
+   */
+  const konumTusu = useCallback(() => {
+    const sonraki = sonrakiSurusTakibi(takip);
+    setTakip(sonraki);
+    mapRef.current?.animateCamera(surusKamerasi(sonraki, kameraHedefi, guide.heading), {
+      duration: 300,
+    });
+  }, [takip, kameraHedefi, guide.heading]);
 
   /**
    * Çekmecedeki bir istasyon kartında "Durağa ekle": rotayı, konumdan (ref'ten
@@ -497,7 +501,7 @@ function NavRehber({
    * Haritada çizilecek öğeler: koridor istasyonları `useMapStations`'a
    * `source` olarak veriliyor (A1'in supercluster'ı), il yüklemesi devre
    * dışı — koridor zaten `useNavGuide`'dan geliyor. `MAX_NAV_PIN` A1'le
-   * birlikte kalktı: kümeleme sayıyı zaten düşürüyor, `NAV_ZOOM=17` sokak
+   * birlikte kalktı: kümeleme sayıyı zaten düşürüyor, `SURUS_ZOOM=17` sokak
    * ölçeğinde de pratikte hep tek tek istasyon döner.
    *
    * `guide.stationsAhead` her render'da YENİ bir dizi (ilerledikçe süzülüyor);
@@ -665,8 +669,8 @@ function NavRehber({
         initialCamera={{
           center: route.points[0],
           heading: guide.heading,
-          pitch: NAV_PITCH,
-          zoom: NAV_ZOOM,
+          pitch: SURUS_EGIMI,
+          zoom: SURUS_ZOOM,
         }}
         mapPadding={{ top: 0, bottom: kapaliYukseklik, left: 0, right: 0 }}
         showsUserLocation
@@ -680,7 +684,7 @@ function NavRehber({
         // şeridiyle çakışıyor ya da sürüş kamerasının merkezini kaydırıyordu.
         showsCompass={false}
         toolbarEnabled={false}
-        onPanDrag={() => setTakip(false)}
+        onPanDrag={() => setTakip('none')}
         onRegionChangeComplete={setCerceve}
       >
         {/* `canliRota`: durak eklenmediyse `route` ile aynı referans, eklendiyse
@@ -740,7 +744,7 @@ function NavRehber({
           <BackButton onPress={() => setCikisSor(true)} style={styles.geri} koyu={gece} />
           <View style={styles.bannerSlot}>
             {guide.phase === 'arrived' ? (
-              <ListSection style={styles.varisKart}>
+              <ListSection style={[styles.varisKart, gece && styles.varisKartKoyu]} koyu={gece}>
                 <ListRow title="Vardınız" first trailing={<BitirKapsulu onPress={onBitir} />} />
               </ListSection>
             ) : (
@@ -764,11 +768,25 @@ function NavRehber({
         <MapControlStack
           koyu={gece}
           items={[
+            // Ana ekrandaki konum tuşuyla aynı simgeler ve aynı döngü
+            // (`MapChrome`): boş ok = takip kapalı, dolu ok = kuzeye kilitli,
+            // kuzey çizgili ok = gidiş yönüne dönük. Etiket, basınca
+            // YAPILACAK eylemi söylüyor (ana ekranla aynı kural).
             {
-              icon: takip ? 'locationFill' : 'location',
-              accessibilityLabel: 'Konumuma dön',
-              onPress: ortala,
-              active: takip,
+              icon:
+                takip === 'heading'
+                  ? 'locationHeading'
+                  : takip === 'follow'
+                    ? 'locationFill'
+                    : 'location',
+              accessibilityLabel:
+                takip === 'heading'
+                  ? 'Haritayı kuzeye sabitle'
+                  : takip === 'follow'
+                    ? 'Gidiş yönüne dön'
+                    : 'Konumuma dön',
+              onPress: konumTusu,
+              active: takip !== 'none',
             },
           ]}
         />
@@ -810,12 +828,16 @@ function NavRehber({
             {guide.stationsLoading && ilerideki.length === 0 ? (
               <View style={styles.araniyor}>
                 <ActivityIndicator color={colors.brand} />
-                <Text style={styles.bos}>İstasyonlar aranıyor…</Text>
+                <Text style={[styles.bos, gece && styles.geceMetinIkincil]}>
+                  İstasyonlar aranıyor…
+                </Text>
               </View>
             ) : ilerideki.length === 0 ? (
-              <Text style={styles.bos}>Rotanın kalanında istasyon görünmüyor.</Text>
+              <Text style={[styles.bos, gece && styles.geceMetinIkincil]}>
+                Rotanın kalanında istasyon görünmüyor.
+              </Text>
             ) : (
-              <ListSection>
+              <ListSection koyu={gece}>
                 {ilerideki.map((r) => (
                   <ListRow
                     key={r.station.id}
@@ -951,6 +973,14 @@ const styles = StyleSheet.create({
   // `flex: 1` değil: `bannerSlot` yüksekliği içeriğe göre, `flex: 1` kartı sıkıştırıp
   // "Bitir" kapsülünün altını kesiyordu (Android, 2026-10-07). Yatayda zaten uzar.
   varisKart: { alignSelf: 'stretch' },
+  // Gece: kartın koyu zemini yarı saydam (`colors.surfaceDark`); haritanın
+  // üstünde yüzen bu kartın altına opak koyu taban, yoksa yol çizgileri
+  // metnin altından görünüyor. Manevra bandı da aynı sebeple opak koyu.
+  varisKartKoyu: {
+    backgroundColor: colors.groupedBackgroundDark,
+    borderRadius: radius.lg,
+    borderCurve: 'continuous',
+  },
   kontrolKatman: {
     position: 'absolute',
     top: 0,
