@@ -23,5 +23,5 @@ export interface SearchSections {
 
 /** İstasyon adında aramaya bu kadar harfle başlanır (yerel, ağ yok). */
 export const STATION_QUERY_MIN = 2;
-/** Yer araması (TomTom) bu kadar harf ister — `usePlaceSearch` ile aynı. */
+/** Yer araması (TomTom) bu kadar harf ister. */
 export const PLACE_QUERY_MIN = 3;

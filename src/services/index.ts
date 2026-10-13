@@ -5,7 +5,7 @@
  * araya bir katman koymanın amacı da bu. İleride Firebase değişirse
  * değişen yer bu klasörün İÇİ olur, ekranlar değil.
  */
-export { getDb, getFirebaseApp, getFirebaseAuth, isFirebaseConfigured } from '@/services/firebase';
+export { getDb, getFirebaseApp, getFirebaseAuth } from '@/services/firebase';
 
 export {
   AuthError,
@@ -24,7 +24,6 @@ export {
 export {
   USERS_COLLECTION,
   ensureUserProfile,
-  getUserProfile,
   subscribeToUserProfile,
   updateUserProfile,
 } from '@/services/users';
@@ -33,7 +32,6 @@ export {
   VEHICLES_COLLECTION,
   addVehicle,
   deleteVehicle,
-  listVehicles,
   subscribeToVehicles,
   updateVehicle,
 } from '@/services/vehicles';
@@ -52,7 +50,6 @@ export {
 export {
   MAX_SEARCH_RADIUS_M,
   fetchAvailability,
-  requestsUsedToday,
   searchStations,
 } from '@/services/chargingStations';
 

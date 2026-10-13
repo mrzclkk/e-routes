@@ -10,7 +10,7 @@ import ListRow from '@/components/ListRow';
 import ListSection from '@/components/ListSection';
 import SectionHeader from '@/components/SectionHeader';
 import StarRating from '@/components/StarRating';
-import { destekEpostasiAc } from '@/components/SupportEmailButton';
+import { destekEpostasiAc } from '@/components/destekEpostasiAc';
 import {
   useAuth,
   useOperatorPrices,
