@@ -33,6 +33,8 @@ type Props = {
    * satırlarında bu uzun bir e-postayı kesiyordu (`ListInputRow` kullanıyor).
    */
   titleFit?: boolean;
+  /** Gece sürüşü: açık metin + koyu ayraç. `ListSection koyu` kendiliğinden verir. */
+  koyu?: boolean;
 };
 
 /**
@@ -55,13 +57,14 @@ export default function ListRow({
   first = false,
   titleLines = 1,
   titleFit = false,
+  koyu = false,
 }: Props) {
   const icerik = (
     <View style={styles.satir}>
       {leading ? <View style={styles.onde}>{leading}</View> : null}
       <View style={styles.govde}>
         {/* Ayraç metnin başladığı yerden: önde ikon varsa ikonun sağından (Apple). */}
-        {first ? null : <View style={styles.ayrac} />}
+        {first ? null : <View style={[styles.ayrac, koyu && styles.ayracKoyu]} />}
         <View
           style={[
             styles.metin,
@@ -70,27 +73,38 @@ export default function ListRow({
         >
           {titleNode ?? (
             <Text
-              style={[typeScale.body, destructive && styles.yikici, tint && styles.renkli]}
+              style={[
+                typeScale.body,
+                // Yıkıcı/bağlantı renkleri koyuda da kendi anlamını koruyor.
+                koyu && styles.baslikKoyu,
+                destructive && styles.yikici,
+                tint && styles.renkli,
+              ]}
               numberOfLines={titleLines}
             >
               {title}
             </Text>
           )}
           {subtitle ? (
-            <Text style={typeScale.subheadline} numberOfLines={2}>
+            <Text style={[typeScale.subheadline, koyu && styles.altMetinKoyu]} numberOfLines={2}>
               {subtitle}
             </Text>
           ) : null}
         </View>
         {value ? (
-          <Text style={styles.deger} numberOfLines={1}>
+          <Text style={[styles.deger, koyu && styles.altMetinKoyu]} numberOfLines={1}>
             {value}
           </Text>
         ) : null}
         {trailing}
         {checked ? <Icon name="checkmark" size={17} color={colors.brand} weight="bold" /> : null}
         {chevron ? (
-          <Icon name="chevronRight" size={14} color={colors.inkMuted} weight="bold" />
+          <Icon
+            name="chevronRight"
+            size={14}
+            color={koyu ? colors.onInkSoft : colors.inkMuted}
+            weight="bold"
+          />
         ) : null}
       </View>
     </View>
@@ -154,4 +168,7 @@ const styles = StyleSheet.create({
   },
   yikici: { color: colors.danger },
   renkli: { color: colors.brand },
+  ayracKoyu: { backgroundColor: colors.separatorDark },
+  baslikKoyu: { color: colors.onInk },
+  altMetinKoyu: { color: colors.onInkSoft },
 });
