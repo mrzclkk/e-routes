@@ -29,15 +29,6 @@ export function validateDisplayName(value: string): string | null {
  */
 export type SortPreference = 'distance' | 'price' | 'power';
 
-export const SORT_PREFERENCES: readonly SortPreference[] = ['distance', 'price', 'power'] as const;
-
-/** Türkçe etiketler — ekranlarda bu sözlük kullanılır, elle metin yazılmaz. */
-export const SORT_PREFERENCE_LABELS: Record<SortPreference, string> = {
-  distance: 'Mesafeye göre',
-  price: 'Fiyata göre',
-  power: 'Güce göre',
-};
-
 export interface UserProfile {
   /** Firebase Auth uid'si. Belge kimliği de bu — ayrı bir id üretmiyoruz. */
   uid: string;

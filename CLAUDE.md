@@ -29,10 +29,9 @@ olmayan klasörlere dokunma; çakışmayı önleyen tek şey bu.
 | Klasörler    | `src/screens/`, `src/components/`, `src/navigation/`, `src/theme/`, `src/data/`, `src/utils/` | `src/services/`, `src/hooks/`, `src/store/`, `src/config/` |
 | `src/types/` | Sadece **kullanır**                                                                           | **Tanımlar**                                               |
 
-Katman kuralına ters düşen dosyalar (örn. `src/store/stationStore.ts`,
-`src/hooks/useAreaStations.ts` — DB öncelikli iş, "Selim yönlendirdi") ve
-Mirza'nın `src/theme/`+`src/components/` girişleri `kararlar.md` → "Sahiplik"
-bölümünde istisna olarak kayıtlı.
+Katman kuralına ters düşen dosyalar (örn. `src/store/stationStore.ts` — DB
+öncelikli iş, "Selim yönlendirdi") ve Mirza'nın `src/theme/`+`src/components/`
+girişleri `kararlar.md` → "Sahiplik" bölümünde istisna olarak kayıtlı.
 
 Ortak dosyalar (`app.config.ts`, `.env.example`, `kararlar.md`, `package.json`):
 değiştirmen gerekiyorsa küçük ve tek amaçlı bir commit at, fazın ortasına yayma.
@@ -84,9 +83,9 @@ npm run dedupe-provinces      # tarama sonrası yinelenenleri ayıkla
 Ön koşul: `scripts/.credentials/firebase-adminsdk.json` (git'te yok — Firebase
 Console → Servis Hesapları). Ayrıntı: `kararlar.md` → "İl-atama ve dedup".
 
-`scanGoogleStations.ts` çalıştırılmamalıdır: Google Places toplu ön-tarama
-(pre-fetch) politikası nedeniyle devre dışıdır. Uygulama eski Google kayıtlarını
-da yayın veri yolundan çıkarır.
+Google Places ile toplu ön-tarama (pre-fetch) politika gereği YAPILMAZ; bunun
+için eskiden duran devre dışı `scanGoogleStations.ts` 2026-10-13'te silindi.
+Uygulama eski Google kayıtlarını da yayın veri yolundan çıkarır.
 
 ## Bu projeye özgü tuzaklar
 
@@ -119,7 +118,7 @@ da yayın veri yolundan çıkarır.
   çekmecesi / rota koridoru istasyonları canlı API'den değil,
   `provinceStations/{il}` Firestore önbelleğinden okur:
   `stationRepository.loadProvince` → `stationStore` (Zustand, il başına, oturum
-  boyunca) → hook'lar (`useAreaStations`, `useProvinceStations`,
+  boyunca) → hook'lar (`useMapStations`, `useProvinceStations`,
   `useLiveLocation`, `findStationsAlongRoute`) → istemcide süzme. Hangi ilin
   yükleneceğini `provinceForPoint` / `provincesForBounds` /
   `provincesForPolyline` (`src/data/turkeyProvinces.ts`, saf) söyler. **Canlı

@@ -30,12 +30,6 @@ export const env = {
       ? extra.googleMapsIosConfigured === true
       : Platform.OS === 'android' && extra.googleMapsAndroidConfigured === true,
   /**
-   * iOS derlemesine Google Maps SDK'sı bağlandı mı? `false` ise harita
-   * `PROVIDER_GOOGLE` ile ÇİZİLMEMELİ — o durumda uygulama çöker.
-   * Sebep: `.env` içindeki `GOOGLE_MAPS_API_KEY_IOS` boş bırakılmış demektir.
-   */
-  googleMapsIosConfigured: extra.googleMapsIosConfigured === true,
-  /**
    * Self-host OSRM taban URL'si (rota hesabı + rota-üzeri istasyon sapması,
    * Spec 1 & 2A). OpenStreetMap yol verisi; istek başına ücretsiz.
    * `kararlar.md` → "Rota-üzeri istasyon". Boşsa `computeRoutes` `UserError`

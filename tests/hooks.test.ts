@@ -12,7 +12,6 @@ import { useRouteStations } from '@/hooks/useRouteStations';
 import { useStationAvailability } from '@/hooks/useStationAvailability';
 import { useLiveLocation } from '@/hooks/useLiveLocation';
 import { useProvinceStations } from '@/hooks/useProvinceStations';
-import { filterToViewport, useAreaStations } from '@/hooks/useAreaStations';
 import { useMapStations } from '@/hooks/useMapStations';
 import { buildStationIndex } from '@/services/stationClusters';
 import { useUnifiedSearch } from '@/hooks/useUnifiedSearch';
@@ -262,65 +261,6 @@ test('useProvinceStations seçim null ise boş döner, depoyu yüklemez', async 
   );
   expect(hook.result.stations).toEqual([]);
   expect(loadProvince).not.toHaveBeenCalled();
-  await hook.unmount();
-});
-
-const gridStations = [
-  { id: 'ic', coords: { latitude: 40.0, longitude: 30.0 } },
-  { id: 'kenar', coords: { latitude: 40.09, longitude: 30.09 } },
-  { id: 'disari', coords: { latitude: 41.0, longitude: 31.0 } },
-] as Station[];
-
-test('filterToViewport çerçeve dışını atar, merkeze yakınlığa göre sıralar', () => {
-  const region = { latitude: 40, longitude: 30, latitudeDelta: 0.2, longitudeDelta: 0.2 };
-  expect(filterToViewport(gridStations, region, 10).map((s) => s.id)).toEqual(['ic', 'kenar']);
-});
-
-test('filterToViewport limit uygular', () => {
-  const region = { latitude: 40, longitude: 30, latitudeDelta: 0.2, longitudeDelta: 0.2 };
-  expect(filterToViewport(gridStations, region, 1).map((s) => s.id)).toEqual(['ic']);
-});
-
-test('useAreaStations çok geniş çerçevede tooWide=true, yükleme yok', async () => {
-  const wide = { latitude: 39, longitude: 35, latitudeDelta: 8, longitudeDelta: 8 };
-  const hook = await renderHook((r: typeof wide | null) => useAreaStations(r), wide);
-  expect(hook.result.tooWide).toBe(true);
-  expect(loadProvince).not.toHaveBeenCalled();
-  await hook.unmount();
-});
-
-test('useAreaStations normal çerçevede kesişen iller için depoyu yükler', async () => {
-  vi.mocked(loadProvince).mockResolvedValue({ stations: gridStations, source: 'cache' });
-  const region = { latitude: 39.92, longitude: 32.85, latitudeDelta: 0.1, longitudeDelta: 0.1 };
-  const hook = await renderHook((r: typeof region | null) => useAreaStations(r), region);
-  await act(async () => {
-    await Promise.resolve();
-  });
-  expect(loadProvince).toHaveBeenCalledWith('Ankara');
-  await hook.unmount();
-});
-
-test('useAreaStations filter predicate 150 sınırından ÖNCE uygulanır', async () => {
-  // 200 istasyon: ilk 199'u merkeze çok yakın "dc", sadece 1'i "ac" ve biraz uzakta.
-  // 150 sınırı önce uygulansaydı "ac" listeye hiç girmezdi.
-  const cok = Array.from({ length: 199 }, (_, i) => ({
-    id: `dc${i}`,
-    currentType: 'dc',
-    coords: { latitude: 39.92 + i * 0.00001, longitude: 32.85 },
-  })) as Station[];
-  const tekAc = {
-    id: 'ac1',
-    currentType: 'ac',
-    coords: { latitude: 39.93, longitude: 32.85 },
-  } as Station;
-  vi.mocked(loadProvince).mockResolvedValue({ stations: [...cok, tekAc], source: 'cache' });
-  const region = { latitude: 39.92, longitude: 32.85, latitudeDelta: 0.1, longitudeDelta: 0.1 };
-  const acOnly = (s: Station) => s.currentType === 'ac';
-  const hook = await renderHook((r: typeof region | null) => useAreaStations(r, acOnly), region);
-  await act(async () => {
-    await Promise.resolve();
-  });
-  expect(hook.result.stations.map((s) => s.id)).toEqual(['ac1']);
   await hook.unmount();
 });
 

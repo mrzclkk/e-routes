@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as MailComposer from 'expo-mail-composer';
-import { destekEpostasiAc, SUPPORT_EMAIL } from '@/components/SupportEmailButton';
+import { destekEpostasiAc, SUPPORT_EMAIL } from '@/components/destekEpostasiAc';
 import { destekMailtoAdresi } from '@/utils/destekEposta';
 import { uyariGoster } from '@/utils/uyari';
 
 // react-native kaynağı Vitest'te ayrıştırılamıyor (tests/hassasKonum.test.ts ile aynı yol);
-// bileşen ve yerel modüller taklit. `vi.mock` çağrıları içe aktarmalardan önce çalışır (hoist).
+// yerel modüller taklit. `vi.mock` çağrıları içe aktarmalardan önce çalışır (hoist).
 const rn = vi.hoisted(() => ({
   platform: { OS: 'android' as 'android' | 'ios' },
   openURL: vi.fn(),
@@ -18,7 +18,6 @@ vi.mock('expo-mail-composer', () => ({
   isAvailableAsync: vi.fn(),
   composeAsync: vi.fn(),
 }));
-vi.mock('@/components/Button', () => ({ default: () => null }));
 vi.mock('@/utils/uyari', () => ({ uyariGoster: vi.fn() }));
 
 describe('destekMailtoAdresi', () => {
