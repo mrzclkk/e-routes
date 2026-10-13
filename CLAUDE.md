@@ -93,6 +93,11 @@ Uygulama eski Google kayıtlarını da yayın veri yolundan çıkarır.
   test ettiği matristen geliyor. Sapınca Expo'nun native Swift glue kodu
   derlenmiyor (daha önce 28 Swift hatasıyla yaşandı). Sürüm değişikliği
   gerekiyorsa `npx expo install --fix`, `npm install <paket>@latest` değil.
+  **`npm audit fix --force` ÇALIŞTIRMA:** "düzeltme" olarak `expo@44` /
+  `react-native@0.72`'ye düşürür. `package.json` → `overrides` (`@grpc/grpc-js`,
+  `uuid`) güvenlik yamaları için bilerek var; `expo.install.exclude` içindeki
+  `react-native-worklets` 0.10.2'de SABİT (0.10.1 debug açılışta çöküyor,
+  `kararlar.md` → 2026-09-17) — `expo install --fix` onu geri indirmesin diye.
 - **Ortam değişkenleri `process.env.EXPO_PUBLIC_X` biçiminde, birebir
   okunmalı.** Dinamik erişim (`process.env[ad]`) derlemede gömülmez. Tüm
   okumalar [`src/config/env.ts`](src/config/env.ts) içinde toplu; yeni anahtar
