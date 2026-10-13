@@ -70,6 +70,14 @@ export const colors = {
   glassDarkBorder: 'rgba(255, 255, 255, 0.10)',
   /** Gece sürüşünde sayfanın opak zemini. */
   groupedBackgroundDark: '#101F2C',
+  /**
+   * Gece sürüşünde liste kartının zemini (`ListSection koyu`). Düz renk değil
+   * beyaz yıkama: sayfanın camı/opak zemini her ne ise onun BİR KADEME üstünde
+   * kalıyor, iki zemin için ayrı değer gerekmiyor.
+   */
+  surfaceDark: 'rgba(255, 255, 255, 0.08)',
+  /** Koyu liste kartında satır ayracı (`line`/`separator` koyu zeminde görünmüyor). */
+  separatorDark: 'rgba(255, 255, 255, 0.10)',
   /** Koyu zeminde ikincil metin — `onInk`in soluk hâli. */
   onInkSoft: 'rgba(255, 255, 255, 0.70)',
 
