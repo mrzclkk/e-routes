@@ -7,6 +7,7 @@ import MapView, {
   type LongPressEvent,
   type Region,
 } from 'react-native-maps';
+import { HaritaPerdesi, useHaritaYuklendi } from '@/components';
 import { useCompassHeading, useMapPreferences } from '@/hooks';
 import { acikHaritaStili, haritaRenkSemasi, karanlikHaritaStili } from '@/theme/mapStyle';
 import { useTheme } from '@/theme/useTheme';
@@ -116,6 +117,7 @@ export default function HomeMap({
   const mapType = useMapPreferences((s) => s.mapType);
   const showsTraffic = useMapPreferences((s) => s.showsTraffic);
   const { dark } = useTheme();
+  const harita = useHaritaYuklendi();
   const { coords, live, status } = location;
   const altPay = useYumusakPay(padding.bottom ?? 0);
 
@@ -198,6 +200,7 @@ export default function HomeMap({
         showsTraffic={showsTraffic}
         onLayout={(e) => onMapLayout(e.nativeEvent.layout.width)}
         onMapReady={onMapReady}
+        onMapLoaded={harita.onMapLoaded}
         onRegionChangeComplete={bolgeBildir}
         onPanDrag={onPanStart}
         onPress={onPress}
@@ -217,6 +220,7 @@ export default function HomeMap({
         {/* Pinler bitmap: tema değişince `key` ile yeniden kurulur (marker bitmap tuzağı). */}
         <Fragment key={dark ? 'koyu' : 'acik'}>{children}</Fragment>
       </MapView>
+      <HaritaPerdesi gorunur={dark && !harita.yuklendi} />
     </>
   );
 }

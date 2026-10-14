@@ -18,7 +18,7 @@ import {
   pencereKaymasi,
   pinKutusuPt,
 } from '@/components/acilisPlani';
-import { makeStyles } from '@/theme/useTheme';
+import { colors } from '@/theme';
 
 const LOGO = require('../../assets/acilis-logo.png');
 const PIN_KONTUR = require('../../assets/acilis-pin-kontur.png');
@@ -55,7 +55,6 @@ interface Props {
  * hook dönüşünü değiştirmek sayıp işaretliyor (bkz. `PressableScale`).
  */
 export default function AcilisAnimasyonu({ hazir, onIlkCizim, onBitti }: Props) {
-  const styles = useStyles();
   const azHareket = useReducedMotion();
 
   /** 0 = pin boş, 1 = dolu. */
@@ -244,10 +243,12 @@ export default function AcilisAnimasyonu({ hazir, onIlkCizim, onBitti }: Props) 
   );
 }
 
-const useStyles = makeStyles((c) => ({
+const styles = StyleSheet.create({
   kok: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: c.paper,
+    // Native açılış ekranı ve logo görseli AÇIK zeminde tasarlı: koyu temada da
+    // animasyon açık kalır (tema yüklenmeden önce çizildiği için de tutarlı).
+    backgroundColor: colors.paper,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -259,4 +260,4 @@ const useStyles = makeStyles((c) => ({
   // piksel boyutunda (4x büyük) çizildi.
   pinGoruntusu: { position: 'absolute', left: 0, top: 0, width: KUTU.width, height: KUTU.height },
   pencere: { ...StyleSheet.absoluteFill, overflow: 'hidden' },
-}));
+});
