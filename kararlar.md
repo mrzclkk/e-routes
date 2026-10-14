@@ -922,6 +922,7 @@ olmayan, sonradan doğan dosyalar:
 | `NavScreen`, `ListSection`, `ListRow`, `theme` (gece listesi), `utils/surusKamerasi` (yeni)                                                                 | Selim / Mirza      | **Mirza**        | 2026-10-13 sürüş ekranı: Selim (kullanıcı "konum tuşu ilk basışta çalışmıyor, gece listesi beyaz" dedi) konum tuşunu ana ekrandaki üç kipli döngüye çevirdi, iOS'ta kamera takibini tek `animateCamera`'ya indirdi, `ListSection`/`ListRow`'a `koyu` ekledi. `NavScreen` Mirza'nın katmanı, sahiplik onda kalıyor, Mirza'ya haber verilmeli. Ayrıntı: "2026-10-13 — Sürüş ekranı konum tuşu".                                                                                                        |
 | `src/services/*`, `src/hooks/*`, `src/config/env.ts`, `package.json` (ölü kod temizliği)                                                                    | Selim / Mirza      | **Mirza**        | 2026-10-13 ölü kod ve güvenlik taraması: Selim (kullanıcı "gereksiz/ölü kod, güvenlik açığı olmasın" dedi) kullanılmayan servis/hook fonksiyonlarını sildi, `env.ts`'den ölü alanı kaldırdı, iki paketi çıkarıp güvenlik yamalarını işledi. Davranış değişmedi. Mirza'ya haber verilmeli. Ayrıntı: "2026-10-13 — Ölü kod ve güvenlik taraması".                                                                                                                                                      |
 | `package.json` (`overrides`, `expo.install.exclude`), Expo SDK 57.0.28 hizalaması                                                                           | Selim / Mirza      | **Mirza**        | 2026-10-13 güvenlik yamaları: Selim ("güvenlik açıkları yapılabilecek her şeyi yap") `@grpc/grpc-js` ve `uuid` için `overrides` ekledi, `expo`/`expo-constants`/`-glass-effect`/`-location`/`-navigation-bar`/`-splash-screen` SDK 57.0.28 setine çekti. Native modül sürümleri değişti: yeni `pod install` + derleme gerekir. Ayrıntı: "2026-10-13 — Dal temizliği ve güvenlik yamaları".                                                                                                           |
+| `src/theme/*`, `src/store/themeMode.ts` (yeni), 38 bileşen + 28 ekran + `RootNavigator` + `App.tsx` (koyu tema)                                             | Selim / Mirza      | **Selim**        | 2026-10-14 koyu tema: Selim (kullanıcı "hem iOS'ta hem Android'de koyu tema") yaptı; `src/store/themeMode.ts` Mirza'nın klasöründe, tek dosya. Ayrıntı: "2026-10-14 — Koyu tema".                                                                                                                                                                                                                                                                                                                    |
 
 Hatırlatma: `src/types/` tiplerini **Mirza tanımlar**, Selim sadece kullanır.
 
@@ -6279,3 +6280,27 @@ Senin katmanındaki dosyalara üç iş dokundu (hepsi `main`'de, ayrıntılar yu
 **Doğrulanmadı:** Android (emülatör açılmadı; `expo-navigation-bar` yalnız Android'de etkili, 57.0.2→57.0.3 yama düzeyi). Gerçek cihaz. Yayın (Release) derlemesi.
 
 **Mirza'ya not:** yeni `pod install` + derleme gerekir (native modül sürümleri). `package.json`'daki `overrides` ve `expo.install.exclude` bilerek; kaldırma. `main`'e girmemiş Mirza dalların varsa (özellikle `mirza/aboveslot-navscreen`, `mirza/liquid-glass-gorev-10-11`, `mirza/main-conflict-ve-hiz-siniri-duzeltme` dokunulmadı) rebase'te `package-lock.json` çakışması çıkabilir: `main`'inkini al, `npm install` çalıştır.
+
+## 2026-10-14 — Koyu tema (Selim, kullanıcı istedi; iOS + Android)
+
+**İstek:** "hem iOS'ta hem Android'de koyu tema yapmaya başla" → ardından "hiçbir yerde koyu temadan kaynaklı ya da başka bir şeyden kaynaklı hata olmasın".
+
+**Karar — nasıl açılır:** yalnız ELLE seçim (Tercihler → "Koyu tema"), varsayılan AÇIK, telefonun temasını İZLEMEZ. Seçim `src/store/themeMode.ts`'te (AsyncStorage `theme-mode:v1`). Sistemi izlememe kararı kullanıcının; bu yüzden native taraf (`userInterfaceStyle: light`, `withAndroidLightTheme`) DEĞİŞMEDİ, koyu tema tamamen JS katmanında.
+
+**Mimari:**
+
+- `src/theme/index.ts`: `Palette` tipi, `darkColors` (açık palettekiyle AYNI anahtar kümesi — TypeScript zorlar), `createType(palette)`; eski `colors`/`type` açık tema olarak duruyor.
+- `src/theme/useTheme.ts`: `useTheme()`, `useColors()`, `makeStyles((c, t) => ({…}))`. Statik `StyleSheet.create` yerine bileşen içinde `useMemo`.
+- Yeni tokenlar: `inkSurface` (koyu lacivert YÜZEY — `ink` koyu temada açık metin rengi olduğu için zemin olamaz), `brandFill`/`dangerFill` (DOLGU; üstünde beyaz metin — `brand`/`danger` koyuda metin olarak okunsun diye açılaştı).
+- 38 bileşen, 28 ekran/panel, `RootNavigator` (formSheet seçenekleri + `NavigationContainer` teması palete bağlı), `App.tsx` (zemin, `StatusBar`) geçirildi. Betik + elle düzeltme; kural testi: `tests/temaKurali.test.ts`.
+- `Appearance.setColorScheme(seçili)` (App.tsx): yerel uyarı kutuları, klavye, anahtarlar, form sayfaları seçili temayı izler. Android gezinme çubuğu da (`NavigationBar.setStyle`).
+- Harita: normal haritada `karanlikHaritaStili` (daha önce yalnız gece sürüşünde); NavScreen koyu temada HER ZAMAN gece görünümü, açıkta güneşe göre (`geceMi`). Pinler bitmap: tema değişince `key` ile yeniden kurulur.
+- Harita karo yer tutucusu: Google yüklenmemiş karoları açık gri/bej çiziyor ve stil buna etki etmiyor → koyu temada `HaritaPerdesi` (`onMapLoaded` ya da en geç 12 sn). Açılış animasyonu her temada AÇIK (native splash ve logo görseli açık zeminde tasarlı).
+
+**Yolda bulunan ve düzeltilen hatalar:** (1) Uydu/Hibrit karolarının ikonu koyu temada görünmezdi; (2) giriş logosu koyu zeminde kare kutu gibi duruyordu → yuvarlak köşe; (3) manevra bandı/varış pini `ink` zeminle beyaza dönerdi → `inkSurface`; (4) `BottomSheetFlashList` kullanımdan kalktığı için LogBox uyarısı veriyordu → `FlashList` + `useBottomSheetScrollableCreator`; (5) Android'de koyu tema açıkken açılışta harita bej parlıyordu.
+
+**Doğrulama:** iOS (iPhone 17 Pro simülatörü) ve Android (Pixel 9 API 36 emülatörü): ana ekran, istasyon listesi/detayı, yol tarifi, sürüş (hareketli, manevra bandı, Bitir, varış, çıkış onayı), Tercihler, Hesap, Araçlar, araç formu, Filtreler, Harita Modları, Giriş/Kayıt, il seçici, yerel uyarı kutuları. `typecheck`, `lint`, `format:check`, `test` (560) temiz.
+
+**Bilinen sınırlar:** açık tema seçiliyken telefon koyuysa uygulama açık kalır (bilerek). Koyu seçili kullanıcıda uygulama açılırken tercih async okunduğu için ilk karede kısa süre açık zemin görünebilir (açılış animasyonu zaten açık). Android debug derlemesinde native splash'ten sonra birkaç siyah kare var — açık temada da var (JS paketi yüklenirken), koyu temadan değil; release'te doğrulanmadı. Kümeler (`ClusterMarker`) arayüzden tetiklenip görülmedi; renkleri token düzeyinde doğrulandı. Gerçek cihaz ve release derlemesi denenmedi.
+
+**Mirza'ya not:** yeni ekran/bileşende `colors`/`type`'ı modül düzeyinde import etme (`tests/temaKurali.test.ts` kırmızı olur); `makeStyles`/`useColors` kullan. Dolgu için `brandFill`/`dangerFill`, koyu yüzey için `inkSurface`.
