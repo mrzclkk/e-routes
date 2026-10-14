@@ -1,15 +1,9 @@
-import {
-  Platform,
-  StyleSheet,
-  View,
-  type ColorValue,
-  type StyleProp,
-  type ViewStyle,
-} from 'react-native';
+import { Platform, View, type ColorValue, type StyleProp, type ViewStyle } from 'react-native';
 import GlassSurface from '@/components/Glass';
 import Icon, { type IconName } from '@/components/Icon';
 import PressableScale from '@/components/PressableScale';
-import { colors, dokunmaPayi, HIT_SLOP_MIN, radius } from '@/theme';
+import { dokunmaPayi, HIT_SLOP_MIN, radius } from '@/theme';
+import { makeStyles, useColors } from '@/theme/useTheme';
 import type { ReactNode } from 'react';
 
 type Props = {
@@ -36,13 +30,16 @@ export default function CircleButton({
   onPress,
   variant = 'fill',
   size = HIT_SLOP_MIN,
-  iconColor = colors.ink,
+  iconColor,
   children,
   style,
 }: Props) {
+  const styles = useStyles();
+  const colors = useColors();
   const ek = dokunmaPayi(size);
   const icerik =
-    children ?? (icon ? <Icon name={icon} size={size * 0.4} color={iconColor} /> : null);
+    children ??
+    (icon ? <Icon name={icon} size={size * 0.4} color={iconColor ?? colors.ink} /> : null);
   const olcu = { width: size, height: size, borderRadius: size / 2 };
 
   // Android cam düğmesi: yüzey DIŞARIDA, dokunulan alan İÇERİDE (`BackButton`
@@ -86,7 +83,7 @@ export default function CircleButton({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   orta: { alignItems: 'center', justifyContent: 'center' },
-  dolgu: { backgroundColor: colors.fill },
-});
+  dolgu: { backgroundColor: c.fill },
+}));

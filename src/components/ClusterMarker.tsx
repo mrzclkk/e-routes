@@ -1,7 +1,8 @@
 import { memo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { formatClusterCount } from '@/utils/format';
-import { colors, radius, spacing, type as typeScale } from '@/theme';
+import { radius, spacing } from '@/theme';
+import { makeStyles } from '@/theme/useTheme';
 
 /** Çap sayı kademesine göre (spec K7). */
 function cap(count: number): number {
@@ -22,6 +23,7 @@ function cap(count: number): number {
 /** `React.memo`: `StationMarker`'daki aynı gerekçe — harita her yeniden
  * render olduğunda bu küme pin'inin yeniden hesaplanmasına gerek yok. */
 function ClusterMarker({ count, label }: { count: number; label?: string }) {
+  const styles = useStyles();
   const d = cap(count);
   return (
     <View style={styles.kap}>
@@ -37,34 +39,34 @@ function ClusterMarker({ count, label }: { count: number; label?: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c, t) => ({
   kap: { alignItems: 'center' },
   // Gölge YOK: `shadow*`, harita marker'ı bitmap'e çevrilirken dairenin
   // sınırlarını aşıp haritada saydam köşeli bir kare gibi görünüyordu
   // (kullanıcı gerçek cihazda bildirdi, `StationMarker`le aynı sebep).
   daire: {
-    backgroundColor: colors.brand,
+    backgroundColor: c.brand,
     borderWidth: 2,
-    borderColor: colors.surface,
+    borderColor: c.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  sayi: { ...typeScale.data, fontSize: 15, lineHeight: 18, fontWeight: '700', color: colors.onInk },
+  sayi: { ...t.data, fontSize: 15, lineHeight: 18, fontWeight: '700', color: c.onInk },
   // Zemin VAR: `StationMarker`deki aynı okunurluk düzeltmesi — altta duran
   // harita etiketiyle (bina/yol adı) çakışınca metin metnin içinden geçip
   // okunmaz oluyordu.
   etiket: {
-    ...typeScale.footnote,
+    ...t.footnote,
     fontWeight: '600',
-    color: colors.ink,
+    color: c.ink,
     marginTop: 2,
     maxWidth: 120,
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     paddingHorizontal: spacing.xs,
     paddingVertical: 1,
     borderRadius: radius.pill,
     overflow: 'hidden',
   },
-});
+}));
 
 export default memo(ClusterMarker);

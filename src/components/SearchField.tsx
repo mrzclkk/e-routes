@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { TextInput, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import PressableScale from '@/components/PressableScale';
-import { colors, dokunmaPayi, HIT_SLOP_MIN, radius, spacing, type as typeScale } from '@/theme';
+import { dokunmaPayi, HIT_SLOP_MIN, radius, spacing } from '@/theme';
+import { makeStyles, useColors } from '@/theme/useTheme';
 
 type Props = {
   value: string;
@@ -48,6 +49,8 @@ export default function SearchField({
   selectTextOnFocus,
   onFocus,
 }: Props) {
+  const styles = useStyles();
+  const colors = useColors();
   const inputRef = useRef<TextInput>(null);
   const [odakli, setOdakli] = useState(false);
 
@@ -96,29 +99,29 @@ export default function SearchField({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c, t) => ({
   kutu: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
     minHeight: HIT_SLOP_MIN,
     paddingHorizontal: spacing.lg,
-    backgroundColor: colors.fill,
+    backgroundColor: c.fill,
     borderRadius: radius.pill,
     borderCurve: 'continuous',
   },
   /**
-   * `lineHeight` BİLEREK dışarıda: `typeScale.body` satır yüksekliği veriyor ve
+   * `lineHeight` BİLEREK dışarıda: `t.body` satır yüksekliği veriyor ve
    * iOS'ta tek satırlık `TextInput`'e satır yüksekliği verilince yazı, satır
    * kutusunun içinde aşağı kayıp placeholder/ikonla aynı hizada durmuyor
    * (kullanıcı geri bildirimi: "metin çubuklarındaki yazılar hizalı değil").
    * Dikey ortalamayı kabın `alignItems: 'center'`i zaten yapıyor.
    */
   girdi: {
-    fontFamily: typeScale.body.fontFamily,
-    fontSize: typeScale.body.fontSize,
-    color: typeScale.body.color,
+    fontFamily: t.body.fontFamily,
+    fontSize: t.body.fontSize,
+    color: t.body.color,
     flex: 1,
     paddingVertical: spacing.sm,
   },
-});
+}));

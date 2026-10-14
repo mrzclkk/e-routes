@@ -23,7 +23,8 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 import PressableScale from '@/components/PressableScale';
-import { colors, dokunmaPayi, motion, radius, spacing, type as typeScale } from '@/theme';
+import { dokunmaPayi, motion, radius, spacing } from '@/theme';
+import { makeStyles, useTheme } from '@/theme/useTheme';
 
 type Props = {
   visible: boolean;
@@ -96,6 +97,8 @@ export default function Sheet({
   onClosed,
   children,
 }: Props) {
+  const styles = useStyles();
+  const { type: typeScale } = useTheme();
   const insets = useSafeAreaInsets();
   const altBosluk = Math.max(insets.bottom, spacing.lg);
   const { height: ekranYuksekligi } = useWindowDimensions();
@@ -275,18 +278,18 @@ export default function Sheet({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c, t) => ({
   jestKoku: { flex: 1 },
   kap: { flex: 1, justifyContent: 'flex-end' },
-  zemin: { flex: 1, backgroundColor: colors.scrim },
+  zemin: { flex: 1, backgroundColor: c.scrim },
   panel: {
-    backgroundColor: colors.paper,
+    backgroundColor: c.paper,
     borderTopLeftRadius: radius.xl,
     borderTopRightRadius: radius.xl,
     paddingHorizontal: spacing.xl,
   },
   tutamacAlani: { alignItems: 'center', paddingTop: spacing.md, paddingBottom: spacing.sm },
-  tutamac: { width: 36, height: 4, borderRadius: radius.pill, backgroundColor: colors.line },
+  tutamac: { width: 36, height: 4, borderRadius: radius.pill, backgroundColor: c.line },
   baslikSatiri: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -294,7 +297,7 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.lg,
   },
   baslikSag: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
-  eylem: { ...typeScale.small, color: colors.ink, fontWeight: '600' },
+  eylem: { ...t.small, color: c.ink, fontWeight: '600' },
   govde: { gap: spacing.xl, paddingBottom: spacing.lg },
   // `flexShrink`: klavye açılınca panel kısalır, içindeki sabit yükseklikli liste
   // (kendisi de `flexShrink: 1` taşımalı) kalan alana sığar.
@@ -307,5 +310,5 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     marginTop: spacing.md,
   },
-  kapatMetni: { ...typeScale.subtitle, color: colors.brand },
-});
+  kapatMetni: { ...t.subtitle, color: c.brand },
+}));

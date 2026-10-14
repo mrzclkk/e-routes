@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 import { uyariGoster } from '@/utils/uyari';
 import { useNavigation } from '@react-navigation/native';
 import ActionTile from '@/components/ActionTile';
@@ -22,7 +22,8 @@ import { mapAppOptions, openDirections } from '@/services';
 import type { Station, StationConnector, StationRating } from '@/types';
 import { misafirdenCikOnayi } from '@/utils/guestExit';
 import { formatDistance } from '@/utils/geo';
-import { colors, spacing, type as typeScale } from '@/theme';
+import { spacing } from '@/theme';
+import { makeStyles, useTheme } from '@/theme/useTheme';
 
 const DC_SOKETLER = new Set<string>(['CCS2', 'CHAdeMO', 'Tesla']);
 
@@ -74,6 +75,8 @@ type Props = {
  * kaynak atıfları (TomTom Madde 17.3, OCM lisansı).
  */
 export default function StationDetailContent({ station, distanceM, onDirections }: Props) {
+  const styles = useStyles();
+  const { colors, type: typeScale } = useTheme();
   const navigation = useNavigation();
   const { isGuest, signOut } = useAuth();
   const {
@@ -315,11 +318,11 @@ export default function StationDetailContent({ station, distanceM, onDirections 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c, t) => ({
   karolar: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.md },
   ozet: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
-  ortalama: { ...typeScale.largeTitle },
+  ortalama: { ...t.largeTitle },
   ozetSag: { gap: spacing.xs },
-  hata: { ...typeScale.footnote, color: colors.danger, marginTop: spacing.sm },
-  atif: { ...typeScale.footnote, textAlign: 'center', marginTop: spacing.lg },
-});
+  hata: { ...t.footnote, color: c.danger, marginTop: spacing.sm },
+  atif: { ...t.footnote, textAlign: 'center', marginTop: spacing.lg },
+}));

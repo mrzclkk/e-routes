@@ -1,6 +1,7 @@
-import { ActivityIndicator, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Text, View, type ViewStyle } from 'react-native';
 import PressableScale from '@/components/PressableScale';
-import { colors, HIT_SLOP_MIN, radius, spacing, type as typeScale } from '@/theme';
+import { HIT_SLOP_MIN, radius, spacing } from '@/theme';
+import { makeStyles, useColors } from '@/theme/useTheme';
 
 /** `destructive`: geri alınamaz ya da oturumu bitiren eylem ("Navigasyonu bitir"). */
 type Variant = 'primary' | 'secondary' | 'quiet' | 'destructive';
@@ -29,6 +30,8 @@ export default function Button({
   loading = false,
   style,
 }: Props) {
+  const styles = useStyles();
+  const colors = useColors();
   const isInactive = disabled || loading;
   const dolu = variant === 'primary' || variant === 'destructive';
 
@@ -67,7 +70,7 @@ export default function Button({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c, t) => ({
   base: {
     alignItems: 'center',
     justifyContent: 'center',
@@ -87,24 +90,24 @@ const styles = StyleSheet.create({
   size_md: { minHeight: HIT_SLOP_MIN + 4, paddingHorizontal: spacing.lg },
   size_lg: { minHeight: 52, paddingHorizontal: spacing.xl },
 
-  variant_primary: { backgroundColor: colors.brand },
+  variant_primary: { backgroundColor: c.brand },
   // V2 Apple dili: ikincil = gri tonlu dolgu (çerçevesiz), sessiz = marka tonlu
   // dolgu + marka rengi metin (Apple Haritalar "Adımlar" düğmesi). İkisi de
   // dolgulu kalıyor — bare renkli metin tıklanabilir görünmüyordu (2026-09-10).
-  variant_secondary: { backgroundColor: colors.fill },
-  variant_quiet: { backgroundColor: colors.tintSoft },
-  variant_destructive: { backgroundColor: colors.danger },
+  variant_secondary: { backgroundColor: c.fill },
+  variant_quiet: { backgroundColor: c.tintSoft },
+  variant_destructive: { backgroundColor: c.danger },
 
   inactive: { opacity: 0.45 },
 
   // `textAlign` şart: iki satıra sarılan etiketlerde (ör. "Kullanıcıyı
   // engelle") bu olmadan ikinci satır sola yaslı kalıp hap butonun ortasında
   // kaymış görünüyor (2026-09-15, gerçek cihazda görüldü).
-  label: { ...typeScale.subtitle, textAlign: 'center' },
+  label: { ...t.subtitle, textAlign: 'center' },
   label_md: { fontSize: 16 },
   label_lg: { fontSize: 18 },
-  label_primary: { color: colors.onInk },
-  label_secondary: { color: colors.ink },
-  label_quiet: { color: colors.brand },
-  label_destructive: { color: colors.onInk },
-});
+  label_primary: { color: c.onInk },
+  label_secondary: { color: c.ink },
+  label_quiet: { color: c.brand },
+  label_destructive: { color: c.onInk },
+}));
