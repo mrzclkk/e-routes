@@ -196,6 +196,7 @@ function NavRehber({
   const tomtomAtfi = useTomTomAttribution();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const koyuTema = useTheme().dark;
 
   const [cekmeceAcik, setCekmeceAcik] = useState(false);
   const [cikisSor, setCikisSor] = useState(false);
@@ -264,8 +265,9 @@ function NavRehber({
   // ~20:30, kışın ~16:45 — arada dört saat var (bkz. `@/utils/gunes`).
   // Konum yoksa rotanın başlangıcı yeterince yakın bir tahmin.
   const gece = useMemo(
-    () => geceMi(new Date(simdiMs), guide.coords ?? route.points[0]),
-    [simdiMs, guide.coords, route.points],
+    // Koyu tema seçiliyse her zaman gece görünümü; açıkta güneşe göre.
+    () => koyuTema || geceMi(new Date(simdiMs), guide.coords ?? route.points[0]),
+    [koyuTema, simdiMs, guide.coords, route.points],
   );
 
   // Android gezinme çubuğu: gündüz açık (koyu ikon), gece koyu (açık ikon) —
@@ -278,9 +280,9 @@ function NavRehber({
     if (Platform.OS !== 'android') return;
     NavigationBar.setStyle(gece ? 'dark' : 'light');
     return () => {
-      NavigationBar.setStyle('light');
+      NavigationBar.setStyle(koyuTema ? 'dark' : 'light');
     };
-  }, [gece]);
+  }, [gece, koyuTema]);
 
   // gorhom `backgroundComponent`'i bileşen alıyor, prop değil — `gece`yi
   // geçirmenin yolu sarmalamak. `useCallback` şart: her render'da yeni bir
@@ -1009,7 +1011,7 @@ const useStyles = makeStyles((c, t) => ({
     transform: [{ translateY: -sheet.handleHeight / 2 }],
   },
   bitirKapsul: {
-    backgroundColor: c.danger,
+    backgroundColor: c.dangerFill,
     borderRadius: radius.pill,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm,

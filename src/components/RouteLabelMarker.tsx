@@ -48,7 +48,7 @@ const useStyles = makeStyles((c, t) => ({
     borderCurve: 'continuous',
     minWidth: 64,
   },
-  secili: { backgroundColor: c.brand },
+  secili: { backgroundColor: c.brandFill },
   alternatif: {
     backgroundColor: c.surface,
     borderWidth: 1,
@@ -65,6 +65,6 @@ const useStyles = makeStyles((c, t) => ({
     height: 8,
     transform: [{ rotate: '45deg' }],
   },
-  ucSecili: { backgroundColor: c.brand },
+  ucSecili: { backgroundColor: c.brandFill },
   ucAlternatif: { backgroundColor: c.surface, borderWidth: 1, borderColor: c.line },
 }));

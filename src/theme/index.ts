@@ -39,6 +39,12 @@ export const colors = {
   brand: '#2E9E73',
   /** brand'in basılı hâli. */
   brandPressed: '#237A59',
+  /**
+   * Marka renginde DOLGU (birincil düğme, avatar, seçili çip) — üstündeki metin
+   * `onInk` (beyaz). Açık temada `brand` ile aynı; koyu temada `brand` metin
+   * olarak okunsun diye açılaştığı için dolgu ayrı token.
+   */
+  brandFill: '#2E9E73',
   /** Marka vurgusunun açık zemini (rozet, hafif vurgulu alan). */
   brandSoft: '#E1F5EC',
 
@@ -103,6 +109,8 @@ export const colors = {
 
   /** Hata durumları (form doğrulama, başarısız istek). */
   danger: '#B4232A',
+  /** Kırmızı DOLGU (Bitir, yıkıcı düğme, rota uyarısı) — üstünde `onInk`. */
+  dangerFill: '#B4232A',
   dangerSoft: '#FBEBEC',
 
   /** Beyaz üzerine yazı. */
@@ -156,6 +164,7 @@ export const darkColors: Palette = {
   inkMuted: '#6F8696',
   brand: '#3DB886',
   brandPressed: '#2E9E73',
+  brandFill: '#2E9E73',
   brandSoft: 'rgba(61, 184, 134, 0.18)',
   paper: '#0B1A26',
   surface: '#13283A',
@@ -176,9 +185,10 @@ export const darkColors: Palette = {
   onInkSoft: 'rgba(255, 255, 255, 0.70)',
   dc: '#F26A25',
   dcSoft: 'rgba(242, 106, 37, 0.20)',
-  ac: '#2BB3D6',
+  ac: '#2AA7C9',
   acSoft: 'rgba(43, 179, 214, 0.20)',
   danger: '#F0646B',
+  dangerFill: '#B4232A',
   dangerSoft: 'rgba(240, 100, 107, 0.20)',
   onInk: '#FFFFFF',
   scrim: 'rgba(0, 0, 0, 0.60)',

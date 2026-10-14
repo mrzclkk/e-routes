@@ -45,9 +45,9 @@ const useStyles = makeStyles((c, t) => ({
   // sınırlarını aşıp haritada saydam köşeli bir kare gibi görünüyordu
   // (kullanıcı gerçek cihazda bildirdi, `StationMarker`le aynı sebep).
   daire: {
-    backgroundColor: c.brand,
+    backgroundColor: c.brandFill,
     borderWidth: 2,
-    borderColor: c.surface,
+    borderColor: c.onInk,
     alignItems: 'center',
     justifyContent: 'center',
   },

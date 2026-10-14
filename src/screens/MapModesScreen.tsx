@@ -11,7 +11,7 @@ import {
 } from '@/components';
 import { useMapPreferences } from '@/hooks';
 import type { MapType } from '@/types';
-import { radius, spacing } from '@/theme';
+import { colors as acikRenkler, radius, spacing } from '@/theme';
 import { makeStyles, useTheme } from '@/theme/useTheme';
 
 const KAROLAR: { mode: MapType; label: string; icon: IconName; zemin: string | null }[] = [
@@ -64,7 +64,12 @@ export default function MapModesScreen() {
                     secili && styles.karoSecili,
                   ]}
                 >
-                  <Icon name={karo.icon} size={28} color={colors.ink} />
+                  {/* Uydu/Hibrit karoları HER temada açık yeşil: ikon koyu temada da koyu kalmalı. */}
+                  <Icon
+                    name={karo.icon}
+                    size={28}
+                    color={karo.zemin ? acikRenkler.ink : colors.ink}
+                  />
                 </View>
                 <Text style={typeScale.footnote}>{karo.label}</Text>
               </PressableScale>

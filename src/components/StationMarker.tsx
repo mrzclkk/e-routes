@@ -95,7 +95,7 @@ const useStyles = makeStyles((c, t) => ({
   // zeminden ayrışmaya yetiyor.
   daire: {
     borderWidth: 2,
-    borderColor: c.surface,
+    borderColor: c.onInk,
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -182,7 +182,7 @@ const useStyles = makeStyles((c, t) => ({
     width: 72,
     height: 72,
     borderRadius: 36,
-    backgroundColor: c.brand,
+    backgroundColor: c.brandFill,
     alignItems: 'center',
     justifyContent: 'center',
   },
