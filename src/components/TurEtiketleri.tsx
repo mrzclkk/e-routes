@@ -1,6 +1,7 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import type { ChargeTier } from '@/types';
-import { colors, spacing, type as typeScale } from '@/theme';
+import { spacing } from '@/theme';
+import { makeStyles } from '@/theme/useTheme';
 
 const AD: Record<ChargeTier, string> = { ac: 'AC', dc: 'DC', hpc: 'HPC' };
 
@@ -15,6 +16,7 @@ const AD: Record<ChargeTier, string> = { ac: 'AC', dc: 'DC', hpc: 'HPC' };
  * bağlanmıyor. Boş listede hiçbir şey çizmez.
  */
 export default function TurEtiketleri({ tiers }: { tiers: readonly ChargeTier[] }) {
+  const styles = useStyles();
   if (tiers.length === 0) return null;
   return (
     <View style={styles.sira}>
@@ -30,7 +32,7 @@ export default function TurEtiketleri({ tiers }: { tiers: readonly ChargeTier[] 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c, t) => ({
   sira: { flexDirection: 'row', gap: spacing.xs },
   etiket: {
     height: 18,
@@ -40,18 +42,18 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   yazi: {
-    ...typeScale.footnote,
+    ...t.footnote,
     fontSize: 11,
     lineHeight: 14,
     fontWeight: '700',
     letterSpacing: 0.2,
   },
 
-  zemin_ac: { backgroundColor: colors.acSoft },
-  zemin_dc: { backgroundColor: colors.dcSoft },
-  zemin_hpc: { backgroundColor: colors.brandSoft },
+  zemin_ac: { backgroundColor: c.acSoft },
+  zemin_dc: { backgroundColor: c.dcSoft },
+  zemin_hpc: { backgroundColor: c.brandSoft },
 
-  yazi_ac: { color: colors.ac },
-  yazi_dc: { color: colors.dc },
-  yazi_hpc: { color: colors.brand },
-});
+  yazi_ac: { color: c.ac },
+  yazi_dc: { color: c.dc },
+  yazi_hpc: { color: c.brand },
+}));

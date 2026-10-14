@@ -1,13 +1,14 @@
 import { memo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { colors, radius, spacing, type as typeScale } from '@/theme';
+import { radius, spacing, type Palette } from '@/theme';
+import { makeStyles, useColors } from '@/theme/useTheme';
 import type { CurrentType } from '@/types';
 
 const SEÇİSİZ_ÇAP = 30;
 const SEÇİLİ_ÇAP = 44;
 
-function tonRengi(currentType: CurrentType): string {
+function tonRengi(currentType: CurrentType, colors: Palette): string {
   if (currentType === 'dc') return colors.dc;
   if (currentType === 'ac') return colors.ac;
   return colors.inkMuted;
@@ -38,7 +39,9 @@ function StationMarker({
   selected?: boolean;
   label?: string;
 }) {
-  const renk = tonRengi(currentType);
+  const styles = useStyles();
+  const colors = useColors();
+  const renk = tonRengi(currentType, colors);
   const cap = selected ? SEÇİLİ_ÇAP : SEÇİSİZ_ÇAP;
 
   if (!selected) {
@@ -83,7 +86,7 @@ function StationMarker({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c, t) => ({
   kap: { alignItems: 'center' },
   balonKap: { alignItems: 'center' },
   // Gölge YOK: `shadow*`, harita marker'ı bitmap'e çevrilirken dairenin
@@ -92,7 +95,7 @@ const styles = StyleSheet.create({
   // zeminden ayrışmaya yetiyor.
   daire: {
     borderWidth: 2,
-    borderColor: colors.surface,
+    borderColor: c.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -112,18 +115,18 @@ const styles = StyleSheet.create({
   // "Trugo" etiketi "… Fakültesi" yazısının içinden geçiyordu). Kapsül zemin
   // altındaki her şeyi örtüp okunurluğu garantiliyor.
   etiket: {
-    ...typeScale.footnote,
+    ...t.footnote,
     fontWeight: '600',
-    color: colors.ink,
+    color: c.ink,
     marginTop: 2,
     maxWidth: 140,
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     paddingHorizontal: spacing.xs,
     paddingVertical: 1,
     borderRadius: radius.pill,
     overflow: 'hidden',
   },
   etiketSecili: { fontWeight: '700' },
-});
+}));
 
 export default memo(StationMarker);

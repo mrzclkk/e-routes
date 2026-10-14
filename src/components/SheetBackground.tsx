@@ -10,7 +10,8 @@ import Animated, {
 } from 'react-native-reanimated';
 import GlassSurface from '@/components/Glass';
 import { sayfaAltBoslugu } from '@/components/sayfaAltBoslugu';
-import { colors, sheet } from '@/theme';
+import { sheet } from '@/theme';
+import { makeStyles } from '@/theme/useTheme';
 
 /**
  * Küçük basamakta kapsülün ekranın altından yüksekliği — Apple'da ev çubuğunun
@@ -79,6 +80,7 @@ export default function SheetBackground({
   animatedPosition,
   koyu = false,
 }: BottomSheetBackgroundProps & { koyu?: boolean }) {
+  const styles = useStyles();
   const zeminYuksekligi = useSheetZeminYuksekligi({ animatedIndex, animatedPosition });
   const kutu = useAnimatedStyle(() => {
     const yan = interpolate(
@@ -108,13 +110,13 @@ export default function SheetBackground({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   tam: { backgroundColor: 'transparent' },
   zemin: { position: 'absolute', top: 0 },
-  opakKoyu: { backgroundColor: colors.groupedBackgroundDark },
+  opakKoyu: { backgroundColor: c.groupedBackgroundDark },
   opak: {
-    backgroundColor: colors.groupedBackground,
+    backgroundColor: c.groupedBackground,
     borderRadius: sheet.radius,
     borderCurve: 'continuous',
   },
-});
+}));

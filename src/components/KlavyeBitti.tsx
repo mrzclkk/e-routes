@@ -9,7 +9,8 @@ import {
   type KeyboardTypeOptions,
 } from 'react-native';
 import PressableScale from '@/components/PressableScale';
-import { colors, HIT_SLOP_MIN, spacing, type as typeScale } from '@/theme';
+import { HIT_SLOP_MIN, spacing } from '@/theme';
+import { makeStyles } from '@/theme/useTheme';
 
 /**
  * iOS'ta `decimal-pad`, `number-pad`, `phone-pad` klavyelerinde "return/bitti"
@@ -45,6 +46,7 @@ export function useKlavyeBitti(keyboardType?: KeyboardTypeOptions, multiline?: b
 }
 
 export default function KlavyeBitti({ nativeID }: { nativeID: string }) {
+  const styles = useStyles();
   if (Platform.OS !== 'ios') return null;
   return (
     <InputAccessoryView nativeID={nativeID}>
@@ -65,15 +67,15 @@ export default function KlavyeBitti({ nativeID }: { nativeID: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c, t) => ({
   cubuk: {
     flexDirection: 'row',
     justifyContent: 'flex-end',
-    backgroundColor: colors.paper,
+    backgroundColor: c.paper,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.line,
+    borderTopColor: c.line,
     paddingHorizontal: spacing.lg,
   },
   dugme: { minHeight: HIT_SLOP_MIN, justifyContent: 'center' },
-  yazi: { ...typeScale.body, color: colors.brand, fontWeight: '600' },
-});
+  yazi: { ...t.body, color: c.brand, fontWeight: '600' },
+}));

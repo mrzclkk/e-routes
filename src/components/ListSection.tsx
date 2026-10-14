@@ -1,6 +1,7 @@
 import { Children, cloneElement, isValidElement, type ReactElement, type ReactNode } from 'react';
-import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
-import { colors, radius, spacing, type as typeScale } from '@/theme';
+import { Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { radius, spacing } from '@/theme';
+import { makeStyles } from '@/theme/useTheme';
 
 type Props = {
   children: ReactNode;
@@ -22,6 +23,7 @@ type Props = {
  * kendisi çiziyor (ikon genişliği kadar içeriden başlaması için).
  */
 export default function ListSection({ children, footer, style, koyu = false }: Props) {
+  const styles = useStyles();
   // Önce geçerli öğeleri süz, sonra sıraya göre `first` ver — dışarıdaki bir
   // değişkeni `map` içinde değiştirmek React Compiler'ın saflık kuralına takılıyor.
   // `koyu` yalnız açıkken geçiyor: `ListRow` dışı çocuklara fazladan prop gitmesin.
@@ -58,6 +60,7 @@ export function ListSectionItem({
   last: boolean;
   children: ReactNode;
 }) {
+  const styles = useStyles();
   return (
     <View style={[styles.dilim, first && styles.dilimUst, last && styles.dilimAlt]}>
       {children}
@@ -65,8 +68,8 @@ export function ListSectionItem({
   );
 }
 
-const styles = StyleSheet.create({
-  dilim: { backgroundColor: colors.surface },
+const useStyles = makeStyles((c, t) => ({
+  dilim: { backgroundColor: c.surface },
   // Kırpma yalnız köşeli dilimlerde — basma ölçeği/ripple köşeden taşmasın;
   // aradaki yüzlerce satırda gereksiz kırpma katmanı açılmıyor.
   dilimUst: {
@@ -82,16 +85,16 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   kart: {
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     borderRadius: radius.lg,
     borderCurve: 'continuous',
     overflow: 'hidden',
   },
-  kartKoyu: { backgroundColor: colors.surfaceDark },
+  kartKoyu: { backgroundColor: c.surfaceDark },
   dipnot: {
-    ...typeScale.footnote,
+    ...t.footnote,
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.sm,
   },
-  dipnotKoyu: { color: colors.onInkSoft },
-});
+  dipnotKoyu: { color: c.onInkSoft },
+}));

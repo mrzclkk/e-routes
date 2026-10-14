@@ -7,7 +7,8 @@ import SearchField from '@/components/SearchField';
 import Sheet from '@/components/Sheet';
 import { TURKEY_PROVINCES, type Province } from '@/data/turkeyProvinces';
 import type { ProvinceSelection } from '@/hooks';
-import { colors, DOKUNMA_MIN, HIT_SLOP_MIN, radius, spacing, type as typeScale } from '@/theme';
+import { DOKUNMA_MIN, HIT_SLOP_MIN, radius, spacing } from '@/theme';
+import { makeStyles, useColors } from '@/theme/useTheme';
 
 export type { ProvinceSelection };
 
@@ -56,6 +57,8 @@ function ProvincePickerContent({
   onChange,
   onClosed,
 }: Props & { onClosed: () => void }) {
+  const styles = useStyles();
+  const colors = useColors();
   // Panel içi geçici seçim: kullanıcı "Uygula"ya basana kadar dışarıya
   // yansımıyor, "X"e basıp vazgeçebilsin.
   const [taslakIl, setTaslakIl] = useState<string | null>(value?.province ?? null);
@@ -252,7 +255,7 @@ const ILLER_BOLUMLU = (() => {
   return [...gruplar.entries()].map(([title, data]) => ({ title, data }));
 })();
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c, t) => ({
   // Sabit yükseklik (maxHeight değil): VirtualizedList kendi görünüm
   // penceresini ölçebilmek için sınırlı ve kesin bir yüksekliğe ihtiyaç
   // duyuyor. İl listesi ve ilçe görünümü aynı alanı paylaşıyor.
@@ -264,12 +267,12 @@ const styles = StyleSheet.create({
   // kısalıyor; liste bu yüksekliğe kadar küçülüp "Uygula"yı görünür tutuyor
   // (`minHeight` en az iki-üç satır bıraksın diye).
   sabitAlan: { height: 364, flexShrink: 1, minHeight: 96, marginTop: spacing.md },
-  bosSonuc: { ...typeScale.small, color: colors.inkSoft, paddingVertical: spacing.lg },
+  bosSonuc: { ...t.small, color: c.inkSoft, paddingVertical: spacing.lg },
   bolumBasligi: {
-    ...typeScale.caption,
+    ...t.caption,
     fontWeight: '700',
-    color: colors.inkSoft,
-    backgroundColor: colors.paper,
+    color: c.inkSoft,
+    backgroundColor: c.paper,
     paddingVertical: spacing.xs,
   },
   ilSatiri: {
@@ -279,9 +282,9 @@ const styles = StyleSheet.create({
     minHeight: HIT_SLOP_MIN,
     paddingHorizontal: spacing.sm,
     borderBottomWidth: 1,
-    borderBottomColor: colors.separator,
+    borderBottomColor: c.separator,
   },
-  ilMetni: { ...typeScale.body },
+  ilMetni: { ...t.body },
 
   geriSatiri: {
     flexDirection: 'row',
@@ -290,10 +293,10 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     marginBottom: spacing.xs,
   },
-  geriMetni: { ...typeScale.small, color: colors.inkSoft },
+  geriMetni: { ...t.small, color: c.inkSoft },
   ayirac: {
     height: StyleSheet.hairlineWidth,
-    backgroundColor: colors.separator,
+    backgroundColor: c.separator,
     marginVertical: spacing.sm,
   },
   ilceSatiri: {
@@ -305,8 +308,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     borderRadius: radius.sm,
   },
-  ilceSatiriSecili: { backgroundColor: colors.surfaceSunken },
-  ilceMetni: { ...typeScale.body },
+  ilceSatiriSecili: { backgroundColor: c.surfaceSunken },
+  ilceMetni: { ...t.body },
 
   uygulaButonu: { marginTop: spacing.lg },
-});
+}));

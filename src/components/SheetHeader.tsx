@@ -1,5 +1,5 @@
 import { useContext } from 'react';
-import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, {
   Extrapolation,
   interpolate,
@@ -8,7 +8,8 @@ import Animated, {
 } from 'react-native-reanimated';
 import CircleButton from '@/components/CircleButton';
 import { SheetHeaderIndexContext } from '@/components/sheetHeaderContext';
-import { HIT_SLOP_MIN, sheet, spacing, type as typeScale } from '@/theme';
+import { HIT_SLOP_MIN, sheet, spacing } from '@/theme';
+import { makeStyles, useTheme } from '@/theme/useTheme';
 import type { ReactNode } from 'react';
 
 /**
@@ -84,6 +85,8 @@ function Kapat({ onClose }: { onClose?: () => void }) {
 
 /** Çekmece dışı: her zaman tam boy başlık. */
 function DuranBaslik({ title, subtitle, layout, onClose, leading, style }: Props) {
+  const styles = useStyles();
+  const { type: typeScale } = useTheme();
   if (layout === 'large') {
     return (
       <View style={[styles.satir, styles.duranUst, style]}>
@@ -138,6 +141,8 @@ function CekmeceBasligi({
   style,
   index,
 }: Props & { index: SharedValue<number> }) {
+  const styles = useStyles();
+  const { type: typeScale } = useTheme();
   // Kapalıyken satır TAM 56 pt (minHeight = maxHeight): ✕ düğmesi ve kompakt yazı
   // aynı eksende. Eskiden satır içeriğine göre ~50 pt kalıyor, ✕ yazının 8 pt
   // üstünde duruyordu (telefonda görüldü). Ayrıca satır kapsülün TAMAMININ
@@ -259,7 +264,7 @@ function CekmeceBasligi({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((_c, t) => ({
   satir: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -274,12 +279,12 @@ const styles = StyleSheet.create({
   ortaMetin: { flex: 1, alignItems: 'center' },
   ortaMetinIci: { alignItems: 'center', alignSelf: 'stretch' },
   ortali: { textAlign: 'center' },
-  // `typeScale.sectionTitle` ile aynı ölçü; `headline` ile birleşince üstüne yazılıyor.
+  // `t.sectionTitle` ile aynı ölçü; `headline` ile birleşince üstüne yazılıyor.
   ortaBaslik: {
     fontSize: 20,
     lineHeight: 25,
-    fontWeight: typeScale.sectionTitle.fontWeight,
-    letterSpacing: typeScale.sectionTitle.letterSpacing,
+    fontWeight: t.sectionTitle.fontWeight,
+    letterSpacing: t.sectionTitle.letterSpacing,
   },
   // Satır düzeyinde, üstte sabit; yükseklik kapalı basamağın görünen kutusu.
   kompaktKatman: {
@@ -290,9 +295,9 @@ const styles = StyleSheet.create({
   },
   // Kenar payları: `large` sağında ✕ (36) + boşluk; `centered` iki yanında 44'lük yan kutu + boşluk.
   // Özetli kompakt başlık: 20/24 + özet 15/20 = 44 pt, 56 pt'lik kutuya sığar.
-  kompaktBaslikOzetli: { ...typeScale.sectionTitle, lineHeight: 24 },
+  kompaktBaslikOzetli: { ...t.sectionTitle, lineHeight: 24 },
   // Özet satırı boşken de 20 pt yer tutar: özet yüklenince başlık yerinden oynamasın.
   kompaktOzet: { minHeight: 20 },
   kompaktBuyuk: { left: 0, right: 36 + spacing.md },
   kompaktOrtali: { left: HIT_SLOP_MIN + spacing.md, right: HIT_SLOP_MIN + spacing.md },
-});
+}));

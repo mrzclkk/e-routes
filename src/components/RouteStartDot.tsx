@@ -1,5 +1,5 @@
-import { StyleSheet, View } from 'react-native';
-import { colors } from '@/theme';
+import { View } from 'react-native';
+import { makeStyles } from '@/theme/useTheme';
 
 /** İşaretin çapı — arama kutusundaki "Konumunuz" halka ikonuyla aynı dil. */
 export const BASLANGIC_BOYUTU = 18;
@@ -18,16 +18,17 @@ export const BASLANGIC_BOYUTU = 18;
  * merkezi koordinatı göstermeli.
  */
 export default function RouteStartDot() {
+  const styles = useStyles();
   return <View style={styles.nokta} />;
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   nokta: {
     width: BASLANGIC_BOYUTU,
     height: BASLANGIC_BOYUTU,
     borderRadius: BASLANGIC_BOYUTU / 2,
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     borderWidth: 4,
-    borderColor: colors.brand,
+    borderColor: c.brand,
   },
-});
+}));
