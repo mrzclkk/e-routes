@@ -43,6 +43,7 @@ const IKONLAR = {
   person: { ios: 'person.crop.circle.fill', mci: 'account-circle' },
   personFill: { ios: 'person.fill', mci: 'account' },
   gear: { ios: 'gearshape.fill', mci: 'cog' },
+  moon: { ios: 'moon.fill', mci: 'weather-night' },
   slider: { ios: 'slider.horizontal.3', mci: 'tune-variant' },
   filter: { ios: 'line.3.horizontal.decrease', mci: 'filter-variant' },
   building: { ios: 'building.2.fill', mci: 'city-variant' },
