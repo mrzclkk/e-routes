@@ -3,6 +3,7 @@ import { useNavigation } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { IconCircle, ListRow, ListSection, SheetHeader } from '@/components';
 import { useAuth, useMapPreferences, useStationFilters, useVehicles } from '@/hooks';
+import { useThemeMode } from '@/store/themeMode';
 import { colors, spacing } from '@/theme';
 
 const HARITA_MODU_ADI = { standard: 'Standart', satellite: 'Uydu', hybrid: 'Hibrit' } as const;
@@ -20,6 +21,8 @@ export default function PreferencesScreen() {
   const mapType = useMapPreferences((s) => s.mapType);
   const showsTraffic = useMapPreferences((s) => s.showsTraffic);
   const setShowsTraffic = useMapPreferences((s) => s.setShowsTraffic);
+  const koyuTema = useThemeMode((s) => s.mode === 'dark');
+  const setTemaModu = useThemeMode((s) => s.setMode);
   const showRestricted = useStationFilters((s) => s.showRestricted);
   const setShowRestricted = useStationFilters((s) => s.setShowRestricted);
 
@@ -27,6 +30,21 @@ export default function PreferencesScreen() {
     <SafeAreaView style={styles.dolu} edges={['top', 'left', 'right']}>
       <ScrollView contentContainerStyle={styles.icerik}>
         <SheetHeader layout="large" title="Tercihler" onClose={() => navigation.goBack()} />
+
+        <ListSection footer="Varsayılan açık temadır; telefonun temasını izlemez.">
+          <ListRow
+            first
+            leading={<IconCircle icon="moon" tone="neutral" />}
+            title="Koyu tema"
+            trailing={
+              <Switch
+                value={koyuTema}
+                onValueChange={(v) => setTemaModu(v ? 'dark' : 'light')}
+                trackColor={{ true: colors.brand }}
+              />
+            }
+          />
+        </ListSection>
 
         <ListSection>
           <ListRow
