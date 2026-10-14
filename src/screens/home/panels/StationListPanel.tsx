@@ -1,7 +1,8 @@
 import { memo, useCallback, useMemo, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
-import { ActivityIndicator, Text, View, type ListRenderItem } from 'react-native';
-import { BottomSheetFlashList } from '@gorhom/bottom-sheet';
+import { ActivityIndicator, Text, View } from 'react-native';
+import { FlashList, type ListRenderItem } from '@shopify/flash-list';
+import { useBottomSheetScrollableCreator } from '@gorhom/bottom-sheet';
 import {
   Button,
   Chip,
@@ -92,6 +93,7 @@ export default function StationListPanel({
   onSelectStation: (station: Station) => void;
 }) {
   const styles = useStyles();
+  const kaydirmaBileseni = useBottomSheetScrollableCreator();
   const colors = useColors();
   const navigation = useNavigation();
   const { dispatch } = useSheet();
@@ -236,7 +238,10 @@ export default function StationListPanel({
           Symbol, animasyonlu Pressable) kuruyordu; telefonda İstanbul
           listesinde ana iş parçacığı 34 kare/sn'ye düşüyordu (simülatörde
           görünmüyor, Mac CPU'su hızlı). */}
-      <BottomSheetFlashList
+      <FlashList
+        // gorhom'un kendi `BottomSheetFlashList`'i kullanımdan kalktı (uyarı veriyordu);
+        // aynı işi görüyor: kaydırma bileşeni çekmeceyle konuşan ScrollView.
+        renderScrollComponent={kaydirmaBileseni}
         data={loading || error ? [] : siraliListe}
         keyExtractor={anahtarCikar}
         renderItem={satirCiz}
