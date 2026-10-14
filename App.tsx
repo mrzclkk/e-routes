@@ -1,8 +1,9 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { View } from 'react-native';
+import { Appearance, Platform, View } from 'react-native';
+import { NavigationBar } from 'expo-navigation-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import { useFonts } from 'expo-font';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -32,6 +33,13 @@ SplashScreen.setOptions({ fade: true, duration: 200 });
 
 export default function App() {
   const { colors, dark } = useTheme();
+  // Yerel arayüz (uyarı kutuları, klavye, anahtarlar, native form sayfaları)
+  // uygulamanın SEÇİLİ temasını izlesin; sistem temasını değil. Android gezinme
+  // çubuğu da aynı şekilde (NavScreen gece için kendi ayarını yapıp döner).
+  useEffect(() => {
+    Appearance.setColorScheme(dark ? 'dark' : 'light');
+    if (Platform.OS === 'android') NavigationBar.setStyle(dark ? 'dark' : 'light');
+  }, [dark]);
   const [ikonFontuHazir] = useFonts(MaterialCommunityIcons.font);
   // Oturum sorusu (kayıtlı kullanıcı var mı) cevaplanana kadar `RootNavigator`
   // bir yükleme göstergesi çiziyor; animasyon bunu perdelesin diye hazırlığa dahil.
