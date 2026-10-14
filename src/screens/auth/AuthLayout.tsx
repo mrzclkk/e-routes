@@ -1,7 +1,7 @@
 import { Image, KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BackButton } from '@/components';
-import { spacing } from '@/theme';
+import { radius, spacing } from '@/theme';
 import { makeStyles } from '@/theme/useTheme';
 import type { ReactNode } from 'react';
 
@@ -80,7 +80,9 @@ const useStyles = makeStyles((c, t) => ({
     gap: spacing.xl,
   },
   brand: { alignItems: 'center', gap: spacing.xs },
-  logo: { width: 64, height: 64, marginBottom: spacing.sm },
+  // Logo görselinin zemini açık sabit (`paper` tonu): koyu temada kare kutu
+  // gibi duruyordu — uygulama simgesi gibi yuvarlak köşeli.
+  logo: { width: 64, height: 64, marginBottom: spacing.sm, borderRadius: radius.lg },
   wordmark: { ...t.largeTitle, textAlign: 'center' },
   title: { ...t.headline, textAlign: 'center', marginTop: spacing.xs },
   intro: { ...t.subheadline, maxWidth: 320, textAlign: 'center' },
