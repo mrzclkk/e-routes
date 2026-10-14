@@ -29,7 +29,9 @@ import {
   Button,
   Card,
   ClusterMarker,
+  HaritaPerdesi,
   HaritaPini,
+  useHaritaYuklendi,
   Icon,
   IconCircle,
   ListRow,
@@ -197,6 +199,7 @@ function NavRehber({
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const koyuTema = useTheme().dark;
+  const harita = useHaritaYuklendi();
 
   const [cekmeceAcik, setCekmeceAcik] = useState(false);
   const [cikisSor, setCikisSor] = useState(false);
@@ -685,6 +688,7 @@ function NavRehber({
         toolbarEnabled={false}
         onPanDrag={() => setTakip('none')}
         onRegionChangeComplete={setCerceve}
+        onMapLoaded={harita.onMapLoaded}
       >
         {/* `canliRota`: durak eklenmediyse `route` ile aynı referans, eklendiyse
             yeniden hesaplanmış güncel yol. Geçilen kesim soluk, kalan marka
@@ -737,6 +741,7 @@ function NavRehber({
           <RouteEndPin />
         </HaritaPini>
       </MapView>
+      <HaritaPerdesi gorunur={gece && !harita.yuklendi} />
 
       <SafeAreaView style={styles.ust} edges={['top', 'left', 'right']} pointerEvents="box-none">
         <View style={styles.ustRow}>
