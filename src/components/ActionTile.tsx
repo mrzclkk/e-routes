@@ -62,7 +62,7 @@ const useStyles = makeStyles((c, t) => ({
     borderRadius: radius.md,
     borderCurve: 'continuous',
   },
-  birincil: { backgroundColor: c.brand },
+  birincil: { backgroundColor: c.brandFill },
   ikincil: { backgroundColor: c.tintSoft },
   pasif: { opacity: 0.45 },
   etiket: { ...t.footnote, fontWeight: '600' },

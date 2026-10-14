@@ -37,7 +37,7 @@ const useStyles = makeStyles((c, t) => ({
     borderRadius: CAP / 2,
     backgroundColor: c.inkSurface,
     borderWidth: 2,
-    borderColor: c.surface,
+    borderColor: c.onInk,
     alignItems: 'center',
     justifyContent: 'center',
   },

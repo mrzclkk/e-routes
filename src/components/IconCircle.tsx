@@ -10,7 +10,7 @@ function zemin(c: Palette): Record<IconCircleTone, string> {
   return {
     dc: c.dc,
     ac: c.ac,
-    brand: c.brand,
+    brand: c.brandFill,
     place: c.placeIcon,
     neutral: c.fill,
     danger: c.danger,

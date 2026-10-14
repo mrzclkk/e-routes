@@ -90,13 +90,13 @@ const useStyles = makeStyles((c, t) => ({
   size_md: { minHeight: HIT_SLOP_MIN + 4, paddingHorizontal: spacing.lg },
   size_lg: { minHeight: 52, paddingHorizontal: spacing.xl },
 
-  variant_primary: { backgroundColor: c.brand },
+  variant_primary: { backgroundColor: c.brandFill },
   // V2 Apple dili: ikincil = gri tonlu dolgu (çerçevesiz), sessiz = marka tonlu
   // dolgu + marka rengi metin (Apple Haritalar "Adımlar" düğmesi). İkisi de
   // dolgulu kalıyor — bare renkli metin tıklanabilir görünmüyordu (2026-09-10).
   variant_secondary: { backgroundColor: c.fill },
   variant_quiet: { backgroundColor: c.tintSoft },
-  variant_destructive: { backgroundColor: c.danger },
+  variant_destructive: { backgroundColor: c.dangerFill },
 
   inactive: { opacity: 0.45 },
 

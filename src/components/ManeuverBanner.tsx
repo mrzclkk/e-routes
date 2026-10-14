@@ -157,7 +157,7 @@ const useStyles = makeStyles((c, t) => ({
     ...elevation.lifted,
   },
   satir: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  uyari: { backgroundColor: c.danger },
+  uyari: { backgroundColor: c.dangerFill },
   metin: { flex: 1 },
   mesafe: { ...t.largeTitle, color: c.onInk },
   // 80% beyaz: sokak adı ikincil bilgi, mesafenin/yönün önüne geçmemeli.

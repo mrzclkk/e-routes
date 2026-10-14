@@ -135,6 +135,7 @@ function Chip({
   const styles = useStyles();
   const colors = useColors();
   const renk: Record<Tone, string> = { dc: colors.dc, ac: colors.ac, brand: colors.brand };
+  const dolguRengi: Record<Tone, string> = { ...renk, brand: colors.brandFill };
   // Çip sabit yükseklikte (36): erişilebilirlik boyutlarında yazı dışarı taşıp
   // alttan kesiliyordu (denetim D10). Ölçek 1.3'te sınırlı.
   const icerik = (
@@ -156,7 +157,9 @@ function Chip({
     // Aç/kapa çiplerinde durum ekran okuyucuya da söylenir ("seçili").
     accessibilityState: aktif === undefined ? undefined : { selected: aktif },
   } as const;
-  const dolgu = aktif ? [styles.chip, styles.chipDolu, { backgroundColor: renk[tone] }] : null;
+  const dolgu = aktif
+    ? [styles.chip, styles.chipDolu, { backgroundColor: dolguRengi[tone] }]
+    : null;
 
   if (ANDROID) {
     // Dış kutu dokunulan alan (48dp, şeffaf); içindeki 36dp'lik cam çip yalnız

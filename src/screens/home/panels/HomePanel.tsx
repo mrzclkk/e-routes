@@ -285,7 +285,7 @@ const useStyles = makeStyles((c, t) => ({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: c.brand,
+    backgroundColor: c.brandFill,
     alignItems: 'center',
     justifyContent: 'center',
   },

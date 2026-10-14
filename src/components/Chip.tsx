@@ -44,7 +44,7 @@ export default function Chip({
   const styles = useStyles();
   const colors = useColors();
   const secili = useSharedValue(selected ? 1 : 0);
-  const tonRengi = { brand: colors.brand, dc: colors.dc, ac: colors.ac }[tone];
+  const tonRengi = { brand: colors.brandFill, dc: colors.dc, ac: colors.ac }[tone];
 
   // Seçim prop'u değişince animasyonu başlat. Paylaşılan değere yazmak React
   // state'i değil — effect içi senkron setState kuralına girmiyor.
