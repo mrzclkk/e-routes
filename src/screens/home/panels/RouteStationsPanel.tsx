@@ -1,5 +1,5 @@
 import { memo, useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View, type ListRenderItem } from 'react-native';
+import { ActivityIndicator, Text, View, type ListRenderItem } from 'react-native';
 import { BottomSheetFlashList } from '@gorhom/bottom-sheet';
 import {
   Chip,
@@ -13,7 +13,8 @@ import {
 import { useSheet } from '@/screens/home/SheetContext';
 import type { UseRoutePlannerResult } from '@/screens/home/useRoutePlanner';
 import { compareRouteStations, formatDetourLabel, type RouteStation, type Station } from '@/types';
-import { colors, spacing, type as typeScale } from '@/theme';
+import { spacing } from '@/theme';
+import { makeStyles, useColors } from '@/theme/useTheme';
 
 type Sirala = 'progress' | 'detour' | 'power';
 const SIRALAMA_ETIKETI: Record<Sirala, string> = {
@@ -34,6 +35,7 @@ const RotaIstasyonSatiri = memo(function RotaIstasyonSatiri({
   last: boolean;
   onAdd: (station: Station) => void;
 }) {
+  const colors = useColors();
   return (
     <ListSectionItem first={first} last={last}>
       <ListRow
@@ -64,6 +66,8 @@ const anahtarCikar = (r: RouteStation) => r.station.id;
  * `DirectionsPanel`'deki 3'lük önizlemenin tam listesi.
  */
 export default function RouteStationsPanel({ planner }: { planner: UseRoutePlannerResult }) {
+  const styles = useStyles();
+  const colors = useColors();
   const { dispatch } = useSheet();
   const [sirala, setSirala] = useState<Sirala>('progress');
   const { routeStations, routeStationsLoading, routeStationsError, addStopFromStation } = planner;
@@ -129,16 +133,16 @@ export default function RouteStationsPanel({ planner }: { planner: UseRoutePlann
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c, t) => ({
   kap: { flex: 1 },
   cipSatiri: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm },
   govde: { paddingTop: spacing.md, paddingBottom: spacing.xxxl * 2 },
   durum: { paddingVertical: spacing.xl, alignItems: 'center' },
   hata: {
-    ...typeScale.subheadline,
-    color: colors.danger,
+    ...t.subheadline,
+    color: c.danger,
     textAlign: 'center',
     paddingVertical: spacing.xl,
   },
-  bos: { ...typeScale.subheadline, textAlign: 'center', paddingVertical: spacing.xl },
-});
+  bos: { ...t.subheadline, textAlign: 'center', paddingVertical: spacing.xl },
+}));

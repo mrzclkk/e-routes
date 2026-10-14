@@ -1,10 +1,11 @@
-import { Switch, ScrollView, StyleSheet } from 'react-native';
+import { Switch, ScrollView } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { IconCircle, ListRow, ListSection, SheetHeader } from '@/components';
 import { useAuth, useMapPreferences, useStationFilters, useVehicles } from '@/hooks';
 import { useThemeMode } from '@/store/themeMode';
-import { colors, spacing } from '@/theme';
+import { spacing } from '@/theme';
+import { makeStyles, useColors } from '@/theme/useTheme';
 
 const HARITA_MODU_ADI = { standard: 'Standart', satellite: 'Uydu', hybrid: 'Hibrit' } as const;
 
@@ -15,6 +16,8 @@ const HARITA_MODU_ADI = { standard: 'Standart', satellite: 'Uydu', hybrid: 'Hibr
  * kullanıcıda görünür.
  */
 export default function PreferencesScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const navigation = useNavigation();
   const { isGuest } = useAuth();
   const { defaultVehicle } = useVehicles();
@@ -106,7 +109,7 @@ export default function PreferencesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  dolu: { flex: 1, backgroundColor: colors.groupedBackground },
+const useStyles = makeStyles((c) => ({
+  dolu: { flex: 1, backgroundColor: c.groupedBackground },
   icerik: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, gap: spacing.lg },
-});
+}));

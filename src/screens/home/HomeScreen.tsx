@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import { Platform, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IconCircle, ListRow, ListSection, LoadingOverlay, SheetHeader } from '@/components';
 import { useMapStations, useVehicles } from '@/hooks';
@@ -32,7 +32,8 @@ import { anaEkranGeriEylemi } from '@/utils/geriTusu';
 import type { RootStackParamList } from '@/navigation/types';
 import { aktifYer, type PanelEntry } from '@/utils/sheetPanels';
 import type { ConnectorType, Coords, Station, StationCategory } from '@/types';
-import { colors, spacing, type as typeScale } from '@/theme';
+import { spacing } from '@/theme';
+import { makeStyles, useTheme } from '@/theme/useTheme';
 
 /**
  * V2 tek ana ekran (spec K4): tam ekran harita + yüzen kontroller + tek kalıcı
@@ -53,6 +54,7 @@ export default function HomeScreen() {
 }
 
 function HomeIcerik() {
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const { location, setTrackingMode, focusCoords } = useHome();
   const { state, top, dispatch, metrics } = useSheet();
@@ -313,6 +315,8 @@ function HaritaDurumu({
 }
 
 function HaritaYapilandirilmamis() {
+  const styles = useStyles();
+  const { type: typeScale } = useTheme();
   // Anahtar ve derleme komutu platforma göre ayrı: Android'de iOS adımlarını
   // göstermek geliştiriciyi yanlış anahtarı doldurmaya yönlendiriyordu.
   const android = Platform.OS === 'android';
@@ -347,7 +351,7 @@ function HaritaYapilandirilmamis() {
   );
 }
 
-const styles = StyleSheet.create({
-  dolu: { flex: 1, backgroundColor: colors.groupedBackground },
+const useStyles = makeStyles((c) => ({
+  dolu: { flex: 1, backgroundColor: c.groupedBackground },
   govde: { paddingHorizontal: spacing.lg, gap: spacing.lg },
-});
+}));

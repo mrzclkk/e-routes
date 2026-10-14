@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import { ActivityIndicator, Platform, View, StyleSheet } from 'react-native';
+import { ActivityIndicator, Platform, View } from 'react-native';
 import { NavigationContainer, type Theme } from '@react-navigation/native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import {
@@ -22,7 +22,9 @@ import VehiclesScreen from '@/screens/VehiclesScreen';
 import HomeScreen from '@/screens/home/HomeScreen';
 import type { RootStackParamList } from '@/navigation/types';
 import { useAuth } from '@/hooks';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { fonts, radius, spacing } from '@/theme';
+import type { Palette } from '@/theme';
+import { makeStyles, useTheme } from '@/theme/useTheme';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
@@ -32,23 +34,25 @@ const Stack = createNativeStackNavigator<RootStackParamList>();
  * Ana alt sayfa (MapSheet) native DEĞİL — programatik basamak ve sürekli
  * konum gerekiyor; modal sayfalar bunlara ihtiyaç duymuyor.
  */
-const FORM_SHEET: NativeStackNavigationOptions = {
-  presentation: 'formSheet',
-  sheetAllowedDetents: [0.6, 1.0],
-  sheetGrabberVisible: true,
-  sheetCornerRadius: 32,
-  sheetExpandsWhenScrolledToEdge: true,
-  contentStyle: { backgroundColor: colors.groupedBackground },
-};
-const FORM_SHEET_LARGE: NativeStackNavigationOptions = {
-  ...FORM_SHEET,
-  sheetAllowedDetents: [1.0],
-};
-/** Harita Modları — Apple'da kompakt, içeriğe sığan bir sayfa. */
-const FORM_SHEET_FIT: NativeStackNavigationOptions = {
-  ...FORM_SHEET,
-  sheetAllowedDetents: 'fitToContents',
-};
+function formSheetSecenekleri(c: Palette) {
+  const FORM_SHEET: NativeStackNavigationOptions = {
+    presentation: 'formSheet',
+    sheetAllowedDetents: [0.6, 1.0],
+    sheetGrabberVisible: true,
+    sheetCornerRadius: 32,
+    sheetExpandsWhenScrolledToEdge: true,
+    contentStyle: { backgroundColor: c.groupedBackground },
+  };
+  return {
+    FORM_SHEET,
+    FORM_SHEET_LARGE: { ...FORM_SHEET, sheetAllowedDetents: [1.0] } as NativeStackNavigationOptions,
+    /** Harita Modları — Apple'da kompakt, içeriğe sığan bir sayfa. */
+    FORM_SHEET_FIT: {
+      ...FORM_SHEET,
+      sheetAllowedDetents: 'fitToContents',
+    } as NativeStackNavigationOptions,
+  };
+}
 
 /**
  * Android form sayfası tutamacı (fark listesi N9). react-native-screens'in
@@ -67,13 +71,14 @@ const FORM_SHEET_FIT: NativeStackNavigationOptions = {
  * kadar (~50dp) boşlukla açılıyordu. Sayfanın kendi sağlayıcısı sayfa durum
  * çubuğuna değmedikçe 0 veriyor; iOS'ta sistem sayfası zaten 0 veriyor.
  */
-function formSayfasiDuzeni({
+function FormSayfasiDuzeni({
   options,
   children,
 }: {
   options: NativeStackNavigationOptions;
   children: ReactElement;
 }): ReactElement {
+  const styles = useStyles();
   if (Platform.OS !== 'android' || options.presentation !== 'formSheet') return children;
   return (
     <SafeAreaProvider>
@@ -89,23 +94,25 @@ function formSayfasiDuzeni({
  * React Navigation'ın kendi renkleri uygulamanınkilerle aynı olsun diye
  * (ekran geçişlerindeki zemin, başlık çubuğu, geri oku).
  */
-const navigationTheme: Theme = {
-  dark: false,
-  colors: {
-    primary: colors.ink,
-    background: colors.paper,
-    card: colors.surface,
-    text: colors.ink,
-    border: colors.line,
-    notification: colors.dc,
-  },
-  fonts: {
-    regular: { fontFamily: fonts.body, fontWeight: '400' },
-    medium: { fontFamily: fonts.displayMedium, fontWeight: '600' },
-    bold: { fontFamily: fonts.display, fontWeight: '700' },
-    heavy: { fontFamily: fonts.display, fontWeight: '700' },
-  },
-};
+function navigationTheme(c: Palette, dark: boolean): Theme {
+  return {
+    dark,
+    colors: {
+      primary: c.ink,
+      background: c.paper,
+      card: c.surface,
+      text: c.ink,
+      border: c.line,
+      notification: c.dc,
+    },
+    fonts: {
+      regular: { fontFamily: fonts.body, fontWeight: '400' },
+      medium: { fontFamily: fonts.displayMedium, fontWeight: '600' },
+      bold: { fontFamily: fonts.display, fontWeight: '700' },
+      heavy: { fontFamily: fonts.display, fontWeight: '700' },
+    },
+  };
+}
 
 /**
  * V2 navigasyonu — sekme çubuğu YOK (Apple Haritalar deseni, spec K4):
@@ -125,6 +132,9 @@ const navigationTheme: Theme = {
  * akışlar (hesap, tercihler, formlar) native iOS sayfası olarak bu yığında.
  */
 export default function RootNavigator() {
+  const styles = useStyles();
+  const { colors, dark } = useTheme();
+  const { FORM_SHEET, FORM_SHEET_LARGE, FORM_SHEET_FIT } = formSheetSecenekleri(colors);
   const { user, initializing } = useAuth();
 
   // Uygulama açılırken "bu cihazda kayıtlı oturum var mı" sorusu cevaplanana
@@ -139,9 +149,11 @@ export default function RootNavigator() {
   }
 
   return (
-    <NavigationContainer theme={navigationTheme}>
+    <NavigationContainer theme={navigationTheme(colors, dark)}>
       <Stack.Navigator
-        screenLayout={formSayfasiDuzeni}
+        screenLayout={({ options, children }) => (
+          <FormSayfasiDuzeni options={options}>{children}</FormSayfasiDuzeni>
+        )}
         screenOptions={{
           // Hiçbir alt ekran native başlık kullanmıyor; geri tuşu her ekranda
           // ekranın kendi içindeki `<BackButton />` (sol üst, tutarlı).
@@ -192,12 +204,12 @@ export default function RootNavigator() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   yukleniyor: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.paper,
+    backgroundColor: c.paper,
   },
   tutamacAlani: {
     position: 'absolute',
@@ -208,5 +220,5 @@ const styles = StyleSheet.create({
     paddingTop: spacing.sm,
   },
   // `Sheet`'teki tutamaçla aynı ölçü ve renk.
-  tutamac: { width: 36, height: 4, borderRadius: radius.pill, backgroundColor: colors.line },
-});
+  tutamac: { width: 36, height: 4, borderRadius: radius.pill, backgroundColor: c.line },
+}));

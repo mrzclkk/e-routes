@@ -69,16 +69,8 @@ import {
   surusKamerasi,
   type SurusTakibi,
 } from '@/utils/surusKamerasi';
-import {
-  colors,
-  dokunmaPayi,
-  elevation,
-  motion,
-  radius,
-  sheet,
-  spacing,
-  type as typeScale,
-} from '@/theme';
+import { dokunmaPayi, elevation, motion, radius, sheet, spacing } from '@/theme';
+import { makeStyles, useColors, useTheme } from '@/theme/useTheme';
 
 /** İzin var ama bu süre boyunca hiç sabit gelmediyse "Konum gerekli" kartı. */
 const KONUM_BEKLEME_MS = 8000;
@@ -148,6 +140,8 @@ function NavDurumKarti({
   mesaj?: string;
   onBitir: () => void;
 }) {
+  const styles = useStyles();
+  const { type: typeScale } = useTheme();
   return (
     <SafeAreaView style={styles.durum} edges={['top', 'bottom', 'left', 'right']}>
       <Card style={styles.durumKart}>
@@ -161,6 +155,7 @@ function NavDurumKarti({
 
 /** Rota koridorundaki bir istasyona "Durağa ekle" — eklendiyse yeşil onay. */
 function DurakEkleTusu({ eklendi, onPress }: { eklendi: boolean; onPress: () => void }) {
+  const colors = useColors();
   if (eklendi) {
     return <Icon name="checkmark" size={20} color={colors.brand} />;
   }
@@ -193,6 +188,8 @@ function NavRehber({
   konumdan: boolean;
   onBitir: () => void;
 }) {
+  const styles = useStyles();
+  const { colors, type: typeScale } = useTheme();
   useKeepAwake();
   const navigation = useNavigation();
   const { defaultVehicle } = useVehicles();
@@ -908,6 +905,7 @@ function NavRehber({
 
 /** "Bitir" kırmızı kapsül — küçük çekmecede ve "Vardınız" kartında ortak. */
 function BitirKapsulu({ onPress }: { onPress: () => void }) {
+  const styles = useStyles();
   return (
     <PressableScale
       feedback="critical"
@@ -964,8 +962,8 @@ function HaritaOgesi({
   return null;
 }
 
-const styles = StyleSheet.create({
-  dolu: { flex: 1, backgroundColor: colors.paper },
+const useStyles = makeStyles((c, t) => ({
+  dolu: { flex: 1, backgroundColor: c.paper },
   ust: { paddingHorizontal: spacing.sm, paddingTop: spacing.sm },
   ustRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   geri: { flexShrink: 0 },
@@ -973,11 +971,11 @@ const styles = StyleSheet.create({
   // `flex: 1` değil: `bannerSlot` yüksekliği içeriğe göre, `flex: 1` kartı sıkıştırıp
   // "Bitir" kapsülünün altını kesiyordu (Android, 2026-10-07). Yatayda zaten uzar.
   varisKart: { alignSelf: 'stretch' },
-  // Gece: kartın koyu zemini yarı saydam (`colors.surfaceDark`); haritanın
+  // Gece: kartın koyu zemini yarı saydam (`c.surfaceDark`); haritanın
   // üstünde yüzen bu kartın altına opak koyu taban, yoksa yol çizgileri
   // metnin altından görünüyor. Manevra bandı da aynı sebeple opak koyu.
   varisKartKoyu: {
-    backgroundColor: colors.groupedBackgroundDark,
+    backgroundColor: c.groupedBackgroundDark,
     borderRadius: radius.lg,
     borderCurve: 'continuous',
   },
@@ -995,10 +993,10 @@ const styles = StyleSheet.create({
   // sağlıyor. Aradaki 8 dp, "Varış"/"Bitir" satırını camın altına doğru
   // kaydırıyordu (kullanıcı bildirdi).
   tutamacKap: { padding: 0, height: sheet.handleHeight, justifyContent: 'center' },
-  tutamac: { backgroundColor: colors.fill },
-  tutamacKoyu: { backgroundColor: colors.glassDarkEdge },
-  geceMetin: { color: colors.onInk },
-  geceMetinIkincil: { color: colors.onInkSoft },
+  tutamac: { backgroundColor: c.fill },
+  tutamacKoyu: { backgroundColor: c.glassDarkEdge },
+  geceMetin: { color: c.onInk },
+  geceMetinIkincil: { color: c.onInkSoft },
   kirpik: { overflow: 'hidden' },
   kucukIcerik: {
     flexDirection: 'row',
@@ -1011,31 +1009,31 @@ const styles = StyleSheet.create({
     transform: [{ translateY: -sheet.handleHeight / 2 }],
   },
   bitirKapsul: {
-    backgroundColor: colors.danger,
+    backgroundColor: c.danger,
     borderRadius: radius.pill,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm,
   },
-  bitirMetin: { ...typeScale.headline, color: colors.onInk },
+  bitirMetin: { ...t.headline, color: c.onInk },
   buyukIcerik: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl, gap: spacing.md },
   araniyor: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.md },
-  bos: { ...typeScale.small, marginTop: spacing.md },
+  bos: { ...t.small, marginTop: spacing.md },
   atif: {
-    ...typeScale.caption,
-    color: colors.inkMuted,
+    ...t.caption,
+    color: c.inkMuted,
     textAlign: 'center',
     marginTop: spacing.md,
   },
   overlay: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: colors.scrim,
+    backgroundColor: c.scrim,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.xl,
   },
   onayKart: {
     width: '100%',
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     borderRadius: radius.xl,
     borderCurve: 'continuous',
     padding: spacing.xl,
@@ -1045,17 +1043,17 @@ const styles = StyleSheet.create({
   // Gece sürüşünde beyaz kutu koyu haritayla çarpışıyordu (uygulama denetimi
   // 2026-09-28, D5). Butonların kendi zemini (dolgu/kırmızı) zaten okunur —
   // yalnız kart zemini ve başlık metni değişiyor.
-  onayKartKoyu: { backgroundColor: colors.groupedBackgroundDark },
-  onayBaslikKoyu: { color: colors.onInk },
+  onayKartKoyu: { backgroundColor: c.groupedBackgroundDark },
+  onayBaslikKoyu: { color: c.onInk },
   onayBtnlar: { flexDirection: 'row', gap: spacing.md },
   onayBtn: { flex: 1 },
   durum: {
     flex: 1,
-    backgroundColor: colors.paper,
+    backgroundColor: c.paper,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.xl,
   },
   durumKart: { width: '100%', gap: spacing.md },
-  durumMesaj: { ...typeScale.small },
-});
+  durumMesaj: { ...t.small },
+}));

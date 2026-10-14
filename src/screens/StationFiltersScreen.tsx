@@ -1,4 +1,4 @@
-import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { ScrollView, Switch, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
@@ -11,7 +11,8 @@ import {
 } from '@/components';
 import { useStationFilters, useVehicles } from '@/hooks';
 import type { ChargeTier } from '@/types';
-import { colors, spacing, type as typeScale } from '@/theme';
+import { spacing } from '@/theme';
+import { makeStyles, useColors } from '@/theme/useTheme';
 
 const TIP_ETIKETI: Record<ChargeTier, string> = { hpc: 'HPC', dc: 'DC', ac: 'AC' };
 const TIPLER: ChargeTier[] = ['hpc', 'dc', 'ac'];
@@ -23,6 +24,8 @@ const GUC_SECENEKLERI = [22, 50, 100, 150, 250];
  * ve listeler aynı kaynağı okuduğu için arkada anında güncellenir.
  */
 export default function StationFiltersScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const navigation = useNavigation();
   const { defaultVehicle } = useVehicles();
   const {
@@ -107,6 +110,7 @@ function ChipRow({
   secili: number | null;
   onSelect: (kw: number | null) => void;
 }) {
+  const styles = useStyles();
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false}>
       <View style={styles.cipSatiri}>
@@ -123,9 +127,9 @@ function ChipRow({
   );
 }
 
-const styles = StyleSheet.create({
-  dolu: { flex: 1, backgroundColor: colors.groupedBackground },
+const useStyles = makeStyles((c, t) => ({
+  dolu: { flex: 1, backgroundColor: c.groupedBackground },
   icerik: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, gap: spacing.lg },
-  sifirla: { ...typeScale.body, color: colors.brand },
+  sifirla: { ...t.body, color: c.brand },
   cipSatiri: { flexDirection: 'row', gap: spacing.sm },
-});
+}));

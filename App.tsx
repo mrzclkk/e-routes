@@ -9,7 +9,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import AcilisAnimasyonu from '@/components/AcilisAnimasyonu';
 import RootNavigator from '@/navigation/RootNavigator';
 import { useAuthStore } from '@/store';
-import { colors } from '@/theme';
+import { useTheme } from '@/theme/useTheme';
 
 // Native açılış ekranını kendimiz kapatıyoruz: `AcilisAnimasyonu`'nun ilk karesi
 // (logo, pin) çizime hazır olunca — böylece boş bir kare görünmüyor.
@@ -31,6 +31,7 @@ SplashScreen.preventAutoHideAsync();
 SplashScreen.setOptions({ fade: true, duration: 200 });
 
 export default function App() {
+  const { colors, dark } = useTheme();
   const [ikonFontuHazir] = useFonts(MaterialCommunityIcons.font);
   // Oturum sorusu (kayıtlı kullanıcı var mı) cevaplanana kadar `RootNavigator`
   // bir yükleme göstergesi çiziyor; animasyon bunu perdelesin diye hazırlığa dahil.
@@ -52,7 +53,7 @@ export default function App() {
               ilk çağrıldığında Firebase dinleyicisini kendisi başlatıyor. İkon
               fontu gelmeden ağaç kurulmuyor (pinler bitmap'e bir kez çevriliyor). */}
           {ikonFontuHazir ? <RootNavigator /> : null}
-          <StatusBar style="dark" />
+          <StatusBar style={dark ? 'light' : 'dark'} />
           {acilisBitti ? null : (
             <AcilisAnimasyonu
               hazir={ikonFontuHazir && oturumCozuldu}

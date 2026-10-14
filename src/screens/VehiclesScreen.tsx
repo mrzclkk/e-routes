@@ -1,10 +1,11 @@
 import { useNavigation } from '@react-navigation/native';
-import { ActivityIndicator, ScrollView, StyleSheet } from 'react-native';
+import { ActivityIndicator, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Icon, IconCircle, ListRow, ListSection, SheetHeader } from '@/components';
 import { useVehicles } from '@/hooks';
 import type { Vehicle } from '@/types';
-import { colors, spacing } from '@/theme';
+import { spacing } from '@/theme';
+import { makeStyles, useColors } from '@/theme/useTheme';
 
 /** "75 kWh · 150 kW · CCS2, Type 2" — satır alt başlığı. */
 function aracOzeti(v: Vehicle): string {
@@ -19,6 +20,8 @@ function aracOzeti(v: Vehicle): string {
  * Rota kaydı (`Vehicles`) Selim'in B8'inde; bu dosya yalnız ekran.
  */
 export default function VehiclesScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const navigation = useNavigation();
   const { vehicles, loading, error } = useVehicles();
 
@@ -61,8 +64,8 @@ export default function VehiclesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.groupedBackground },
+const useStyles = makeStyles((c) => ({
+  safe: { flex: 1, backgroundColor: c.groupedBackground },
   icerik: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl, gap: spacing.md },
   yukleniyor: { marginTop: spacing.xxl },
-});
+}));
