@@ -1,6 +1,7 @@
 import { memo, useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, Text, View, type ListRenderItem } from 'react-native';
-import { BottomSheetFlashList } from '@gorhom/bottom-sheet';
+import { ActivityIndicator, Text, View } from 'react-native';
+import { FlashList, type ListRenderItem } from '@shopify/flash-list';
+import { useBottomSheetScrollableCreator } from '@gorhom/bottom-sheet';
 import {
   Chip,
   CircleButton,
@@ -67,6 +68,7 @@ const anahtarCikar = (r: RouteStation) => r.station.id;
  */
 export default function RouteStationsPanel({ planner }: { planner: UseRoutePlannerResult }) {
   const styles = useStyles();
+  const kaydirmaBileseni = useBottomSheetScrollableCreator();
   const colors = useColors();
   const { dispatch } = useSheet();
   const [sirala, setSirala] = useState<Sirala>('progress');
@@ -111,7 +113,10 @@ export default function RouteStationsPanel({ planner }: { planner: UseRoutePlann
         <Chip label={SIRALAMA_ETIKETI[sirala]} menu onPress={siraSec} />
       </View>
       {/* Sanal liste — uzun rotada koridor yüzlerce istasyon (bkz. StationListPanel). */}
-      <BottomSheetFlashList
+      <FlashList
+        // gorhom'un kendi `BottomSheetFlashList`'i kullanımdan kalktı (uyarı veriyordu);
+        // aynı işi görüyor: kaydırma bileşeni çekmeceyle konuşan ScrollView.
+        renderScrollComponent={kaydirmaBileseni}
         data={routeStationsLoading || routeStationsError ? [] : siraliListe}
         keyExtractor={anahtarCikar}
         renderItem={satirCiz}
