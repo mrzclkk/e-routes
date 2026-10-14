@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 import { uyariGoster } from '@/utils/uyari';
 import { useNavigation } from '@react-navigation/native';
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
@@ -26,7 +26,8 @@ import { useSheet } from '@/screens/home/SheetContext';
 import type { UseRoutePlannerResult } from '@/screens/home/useRoutePlanner';
 import { formatDetourLabel, formatDuration } from '@/types';
 import { formatDistance } from '@/utils/geo';
-import { colors, radius, spacing, type as typeScale } from '@/theme';
+import { radius, spacing } from '@/theme';
+import { makeStyles, useColors, useTheme } from '@/theme/useTheme';
 
 /** Rota önizlemesinde varış saati — Apple'ın "Varış 16:25" satırı. */
 function varisSaati(nowMs: number, seconds: number): string {
@@ -57,6 +58,8 @@ const TUTAMAC_SAG_BOSLUK = spacing.lg + KALDIR_DUGMESI + spacing.xs;
  * satırdan satıra kaymasın.
  */
 function SatirDugmeleri({ ad, onKaldir }: { ad: string; onKaldir?: () => void }) {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <View style={styles.satirDugmeleri}>
       <View style={styles.tutamacYeri} />
@@ -86,6 +89,8 @@ export default function DirectionsPanel({
   onToggleCorridor,
   onClose,
 }: Props) {
+  const styles = useStyles();
+  const { colors, type: typeScale } = useTheme();
   const navigation = useNavigation();
   const { dispatch } = useSheet();
   const { location } = useHome();
@@ -397,7 +402,7 @@ export default function DirectionsPanel({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c, t) => ({
   kap: { flex: 1 },
   satirDugmeleri: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   tutamacYeri: { width: TUTAMAC_GENISLIGI, height: TUTAMAC_YUKSEKLIGI },
@@ -415,16 +420,16 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: spacing.md,
     padding: spacing.lg,
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     borderRadius: radius.lg,
     borderCurve: 'continuous',
     borderWidth: 1.5,
     borderColor: 'transparent',
   },
-  rotaKartiSecili: { borderColor: colors.brand },
+  rotaKartiSecili: { borderColor: c.brand },
   rotaKartiSol: { flex: 1, gap: 2 },
-  etiket: { ...typeScale.footnote, color: colors.brand, fontWeight: '600', marginTop: 2 },
+  etiket: { ...t.footnote, color: c.brand, fontWeight: '600', marginTop: 2 },
   baslatButonu: { paddingHorizontal: spacing.xl },
-  bos: { ...typeScale.subheadline, textAlign: 'center', paddingVertical: spacing.lg },
-  atif: { ...typeScale.footnote, textAlign: 'center', marginTop: spacing.md },
-});
+  bos: { ...t.subheadline, textAlign: 'center', paddingVertical: spacing.lg },
+  atif: { ...t.footnote, textAlign: 'center', marginTop: spacing.md },
+}));

@@ -6,7 +6,6 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
-  StyleSheet,
   Text,
   View,
 } from 'react-native';
@@ -16,7 +15,8 @@ import ListInputRow from '@/components/ListInputRow';
 import { useAuth } from '@/hooks';
 import type { AuthUser } from '@/services';
 import type { UserProfile } from '@/types';
-import { colors, spacing, type as typeScale } from '@/theme';
+import { spacing } from '@/theme';
+import { makeStyles, useColors } from '@/theme/useTheme';
 
 /**
  * Hesap Ayarları (V2, A6): ad, şifre değiştirme, hesap silme — Apple gruplu
@@ -28,6 +28,8 @@ import { colors, spacing, type as typeScale } from '@/theme';
  * servis katmanında bu varsayıma güveniyor (`user.email` dolu olmalı).
  */
 export default function SettingsScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const navigation = useNavigation();
   const { user, profile, error } = useAuth();
 
@@ -69,6 +71,7 @@ export default function SettingsScreen() {
 }
 
 function AyarlarFormu({ user, profile }: { user: AuthUser | null; profile: UserProfile | null }) {
+  const styles = useStyles();
   const { busy, error, updateProfile, changePassword, deleteAccount, clearError } = useAuth();
   // `useAuth()`'un `busy`/`error`'u tek işlemlik bir ekran varsayımıyla
   // tasarlandı (bkz. useAuth.ts). Bu ekranda birden fazla bağımsız işlem var
@@ -265,11 +268,11 @@ function AyarlarFormu({ user, profile }: { user: AuthUser | null; profile: UserP
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.groupedBackground },
+const useStyles = makeStyles((c, t) => ({
+  safe: { flex: 1, backgroundColor: c.groupedBackground },
   flex: { flex: 1 },
   icerik: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl, flexGrow: 1 },
   yukleniyor: { marginTop: spacing.xxl },
   form: { gap: spacing.md },
-  hata: { ...typeScale.footnote, color: colors.danger, paddingHorizontal: spacing.lg },
-});
+  hata: { ...t.footnote, color: c.danger, paddingHorizontal: spacing.lg },
+}));

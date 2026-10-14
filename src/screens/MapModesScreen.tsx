@@ -1,4 +1,4 @@
-import { Platform, StyleSheet, Switch, Text, View } from 'react-native';
+import { Platform, Switch, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -11,10 +11,12 @@ import {
 } from '@/components';
 import { useMapPreferences } from '@/hooks';
 import type { MapType } from '@/types';
-import { colors, radius, spacing, type as typeScale } from '@/theme';
+import { radius, spacing } from '@/theme';
+import { makeStyles, useTheme } from '@/theme/useTheme';
 
-const KAROLAR: { mode: MapType; label: string; icon: IconName; zemin: string }[] = [
-  { mode: 'standard', label: 'Standart', icon: 'map', zemin: colors.paper },
+const KAROLAR: { mode: MapType; label: string; icon: IconName; zemin: string | null }[] = [
+  // `null`: tema zemini (`paper`) — bileşende çözülür.
+  { mode: 'standard', label: 'Standart', icon: 'map', zemin: null },
   { mode: 'satellite', label: 'Uydu', icon: 'globe', zemin: '#DCE7D2' },
   { mode: 'hybrid', label: 'Hibrit', icon: 'layers', zemin: '#C9D9BE' },
 ];
@@ -26,6 +28,8 @@ const KAROLAR: { mode: MapType; label: string; icon: IconName; zemin: string }[]
  * eşdeğer bir sonraki cilalama turunda gerçek önizlemeyle değiştirilebilir.
  */
 export default function MapModesScreen() {
+  const styles = useStyles();
+  const { colors, type: typeScale } = useTheme();
   const navigation = useNavigation();
   const mapType = useMapPreferences((s) => s.mapType);
   const setMapType = useMapPreferences((s) => s.setMapType);
@@ -56,7 +60,7 @@ export default function MapModesScreen() {
                 <View
                   style={[
                     styles.karo,
-                    { backgroundColor: karo.zemin },
+                    { backgroundColor: karo.zemin ?? colors.paper },
                     secili && styles.karoSecili,
                   ]}
                 >
@@ -88,8 +92,8 @@ export default function MapModesScreen() {
 
 const KARO_BOYUT = 88;
 
-const styles = StyleSheet.create({
-  dolu: { flex: 1, backgroundColor: colors.groupedBackground },
+const useStyles = makeStyles((c, t) => ({
+  dolu: { flex: 1, backgroundColor: c.groupedBackground },
   icerik: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, gap: spacing.lg },
   karoSatiri: { flexDirection: 'row', gap: spacing.lg, justifyContent: 'center' },
   // Yarıçap: Android ripple'ı kutucuk + etiket alanına yuvarlak kırpılsın
@@ -105,6 +109,6 @@ const styles = StyleSheet.create({
     borderWidth: 3,
     borderColor: 'transparent',
   },
-  karoSecili: { borderColor: colors.brand },
-  dipnot: { ...typeScale.footnote, textAlign: 'center' },
-});
+  karoSecili: { borderColor: c.brand },
+  dipnot: { ...t.footnote, textAlign: 'center' },
+}));

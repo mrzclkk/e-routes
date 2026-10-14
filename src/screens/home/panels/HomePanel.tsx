@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Linking, StyleSheet, Text, View } from 'react-native';
+import { Linking, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import Animated, { Extrapolation, interpolate, useAnimatedStyle } from 'react-native-reanimated';
@@ -22,7 +22,8 @@ import { konumBekleniyorMu } from '@/screens/home/konumDurumu';
 import SearchResultRow from '@/screens/home/panels/SearchResultRow';
 import type { SearchResult, Station } from '@/types';
 import { distanceMeters } from '@/utils/geo';
-import { colors, spacing, type as typeScale } from '@/theme';
+import { spacing } from '@/theme';
+import { makeStyles, useColors } from '@/theme/useTheme';
 
 /** Görünen addan iki baş harf ("Selim Şen" → "SŞ"); yoksa e-postanın ilk harfi. */
 function basHarfler(ad: string | null | undefined, eposta: string | null | undefined): string {
@@ -44,6 +45,8 @@ const BOLUM_SATIRI = 3;
  * yazılamaz; dokununca arama paneli büyük basamakta odaklanarak açılır.
  */
 export function HomeSearchRow() {
+  const styles = useStyles();
+  const colors = useColors();
   const navigation = useNavigation();
   const { top, dispatch } = useSheet();
   const { isGuest, user, profile } = useAuth();
@@ -105,6 +108,7 @@ function sonucaCevir(oge: RecentItem, merkez: { latitude: number; longitude: num
  * çekildikçe belirir.
  */
 export default function HomePanel() {
+  const styles = useStyles();
   const { location, focusCoords } = useHome();
   const { top, dispatch, animatedIndex } = useSheet();
   const {
@@ -273,7 +277,7 @@ export default function HomePanel() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c, t) => ({
   kap: { flex: 1 },
   aramaSatiri: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   arama: { flex: 1 },
@@ -281,12 +285,12 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: colors.brand,
+    backgroundColor: c.brand,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarMetni: { ...typeScale.headline, color: colors.onInk },
+  avatarMetni: { ...t.headline, color: c.onInk },
   govde: { paddingBottom: spacing.xxxl * 2 },
   izinButonu: { marginTop: spacing.md },
-  atif: { ...typeScale.footnote, textAlign: 'center', marginTop: spacing.xl },
-});
+  atif: { ...t.footnote, textAlign: 'center', marginTop: spacing.xl },
+}));

@@ -1,11 +1,11 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { CircleButton, IconCircle, ListRow, TurEtiketleri, type IconName } from '@/components';
 import type { PlaceKind } from '@/services';
 import { stationTiers } from '@/store/stationFilters';
 import type { SearchResult, Station } from '@/types';
 import { formatDistance } from '@/utils/geo';
 import { distinctOperator, normalizeSearch } from '@/utils/text';
-import { colors, type as typeScale } from '@/theme';
+import { makeStyles, useTheme } from '@/theme/useTheme';
 
 /** Yer türü → glif. Hepsi GRİ dairede: "istasyon değil, gidilecek yer" (spec K6). */
 const YER_IKONU: Record<PlaceKind, IconName> = {
@@ -31,6 +31,8 @@ function istasyonTonu(station: Station) {
  * dilimlenir. Uzunluk tutmazsa (beklenmedik karakter) vurgusuz döner.
  */
 function VurguluBaslik({ metin, sorgu }: { metin: string; sorgu: string }) {
+  const styles = useStyles();
+  const { type: typeScale } = useTheme();
   const n = normalizeSearch(metin);
   const q = normalizeSearch(sorgu.trim());
   const i = q ? n.indexOf(q) : -1;
@@ -74,6 +76,8 @@ export default function SearchResultRow({
   fiyatMetni = null,
   first,
 }: Props) {
+  const styles = useStyles();
+  const { colors, type: typeScale } = useTheme();
   const mesafe = result.distanceM !== null ? formatDistance(result.distanceM) : null;
 
   if (result.kind === 'station') {
@@ -145,7 +149,7 @@ export default function SearchResultRow({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(() => ({
   kalin: { fontWeight: '700' },
   sag: { flexShrink: 1, alignItems: 'flex-end', gap: 3 },
-});
+}));

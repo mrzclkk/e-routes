@@ -21,7 +21,8 @@ import { useStationFilters } from '@/hooks';
 import { aktifFiltreSayisi } from '@/store/stationFilters';
 import { useHome } from '@/screens/home/HomeContext';
 import { useSheet } from '@/screens/home/SheetContext';
-import { colors, radius, spacing, type as typeScale } from '@/theme';
+import { radius, spacing } from '@/theme';
+import { makeStyles, useColors } from '@/theme/useTheme';
 
 export type MapStatus = {
   text: string;
@@ -52,6 +53,7 @@ export default function MapChrome({
   /** Durum çipini bu kadar aşağı it — üstte başka bir yüzen katman varsa (`QuickFindBar`). */
   topOffset?: number;
 }) {
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
   const { location, trackingMode, setTrackingMode, focusCoords } = useHome();
@@ -145,6 +147,8 @@ export default function MapChrome({
 
 /** Durum çipinin gövdesi — dokunulabilirse `PressableScale`, değilse düz `View` (aynı yerleşim). */
 function DurumIcerik({ status }: { status: NonNullable<MapStatus> }) {
+  const styles = useStyles();
+  const colors = useColors();
   const icerik = (
     <>
       {status.tone === 'loading' ? (
@@ -178,7 +182,7 @@ function DurumIcerik({ status }: { status: NonNullable<MapStatus> }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c, t) => ({
   yigin: { position: 'absolute', top: 0, right: spacing.lg },
   durum: { position: 'absolute', left: spacing.lg, right: spacing.xxxl + spacing.xl },
   durumHap: { alignSelf: 'flex-start', height: 34 },
@@ -189,6 +193,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     height: 34,
   },
-  durumMetni: { ...typeScale.footnote, color: colors.ink, fontWeight: '600', flexShrink: 1 },
-  durumHata: { color: colors.danger },
-});
+  durumMetni: { ...t.footnote, color: c.ink, fontWeight: '600', flexShrink: 1 },
+  durumHata: { color: c.danger },
+}));

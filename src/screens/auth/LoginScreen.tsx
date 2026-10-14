@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { uyariGoster } from '@/utils/uyari';
 import AuthLayout from '@/screens/auth/AuthLayout';
 import {
@@ -15,9 +15,11 @@ import {
 } from '@/components';
 import ListInputRow from '@/components/ListInputRow';
 import { useAuth } from '@/hooks';
-import { colors, HIT_SLOP_MIN, spacing, type as typeScale } from '@/theme';
+import { HIT_SLOP_MIN, spacing } from '@/theme';
+import { makeStyles } from '@/theme/useTheme';
 
 export default function LoginScreen() {
+  const styles = useStyles();
   const navigation = useNavigation();
   const { signIn, signInAsGuest, sendPasswordReset, error, busy, clearError } = useAuth();
 
@@ -175,8 +177,8 @@ export default function LoginScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  hata: { ...typeScale.footnote, color: colors.danger, paddingHorizontal: spacing.lg },
+const useStyles = makeStyles((c, t) => ({
+  hata: { ...t.footnote, color: c.danger, paddingHorizontal: spacing.lg },
   baglantiSatiri: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -184,14 +186,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xs,
   },
   baglanti: { minHeight: HIT_SLOP_MIN, justifyContent: 'center' },
-  baglantiMetni: { ...typeScale.body, color: colors.brand },
+  baglantiMetni: { ...t.body, color: c.brand },
   baglantiVurgu: { fontWeight: '600' },
   altBilgi: { gap: spacing.xs, alignItems: 'center' },
-  yasalNot: { ...typeScale.footnote, textAlign: 'center' },
+  yasalNot: { ...t.footnote, textAlign: 'center' },
   destekBaglantisi: {
-    ...typeScale.caption,
-    color: colors.ink,
+    ...t.caption,
+    color: c.ink,
     textDecorationLine: 'underline',
     paddingVertical: spacing.xs,
   },
-});
+}));

@@ -1,4 +1,4 @@
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { uyariGoster } from '@/utils/uyari';
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import {
@@ -14,6 +14,7 @@ import { useHome } from '@/screens/home/HomeContext';
 import { useSheet } from '@/screens/home/SheetContext';
 import { distanceMeters, formatDistance } from '@/utils/geo';
 import { spacing } from '@/theme';
+import { makeStyles } from '@/theme/useTheme';
 
 type Props = {
   place: PlaceResult;
@@ -26,6 +27,7 @@ type Props = {
  * Haritalarda aç. Aramadan ya da haritaya uzun basınca açılır.
  */
 export default function PlacePanel({ place, onDirections }: Props) {
+  const styles = useStyles();
   const { location } = useHome();
   const { dispatch } = useSheet();
   const mesafe = location.coords ? distanceMeters(location.coords, place.coords) : null;
@@ -90,8 +92,8 @@ export default function PlacePanel({ place, onDirections }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(() => ({
   kap: { flex: 1 },
   govde: { paddingBottom: spacing.xxxl * 2 },
   karolar: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.md },
-});
+}));

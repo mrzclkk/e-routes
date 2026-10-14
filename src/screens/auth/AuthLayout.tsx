@@ -1,15 +1,8 @@
-import {
-  Image,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Image, KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BackButton } from '@/components';
-import { colors, spacing, type as typeScale } from '@/theme';
+import { spacing } from '@/theme';
+import { makeStyles } from '@/theme/useTheme';
 import type { ReactNode } from 'react';
 
 type Props = {
@@ -37,6 +30,7 @@ type Props = {
  * ölçüsünü işletim sistemleri farklı raporluyor.
  */
 export default function AuthLayout({ title, intro, children, footer, onBack }: Props) {
+  const styles = useStyles();
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right', 'bottom']}>
       {/* Geri tuşu kaydırılan içeriğin DIŞINDA: klavye açılıp içerik yukarı
@@ -74,8 +68,8 @@ export default function AuthLayout({ title, intro, children, footer, onBack }: P
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.groupedBackground },
+const useStyles = makeStyles((c, t) => ({
+  safe: { flex: 1, backgroundColor: c.groupedBackground },
   flex: { flex: 1 },
   ustBar: { alignItems: 'flex-start', paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
   content: {
@@ -87,9 +81,9 @@ const styles = StyleSheet.create({
   },
   brand: { alignItems: 'center', gap: spacing.xs },
   logo: { width: 64, height: 64, marginBottom: spacing.sm },
-  wordmark: { ...typeScale.largeTitle, textAlign: 'center' },
-  title: { ...typeScale.headline, textAlign: 'center', marginTop: spacing.xs },
-  intro: { ...typeScale.subheadline, maxWidth: 320, textAlign: 'center' },
+  wordmark: { ...t.largeTitle, textAlign: 'center' },
+  title: { ...t.headline, textAlign: 'center', marginTop: spacing.xs },
+  intro: { ...t.subheadline, maxWidth: 320, textAlign: 'center' },
   form: { gap: spacing.md },
   footer: { marginTop: 'auto', alignItems: 'center' },
-});
+}));
