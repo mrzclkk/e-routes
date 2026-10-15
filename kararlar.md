@@ -4703,6 +4703,12 @@ Performance Data, Product Interaction, Device ID, Other Data Types beyan ediyor;
 cevabı (2026-09-15) "Diagnostics / Usage Data / Device ID: Hayır" diyor. Apple SDK verisinin de beyanını
 istiyor → bir sonraki iOS gönderiminden önce düzeltilmeli (Mirza; devir notunda).
 
+**✅ Düzeltildi (2026-09-29, Mirza).** App Privacy canlıda 5 türden 11 türe çıkarıldı: Google Maps SDK
+manifestosundan Device ID, Product Interaction, Crash Data, Performance Data, Other Data Types; ayrıca hiç
+girilmemiş Search History ve araç bilgileri. App Store Connect'te build'siz yayınlandı (anında canlı).
+Ayrıntı ve canlı tablo: [`docs/app-store-connect-2026-09-15.md`](docs/app-store-connect-2026-09-15.md) →
+"Güncelleme 2026-09-29". Commit `3bbfeed`, `main`'de (`a9421e5`).
+
 **Tuzak:** gizlilik/veri beyanı yazarken yalnız kendi kodumuza değil, gömülü SDK'ların beyanına da bak — Play
 ("SDK'ların topladığı dahil") ve Apple (gizlilik manifestoları) ikisi de sayıyor.
 
@@ -6196,6 +6202,16 @@ Senin katmanındaki dosyalara üç iş dokundu (hepsi `main`'de, ayrıntılar yu
 ### Mirza'ya not — 2026-10-11 (Selim): `GOOGLE_GIZLILIK_URL` kullanılmıyor
 
 Ölü `LegalLinks` bileşenini sildim (senin 10 Ekim notun). Onunla birlikte `GOOGLE_GIZLILIK_URL` sabitini (`src/components/LegalLinks.tsx`) kullanan yer kalmadı; sabiti bıraktım. Aynı dosyadaki yoruma göre Google Maps Platform Hizmet Şartları §3.2.2(a) kullanıcıya İKİ metnin de bildirilmesini istiyor, ama Hesap ekranı (`AccountScreen`) yalnız "Google Haritalar Ek Hizmet Şartları"na bağlantı veriyor, Google Gizlilik Politikası'na vermiyor. **Karar ve iş sende:** ya Hesap ekranına ikinci bağlantıyı ekle, ya da gerekmediğine karar verip sabiti (ve `components/index.ts` dışa aktarımını) sil. Benim dosyam ama bu iş için dokunabilirsin.
+
+## 2026-10-11 — App Store Connect durumu ve 1.1.1 arşivi (Mirza, kullanıcı istedi)
+
+**Mağaza durumu (App Store Connect'ten okundu, 2026-10-11):** yayında **1.1.0 (7)** (6 Ekim'de yüklendi, repoya HİÇ yansımamıştı: repoda 1.0.0 / build 6 yazıyordu). TestFlight yüklemeleri: 1.1.0 (7), 1.0.0 (6), 1.0.0 (5), 1.0.0 (4) iki kez "Failed" (eksik `NSMotionUsageDescription`, bkz. önceki kayıt). **1.1.1 "Prepare for Submission" taslağı açık**; build bağlı DEĞİL, "What's New" boş, ekran görüntüleri (7/10) devralınmış, review bilgisi/demo hesap dolu, yayın "otomatik, herkese anında".
+
+**Build numarası:** 1.1.0 (7) zaten var; Apple farklı sürümde aynı numarayı kabul eder ama TestFlight'ta karışmasın diye 1.1.1 için **8** seçildi (`app.config.ts` `buildNumber: '8'`). Android `versionCode` 2 (Play'e hiç yüklenmediyse 1 de olurdu; yükseltilmesi zararsız).
+
+**Arşiv (2026-10-11):** `npm run prebuild:ios:release` + `pod install` + `xcodebuild … archive` → `build/ERoute-1.1.1-8.xcarchive` (160 MB, gitignore'da). Doğrulama: `ARCHIVE SUCCEEDED`; Info.plist sürüm 1.1.1, build 8, `NSLocalNetworkUsageDescription` yok, `ITSAppUsesNonExemptEncryption=false`; `main.jsbundle` gömülü; bundle `com.eroutes.app`, takım `2U56CW5JDG`. Arşivdeki imza "Apple Development" (otomatik imzada beklenen); Apple Distribution imzası dışa aktarma/yükleme sırasında atılır. `build/ExportOptions.plist` (app-store-connect, upload) hazır.
+
+**YÜKLEME YAPILMADI** (Mirza'nın Apple hesabı ister). Yol: `open build/ERoute-1.1.1-8.xcarchive` → Organizer → Distribute App → App Store Connect → Upload; ya da `xcodebuild -exportArchive -archivePath build/ERoute-1.1.1-8.xcarchive -exportOptionsPlist build/ExportOptions.plist -exportPath build/export-8 -allowProvisioningUpdates`. Sonra: build işlenince 1.1.1 sayfasında seç, "What's New" yaz, "Add for Review".
 
 ## 2026-10-13 — Sürüş ekranı: konum tuşu ilk dokunuşta çalışmıyordu, kamera konumu takip etmiyordu, gece listesi beyazdı (Selim, kullanıcı bildirdi)
 
