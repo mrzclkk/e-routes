@@ -4700,6 +4700,12 @@ Performance Data, Product Interaction, Device ID, Other Data Types beyan ediyor;
 cevabı (2026-09-15) "Diagnostics / Usage Data / Device ID: Hayır" diyor. Apple SDK verisinin de beyanını
 istiyor → bir sonraki iOS gönderiminden önce düzeltilmeli (Mirza; devir notunda).
 
+**✅ Düzeltildi (2026-09-29, Mirza).** App Privacy canlıda 5 türden 11 türe çıkarıldı: Google Maps SDK
+manifestosundan Device ID, Product Interaction, Crash Data, Performance Data, Other Data Types; ayrıca hiç
+girilmemiş Search History ve araç bilgileri. App Store Connect'te build'siz yayınlandı (anında canlı).
+Ayrıntı ve canlı tablo: [`docs/app-store-connect-2026-09-15.md`](docs/app-store-connect-2026-09-15.md) →
+"Güncelleme 2026-09-29". Commit `3bbfeed`, `main`'de (`a9421e5`).
+
 **Tuzak:** gizlilik/veri beyanı yazarken yalnız kendi kodumuza değil, gömülü SDK'ların beyanına da bak — Play
 ("SDK'ların topladığı dahil") ve Apple (gizlilik manifestoları) ikisi de sayıyor.
 
