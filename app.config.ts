@@ -145,8 +145,11 @@ export default ({ config }: ConfigContext): ExpoConfig =>
         // işlemesinde "Failed" oldu (2026-09-15, hata 90683 — eksik
         // NSMotionUsageDescription). Build 5 iOS 27'de açılışta çöktü (UIScene,
         // 2026-09-17, bkz. plugins/withSceneLifecycle.js); yeni bir arşiv almadan
-        // önce bunu artır. Build 6 = 1.0.0; sürüm 1.1.1'e çıkarken (2026-10-11) 7.
-        buildNumber: '7',
+        // önce bunu artır. Build 6 = 1.0.0. App Store Connect'te 1.1.0 (7) zaten
+        // yayında (6 Ekim 2026'da yüklendi; repoya yansımamıştı), bu yüzden 1.1.1
+        // (2026-10-11) 8 ile gidiyor: farklı sürümde aynı numara kabul edilir ama
+        // TestFlight'ta karışıklık çıkmasın diye numara geri gitmiyor.
+        buildNumber: '8',
         infoPlist: {
           ...config.ios?.infoPlist,
           // Uygulama yalnız iOS/Firebase/HTTPS'in standart ve muaf şifrelemesini
