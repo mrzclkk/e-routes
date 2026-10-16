@@ -184,7 +184,54 @@ Bir değer yalnızca buradan geliyorsa satır "şüpheli" kalır.
 4. **Togg T10X ile başla:** resmî katalog elimizde ve uygulamadaki iki değerle
    çelişiyor. İlk örnek olarak doğrulama akışını sınar.
 
-## 5. Mirza'ya sorular
+## 5. CSV şablonu ve doğrulama (G-25, G-26)
+
+Dosya: `data/arac-ozellikleri.csv`. Kurallar: `scripts/aracVerisi.ts`.
+Testler: `tests/aracVerisi.test.ts`.
+
+```bash
+npm run arac-dogrula                      # data/arac-ozellikleri.csv
+npm run arac-dogrula -- baska/dosya.csv   # başka bir dosya
+```
+
+Hata varsa çıkış kodu 1. Uyarılar çıkış kodunu değiştirmez. Şüpheli satırlar
+ayrıca listelenir, veri tabanına girmez.
+
+**Sütunlar.** Her değerin yanında kendi kaynak adresi var, çünkü bir satırın
+değerleri farklı belgelerden gelebiliyor (batarya katalogdan, tüketim
+etiketten, net batarya kılavuzdan).
+
+| Sütun | Açıklama |
+| --- | --- |
+| `id` | Küçük harf, rakam, tire: `togg-t10x-v1-rwd-uzun-menzil` |
+| `marka`, `model`, `varyant` | Türkiye'de satıldığı adıyla |
+| `arac_turu` | `binek` ya da `hafif_ticari` |
+| `model_yili` | İsteğe bağlı. Aynı varyantın farklı yılları ayrı satır |
+| `brut_batarya_kwh`, `net_batarya_kwh` | Ayrı alanlar. Kaynak yalnızca "batarya" diyorsa ve brüt/net yazmıyorsa: değeri yazma, `notlar`'a yaz, satırı `supheli` yap |
+| `tuketim_kwh_100km` | WLTP karma. Wh/km verilmişse 10'a böl (185 Wh/km = 18.5) |
+| `menzil_km` | WLTP karma |
+| `dc_guc_kw`, `ac_guc_kw` | Azami. AC en fazla 22 |
+| `soketler` | `;` ile: `Type 2;CCS2`. Adlar uygulamanınkiyle aynı |
+| `dc_sarj_suresi_dk` + `dc_sarj_baslangic_yuzde` + `dc_sarj_bitis_yuzde` | Üretici hangi aralığı veriyorsa o (Togg: 20→80). Başka aralığa **çevrilmez**; çevirmek tahmin olur |
+| `sarj_egrisi` | `yüzde:kW;yüzde:kW`, artan sırada. Resmî kaynak yoksa boş |
+| `*_kaynak` | Değerin alındığı belgenin adresi (https://…) |
+| `kontrol_tarihi` | Satırın kaynaklarla son karşılaştırıldığı gün (YYYY-AA-GG) |
+| `durum` | `dogrulandi` ya da `supheli` |
+| `notlar` | Şüpheli satırda zorunlu: neden şüpheli |
+
+Sayılarda ondalık ayracı **nokta** (52.4). Değerin içinde virgül varsa alan
+çift tırnağa alınır.
+
+**Görev belgesinin kurallarına eklediklerim** (Mirza'nın onayına):
+
+- Şüpheli satırda not zorunlu, yoksa "neden şüpheli" bilgisi kaybolur.
+- Makul aralıklar birim hatasını yakalamak için geniş tutuldu: tüketim 8–50
+  kWh/100 km, menzil 50–1200 km, DC 1–400 kW, batarya 5–250 kWh (uygulamanın
+  `VEHICLE_LIMITS`'iyle aynı), şarj süresi 1–240 dk, model yılı 2010–gelecek yıl.
+- Aynı id ya da aynı marka + model + varyant + model yılı = yinelenen satır
+  (büyük/küçük harf ve fazla boşluk farkı yok sayılır).
+
+## 6. Mirza'ya sorular
 
 1. İlk dilimin tanımı (2.2) kabul mü?
 2. Open EV Data çatalının lisansı uygunsa çapraz kontrolde kullanalım mı?

@@ -70,6 +70,7 @@
     "match-epdk": "node --env-file=.env --import tsx scripts/matchEpdk.ts",
     "seed-vehicle-catalog": "node --env-file=.env --import tsx scripts/seedVehicleCatalog.ts",
     "seed-operator-prices": "node --env-file=.env --import tsx scripts/seedOperatorPrices.ts",
+    "arac-dogrula": "node --import tsx scripts/aracVerisiDogrula.ts",
     "sim:tr": "xcrun simctl location booted set 40.7594,30.3444",
     "emu:tr": "adb emu geo fix 30.3444 40.7594"
   },

@@ -1,0 +1,1 @@
+id,marka,model,varyant,arac_turu,model_yili,brut_batarya_kwh,brut_batarya_kaynak,net_batarya_kwh,net_batarya_kaynak,tuketim_kwh_100km,tuketim_kaynak,menzil_km,menzil_kaynak,dc_guc_kw,dc_guc_kaynak,ac_guc_kw,ac_guc_kaynak,soketler,soketler_kaynak,dc_sarj_suresi_dk,dc_sarj_baslangic_yuzde,dc_sarj_bitis_yuzde,dc_sarj_kaynak,sarj_egrisi,sarj_egrisi_kaynak,kontrol_tarihi,durum,notlar
