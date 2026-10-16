@@ -6381,3 +6381,25 @@ Kaynak: Selim'in 2026-10-01 kod incelemesinin "düzeltilmedi / dokunulmayan kü�
 - Ana yol seçimi **kullanıcının "ana yol önceliği"ne** dayanıyor; ayar yok. İstenirse Tercihler'e "Ana yolları tercih et" anahtarı eklenebilir (şimdilik hep açık).
 
 **Selim'e haber:** `screens/home/map/rotaEtiketi`, `sureBalonuAnahtari` (yalnız etiket/anahtar). `types/route.ts`'e `arayolMetre` ve `anaYolOnerisi` eklendi.
+
+## 2026-10-16 — TUZAK: Xcode 27.1 (Swift 6.4) cihaz derlemesini bozuyor — önceden derlenmiş Expo modülleri (Mirza)
+
+**Belirti:** `expo run:ios --device …` / arşiv `xcodebuild` kodu 65 ile düşüyor:
+`failed to build module 'ExpoModulesCore'; this SDK is not supported by the compiler (the SDK is built with 'Apple Swift version 6.3.1' … this compiler is 'Apple Swift version 6.4')` ve `cannot find type '__ObjC::expo' in scope` (`ExpoModulesJSI.swiftinterface:733`). **Yalnız cihaz (arm64-apple-ios) dilimi**; simülatör derlemesi aynı Xcode'da geçti. Dünkü arşiv Xcode 27.0 ile sorunsuzdu; Xcode 27.1'e bu sabah güncellendi.
+
+**Neden:** (1) Expo SDK 57'nin üretilen `Podfile`'ı varsayılan `ENV['EXPO_USE_PRECOMPILED_MODULES'] ||= '1'` → `ExpoModulesCore` Expo'nun **Swift 6.3.1 ile derlediği hazır xcframework**'ten geliyor; Swift 6.4 içe aktaramıyor. (2) `node_modules/expo-modules-jsi/apple/Products/ExpoModulesJSI.xcframework`'ün `ios-arm64` dilimi eski Xcode'dan (15 Ekim) kalmıştı ve derleme aşaması yeniden üretmedi. `DerivedData` temizliği TEK BAŞINA işe yaramadı.
+
+**Çözüm (yerel, işe yaradı):**
+
+```bash
+export EXPO_USE_PRECOMPILED_MODULES=0          # Expo modülleri kaynaktan derlenir
+bash node_modules/expo-modules-jsi/apple/scripts/clear-caches.sh
+(cd ios && pod install)                         # aynı env ile; Pods artık hazır çerçeveye bağlı değil
+npx expo run:ios --configuration Release --device <UDID> --no-bundler   # aynı env ile
+```
+
+**App Store arşivi için de geçerli:** 1.1.2 arşivi Xcode 27.1'de aynı adımları ister (yoksa 65 hatası). Kalıcı yapmak için `ios/Podfile.properties.json`'a `"EXPO_USE_PRECOMPILED_MODULES": "false"` düşmeli (`ios/` üretilen klasör; `expo-build-properties` projede YOK → küçük bir config plugin gerekir, `app.config.ts` ortak dosya → **karar bekliyor**). Alternatif: Expo'nun Swift 6.4 uyumlu yaması (`expo` 57.0.30 çıkmış, denenmedi; sürüm hizalaması için `npx expo install --fix`).
+
+**Bedel:** Expo modülleri kaynaktan derlendiği için ilk derleme daha uzun (~ek birkaç dk).
+
+**Telefona kurulum (2026-10-16):** "Mirza iPhone" (iPhone 13, iOS 26.6.2, UDID `00008110-000168611422401E`). Dev imzalı Release derlemesi, `mirza/ana-yol-onceligi` dalından (1.1.2 çalışmaları + ana yol önceliği). **Sürüm numarası 1.1.1 (8) kaldı** (bump yapılmadı), TestFlight'taki aynı sürümün üstüne kuruldu; ayırt etmek için Hesap ekranında "Google Gizlilik Politikası" satırı ve rota kartında "Ana yol" etiketi. Başlatma doğrulandı (8 sn sonra süreç çalışıyor), cihazda gezilmedi.
