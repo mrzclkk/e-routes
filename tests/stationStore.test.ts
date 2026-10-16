@@ -3,7 +3,6 @@ import { loadProvince, loadProvinceFromCache } from '@/services/stationRepositor
 import {
   ensureProvince,
   getStations,
-  invalidateProvince,
   provinceErrorMessage,
   resetStationStore,
   retryErroredProvinces,
@@ -87,15 +86,6 @@ test('loadProvince patlarsa error duruma geçer', async () => {
   vi.mocked(loadProvince).mockRejectedValue(new Error('offline'));
   await ensureProvince('Ankara');
   expect(useStationStore.getState().provinces.Ankara.status).toBe('error');
-});
-
-test('invalidateProvince ili siler, sonraki ensureProvince yeniden yükler', async () => {
-  vi.mocked(loadProvince).mockResolvedValue({ stations: [], source: 'cache' });
-  await ensureProvince('Ankara');
-  invalidateProvince('Ankara');
-  expect(useStationStore.getState().provinces.Ankara).toBeUndefined();
-  await ensureProvince('Ankara');
-  expect(loadProvince).toHaveBeenCalledTimes(2);
 });
 
 test('provinceErrorMessage yalnız error durumundaki il için mesaj verir', async () => {
@@ -217,12 +207,12 @@ test('yükseltmede belge çıkmazsa (null) bir daha denenmez, canlı veri kalır
   expect(useStationStore.getState().provinces.Ankara).toMatchObject({ source: 'live' });
 });
 
-test('invalidateProvince bekleyen yükseltmeyi iptal eder', async () => {
+test('resetStationStore bekleyen yükseltmeyi iptal eder', async () => {
   vi.useFakeTimers();
   vi.mocked(loadProvince).mockResolvedValue(canliYedek(['canli']));
 
   await ensureProvince('Ankara');
-  invalidateProvince('Ankara');
+  resetStationStore();
   await vi.advanceTimersByTimeAsync(60_000);
   expect(loadProvinceFromCache).not.toHaveBeenCalled();
   expect(useStationStore.getState().provinces.Ankara).toBeUndefined();

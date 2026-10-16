@@ -118,7 +118,7 @@ async function tryUpgrade(name: string): Promise<void> {
   yukseltmeDevam.add(name);
   try {
     const stations = await loadProvinceFromCache(name);
-    // Beklerken il silindiyse (`invalidateProvince`) ya da sıfırlandıysa dokunma.
+    // Beklerken depo sıfırlandıysa (`resetStationStore`) dokunma.
     if (!canliYedekIller.has(name)) return;
     if (stations) {
       useStationStore.setState((s) => ({
@@ -258,20 +258,6 @@ export function getStations(names: string[]): Station[] {
     }
   }
   return [...byId.values()];
-}
-
-export function invalidateProvince(name: string): void {
-  inFlight.delete(name);
-  clearRetry(name);
-  retryAttempts.delete(name);
-  canliYedekIller.delete(name);
-  clearUpgrade(name);
-  yukseltmeDenemeleri.delete(name);
-  useStationStore.setState((s) => {
-    const kopya = { ...s.provinces };
-    delete kopya[name];
-    return { provinces: kopya };
-  });
 }
 
 /** Yalnızca testler için: hem depoyu hem uçuştaki istek kaydını sıfırlar. */
