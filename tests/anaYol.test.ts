@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import {
+  ANA_YOL_AZAMI_EK_MESAFE_M,
   ANA_YOL_AZAMI_MESAFE_CARPANI,
   ANA_YOL_AZAMI_SURE_CARPANI,
   anaYolIndeksi,
@@ -44,8 +45,8 @@ test('anaYolIndeksi: tek rota ya da boş liste → 0 (en hızlı)', () => {
 });
 
 test('anaYolIndeksi: hızlı rota arayol ağırlıklı, alternatif bir ana yol rotasıysa onu seçer', () => {
-  // 7 dk / 2,6 km, 1,9 km arayol  vs  8 dk / 4,5 km, 400 m arayol (ekran görüntüsündeki durum).
-  const secim = anaYolIndeksi([rota(420, 2600, 1900), rota(480, 4500, 400)]);
+  // 7 dk / 2,6 km, 1,9 km arayol  vs  8 dk / 3,3 km, 400 m arayol.
+  const secim = anaYolIndeksi([rota(420, 2600, 1900), rota(480, 3300, 400)]);
   expect(secim).toBe(1);
 });
 
@@ -87,4 +88,18 @@ test('anaYolIndeksi: birkaç aday arasında EN AZ arayollu olanı seçer', () =>
 test('anaYolIndeksi: arayol bilgisi olmayan rota (eski/eksik veri) hiç aday olmaz', () => {
   expect(anaYolIndeksi([rota(600, 5000, undefined), rota(640, 6000, 0)])).toBe(0);
   expect(anaYolIndeksi([rota(600, 5000, 2000), rota(640, 6000, undefined)])).toBe(0);
+});
+
+test('anaYolIndeksi: ek mesafe sınırını aşan dolambaç seçilmez (oran sınırın içinde olsa da)', () => {
+  // ×1,5 (< ×1,6) ama +5 km: uzun rotada oran küçük görünse de kilometrelerce dolambaç.
+  const hizli = rota(1800, 10000, 4000);
+  const uzun = rota(1900, 10000 + ANA_YOL_AZAMI_EK_MESAFE_M + 3000, 300);
+  expect(uzun.distanceMeters / hizli.distanceMeters).toBeLessThan(ANA_YOL_AZAMI_MESAFE_CARPANI);
+  expect(anaYolIndeksi([hizli, uzun])).toBe(0);
+});
+
+test('anaYolIndeksi: 2026-10-16 kullanıcı örneği — 2,6 km yolculuğa 5,3 km dolambaç seçilmez', () => {
+  // Loca → Oncharge (Serdivan): en hızlı 6,5 dk / 2565 m / arayol 2437 m;
+  // OSRM'in tek alternatifi 7,0 dk / 5278 m / arayol 432 m (×2,06). Telefonda "saçma" bulundu.
+  expect(anaYolIndeksi([rota(390, 2565, 2437), rota(420, 5278, 432)])).toBe(0);
 });

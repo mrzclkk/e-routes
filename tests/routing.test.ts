@@ -173,12 +173,12 @@ test('ana yol önceliği: en hızlı arayol ağırlıklıysa makul ana yol alter
         duration: SOKAK_SURE,
         legs: [{ steps: [sokak('182. Sokak', 2600)] }],
       },
-      // Alternatif: 4,5 km ana cadde, %8 daha yavaş.
+      // Alternatif: 3,3 km ana cadde, %8 daha yavaş.
       {
         geometry: GEOM,
-        distance: 4500,
+        distance: 3300,
         duration: SOKAK_SURE * 1.08,
-        legs: [{ steps: [cadde('Çark Caddesi', 4500)] }],
+        legs: [{ steps: [cadde('Çark Caddesi', 3300)] }],
       },
     ]),
   );

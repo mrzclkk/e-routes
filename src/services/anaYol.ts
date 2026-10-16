@@ -26,8 +26,18 @@ export const ARAYOL_HIZ_ESIGI_KMH = 30;
  * seçilen alternatifler medyan ×1,09, en fazla ×1,32 sürdü; sınır nadiren bağlar.
  */
 export const ANA_YOL_AZAMI_SURE_CARPANI = 1.4;
-/** …ve en çok bu kat uzun olabilir (dolambaç + EV menzili): örneklemde en fazla ×2,17. */
-export const ANA_YOL_AZAMI_MESAFE_CARPANI = 2.5;
+/**
+ * …ve en çok bu kat uzun olabilir. Önceden 2,5 idi: 2,6 km'lik bir yolculuk için
+ * 5,3 km'lik (×2,06) "ana yol" dolambacı varsayılan seçildi ve kullanıcı bunu
+ * saçma buldu (2026-10-16). 1,6'ya çekildi.
+ */
+export const ANA_YOL_AZAMI_MESAFE_CARPANI = 1.6;
+/**
+ * …ve en çok bu kadar (m) ek yol katabilir: oran küçük bir rotada makul, uzun
+ * bir rotada kilometrelerce dolambaca dönüşebilir. Örneklemde (150 rota) bu iki
+ * sınırla 11 alternatif seçildi, en fazla ×1,41 ve +1,8 km.
+ */
+export const ANA_YOL_AZAMI_EK_MESAFE_M = 2000;
 /** Değiştirmeye değmesi için arayolda en az bu kadar (m) kazanç… */
 export const ANA_YOL_EN_AZ_KAZANC_M = 250;
 /** …ve en hızlı rotanın kendi arayolunun en az bu oranı. */
@@ -72,6 +82,7 @@ export function anaYolIndeksi(rotalar: readonly Aday[]): number {
     if (r.arayolMetre === undefined) continue;
     if (r.durationSeconds > hizli.durationSeconds * ANA_YOL_AZAMI_SURE_CARPANI) continue;
     if (r.distanceMeters > hizli.distanceMeters * ANA_YOL_AZAMI_MESAFE_CARPANI) continue;
+    if (r.distanceMeters - hizli.distanceMeters > ANA_YOL_AZAMI_EK_MESAFE_M) continue;
     if (r.arayolMetre < enArayol) {
       en = i;
       enArayol = r.arayolMetre;
