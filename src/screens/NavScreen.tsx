@@ -346,10 +346,16 @@ function NavRehber({
   // (kararlar.md → "2026-09-15 — Rota ekranı 'konumuma dön'").
   //
   // KİP (`takip`) bağımlılıklarda YOK, bilerek: kip değişimini `konumTusu`
-  // uyguluyor. `takip` bağımlılıkta olsaydı tuşa basınca effect ayrıca
-  // çalışırdı; kuzeye kilitli kipte ise yön bağımlılığı sabit 0 (`kameraYonu`),
-  // gidiş yönü değişince effect boşuna çalışmasın. Effect gövdesindeki `takip`
-  // o render'ın değeri — bayat değil, güncel.
+  // kendi `animateCamera` çağrısıyla uyguluyor. Kuzeye kilitli kipte yön
+  // bağımlılığı sabit 0 (`kameraYonu`), gidiş yönü değişince effect boşuna
+  // çalışmasın. Effect gövdesindeki `takip` o render'ın değeri — bayat değil,
+  // güncel.
+  //
+  // Yine de tuşa basınca effect BİR KEZ DAHA çalışabilir: `kameraYonu` kipe
+  // bağlı olduğundan `heading` ↔ `follow` geçişinde (0 ↔ gidiş yönü) değişir.
+  // Zararsız: iki çağrı AYNI hedefi (`surusKamerasi(yeniKip, …)`) taşıyor, ikincisi
+  // birincinin üstüne biniyor. Asıl hata iki çağrının FARKLI alanları (merkez /
+  // yön) ayrı ayrı vermesiydi; burada ikisi de merkez + yön + eğim + zoom veriyor.
   //
   // Süre 400ms: `watchCoords` `distanceInterval: 10` ile geliyor, sürüş
   // hızında (özellikle şehir içi 40-60 km/s) bu iki okuma arasını genelde
