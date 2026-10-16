@@ -232,17 +232,17 @@ G-7 yetki testleri bizim sorgu katmanımız üzerinde yazılacak.
 
 ## 4. Mirza'ya sorular (KT-2 öncesi)
 
-**Cevap durumu (16 Ekim, sözlü):**
+**Cevap durumu (16 Ekim, Mirza, sözlü):**
 
 | #   | Konu                 | Cevap                                                                                   |
 | --- | -------------------- | --------------------------------------------------------------------------------------- |
-| 1   | İstasyon sayısı      | Bekliyor                                                                                |
-| 2   | `restricted`         | Bekliyor                                                                                |
-| 3   | Misafir yazması      | Bekliyor                                                                                |
+| 1   | İstasyon sayısı      | **Bugünkü sayı neyse o.** Belgedeki ~12.800 / ~2.700 hedef değil; dışa aktarmanın ölçtüğü sayı esas |
+| 2   | `restricted`         | **İçe alınsın, `access` alanıyla işaretlensin** (silinmesin)                            |
+| 3   | Misafir yazması      | **Misafir engelleme ve şikâyet yazamaz.** Bizim veri tabanında kural bu (G-7). Uygulamanın bugünkü `firestore.rules`'ı buna izin veriyor; o fark T-6'ya not edilecek, uygulamaya dokunulmuyor |
 | 4   | Kopuk bağ istatistiği | **Evet**: `stationId → puan sayısı` toplu sayımı verilecek (uid ve yorum olmadan)     |
 | 5   | İstanbul −15         | **Aynı olanlar silindi** (yakın-kopya temizliği), "düzeltilmiş olabilir"                |
 | 6   | Varış bataryası      | **Önce araçların özellik verisi toplanmalı** (hesap henüz yok, G12)                     |
-| 7   | Hedef şema taslağı   | Bekliyor                                                                                |
+| 7   | Hedef şema taslağı   | Mirza repoya yükleyecek                                                                 |
 
 Sorular:
 
