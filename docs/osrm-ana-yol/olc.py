@@ -8,6 +8,7 @@ Sunucu profili değişince AYNI komutla yeniden çalıştırıp önce/sonra kar�
 
 Kullanım (curl kurulu olmalı; Python'un kendi SSL deposuna güvenmiyoruz):
   python3 docs/osrm-ana-yol/olc.py https://osrm.ornek.com 150
+  python3 docs/osrm-ana-yol/olc.py https://osrm.ornek.com 60 40.97,29.00,41.04,29.10   # İstanbul Kadıköy–Üsküdar
 
 Ayarlar: BBOX (enlem/boylam kutusu), MIN/MAX_KUS (kuş uçuşu km). Sonuç yalnız konsola yazılır.
 """
@@ -20,7 +21,10 @@ import sys
 
 OSRM = sys.argv[1].rstrip('/')
 N = int(sys.argv[2]) if len(sys.argv) > 2 else 150
-BBOX = ((40.742, 40.795), (30.310, 30.430))  # Serdivan–Adapazarı
+BBOX = ((40.742, 40.795), (30.310, 30.430))  # Serdivan–Adapazarı (varsayılan)
+if len(sys.argv) > 3:
+    g1, b1, g2, b2 = map(float, sys.argv[3].split(','))
+    BBOX = ((g1, g2), (b1, b2))
 MIN_KUS, MAX_KUS = 1500, 6000
 ESIK_KMH = 30
 random.seed(7)  # aynı güzergâhlar: önce/sonra karşılaştırılabilsin

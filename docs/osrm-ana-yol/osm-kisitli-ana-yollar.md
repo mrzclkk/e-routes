@@ -196,6 +196,21 @@ uzunluk, OSRM baştan sona, OSRM geçiş, bağlantı).
 | Sakarya | 55.9 | 86 |
 
 
+## Şehir karşılaştırması: en hızlı rota ne kadar ara sokaktan geçiyor?
+
+`olc.py` (rastgele 1,5–6 km kent içi rotalar, kendi OSRM sunucumuz, 2026-10-16). "Ağır" = en hızlı rotanın ≥ %40'ı
+konut/servis sınıfı (≤ 30 km/s) yol.
+
+| Bölge | Rota | Arayol payı (ort. / medyan) | Ağır (≥ %40) |
+|---|---|---|---|
+| Serdivan–Adapazarı | 150 | %23,1 / %14,2 | **28 (%19)** |
+| Ankara (Çankaya) | 60 | %17,7 / %14,5 | 6 (%10) |
+| İstanbul (Kadıköy–Üsküdar) | 60 | %12,5 / %9,7 | 1 (%2) |
+| İzmir (Konak–Bornova) | 60 | %11,9 / %9,8 | 0 |
+
+Serdivan belirgin biçimde kötü: yoğun konut dokusu + bölgedeki ana yolların bir kısmının OSM'de kısıtlı olması
+(Üniversite Caddesi gibi). Büyük şehirlerde sorun seyrek; çoğu "ağır" rota iki ucu da sokak içinde olan kısa yolculuk.
+
 ## Neden sunucu profiliyle "toptan" çözülmüyor
 
 `destination`'ı ana yollarda yok sayan bir profil Üniversite Caddesi'ni açardı ama **kampüs içi yolları, askerî/özel
