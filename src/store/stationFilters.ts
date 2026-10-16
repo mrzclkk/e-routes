@@ -5,6 +5,7 @@ import {
   type ConnectorType,
   type Station,
   type StationCategory,
+  type StationConnector,
 } from '@/types';
 
 /**
@@ -89,12 +90,23 @@ export function passesAccessFilter(station: Station, showRestricted: boolean): b
 const DC_SOKETLER = new Set<string>(['CCS2', 'CHAdeMO', 'Tesla']);
 
 /**
- * Soketlerden tip: HPC = eşik üstü DC. Soket bilgisi yoksa her tipe UYAR —
- * bilemediğimiz istasyonu filtreyle gizlemiyoruz (v1 MapScreen kuralı).
+ * Türü bilinen soketler. Sağlayıcıların tanımadığı tipler (`other`, ör. CCS1)
+ * ne AC ne DC'ye uydurulur: eskiden "DC değil" diye AC sayılıyor, CCS1'li bir
+ * DC istasyon "AC" etiketi alıp DC filtresinde eleniyordu.
+ */
+function bilinenSoketler(station: Station): StationConnector[] {
+  return station.connectors.filter((soket) => soket.type !== 'other');
+}
+
+/**
+ * Soketlerden tip: HPC = eşik üstü DC. Türü bilinen soket yoksa (hiç soket yok
+ * ya da hepsi `other`) her tipe UYAR — bilemediğimiz istasyonu filtreyle
+ * gizlemiyoruz (v1 MapScreen kuralı).
  */
 export function stationMatchesTier(station: Station, tier: ChargeTier): boolean {
-  if (station.connectors.length === 0) return true;
-  return station.connectors.some((soket) => {
+  const soketler = bilinenSoketler(station);
+  if (soketler.length === 0) return true;
+  return soketler.some((soket) => {
     const dc = DC_SOKETLER.has(soket.type);
     if (tier === 'ac') return !dc;
     if (tier === 'dc') return dc;
@@ -114,18 +126,20 @@ const TUR_SIRASI: readonly ChargeTier[] = ['ac', 'dc', 'hpc'];
  * 180 kW'lık soketi olan istasyon "HPC"dir, 60 + 180 kW'lık olan "DC" ve
  * "HPC". Etiketlenen her tür o türün filtresinden de geçer (testte).
  *
- * Soket bilgisi yoksa akım tipi + en yüksek güçten tek tür; o da
- * bilinmiyorsa boş (uydurmuyoruz). Sıra sabit: AC, DC, HPC.
+ * Türü bilinen soket yoksa (hiç soket yok ya da hepsi `other`) akım tipi +
+ * en yüksek güçten tek tür; o da bilinmiyorsa boş (uydurmuyoruz). Sıra sabit:
+ * AC, DC, HPC.
  */
 export function stationTiers(station: Station): ChargeTier[] {
   const bulunan = new Set<ChargeTier>();
-  if (station.connectors.length === 0) {
+  const soketler = bilinenSoketler(station);
+  if (soketler.length === 0) {
     if (station.currentType === 'ac') bulunan.add('ac');
     else if (station.currentType === 'dc') {
       bulunan.add((station.maxPowerKw ?? 0) >= HPC_THRESHOLD_KW ? 'hpc' : 'dc');
     }
   }
-  for (const soket of station.connectors) {
+  for (const soket of soketler) {
     if (!DC_SOKETLER.has(soket.type)) bulunan.add('ac');
     else bulunan.add((soket.powerKw ?? 0) >= HPC_THRESHOLD_KW ? 'hpc' : 'dc');
   }
