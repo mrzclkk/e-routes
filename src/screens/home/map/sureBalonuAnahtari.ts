@@ -8,9 +8,9 @@ import type { Route } from '@/types';
  * değişmeyince balon eski süreyi gösterirdi. Yol adı (`via`) da balonda görünüyor.
  */
 export function sureBalonuAnahtari(
-  rota: Pick<Route, 'id' | 'durationSeconds' | 'via'>,
+  rota: Pick<Route, 'id' | 'durationSeconds' | 'via' | 'anaYolOnerisi'>,
   secili: boolean,
   enHizli: boolean,
 ): string {
-  return `sure:${rota.id}:${secili}:${Math.round(rota.durationSeconds)}:${enHizli}:${rota.via ?? ''}`;
+  return `sure:${rota.id}:${secili}:${Math.round(rota.durationSeconds)}:${enHizli}:${rota.anaYolOnerisi === true}:${rota.via ?? ''}`;
 }

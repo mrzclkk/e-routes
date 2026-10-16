@@ -87,6 +87,29 @@ test('clearing a pending route prevents it from reappearing', async () => {
   await hook.unmount();
 });
 
+test('useRoutes: ana yol önerisi varsa o varsayılan seçilir, yoksa en hızlı', async () => {
+  const hizli = { ...route, id: 'route-0' };
+  const ana = { ...route, id: 'route-1', anaYolOnerisi: true };
+  vi.mocked(computeRoutes).mockResolvedValue([hizli, ana]);
+  const hook = await renderHook(() => useRoutes(), undefined);
+  await act(async () => {
+    await hook.result.search(coords, coords);
+  });
+  expect(hook.result.selected?.id).toBe('route-1');
+  // Kullanıcı en hızlıyı seçebiliyor: öneri yalnız VARSAYILAN.
+  await act(async () => {
+    hook.result.select('route-0');
+  });
+  expect(hook.result.selected?.id).toBe('route-0');
+
+  vi.mocked(computeRoutes).mockResolvedValue([hizli, { ...route, id: 'route-1' }]);
+  await act(async () => {
+    await hook.result.search(coords, coords);
+  });
+  expect(hook.result.selected?.id).toBe('route-0');
+  await hook.unmount();
+});
+
 test('a new geometry with the same route id triggers a fresh station search', async () => {
   vi.mocked(findStationsAlongRoute).mockResolvedValue([]);
   const hook = await renderHook((value: Route | null) => useRouteStations(value), route);

@@ -15,7 +15,7 @@ import type { Coords, Route } from '@/types';
  */
 export interface UseRoutesResult {
   routes: Route[];
-  /** Kullanıcının seçtiği alternatif; hesaplandığında ilki otomatik seçili. */
+  /** Kullanıcının seçtiği alternatif; hesaplandığında ana yol önerisi (yoksa en hızlı) otomatik seçili. */
   selected: Route | null;
   loading: boolean;
   error: string | null;
@@ -52,9 +52,11 @@ export function useRoutes(): UseRoutesResult {
         const bulunan = await computeRoutes(origin, destination, waypoints);
         if (kusak !== kusakRef.current) return false;
         setRoutes(bulunan);
-        // En hızlı alternatif (Google'ın ilk döndürdüğü) kendiliğinden seçili
-        // geliyor: kullanıcı hiçbir şey yapmadan haritada bir rota görsün.
-        setSelectedId(bulunan[0]?.id ?? null);
+        // Varsayılan seçim: ana yol önerisi varsa o (en hızlı rota arayol
+        // ağırlıklıysa, bkz. `@/services/anaYol`), yoksa en hızlı. Kullanıcı
+        // hiçbir şey yapmadan haritada bir rota görsün; öteki alternatif tek
+        // dokunuşla seçilebiliyor.
+        setSelectedId((bulunan.find((r) => r.anaYolOnerisi) ?? bulunan[0])?.id ?? null);
         return true;
       } catch (hata) {
         if (kusak !== kusakRef.current) return false;
