@@ -15,6 +15,9 @@ Kararlar"a taşınır ve gerekçesi yazılır. Karar değişirse eski satır sil
 
 ---
 
+> ⚠️ **ÖNEMLİ — Selim'in kararı bekleniyor (2026-10-16):** Rotalar ana yol yerine ara sokaklardan geçiyor; kök neden
+> OSM verisi. Seçenekler ve öneri: "Açık Sorular" → **S8**.
+
 ## Durum
 
 | Faz                                       | Durum                                                                                                                   | Sorumlu                                     |
@@ -43,33 +46,33 @@ Kararlar"a taşınır ve gerekçesi yazılır. Karar değişirse eski satır sil
 Dosya uzun; bir konuyu tümünü okumadan bulmak için. Başlıklar `## Alınan
 Kararlar — …` biçiminde, aşağıda kısaltıldı.
 
-| Konu                                                                                    | Bölüm                                                                                                                                                  |
-| --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Proje yönü, yığın (Firebase / Google Maps / RN Navigation seçimi)                       | "Proje yönü", "Faz 0", "Faz 1"                                                                                                                         |
-| Firebase, Auth, araç profili, `firestore.rules`                                         | "Faz 2 (servis)", "Faz 2 nasıl bağlandı"                                                                                                               |
-| Harita, konum izni akışı                                                                | "Faz 3"                                                                                                                                                |
-| Simülatör GPS sahte / `sim:tr` / kalıcı değil                                           | "`npm run sim:tr` — simülatör konumu kalıcı değil"                                                                                                     |
-| İstasyon sağlayıcı seçimi (TomTom birincil, OCM yedek), kota, misafir girişi            | "Faz 4", "Maliyet ve misafir girişi"                                                                                                                   |
-| İl/ilçe bölge araması, `provinceStations/{il}` Firestore önbelleği, tarama script'i     | "İl/ilçe bölge araması", "Ek — Firestore önbelleği"                                                                                                    |
-| **Tarama şişmesi (iller-arası kopya), `provinceForPoint`, il-atama filtresi**           | "İl-atama ve dedup — tarama şişmesi düzeltmesi"                                                                                                        |
-| **Harita / liste / rota'nın DB'den okuması, `stationRepository` + `stationStore`**      | "DB öncelikli istasyon verisi, okuma tarafı"                                                                                                           |
-| Puanlama servisi + istasyon detay + canlı doluluk                                       | "Faz 6 (servis)", "Faz 6 eki: adres ve canlı doluluk", "Faz 6 arayüzü"                                                                                 |
-| Rota hesaplama + rota koridoru istasyonları                                             | "Faz 7", "Faz 8" (+ arayüz bölümleri)                                                                                                                  |
-| Canlı konum / en yakın çekmecesi                                                        | "Faz 9", "Faz 9 arayüzü: çekmece + arama"                                                                                                              |
-| Hata yönetimi, EAS build, ikon/splash, marka rengi                                      | "Faz 10", "Logoya göre marka rengi", "2026-09-07 — değişiklik kayıtları"                                                                               |
-| Harita pin şekli + HPC/DC/AC soket filtreleri (+ 150 pin sınırı etkileşimi)             | "Harita filtreleri + pin/splash iterasyonu"                                                                                                            |
-| **Araç kataloğu + operatör fiyatları (Firestore referans koleksiyonları)**              | "Firestore referans koleksiyonları + arayüz cilası"                                                                                                    |
-| **İstasyon fiyatı neden "yaklaşık" ve operatör bazlı**                                  | ↳ "İstasyon fiyatı — neden operatör + tip ve neden yaklaşık"                                                                                           |
-| **Harita ölçeği / çekmece yüksekliği / `mapPadding`**                                   | ↳ "Harita ölçeği, çekmece yüksekliği, `mapPadding`"                                                                                                    |
-| **Rota başlangıç noktası seçimi, `usePlaceSearch`**                                     | ↳ "Rota — başlangıç noktası artık seçilebiliyor"                                                                                                       |
-| **Ekranlar arası bağlantı (haritada göster / rota oluştur)**                            | ↳ "Ekranlar arası bağlantı denetimi"                                                                                                                   |
-| **TomTom kredisinin bitmesi (403 InsufficientFunds)**                                   | ↳ "TomTom: günlük kota değil, kredi bitti"                                                                                                             |
-| **Rota hesabı Google'dan OSRM'e geçiş (Spec 2A), sessiz canlı rehber (Spec 2B)**        | ↳ "Rota-üzeri istasyon + canlı yol tarifi — routing sağlayıcı" (alt not) — ayrıntı `docs/superpowers/plans/2026-09-08-spec-2a-*.md` ve `-spec-2b-*.md` |
-| **App Store imzalama (90035), bundle kimliği `com.eroutes.app`, dSYM uyarıları**        | "App Store'a ilk yükleme: imzalama"                                                                                                                    |
-| **V2: sekmesiz tek ekran, alt sayfa, birleşik arama, kümeleme, dokunma geri bildirimi** | "2026-09-17 — V2: Apple Haritalar arayüzü" — ayrıntı `docs/superpowers/specs/2026-09-17-v2-*.md` ve `plans/2026-09-17-v2-*.md`                         |
-| Kim hangi klasöre dokunuyor                                                             | "Sahiplik — kim neye dokunuyor"                                                                                                                        |
-| Cevaplanmamış sorular (S3 anahtar kısıtlaması, S7 TomTom şartları)                      | "Açık Sorular"                                                                                                                                         |
-| **Şu an ne kaldı**                                                                      | "2026-09-07 — değişiklik kayıtları + sıradaki iş" → "Sıradaki iş"                                                                                      |
+| Konu                                                                                                                         | Bölüm                                                                                                                                                  |
+| ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Proje yönü, yığın (Firebase / Google Maps / RN Navigation seçimi)                                                            | "Proje yönü", "Faz 0", "Faz 1"                                                                                                                         |
+| Firebase, Auth, araç profili, `firestore.rules`                                                                              | "Faz 2 (servis)", "Faz 2 nasıl bağlandı"                                                                                                               |
+| Harita, konum izni akışı                                                                                                     | "Faz 3"                                                                                                                                                |
+| Simülatör GPS sahte / `sim:tr` / kalıcı değil                                                                                | "`npm run sim:tr` — simülatör konumu kalıcı değil"                                                                                                     |
+| İstasyon sağlayıcı seçimi (TomTom birincil, OCM yedek), kota, misafir girişi                                                 | "Faz 4", "Maliyet ve misafir girişi"                                                                                                                   |
+| İl/ilçe bölge araması, `provinceStations/{il}` Firestore önbelleği, tarama script'i                                          | "İl/ilçe bölge araması", "Ek — Firestore önbelleği"                                                                                                    |
+| **Tarama şişmesi (iller-arası kopya), `provinceForPoint`, il-atama filtresi**                                                | "İl-atama ve dedup — tarama şişmesi düzeltmesi"                                                                                                        |
+| **Harita / liste / rota'nın DB'den okuması, `stationRepository` + `stationStore`**                                           | "DB öncelikli istasyon verisi, okuma tarafı"                                                                                                           |
+| Puanlama servisi + istasyon detay + canlı doluluk                                                                            | "Faz 6 (servis)", "Faz 6 eki: adres ve canlı doluluk", "Faz 6 arayüzü"                                                                                 |
+| Rota hesaplama + rota koridoru istasyonları                                                                                  | "Faz 7", "Faz 8" (+ arayüz bölümleri)                                                                                                                  |
+| Canlı konum / en yakın çekmecesi                                                                                             | "Faz 9", "Faz 9 arayüzü: çekmece + arama"                                                                                                              |
+| Hata yönetimi, EAS build, ikon/splash, marka rengi                                                                           | "Faz 10", "Logoya göre marka rengi", "2026-09-07 — değişiklik kayıtları"                                                                               |
+| Harita pin şekli + HPC/DC/AC soket filtreleri (+ 150 pin sınırı etkileşimi)                                                  | "Harita filtreleri + pin/splash iterasyonu"                                                                                                            |
+| **Araç kataloğu + operatör fiyatları (Firestore referans koleksiyonları)**                                                   | "Firestore referans koleksiyonları + arayüz cilası"                                                                                                    |
+| **İstasyon fiyatı neden "yaklaşık" ve operatör bazlı**                                                                       | ↳ "İstasyon fiyatı — neden operatör + tip ve neden yaklaşık"                                                                                           |
+| **Harita ölçeği / çekmece yüksekliği / `mapPadding`**                                                                        | ↳ "Harita ölçeği, çekmece yüksekliği, `mapPadding`"                                                                                                    |
+| **Rota başlangıç noktası seçimi, `usePlaceSearch`**                                                                          | ↳ "Rota — başlangıç noktası artık seçilebiliyor"                                                                                                       |
+| **Ekranlar arası bağlantı (haritada göster / rota oluştur)**                                                                 | ↳ "Ekranlar arası bağlantı denetimi"                                                                                                                   |
+| **TomTom kredisinin bitmesi (403 InsufficientFunds)**                                                                        | ↳ "TomTom: günlük kota değil, kredi bitti"                                                                                                             |
+| **Rota hesabı Google'dan OSRM'e geçiş (Spec 2A), sessiz canlı rehber (Spec 2B)**                                             | ↳ "Rota-üzeri istasyon + canlı yol tarifi — routing sağlayıcı" (alt not) — ayrıntı `docs/superpowers/plans/2026-09-08-spec-2a-*.md` ve `-spec-2b-*.md` |
+| **App Store imzalama (90035), bundle kimliği `com.eroutes.app`, dSYM uyarıları**                                             | "App Store'a ilk yükleme: imzalama"                                                                                                                    |
+| **V2: sekmesiz tek ekran, alt sayfa, birleşik arama, kümeleme, dokunma geri bildirimi**                                      | "2026-09-17 — V2: Apple Haritalar arayüzü" — ayrıntı `docs/superpowers/specs/2026-09-17-v2-*.md` ve `plans/2026-09-17-v2-*.md`                         |
+| Kim hangi klasöre dokunuyor                                                                                                  | "Sahiplik — kim neye dokunuyor"                                                                                                                        |
+| ⚠️ **ÖNEMLİ: ara sokak rotaları — Selim'in kararı (S8)**, cevaplanmamış sorular (S3 anahtar kısıtlaması, S7 TomTom şartları) | "Açık Sorular"                                                                                                                                         |
+| **Şu an ne kaldı**                                                                                                           | "2026-09-07 — değişiklik kayıtları + sıradaki iş" → "Sıradaki iş"                                                                                      |
 
 ---
 
@@ -1225,7 +1228,7 @@ Selim yeni bir Mirza maddesi yaptıkça oraya eklenir.
 Sırayla numaralı; cevaplanan soru "Alınan Kararlar"a taşınır. Numaralar
 sabit kalıyor: S1 ve S2 "Proje yönü" tablosuna, S6 "Faz 2 nasıl bağlandı"
 bölümüne, S3 ve S5 ise "Maliyet ve misafir girişi" tablosuna taşındı. Bilgi
-notu olan S4 dışında açık soru kalmadı.
+notu olan S4 dışında açık soru kalmadı. **S8 (2026-10-16) açık — ÖNEMLİ, karar Selim'in.**
 
 ### S7 — TomTom verisi Google haritasında gösterilebilir mi? (Mirza'ya)
 
@@ -1343,6 +1346,42 @@ periyodik yeniden taranan bir önbellek) açıkça kapsayan bir ticari/lisans
 görüşmesi gerekiyor — bu bir geliştirici forumu sorusu değil, satış/lisans
 ekibiyle konuşulacak bir konu. **Ticari (App Store) yayına çıkmadan önce
 netleşmeli.**
+
+### S8 — ⚠️ ÖNEMLİ: Rota ana yol yerine ara sokaklardan geçiyor — ne yapılacak? (Selim'e — karar Selim'in)
+
+**Durum:** Mirza telefonda iki kez gösterdi (Loca → Oncharge, Serdivan): ortada düz bir ana cadde varken rota
+`182. Sokak`, `233. Sokak`… gibi ara sokaklardan gidiyor. "Önceliğimiz ana yollar; sadece Sakarya değil her yer için."
+
+**Kök neden (ölçüldü):** OSM verisi. Üniversite Caddesi `vehicle=destination` etiketli (2013'ten beri); OSRM kısıtlı
+yoldan geçişe izin vermiyor. Caddenin ana parçaları kampüs DIŞINDA → büyük olasılıkla etiket hatası. Kısıt kalksa rota
+2,6 km / 6,0 dk yerine **2,0 km / 3,8 dk, Üniversite Caddesi üzerinden** olurdu. Türkiye genelinde aynı türden 39 ana
+yol parçasında geçiş engelleniyor (Ankara 12, Sakarya 6, İzmir 5, İstanbul 4…), ayrıca `access=no` ve "yapım hâlinde"
+etiketli yüzlerce parça var. Ayrıntı: "2026-10-16 — Ara sokaklara sapmanın asıl nedeni" kaydı ve
+[`docs/osrm-ana-yol/osm-kisitli-ana-yollar.md`](docs/osrm-ana-yol/osm-kisitli-ana-yollar.md) (+ CSV liste).
+
+**Uygulama kodu bunu düzeltemez:** rotayı OSRM üretir; istemci yalnız OSRM'in verdiği rotalar arasından seçebilir.
+İstemci tarafında ana yolu bulmanın üç yolu ölçüldü, hiçbiri işe yaramadı.
+
+**Selim'in karar vermesi gerekenler:**
+
+1. **OSM düzeltmesi:** Üniversite Caddesi'ndeki (way 215584327, 215586082, 1485707783/84) `vehicle=destination`
+   kaldırılsın mı? Önce yerinde levha kontrolü ("yalnız … gidenler" / "yetkili araç" var mı). Kim bakacak, kimin OSM
+   hesabıyla düzenlenecek? (Herkese açık düzenleme; Claude yapmaz.)
+2. **Cihat:** OSRM sunucusunun OSM verisini güncellemesi ve düzenli (ör. haftalık) güncellemeye bağlaması istensin mi,
+   kim konuşacak? Güncellenmezse OSM düzeltmesi rotaya hiç yansımaz; sunucu verisinin tarihi bilinmiyor.
+3. **Türkiye listesi:** CSV'deki kısıtlı/yapım hâlinde ana yollar gözden geçirilsin mi, hangi illerden başlanmalı?
+   (Hepsi hata değil: Cumhurbaşkanlığı Bulvarı, kampüs/askerî alanlar gerçek kısıt.)
+4. **İstemci "ana yol önceliği"** (`mirza/ana-yol-onceligi` dalı, `main`'e ALINMADI): en hızlı rota arayol ağırlıklıysa
+   makul bir ana yol alternatifini varsayılan seçiyor, "Ana yol" etiketiyle. Bu rotayı düzeltmez; örneklemde
+   alternatifli rotaların ~%14'ünde varsayılanı değiştiriyor (medyan +%7 süre, en fazla +1,8 km). `main`'e alınsın mı?
+5. **Sunucu ağırlık yaması** (konut/servis yollarına ağırlık cezası, süre aynı kalır —
+   [`docs/osrm-ana-yol/README.md`](docs/osrm-ana-yol/README.md)): Cihat'a önerilsin mi? Kısıtlı yolları AÇMAZ; yalnız açık
+   ana yolların seçilmediği durumlar için. Denenmedi; yerelde doğrulamak OSRM kurulumu + Türkiye verisi indirmeyi gerektirir.
+6. **Rotayı sürükleyerek şekillendirme** (Google Maps gibi, kullanıcı ana yola çeker): harita katmanı (Selim'in
+   klasörleri), büyük iş. Yapılsın mı, ertelensin mi?
+
+**Önerilen sıra (bağlayıcı değil, Mirza oturumu):** 1 + 2 önce (asıl çözüm bunlar); 4 ayrıca değerlendirilebilir;
+5 Cihat'a "isteğe bağlı" diye iletilir; 6 ertelenir.
 
 ### S4 — Faz 0 sürecinde oluşan yan etki (bilgi)
 
