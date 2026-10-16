@@ -35,7 +35,11 @@ export interface NavGuide {
   offsetMeters: number;
   /** Gidiş yönü, derece (0 = kuzey). Konum vermiyorsa son bilinen ya da 0. */
   heading: number;
-  /** Sıradaki manevra. `arrived` fazında ya da `steps` boşsa `null`. */
+  /**
+   * Sıradaki manevra. `arrived` fazında ya da `steps` boşsa `null`. Ara durağa
+   * yaklaşırken `type: 'arrive'` (banner "N m sonra durak" der); rotanın SON
+   * adımındaki varış `null` döner.
+   */
   nextManeuver: NextManeuver | null;
   /**
    * Sıradakinin ardındaki manevra — banner'daki "sonra ..." satırı. Ardında

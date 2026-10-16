@@ -77,8 +77,14 @@ function currentStepIndex(m: RouteMetrics, progressMeters: number): number {
 /**
  * Sıradaki manevra: içinde bulunulan adım `i` bitince `steps[i + 1]`'e
  * giriliyor; OSRM'de manevra adımın BAŞINDA. Kalan mesafe = adım `i`'nin
- * sonuna kalan. `steps` boş / `i + 1` yok / sıradaki `arrive` (varış, banner
- * yerine `phase: 'arrived'` gösterilir) → `null`.
+ * sonuna kalan. `steps` boş / `i + 1` yok / sıradaki ROTANIN SON adımındaki
+ * `arrive` (varış, banner yerine `phase: 'arrived'` gösterilir) → `null`.
+ *
+ * Ara durağın `arrive`'ı `null` DEĞİL: OSRM her bacağı `arrive` ile bitirip
+ * yenisini `depart` ile açıyor (`legs` düzleştirilmiş). Hepsini varış sayınca
+ * durağa yaklaşırken banner komple kayboluyordu; artık "N m sonra durak"
+ * gösteriliyor. Durağın ardındaki `depart` ise manevra değil — "sonra ..."
+ * satırı ona yön uydurmasın diye `adimSonrasi: 2`'de elenir.
  */
 function manevra(
   route: Route,
@@ -89,7 +95,10 @@ function manevra(
   if (route.steps.length === 0) return null;
   const i = currentStepIndex(m, progressMeters);
   const hedef = route.steps[i + adimSonrasi];
-  if (!hedef || hedef.maneuver.type === 'arrive') return null;
+  if (!hedef) return null;
+  const sonAdim = i + adimSonrasi === route.steps.length - 1;
+  if (hedef.maneuver.type === 'arrive' && sonAdim) return null;
+  if (adimSonrasi === 2 && route.steps[i + 1].maneuver.type === 'arrive') return null;
   return {
     type: hedef.maneuver.type,
     modifier: hedef.maneuver.modifier,
