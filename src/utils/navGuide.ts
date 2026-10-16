@@ -1,4 +1,10 @@
-import { bearingDegrees, cumulativeAlong, distanceMeters, projectOntoPolyline } from '@/utils/geo';
+import {
+  bearingDegrees,
+  cumulativeAlong,
+  distanceMeters,
+  projectOntoPolyline,
+  projectOntoPolylineNear,
+} from '@/utils/geo';
 import type { Coords, Route, RouteStation } from '@/types';
 import type { NextManeuver } from '@/types/nav';
 
@@ -53,12 +59,18 @@ export function routeMetrics(route: Route): RouteMetrics {
   return { cumulative, totalMeters, stepEndMeters };
 }
 
+/**
+ * Konumun rotadaki ilerlemesi. `hintMeters`: SON bilinen ilerleme — rota aynı
+ * yolu iki kez kullanıyorsa (çıkmaz yan yoldaki ara durak) hangi bacakta
+ * olduğumuzu bu belirler, bkz. `projectOntoPolylineNear`. `null`: ilk okuma.
+ */
 export function progressOnRoute(
   route: Route,
   coords: Coords,
   m: RouteMetrics,
+  hintMeters: number | null = null,
 ): { progressMeters: number; perpendicularMeters: number; snapped: Coords } {
-  const p = projectOntoPolyline(coords, route.points, m.cumulative);
+  const p = projectOntoPolylineNear(coords, route.points, m.cumulative, hintMeters);
   return {
     progressMeters: p.progressMeters,
     perpendicularMeters: p.perpendicularMeters,
