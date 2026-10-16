@@ -6306,7 +6306,7 @@ Senin katmanındaki dosyalara üç iş dokundu (hepsi `main`'de, ayrıntılar yu
 
 ## 2026-10-16 — Selim'in yarım bıraktıkları (1.1.2 hazırlığı) (Mirza, kullanıcı istedi)
 
-Kaynak: Selim'in 2026-10-01 kod incelemesinin "düzeltilmedi / dokunulmayan küçükler" listesi, 2026-10-11 ve 2026-10-13 notları. Hepsi `mirza/surum-1-1-2` dalında, iş başına ayrı commit. Dört kapı temiz (typecheck, lint, format:check, test 560).
+Kaynak: Selim'in 2026-10-01 kod incelemesinin "düzeltilmedi / dokunulmayan küçükler" listesi, 2026-10-11 ve 2026-10-13 notları. Hepsi `mirza/surum-1-1-2` dalında, iş başına ayrı commit. Dört kapı temiz (typecheck, lint, format:check, test 568).
 
 | #   | Konu                                                         | Karar / sonuç                                                                                                                                                                                                                                                                                                                                                           |
 | --- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -6324,7 +6324,14 @@ Kaynak: Selim'in 2026-10-01 kod incelemesinin "düzeltilmedi / dokunulmayan kü�
 - **A1, A5:** yorum / ölü kod, davranış değişmedi. **A2, A3:** yalnız birim testle doğrulandı (cihazda değil).
 - **iOS'ta hiçbir şey cihazda doğrulanmadı** (simülatör paneli çalışmıyor, bkz. Tuzaklar).
 
-**Bilinen sınır (YENİ, düzeltilmedi): çıkmaz/yan yoldaki duraklar.** Durak bir yan yolun ucundaysa (benzin istasyonu otoparkı, çıkmaz sokak) rota o yola girip AYNI yoldan çıkıyor; `projectOntoPolyline` (`utils/geo.ts`) hafızasız "en yakın segment" seçtiği için o yolda ilerleme dönüş bacağına sıçrayabiliyor. Agora (çıkmaz yan yol) ile denendi: durağa son ~100 m'de banner durak yerine çıkış manevrasını gösterdi; yol üstündeki durakta (solarşarj) sorun yok. Çözüm fikri: ilerlemeyi son bilinen değerin yakınında (pencereli / geri gitmeyen) aramak. Davranışı etkilediği için ayrı iş.
+**Çıkmaz/yan yoldaki duraklar — ÇÖZÜLDÜ (aynı gün).** Durak bir yan yolun ucundaysa (benzin istasyonu otoparkı, çıkmaz sokak) ya da rota kendi üstünden geçiyorsa (Agora rotasında Çark Caddesi gidişte ve dönüşte AYNI yol) bir konum iki ilerlemeye de uyuyordu; `projectOntoPolyline` hafızasız "en yakın segment" seçtiği için ilerleme gidiş ↔ dönüş bacağı arasında sıçrıyor, sürüş ekranı durağa son ~100 m'de çıkış manevrasını gösteriyordu.
+
+- **Çözüm:** `projectOntoPolylineNear(point, polyline, cumulative, hintMeters)` (`utils/geo.ts`): en yakından `PROJEKSIYON_ADAY_PAYI_M` = 5 m içindeki bütün segmentler aday; aralarından SON bilinen ilerlemeye en yakın olan seçilir, geride kalan 2 kat cezalı (eşitlikte ileri: uçtan dönen sürücü dönüş bacağına geçer, gecikme ≤ ~3 × uca kalan mesafe). İpucu yalnız adaylar arasında eşitliği bozar; konum gerçekten tek yere yakınsa (ışınlanma, yeniden hesap, tünel çıkışı) ipucu ezilir. `perpendicularMeters` ipucundan bağımsız gerçek en yakın mesafe: rotadan çıkma kararı değişmedi.
+- **Bağlantı:** `progressOnRoute(..., hintMeters)`; `useNavGuide` son ilerlemeyi `{route, progress}` durumunda tutuyor (render'da `ref` yasak, varış/oturma mandalları gibi koşullu `setState`; ipucu = sonucun kendisi olunca kararlı, en çok bir ek render). Rota değişince (yeniden hesaplama) ipucu yok sayılır. Başka çağıran yok (`remainingWaypoints`, koridor taraması ipucusuz kaldı).
+- **Gerçek geometride ölçüm** (Agora rotası, 8,2 km, 2 bacak): ilerleme geri sıçraması eski izdüşümde 10 m adımla **126**, 30 m adımla **42**; yenisinde **0**.
+- **Emülatör (Release, Agora durağı):** durağa giriş, "sonra durak — 611. Sokak", "Şimdi durak" ve çıkış kesintisiz, çıkış manevrası durağın ÖNÜNE geçmiyor; çıkıştan varışa kalan mesafe örneklerde hiç artmadı (3300 → 1800 m, 60 örnek). 30 m/s'de bir kez 2,8 → 3,1 km tutarsız örnek görüldü, 12 m/s'de ve gerçek geometride yeniden üretilemedi (emülatör konum akışı/örnekleme; algoritma değil).
+- **Test:** `tests/projeksiyonIpucu.test.ts` (8).
+- **Bilinen küçük bedel:** köşede, geride kalan segmentin ucu da aday olduğundan ilerleme en fazla ~5 m geri kalabilir; bir sonraki okumada düzelir.
 
 **Yapılmadı:**
 
@@ -6338,4 +6345,4 @@ Kaynak: Selim'in 2026-10-01 kod incelemesinin "düzeltilmedi / dokunulmayan kü�
 - **`expo prebuild --clean --platform android` `android/local.properties`'i siliyor** → derleme "SDK location not found" der. Çözüm: `export ANDROID_HOME=$HOME/Library/Android/sdk`. `expo run:android --device` AVD **adını** ister (`Pixel_9_API_36`), `emulator-5554` değil.
 - **Yalnızca hesapsız doğrulama:** `drive.py`'ye verilen hedef koordinatı istasyonun kendisi değilse varış bayrağıyla mavi nokta arasında ~100 m fark görünür; uygulama hatası değil (test girdisi).
 
-**Selim'e haber:** `utils/navGuide`, `utils/maneuver`, `ManeuverBanner`, `AccountScreen` (Sahiplik satırı eklendi), `store/stationFilters`, `services/ratings`, `types/nav` dokunuldu.
+**Selim'e haber:** `utils/geo` (yeni `projectOntoPolylineNear`), `hooks/useNavGuide`, `utils/navGuide`, `utils/maneuver`, `ManeuverBanner`, `AccountScreen` (Sahiplik satırı eklendi), `store/stationFilters`, `services/ratings`, `types/nav` dokunuldu.
