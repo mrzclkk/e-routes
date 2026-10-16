@@ -32,6 +32,18 @@ Yol sınıfı hız kümelerinden okunuyor (profil hızları): konut/servis 25, �
 birincil 65, trunk 85 km/s. Hızları DEĞİŞTİRİRSEN uygulamadaki eşik (`ARAYOL_HIZ_ESIGI_KMH = 30`)
 bozulur; bu yüzden aşağıda **hız değil ağırlık** değiştiriliyor.
 
+## Kabul testi: bu somut rota (kullanıcı telefonda gösterdi)
+
+`Loca` (40.7384, 30.3393) → `Oncharge`, Üniversite Cd. 31AC (40.748617, 30.353174):
+
+```bash
+curl -s "$OSRM/route/v1/driving/30.3393,40.7384;30.353174,40.748617?alternatives=3&overview=false&steps=true"
+```
+
+- **Şimdi:** en hızlı 2,6 km / 6,5 dk, `182. Sokak`, `233. Sokak`, `237. Sokak`… (arayol %95); tek alternatif 5,3 km (Girne Cd.) dolambacı.
+- **Olması gereken:** en hızlı rota **Üniversite Caddesi** üzerinden, ≈ 2,7 km / ≈ 6,6 dk (aynı süre, arayol ≈ %30).
+  Bu rota zaten var: `…;30.34508,40.74565;…&waypoints=0;2` (Üniversite Cd. üstünde sessiz ara nokta) 2,72 km / 6,6 dk verir; yani yalnız ağırlık yetmeli.
+
 ## Öneri: arayola ağırlık cezası (süre aynı kalır)
 
 OSRM'de rota "ağırlık" (weight) ile seçilir, süre (duration) ayrıdır. Konut/servis yollarının

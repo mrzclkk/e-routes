@@ -6403,3 +6403,15 @@ npx expo run:ios --configuration Release --device <UDID> --no-bundler   # aynı 
 **Bedel:** Expo modülleri kaynaktan derlendiği için ilk derleme daha uzun (~ek birkaç dk).
 
 **Telefona kurulum (2026-10-16):** "Mirza iPhone" (iPhone 13, iOS 26.6.2, UDID `00008110-000168611422401E`). Dev imzalı Release derlemesi, `mirza/ana-yol-onceligi` dalından (1.1.2 çalışmaları + ana yol önceliği). **Sürüm numarası 1.1.1 (8) kaldı** (bump yapılmadı), TestFlight'taki aynı sürümün üstüne kuruldu; ayırt etmek için Hesap ekranında "Google Gizlilik Politikası" satırı ve rota kartında "Ana yol" etiketi. Başlatma doğrulandı (8 sn sonra süreç çalışıyor), cihazda gezilmedi.
+
+### Ek — kullanıcı telefonda denedi: "daha saçma olmuş" (2026-10-16, Mirza)
+
+**Rota:** Loca (Kemalpaşa 180. Sokak) → Oncharge (Üniversite Caddesi 31AC), Serdivan. Yeniden üretildi: OSRM en hızlı **2,6 km / 6,5 dk / arayol %95** (`182. Sokak`, `233. Sokak`, `237. Sokak`…), tek alternatifi **5,3 km / 7,0 dk / arayol %8** (Girne Cd. → 32 Evler Cd. → 2. Cadde…). Kullanıcının çizdiği yol, Charge Mahal'in (6. Cadde) hemen güneyindeki ana cadde (**Üniversite Caddesi**).
+
+**Bulgu 1 — ilk sürümüm dolambacı seçiyordu:** mesafe sınırı ×2,5 idi, alternatif ×2,06 olduğu için "Ana yol" diye 2,6 km'lik yolculuğa 5,3 km'lik bir dolambaç varsayılan seçildi → "saçma". **Düzeltildi:** mesafe ≤ ×1,6 **ve** ek mesafe ≤ 2 km (`ANA_YOL_AZAMI_EK_MESAFE_M`); örneklemde bu iki sınırla 11 alternatif seçilir (en fazla ×1,41, +1,8 km). Bu rota için sonuç artık yine "En hızlı · 182. Sokak" (regresyon testi `tests/anaYol.test.ts`).
+
+**Bulgu 2 — çizilen ana yol rotası VAR ama OSRM onu SUNMUYOR:** `Loca → (Üniversite Caddesi üzerinde bir ara nokta) → Oncharge` = **2,7 km / 6,6 dk / arayol %30** (en hızlıdan +0,1 dk, +160 m). Alternatif algoritması bunu üretmiyor, onun yerine büyük dolambacı veriyor. İstemci yalnız OSRM'in verdiği rotalar arasından seçebilir.
+
+**Bulgu 3 — istemci tarafında ana yolu BULMAK güvenilir değil (ölçüldü, sıfır iyileşme):** arayol ağırlıklı 29 çiftte (28 örneklem + bu rota) üç aday üretme stratejisi denendi, hiçbiri mevcut politikadan iyi değil (ağır çiftlerin 22'si ≥ 1000 m arayolda kalıyor): (a) rota boyunca dik ofsetli ara noktalar (±150/300 m, 12 istek), (b) `/nearest` ile adı cadde/bulvar olan yollara ara nokta (≤ 8 istek), (c) hedefin ötesine uzun rota isteyip A–B hattına yakın noktalarını ara nokta yapmak (≤ 7 istek). Yol sınıfı tahmin edilemediği için ince bir ana cadde tesadüfen vurulmuyor; çok istek de gerekiyor. **Bunlar uygulamaya EKLENMEDİ.** (Ara nokta yalnız `waypoints=0;2` ile "sessiz via" olur: bacak bölünmez, `arrive`/`depart` çıkmaz — gerekirse.)
+
+**Sonuç: asıl çözüm OSRM sunucusunda** (konut/servis yollarına ağırlık cezası, süre aynı kalır): [`docs/osrm-ana-yol/README.md`](docs/osrm-ana-yol/README.md). **Kabul testi bu rota:** yama sonrası `Loca → Oncharge` en hızlı rotası Üniversite Caddesi üzerinden (≈ 2,7 km) çıkmalı. Yama hâlâ sunucuda DENENMEDİ; yerelde doğrulamak için OSRM + bir Türkiye çıkarımı gerekir (kurulum/indirme onayı bekliyor).
