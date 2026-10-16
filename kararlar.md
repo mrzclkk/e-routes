@@ -6317,6 +6317,15 @@ Kaynak: Selim'in 2026-10-01 kod incelemesinin "düzeltilmedi / dokunulmayan kü�
 | A5  | `invalidateProvince` hiçbir yerden çağrılmıyordu             | Silindi (+ `store/index.ts` dışa aktarımı, iki testten biri; diğeri `resetStationStore` ile aynı korumayı sınıyor).                                                                                                                                                                                                                                                     |
 | B2  | Google Gizlilik Politikası bağlantısı                        | Hesap ekranına "Google Gizlilik Politikası" satırı eklendi (`GOOGLE_GIZLILIK_URL`); Maps şartları §3.2.2(a) iki metni de ister. İki adres 200 döndü. Sabit artık kullanılıyor, silinmedi.                                                                                                                                                                               |
 
+**Doğrulama (2026-10-16, Android emülatörü, Pixel 9 API 36, Release, `docs/android-test-yardimcilari/drive.py` ile):**
+
+- **A4:** solarşarj'ı ara durak yapıp (Serdivan, 4,2 km, iki bacak) sürüldü. Durağa girişte "sonra durak — 355. Sokak" (ardındaki satır), ardından ana satır "202 m sonra durak" → … → "38 m sonra durak" → "Şimdi durak", geçince sıradaki gerçek manevra ("88 m sonra sola"). Düzeltmeden önce son dönüşten durağa kadar banner BOŞTU.
+- **B2:** Hesap ekranında "Google Gizlilik Politikası" satırı görünüyor; dokununca tarayıcı açılıyor (emülatörde Chrome ilk-kurulum ekranı, bilinen durum), geri tuşu uygulamaya dönüyor.
+- **A1, A5:** yorum / ölü kod, davranış değişmedi. **A2, A3:** yalnız birim testle doğrulandı (cihazda değil).
+- **iOS'ta hiçbir şey cihazda doğrulanmadı** (simülatör paneli çalışmıyor, bkz. Tuzaklar).
+
+**Bilinen sınır (YENİ, düzeltilmedi): çıkmaz/yan yoldaki duraklar.** Durak bir yan yolun ucundaysa (benzin istasyonu otoparkı, çıkmaz sokak) rota o yola girip AYNI yoldan çıkıyor; `projectOntoPolyline` (`utils/geo.ts`) hafızasız "en yakın segment" seçtiği için o yolda ilerleme dönüş bacağına sıçrayabiliyor. Agora (çıkmaz yan yol) ile denendi: durağa son ~100 m'de banner durak yerine çıkış manevrasını gösterdi; yol üstündeki durakta (solarşarj) sorun yok. Çözüm fikri: ilerlemeyi son bilinen değerin yakınında (pencereli / geri gitmeyen) aramak. Davranışı etkilediği için ayrı iş.
+
 **Yapılmadı:**
 
 - **B1** (il balonlarında kategori filtresi sayıyı etkilemiyor): ürün kararı, 1.1.2'ye alınmadı.
