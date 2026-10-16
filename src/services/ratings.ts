@@ -14,6 +14,7 @@ import {
 import { getDb } from '@/services/firebase';
 import { UserError } from '@/services/errors';
 import { toMillis } from '@/services/timestamps';
+import { withWriteTimeout } from '@/services/writeTimeout';
 import { validateDisplayName, validateRating, type StationRating } from '@/types';
 
 /**
@@ -130,16 +131,19 @@ export async function submitRating(params: {
     if (authorNameError) throw new UserError(authorNameError);
   }
 
-  await setDoc(ratingRef(stationId, userId), {
-    stationId,
-    userId,
-    score,
-    comment,
-    authorName: authorName?.trim() || null,
-    updatedAt: serverTimestamp(),
-  });
+  // Çevrimdışıyken `setDoc` hiç çözülmüyordu → düğme sonsuza dek dönüyordu.
+  await withWriteTimeout(
+    setDoc(ratingRef(stationId, userId), {
+      stationId,
+      userId,
+      score,
+      comment,
+      authorName: authorName?.trim() || null,
+      updatedAt: serverTimestamp(),
+    }),
+  );
 }
 
 export async function deleteRating(stationId: string, userId: string): Promise<void> {
-  await deleteDoc(ratingRef(stationId, userId));
+  await withWriteTimeout(deleteDoc(ratingRef(stationId, userId)));
 }

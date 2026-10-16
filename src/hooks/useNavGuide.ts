@@ -73,13 +73,26 @@ export function useNavGuide(
   const metrics = useMemo(() => routeMetrics(route), [route]);
   const son = route.points[route.points.length - 1];
 
+  // SON bilinen ilerleme — rota aynı yolu iki kez kullanıyorsa (çıkmaz yan yoldaki
+  // ara durak: girip AYNI yoldan çıkış) konum iki ilerlemeye de uyar; hangisinin
+  // doğru olduğunu süreklilik söyler (`projectOntoPolylineNear`). Render sırasında
+  // `ref` okumak/yazmak yasak, o yüzden durumda tutuluyor; varış/oturma mandalları
+  // gibi koşullu `setState` ile güncelleniyor. Kararlı: ipucu = sonucun kendisi
+  // olunca aynı aday yine seçilir (maliyet 0), bir ek render'dan fazlası olmaz.
+  // Rota değişirse (`route` başka nesne) ipucu yok sayılır.
+  const [ilerlemeIzi, setIlerlemeIzi] = useState<{ route: Route; progress: number } | null>(null);
+  const ipucu = ilerlemeIzi?.route === route ? ilerlemeIzi.progress : null;
+
   const p = useMemo(
     () =>
       coords
-        ? progressOnRoute(route, coords, metrics)
+        ? progressOnRoute(route, coords, metrics, ipucu)
         : { progressMeters: 0, perpendicularMeters: 0, snapped: route.points[0] },
-    [route, coords, metrics],
+    [route, coords, metrics, ipucu],
   );
+  if (coords && (ilerlemeIzi?.route !== route || ilerlemeIzi.progress !== p.progressMeters)) {
+    setIlerlemeIzi({ route, progress: p.progressMeters });
+  }
 
   const [offRoute, setOffRoute] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
