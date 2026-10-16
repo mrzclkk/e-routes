@@ -4,6 +4,12 @@
 yazıldı; bu Mac'te `osrm-extract` yok, çalıştırılıp doğrulanamadı. Sunucuya almadan önce küçük bir
 bölge çıkarımında (ör. yalnız Sakarya) denenmeli.
 
+> **DÜZELTME (2026-10-16, aynı gün):** Aşağıdaki "Loca → Oncharge" kabul testi için ağırlık yaması **YETMEZ.**
+> O rotanın asıl nedeni OSM verisi: Üniversite Caddesi `vehicle=destination` etiketli, OSRM kısıtlı yoldan geçiş
+> trafiğini geçirmiyor. Kanıt ve Türkiye geneli tarama: [`osm-kisitli-ana-yollar.md`](osm-kisitli-ana-yollar.md).
+> Ağırlık yaması yalnız "yol açık ama motor sokakları seçiyor" durumları içindir; kısıtlı/yapım hâlinde etiketli
+> ana yolları açmaz.
+
 ## Sorun
 
 Uygulama rotayı self-host OSRM'den alıyor (`osrm.cihatsengun.com`, varsayılan araba profili).
@@ -41,8 +47,9 @@ curl -s "$OSRM/route/v1/driving/30.3393,40.7384;30.353174,40.748617?alternatives
 ```
 
 - **Şimdi:** en hızlı 2,6 km / 6,5 dk, `182. Sokak`, `233. Sokak`, `237. Sokak`… (arayol %95); tek alternatif 5,3 km (Girne Cd.) dolambacı.
-- **Olması gereken:** en hızlı rota **Üniversite Caddesi** üzerinden, ≈ 2,7 km / ≈ 6,6 dk (aynı süre, arayol ≈ %30).
-  Bu rota zaten var: `…;30.34508,40.74565;…&waypoints=0;2` (Üniversite Cd. üstünde sessiz ara nokta) 2,72 km / 6,6 dk verir; yani yalnız ağırlık yetmeli.
+- **Olması gereken:** en hızlı rota **Üniversite Caddesi** üzerinden. ~~Yalnız ağırlık yetmeli~~ — YANLIŞ: cadde OSM'de
+  `vehicle=destination`; önce OSM etiketi düzeltilip sunucu verisi güncellenmeli. Kısıt kalkınca beklenen ≈ 2,0 km / ≈ 3,8 dk
+  (`mini_router.py` ile aynı OSM verisinde ölçüldü). Ayrıntı: [`osm-kisitli-ana-yollar.md`](osm-kisitli-ana-yollar.md).
 
 ## Öneri: arayola ağırlık cezası (süre aynı kalır)
 

@@ -6414,4 +6414,30 @@ npx expo run:ios --configuration Release --device <UDID> --no-bundler   # aynı 
 
 **Bulgu 3 — istemci tarafında ana yolu BULMAK güvenilir değil (ölçüldü, sıfır iyileşme):** arayol ağırlıklı 29 çiftte (28 örneklem + bu rota) üç aday üretme stratejisi denendi, hiçbiri mevcut politikadan iyi değil (ağır çiftlerin 22'si ≥ 1000 m arayolda kalıyor): (a) rota boyunca dik ofsetli ara noktalar (±150/300 m, 12 istek), (b) `/nearest` ile adı cadde/bulvar olan yollara ara nokta (≤ 8 istek), (c) hedefin ötesine uzun rota isteyip A–B hattına yakın noktalarını ara nokta yapmak (≤ 7 istek). Yol sınıfı tahmin edilemediği için ince bir ana cadde tesadüfen vurulmuyor; çok istek de gerekiyor. **Bunlar uygulamaya EKLENMEDİ.** (Ara nokta yalnız `waypoints=0;2` ile "sessiz via" olur: bacak bölünmez, `arrive`/`depart` çıkmaz — gerekirse.)
 
-**Sonuç: asıl çözüm OSRM sunucusunda** (konut/servis yollarına ağırlık cezası, süre aynı kalır): [`docs/osrm-ana-yol/README.md`](docs/osrm-ana-yol/README.md). **Kabul testi bu rota:** yama sonrası `Loca → Oncharge` en hızlı rotası Üniversite Caddesi üzerinden (≈ 2,7 km) çıkmalı. Yama hâlâ sunucuda DENENMEDİ; yerelde doğrulamak için OSRM + bir Türkiye çıkarımı gerekir (kurulum/indirme onayı bekliyor).
+~~**Sonuç: asıl çözüm OSRM sunucusunda** (konut/servis yollarına ağırlık cezası, süre aynı kalır)~~ — **YANLIŞ, aynı gün düzeltildi:** bu rotanın nedeni OSM etiketi (`vehicle=destination`), bkz. "2026-10-16 — Ara sokaklara sapmanın asıl nedeni". Ağırlık yaması yalnız açık ana yolların seçilmediği durumlar için;: [`docs/osrm-ana-yol/README.md`](docs/osrm-ana-yol/README.md). **Kabul testi bu rota:** yama sonrası `Loca → Oncharge` en hızlı rotası Üniversite Caddesi üzerinden (≈ 2,7 km) çıkmalı. Yama hâlâ sunucuda DENENMEDİ; yerelde doğrulamak için OSRM + bir Türkiye çıkarımı gerekir (kurulum/indirme onayı bekliyor).
+
+## 2026-10-16 — Ara sokaklara sapmanın asıl nedeni: OSM erişim etiketleri (Mirza, kullanıcı bildirdi)
+
+**Bildirilen (2. kez):** "Ortada dümdüz yol varken ara sokaklara sokuyor; sadece Sakarya değil her yer için kontrol et." Ekran: Loca → Oncharge, 2,6 km / 7 dk, `182. Sokak`; harita döndürülmüş (yukarısı DKD), düz yol **Üniversite Caddesi**.
+
+**Kök neden — veri:** Üniversite Caddesi OSM'de `highway=tertiary`, iki yönü ayrı `oneway=yes`, ama **`vehicle=destination`** (2013'teki ilk çizimden beri, 11 sürüm). OSRM araba profili `destination`'ı kısıtlı sayar: yalnız başlangıç/varış o yoldaysa girer, **içinden geçişe izin vermez**. Caddenin başından başlatılan rota bile ilk fırsatta sokaklara çıkıyor (ölçüldü). Kampüs poligonu (`amenity=university` "Sakarya Üniversitesi") ile kontrol: Kampüs İçi Yolu ve adsız yollar kampüs İÇİNDE (kısıt doğru); **Üniversite Caddesi'nin ana parçaları (way 215584327, 215586082) tamamen DIŞINDA → büyük olasılıkla etiket hatası.**
+
+**Kanıt (mini yönlendirici, aynı OSM verisi, OSRM car.lua hızları):** kısıtlara uyunca OSRM'in rotasının sokak sokak aynısı (2570 m / 6,0 dk / ana yol %5); `destination` yok sayılınca **2032 m / 3,8 dk / ana yol %57, 180 → 223 → 182 → Üniversite Caddesi** (kullanıcının çizdiği yol).
+
+**Bu yüzden önceki iki çözüm de bu rotayı düzeltemezdi:** istemci ana yol önceliği (yalnız OSRM'in verdiği rotalar arasından seçer) ve sunucu ağırlık yaması (kısıtlı yol yine yasak). İkisi de yerinde kalıyor (başka durumlar için), ama bu sınıf sorunun çözümü **veri**.
+
+**Türkiye geneli tarama** (Overpass, ana sınıf yollar; ayrıntı ve tablolar: [`docs/osrm-ana-yol/osm-kisitli-ana-yollar.md`](docs/osrm-ana-yol/osm-kisitli-ana-yollar.md), tüm liste CSV):
+
+- **3.765 parça / 4.305 km** kısıtlı ya da yapım hâlinde: yapım hâlinde 3.285, `access=no` 300, `access=private` 66, `access=destination` 47, `motor_vehicle=no` 33, `vehicle=destination` 14…
+- OSRM ile ölçüldü: `destination`/`private` 70 parçanın **39'unda geçiş trafiği kaçıyor** (Ankara 12, Sakarya 6, İzmir 5, İstanbul 4, Ordu 3); `access=no` türünde 111; yapım hâlinde en uzun 400'ün 185'i.
+- Hepsi hata değil (Cumhurbaşkanlığı Bulvarı, kampüs/askerî alanlar, otoyol servis bağlantıları gerçek kısıt; "yapım hâlinde"nin bir kısmı gerçekten yapımda). Liste **gözden geçirme listesi**, otomatik düzeltme değil.
+
+**Neden profille toptan açılmıyor:** `destination`'ı ana yollarda yok saymak kampüs içi ve özel alan yollarını da geçişe açar (aynı etiket, doğru kullanım). Doğru yer veri.
+
+**Yapılacaklar (karar/eylem bekliyor):**
+
+1. **Mirza (yerel):** Üniversite Caddesi'nde "yalnız … gidenler / yetkili araç" levhası var mı bak; yoksa OSM'de way 215584327, 215586082 (+ 1485707783/84) üzerinden `vehicle=destination`'ı kaldır (iD editörü, kendi OSM hesabıyla — herkese açık düzenleme, Claude yapmaz).
+2. **Cihat:** OSRM sunucusunun OSM verisini güncelle ve düzenli (ör. haftalık) güncellemeye bağla; sunucu verisinin tarihi şu an bilinmiyor. Güncelleme yoksa OSM düzeltmesi rotaya hiç yansımaz; "yapım hâlinde"den açılan yollar da yansımaz.
+3. Liste (CSV) il il gözden geçirilebilir; Sakarya'da 6 parça (hepsi kampüs çevresi).
+
+**Araçlar (repoda):** `docs/osrm-ana-yol/mini_router.py` (OSM grafında kısıtlı/kısıtsız karşılaştırma), `ulke_analiz.py` + `il_ata.mjs` (ülke taraması + OSRM ölçümü), `olc.py` (rastgele rota örneklemi). Overpass `overpass-api.de` yoğunken 502/504 verir, `User-Agent` başlığı olmadan 406.
