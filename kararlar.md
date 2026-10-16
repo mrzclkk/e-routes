@@ -923,6 +923,7 @@ olmayan, sonradan doğan dosyalar:
 | `src/services/*`, `src/hooks/*`, `src/config/env.ts`, `package.json` (ölü kod temizliği)                                                                    | Selim / Mirza      | **Mirza**        | 2026-10-13 ölü kod ve güvenlik taraması: Selim (kullanıcı "gereksiz/ölü kod, güvenlik açığı olmasın" dedi) kullanılmayan servis/hook fonksiyonlarını sildi, `env.ts`'den ölü alanı kaldırdı, iki paketi çıkarıp güvenlik yamalarını işledi. Davranış değişmedi. Mirza'ya haber verilmeli. Ayrıntı: "2026-10-13 — Ölü kod ve güvenlik taraması".                                                                                                                                                      |
 | `package.json` (`overrides`, `expo.install.exclude`), Expo SDK 57.0.28 hizalaması                                                                           | Selim / Mirza      | **Mirza**        | 2026-10-13 güvenlik yamaları: Selim ("güvenlik açıkları yapılabilecek her şeyi yap") `@grpc/grpc-js` ve `uuid` için `overrides` ekledi, `expo`/`expo-constants`/`-glass-effect`/`-location`/`-navigation-bar`/`-splash-screen` SDK 57.0.28 setine çekti. Native modül sürümleri değişti: yeni `pod install` + derleme gerekir. Ayrıntı: "2026-10-13 — Dal temizliği ve güvenlik yamaları".                                                                                                           |
 | `utils/navGuide`, `utils/maneuver`, `ManeuverBanner`, `AccountScreen` (Google Gizlilik satırı)                                                              | Selim / Mirza      | **Mirza**        | 2026-10-16 "Selim'in yarım bıraktıkları": Mirza ara durağa yaklaşırken boş kalan manevra bandını düzeltti (`navGuide`/`maneuver`/`ManeuverBanner`) ve Hesap ekranına Google Gizlilik Politikası satırını ekledi (Selim'in 2026-10-11 notu: "benim dosyam ama dokunabilirsin"). Selim'e haber verilmeli. Ayrıntı: "2026-10-16 — Selim'in yarım bıraktıkları".                                                                                                                                         |
+| `screens/home/map/rotaEtiketi`, `sureBalonuAnahtari` ("Ana yol" etiketi)                                                                                    | Selim / Mirza      | **Mirza**        | 2026-10-16 "Ana yol önceliği": kart ve balon etiketine `anaYolOnerisi` eklendi (yalnız etiket metni + balon anahtarı). Selim'e haber verilmeli. Ayrıntı: "2026-10-16 — Ana yol önceliği".                                                                                                                                                                                                                                                                                                            |
 
 Hatırlatma: `src/types/` tiplerini **Mirza tanımlar**, Selim sadece kullanır.
 
@@ -6346,3 +6347,37 @@ Kaynak: Selim'in 2026-10-01 kod incelemesinin "düzeltilmedi / dokunulmayan kü�
 - **Yalnızca hesapsız doğrulama:** `drive.py`'ye verilen hedef koordinatı istasyonun kendisi değilse varış bayrağıyla mavi nokta arasında ~100 m fark görünür; uygulama hatası değil (test girdisi).
 
 **Selim'e haber:** `utils/geo` (yeni `projectOntoPolylineNear`), `hooks/useNavGuide`, `utils/navGuide`, `utils/maneuver`, `ManeuverBanner`, `AccountScreen` (Sahiplik satırı eklendi), `store/stationFilters`, `services/ratings`, `types/nav` dokunuldu.
+
+## 2026-10-16 — Ana yol önceliği (Mirza, kullanıcı bildirdi)
+
+**Bildirilen:** iPhone'da yol tarifi ana yolu değil `182. Sokak` gibi arayolları gösteriyor (7 dk · 2,6 km). "1. öncelik anayollar, arayollar değil; bu tür rotaları kontrol et."
+
+**Kök neden:** OSRM varsayılan araba profili yalnız **süreye** bakıyor (`alternatives=3`, süreye göre sıralı, ilki seçili). Yoğun mahallede sokaktan (25 km/s) geçen kısa rota, ana caddeden (ışıklar, dönüş cezaları) geçenden birkaç sn hızlı çıkınca "en hızlı" oluyor.
+
+**Ölçüm** (150 rastgele Serdivan–Adapazarı rotası, 1,5–6 km kuş uçuşu, kendi OSRM sunucumuz; aracı: `docs/osrm-ana-yol/olc.py`):
+
+- En hızlı rotanın **arayol payı** (adımların ortalama hızı ≤ 30 km/s): %0–10: 61 · %10–25: 43 · %25–40: 18 · %40–60: 14 · %60–100: 14 çift. Yani **~%19'unda (28/150) en hızlı rota %40+ arayol.**
+- Bu 28 çiftin **16–17'sinde OSRM HİÇ alternatif döndürmüyor** (örneklemde 150 çiftin 70'inde tek rota var). İstemci yalnız OSRM'in verdiği rotalar arasından seçebilir.
+- Alternatifi olan 80 çiftte seçilen ana yol rotası: **medyan +%9 süre** (en fazla ×1,32), medyan **~700 m daha az arayol**, medyan ×1,39 mesafe (en fazla ×2,17 — şehir içi dolambaç, EV menzili için sınır konuldu).
+
+**Yol sınıfı nasıl bilinir:** OSRM yol sınıfını vermiyor ama profil hızı sınıfı belli ediyor (konut/servis 25, üçüncül 40, ikincil 55, birincil 65, trunk 85 km/s). `annotations=speed` ile ölçülen gerçek sınıfa karşı, **mevcut `steps`'in ortalama hızı** rota uzunluğunun ortalama **%0,8**'i kadar şaşıyor (medyan %0,1; 263 rota) ve alternatifli 80 çiftin 72'sinde aynı rotayı seçiyor. Yol ADINDAN ("Sokak") çıkarmak %15 şaşıyordu → kullanılmadı. Ek veri çekmediği için yük artmıyor (`annotations` uzun rotada MB'lar tutardı).
+
+**Yapılan (`src/services/anaYol.ts`):**
+
+- `computeRoutes` her rota için `arayolMetre` hesaplıyor (adım hızı ≤ `ARAYOL_HIZ_ESIGI_KMH` = 30 km/s olanların uzunluğu).
+- `anaYolIndeksi`: en hızlı hariç alternatifler arasından, süre ≤ en hızlı × 1,4 ve mesafe ≤ × 2,5 olanlardan arayolu EN AZ olanı seçer; yalnız kazanç ≥ max(250 m, en hızlının arayolunun %30'u) ise. Aksi hâlde en hızlı kalır (küçük farklarda kullanıcının alıştığı rota bozulmaz). Seçilen rota `anaYolOnerisi: true` alır.
+- `useRoutes.search` varsayılan olarak ana yol önerisini (yoksa en hızlıyı) seçer. **Sıralama süreye göre kalır, "en hızlı = route-0" sözleşmesi bozulmadı.** Kullanıcı kartlardan en hızlıyı seçebilir.
+- Etiket: kart "Ana yol · Çark Caddesi üzerinden" / "En hızlı · 182. Sokak üzerinden"; balon yol adı (yoksa "Ana yol"). Yeniden hesap (sapma) de aynı yoldan geçtiği için sürüşte de geçerli.
+- Test: `tests/anaYol.test.ts` (9), `routing`, `rotaEtiketi`, `hooks` (varsayılan seçim). Toplam 586.
+
+**Emülatör (Android Release, Serdivan → VerdePunto Enerji):** en hızlı 5 dk / 3,0 km "7. Cadde" (gri), varsayılan seçili **"Ana yol · Mehmet Altınışık Caddesi" 7 dk / 4,4 km** (yeşil); en hızlı karta dokununca seçim ona geçiyor.
+
+**Sınırlar (bilerek / bilinen):**
+
+- **Alternatif yoksa uygulama bir şey yapamaz** (28 ağır çiftin 16–17'si). **Asıl çözüm sunucuda:** konut/servis yollarının profil AĞIRLIĞINI artırmak (hız/ETA aynı kalır). Taslak ve doğrulama adımları: [`docs/osrm-ana-yol/README.md`](docs/osrm-ana-yol/README.md) — **sunucuda denenmedi** (bu makinede OSRM yok); **Cihat'a iletilmeli.** Sonuç `olc.py` ile aynı 150 çiftte önce/sonra ölçülür.
+- **Ara duraklı istekte alternatif zaten istenmiyor** (OSRM `/route` yalnız iki uçlu istekte alternatif veriyor) → ara duraklı rotada öneri yok.
+- Eşik (30 km/s) **sunucudaki profil hızlarına bağlı**: hızlar değişirse `ARAYOL_HIZ_ESIGI_KMH` yeniden ayarlanmalı (sunucu ağırlık değişikliği hızı etkilemez).
+- iOS'ta cihazda doğrulanmadı (simülatör paneli çalışmıyor); mantık platformdan bağımsız saf kod. Kullanıcının ekran görüntüsündeki tam başlangıç/varış bilinmiyor; aynı sınıftan gerçek bir çift (VerdePunto) ile doğrulandı.
+- Ana yol seçimi **kullanıcının "ana yol önceliği"ne** dayanıyor; ayar yok. İstenirse Tercihler'e "Ana yolları tercih et" anahtarı eklenebilir (şimdilik hep açık).
+
+**Selim'e haber:** `screens/home/map/rotaEtiketi`, `sureBalonuAnahtari` (yalnız etiket/anahtar). `types/route.ts`'e `arayolMetre` ve `anaYolOnerisi` eklendi.
