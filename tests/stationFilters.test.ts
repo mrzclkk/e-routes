@@ -117,6 +117,23 @@ test('stationTiers: soket bilgisi yoksa akım tipi ve en yüksek güçten; o da 
   expect(stationTiers(soketsiz('unknown', null))).toEqual([]);
 });
 
+test('tanınmayan soket (other, ör. CCS1) ne AC ne DC sayılır; yalnız o varsa istasyon gizlenmez', () => {
+  const yalnizTanimsiz = ist([soket('other', 50)]);
+  // Eskiden `other` AC'ye düşüyordu: CCS1'li DC istasyon "AC" etiketi alıp DC filtresinde eleniyordu.
+  expect(stationTiers(yalnizTanimsiz)).toEqual([]);
+  for (const tur of ['ac', 'dc', 'hpc'] as const) {
+    expect(stationMatchesTier(yalnizTanimsiz, tur)).toBe(true);
+  }
+  // Bilinen soket varsa karar yalnız ona göre; tanınmayan soket yön değiştirmez.
+  const karisik = ist([soket('Type 2', 22), soket('other', 50)]);
+  expect(stationTiers(karisik)).toEqual(['ac']);
+  expect(stationMatchesTier(karisik, 'ac')).toBe(true);
+  expect(stationMatchesTier(karisik, 'dc')).toBe(false);
+  // Soketsizdeki gibi: tanınmayan sokette akım tipi biliniyorsa ondan türer.
+  const tanimsizDc = { connectors: [soket('other', 50)], currentType: 'dc', maxPowerKw: 50 };
+  expect(stationTiers(tanimsizDc as unknown as Station)).toEqual(['dc']);
+});
+
 test('stationTiers: etiketlenen her tür, o türün filtresinden de geçer', () => {
   const ornekler = [
     ist([soket('CCS2', 180)]),

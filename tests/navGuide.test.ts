@@ -82,6 +82,63 @@ test('nextManeuver: son adıma girince → null (arrive)', () => {
   expect(nextManeuver(rota, 84999, m)).toBeNull();
 });
 
+// Ara duraklı rota (OSRM her durak için bir `arrive` + yeni bacağın `depart`'ını verir).
+// `arrive` adımları 0 m uzunlukta; geometri 85 km, bacak sınırı 42 km civarı.
+const departStep = (name: string): RouteStep => ({
+  maneuver: { type: 'depart', modifier: 'left', location: { latitude: 40, longitude: 30.5 } },
+  name,
+  distanceMeters: 0,
+  durationSeconds: 0,
+});
+const durakArrive: RouteStep = {
+  maneuver: { type: 'arrive', modifier: 'right', location: { latitude: 40, longitude: 30.5 } },
+  name: 'Durak Sk.',
+  distanceMeters: 0,
+  durationSeconds: 0,
+};
+const durakliRota: Route = {
+  ...rota,
+  steps: [
+    step('Başlangıç Cd.', 20000, 900),
+    step('Durağa Giden Yol', 22000, 900),
+    durakArrive,
+    departStep('Durak Çıkışı'),
+    step('Orta Blv.', 20000, 900),
+    step('Son Sk.', 23000, 900),
+    arriveStep,
+  ],
+};
+
+test('nextManeuver: ara durağa yaklaşırken banner boş kalmaz — durak adımı döner', () => {
+  const m = routeMetrics(durakliRota);
+  // İlerleme: 'Durağa Giden Yol' adımının içinde, durağa yaklaşıyoruz.
+  const yakin = nextManeuver(durakliRota, 38000, m);
+  expect(yakin?.type).toBe('arrive');
+  expect(yakin?.streetName).toBe('Durak Sk.');
+  expect(yakin!.distanceMeters).toBeGreaterThan(0);
+  expect(yakin!.distanceMeters).toBeLessThan(5000);
+});
+
+test('nextManeuver: durak geçilince sıradaki gerçek manevra döner, `depart` gösterilmez', () => {
+  const m = routeMetrics(durakliRota);
+  const gecildi = nextManeuver(durakliRota, 43000, m);
+  expect(gecildi?.type).toBe('turn');
+  expect(gecildi?.streetName).toBe('Son Sk.');
+});
+
+test('nextManeuver: rotanın SON adımındaki varış hâlâ null (phase: arrived gösterir)', () => {
+  const m = routeMetrics(durakliRota);
+  expect(nextManeuver(durakliRota, m.totalMeters - 100, m)).toBeNull();
+});
+
+test("followingManeuver: ara durağın ardındaki `depart` 'sonra ...' satırına yön uydurmaz", () => {
+  const m = routeMetrics(durakliRota);
+  // Sıradaki 'Durağa Giden Yol'un sonundaki durak değil, ondan bir önceki adımdayız:
+  // sıradaki = durak (arrive), ardındaki = depart → null.
+  expect(nextManeuver(durakliRota, 38000, m)?.type).toBe('arrive');
+  expect(followingManeuver(durakliRota, 38000, m)).toBeNull();
+});
+
 // Dört adım: sıradakinin ARDINDA gerçek bir manevra olsun (üç adımlı `rota`da
 // ardındaki hep `arrive`).
 const dortAdim: Route = {

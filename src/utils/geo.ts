@@ -296,6 +296,80 @@ export function projectOntoPolyline(
 }
 
 /**
+ * En yakın segmentten bu kadar (m) uzak segmentler de "aday" sayılır. Gidiş ve
+ * dönüş bacağı AYNI yolu kullanınca (çıkmaz yan yoldaki durak, kendini kesen
+ * rota) iki aday da aynı noktaya ~0-1 m (geometri yuvarlaması) uzaklıkta olur;
+ * pay bunları aynı sayıp aralarından ilerleme ipucuna göre seçmek için. Büyük
+ * tutulmaz: köşede, geride kalan segmentin ucu da aday olup ilerlemeyi pay
+ * kadar geri çekebilir.
+ */
+export const PROJEKSIYON_ADAY_PAYI_M = 5;
+/** İpucunun bu kadar (m) gerisindeki aday "geriye gitmek" sayılıp ağır cezalanır. */
+const PROJEKSIYON_GERI_ESIGI_M = 60;
+
+/**
+ * `projectOntoPolyline` + İLERLEME İPUCU: rota üzerinde SON bilinen ilerleme.
+ *
+ * `projectOntoPolyline` hafızasızdır, "en yakın segment"i seçer. Rota aynı yolu
+ * iki kez kullandığında (çıkmaz yan yoldaki ara durak: girip AYNI yoldan çıkış;
+ * kendi üstünden geçen rota) bir konum iki ilerlemeye de uyar ve ilerleme dönüşte
+ * gidiş bacağına, ya da tersine, sıçrayabilir — sürüş ekranı durağa son ~100 m'de
+ * yanlış manevrayı gösterirdi.
+ *
+ * Burada en yakından `PROJEKSIYON_ADAY_PAYI_M` içindeki bütün segmentler aday olur;
+ * aralarından ipucuna EN YAKIN olan seçilir, geride kalanlar iki kat ağır
+ * cezalanır (eşitlikte ileri gider: uçtan dönen sürücü dönüş bacağına geçer;
+ * geçişte en fazla ~3 × "uca kalan mesafe" gecikir). İpucu yalnızca aday arasında
+ * eşitliği bozar, geometriyi ezmez: konum gerçekten tek bir yere yakınsa
+ * (ışınlanma, yeniden hesap, tünel çıkışı) ipucu ne olursa olsun orası seçilir.
+ *
+ * `perpendicularMeters` aday payı DEĞİL gerçek en yakın mesafe: rotadan çıkma
+ * kararı (`isOffRoute`) ipucundan etkilenmesin.
+ */
+export function projectOntoPolylineNear(
+  point: Coords,
+  polyline: Coords[],
+  cumulative: number[] = cumulativeAlong(polyline),
+  hintMeters: number | null = null,
+): { progressMeters: number; perpendicularMeters: number; snapped: Coords } {
+  if (hintMeters === null || polyline.length < 2) {
+    return projectOntoPolyline(point, polyline, cumulative);
+  }
+
+  let nearest = Number.POSITIVE_INFINITY;
+  for (let i = 1; i < polyline.length; i += 1) {
+    const { distance } = projectToSegment(point, polyline[i - 1], polyline[i]);
+    if (distance < nearest) nearest = distance;
+  }
+
+  const sinir = nearest + PROJEKSIYON_ADAY_PAYI_M;
+  let enIyiMaliyet = Number.POSITIVE_INFINITY;
+  let progressMeters = 0;
+  let snapped = polyline[0];
+  for (let i = 1; i < polyline.length; i += 1) {
+    const a = polyline[i - 1];
+    const b = polyline[i];
+    const { distance, fraction } = projectToSegment(point, a, b);
+    if (distance > sinir) continue;
+    const progress = cumulative[i - 1] + fraction * (cumulative[i] - cumulative[i - 1]);
+    const fark = progress - hintMeters;
+    const maliyet =
+      fark >= 0
+        ? fark
+        : 2 * -fark + (-fark > PROJEKSIYON_GERI_ESIGI_M ? Number.MAX_SAFE_INTEGER : 0);
+    if (maliyet < enIyiMaliyet) {
+      enIyiMaliyet = maliyet;
+      progressMeters = progress;
+      snapped = {
+        latitude: a.latitude + fraction * (b.latitude - a.latitude),
+        longitude: a.longitude + fraction * (b.longitude - a.longitude),
+      };
+    }
+  }
+  return { progressMeters, perpendicularMeters: nearest, snapped };
+}
+
+/**
  * Koridor taraması için hızlı izdüşümcü (performans, 2026-09-30). Rota
  * segmentleri `padMeters` payıyla bir enlem/boylam ızgarasına yerleştirilir;
  * bir nokta yalnız kendi hücresindeki segmentlere izdüşürülür. Eskiden rota
