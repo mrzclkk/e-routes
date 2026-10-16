@@ -154,3 +154,89 @@ test('ağ hatasında tek kez yeniden dener; OSRM cevabı (NoRoute) tekrarlanmaz'
   await expect(computeRoutes(p, q)).rejects.toThrow();
   expect(mock).toHaveBeenCalledTimes(1);
 });
+
+// Konut sokağı 25 km/s (6,94 m/s); ana cadde 40 km/s ortalama (ışıklar dahil, 11,1 m/s).
+const sokak = (name: string, m: number) => step(name, m, m / 6.94);
+const cadde = (name: string, m: number) => step(name, m, m / 11.1);
+const SOKAK_SURE = 2600 / 6.94; // 374,6 sn
+
+const ayni = { latitude: 41, longitude: 29 };
+const hedef = { latitude: 39, longitude: 32 };
+
+test('ana yol önceliği: en hızlı arayol ağırlıklıysa makul ana yol alternatifi İŞARETLENİR', async () => {
+  vi.mocked(fetchJson).mockResolvedValue(
+    okBody([
+      // En hızlı: 2,6 km, hepsi sokak.
+      {
+        geometry: GEOM,
+        distance: 2600,
+        duration: SOKAK_SURE,
+        legs: [{ steps: [sokak('182. Sokak', 2600)] }],
+      },
+      // Alternatif: 4,5 km ana cadde, %8 daha yavaş.
+      {
+        geometry: GEOM,
+        distance: 4500,
+        duration: SOKAK_SURE * 1.08,
+        legs: [{ steps: [cadde('Çark Caddesi', 4500)] }],
+      },
+    ]),
+  );
+  const [hizli, ana] = await computeRoutes(ayni, hedef);
+  // Sıra süreye göre: route-0 = en hızlı sözleşmesi bozulmaz.
+  expect(hizli.id).toBe('route-0');
+  expect(hizli.durationSeconds).toBeLessThan(ana.durationSeconds);
+  expect(hizli.arayolMetre).toBe(2600);
+  expect(ana.arayolMetre).toBe(0);
+  expect(hizli.anaYolOnerisi).toBeUndefined();
+  expect(ana.anaYolOnerisi).toBe(true);
+});
+
+test('ana yol önceliği: iki rota da ana yolsa hiçbiri işaretlenmez', async () => {
+  vi.mocked(fetchJson).mockResolvedValue(
+    okBody([
+      { geometry: GEOM, distance: 3000, duration: 270, legs: [{ steps: [cadde('A Cd.', 3000)] }] },
+      { geometry: GEOM, distance: 3300, duration: 297, legs: [{ steps: [cadde('B Cd.', 3300)] }] },
+    ]),
+  );
+  const routes = await computeRoutes(ayni, hedef);
+  expect(routes.some((r) => r.anaYolOnerisi)).toBe(false);
+});
+
+test('ana yol önceliği: ana yol alternatifi çok daha yavaşsa (süre sınırı) işaretlenmez', async () => {
+  vi.mocked(fetchJson).mockResolvedValue(
+    okBody([
+      {
+        geometry: GEOM,
+        distance: 2600,
+        duration: SOKAK_SURE,
+        legs: [{ steps: [sokak('182. Sokak', 2600)] }],
+      },
+      {
+        geometry: GEOM,
+        distance: 4500,
+        duration: SOKAK_SURE * 1.8,
+        legs: [{ steps: [cadde('Çark Caddesi', 4500)] }],
+      },
+    ]),
+  );
+  const routes = await computeRoutes(ayni, hedef);
+  expect(routes.some((r) => r.anaYolOnerisi)).toBe(false);
+});
+
+test('ana yol önceliği: tek rota (ya da ara duraklı istek) işaretlenmez', async () => {
+  vi.mocked(fetchJson).mockResolvedValue(
+    okBody([
+      {
+        geometry: GEOM,
+        distance: 2600,
+        duration: SOKAK_SURE,
+        legs: [{ steps: [sokak('182. Sokak', 2600)] }],
+      },
+    ]),
+  );
+  const routes = await computeRoutes(ayni, hedef, [{ latitude: 40, longitude: 30 }]);
+  expect(routes).toHaveLength(1);
+  expect(routes[0].anaYolOnerisi).toBeUndefined();
+  expect(routes[0].arayolMetre).toBe(2600);
+});
