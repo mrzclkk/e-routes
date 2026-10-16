@@ -238,3 +238,11 @@ Sayılarda ondalık ayracı **nokta** (52.4). Değerin içinde virgül varsa ala
 3. Togg T10X'te uygulamadaki 88,5 kWh / 88 kW değerleri nereden geldi?
    (Kayıtlarda "üreticilerin genel teknik verilerinden derlendi" yazıyor,
    adres yok.)
+
+**Cevaplar (16 Ekim, Mirza, sözlü):**
+
+| #   | Cevap                                                                                                                                                       |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | **Liste tanımı kabul; model listesinde haber kaynağı yazılmayacak.** Model listesi yalnızca hangi araçların toplanacağını söyler; CSV'deki değer kaynakları (resmî belgeler) bundan ayrı ve zorunlu kalır |
+| 2   | **Evet**, değerleri karşılaştırmak için kullanılabilir (lisans kontrolünden sonra). Değerin kendisi yine resmî kaynaktan gelir                              |
+| 3   | **Kaynak hatırlanmıyor.** Uygulamadaki katalog değerleri kaynaksız sayılır; resmî katalog esas alınır                                                       |
