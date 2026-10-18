@@ -49,7 +49,7 @@ export default function QuickFindBar() {
   // Uydu/hibritte cam koyu + yazı açık: koyu görüntüde (deniz) koyulaşan camın
   // üstünde koyu yazı kayboluyordu (`haritaCamiKoyu`).
   const mapType = useMapPreferences((s) => s.mapType);
-  const koyu = haritaCamiKoyu(mapType, Platform.OS);
+  const koyu = haritaCamiKoyu(mapType);
 
   // Aç/kapa: aktif çipe tekrar dokunmak filtreyi kaldırır (`kategoriCipiEylemi`).
   // Aktiflik harita süzgeciyle aynı kaynaktan — üstteki kategori paneli.

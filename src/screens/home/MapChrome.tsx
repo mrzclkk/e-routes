@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Platform, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import Animated, {
@@ -71,7 +71,7 @@ export default function MapChrome({
   // Uydu/hibritte cam koyu + yazı açık (`haritaCamiKoyu`): koyu görüntüde koyulaşan
   // camın üstünde koyu ikon/yazı kayboluyordu.
   const mapType = useMapPreferences((s) => s.mapType);
-  const koyu = haritaCamiKoyu(mapType, Platform.OS);
+  const koyu = haritaCamiKoyu(mapType);
 
   // Solma eşiği geçilince JS'e tek sefer haber ver (her karede değil).
   useAnimatedReaction(
