@@ -344,7 +344,7 @@ function NavRehber({
   // harita seçiliyse koyu cam + açık ikon. Uyduda görüntü kestirilemez, koyu bölgede
   // açık cam üstündeki koyu ikon kayboluyordu (`haritaCamiKoyu`). Kartlar/liste
   // (`koyu={gece}`) değişmedi: onların zemini harita değil.
-  const camKoyu = gece || haritaCamiKoyu(mapType, Platform.OS);
+  const camKoyu = gece || haritaCamiKoyu(mapType);
 
   // Android gezinme çubuğu: gündüz açık (koyu ikon), gece koyu (açık ikon) —
   // varsayılan açık çubuk koyu haritayla çakışıyordu (uygulama denetimi

@@ -39,6 +39,13 @@ type Props = {
    * emülatöründe görüldü, 2026-10-01). Varsayılan `true`.
    */
   focusOnFirstFix?: boolean;
+  /**
+   * Android: değişince harita görünümü SIFIRDAN kurulur (`key`), son bölgeye döner.
+   * Sürüş ekranından dönünce react-native-maps 1.27.2'nin yeniden bağlanan haritası
+   * harita tipini unutuyor ve sonradan eklenen çizgileri bir daha silemiyor
+   * (`HomeScreen` sürüşten dönüşte artırır). iOS'ta hiç artmaz.
+   */
+  surum?: number;
   /** Katmanlar: istasyonlar, rota, pinler. */
   children?: ReactNode;
 };
@@ -122,6 +129,7 @@ export default function HomeMap({
   onPress,
   onLongPress,
   focusOnFirstFix = true,
+  surum = 0,
   children,
 }: Props) {
   const { mapRef, location, mapReady, trackingMode, onRegionChange, onMapLayout, onMapReady } =
@@ -153,6 +161,12 @@ export default function HomeMap({
     const bolge = sinirlardanBolge(sinirlar);
     if (!ayniBolge(sonBolgeRef.current, bolge)) bolgeBildir(bolge);
   }, [mapRef, bolgeBildir]);
+  // Yeniden kurulan harita (`surum` > 0) Türkiye görünümüyle açılır; eski bölgeye dön.
+  const haritaHazir = useCallback(() => {
+    onMapReady();
+    const bolge = sonBolgeRef.current;
+    if (surum > 0 && bolge) mapRef.current?.animateToRegion(bolge, 0);
+  }, [onMapReady, surum, mapRef]);
   useEffect(() => {
     if (!mapReady || !coords) return;
     const kilit = live ? canliKilit : onizlemeKilidi;
@@ -198,6 +212,7 @@ export default function HomeMap({
     <>
       {trackingMode === 'heading' ? <PusulaTakibi /> : null}
       <MapView
+        key={surum}
         ref={mapRef}
         provider={PROVIDER_GOOGLE}
         userInterfaceStyle={haritaRenkSemasi}
@@ -207,7 +222,7 @@ export default function HomeMap({
         customMapStyle={mapType === 'standard' ? acikHaritaStili : undefined}
         showsTraffic={showsTraffic}
         onLayout={(e) => onMapLayout(e.nativeEvent.layout.width)}
-        onMapReady={onMapReady}
+        onMapReady={haritaHazir}
         onRegionChangeComplete={bolgeBildir}
         onPanDrag={onPanStart}
         onPress={onPress}
