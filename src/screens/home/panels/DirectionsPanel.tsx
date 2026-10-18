@@ -25,7 +25,7 @@ import { hassasKonumIste, yaklasikKonumMu } from '@/screens/home/hassasKonum';
 import { kartEtiketi } from '@/screens/home/map/rotaEtiketi';
 import { useSheet } from '@/screens/home/SheetContext';
 import type { UseRoutePlannerResult } from '@/screens/home/useRoutePlanner';
-import { formatDetourLabel, formatDuration } from '@/types';
+import { formatDetourLabel, formatDuration, type Station } from '@/types';
 import { formatDistance } from '@/utils/geo';
 import { colors, radius, spacing, type as typeScale } from '@/theme';
 
@@ -89,7 +89,14 @@ export default function DirectionsPanel({
 }: Props) {
   const navigation = useNavigation();
   const { dispatch } = useSheet();
-  const { location } = useHome();
+  const { location, focusCoords } = useHome();
+  // Önizlemedeki istasyon satırına dokunmak kartı açar (haritadaki pinle aynı yol:
+  // `HomeScreen.istasyonAc`). Eskiden satırlar dokunulamıyordu, yalnız "+" vardı;
+  // rota listesinden doluluk/fiyat/soket bakılamıyordu (2026-10-18 tarama).
+  const istasyonAc = (station: Station) => {
+    dispatch({ type: 'push', panel: { kind: 'station', station } });
+    focusCoords(station.coords);
+  };
   const tomtomAtfi = useTomTomAttribution();
   const {
     origin,
@@ -373,6 +380,7 @@ export default function DirectionsPanel({
                       formatDetourLabel(r.detour) +
                       (r.connectorMatch === 'match' ? ' · Aracına uygun' : '')
                     }
+                    onPress={() => istasyonAc(r.station)}
                     trailing={
                       <CircleButton
                         icon="plus"
