@@ -47,14 +47,28 @@ type Props = {
  * Pusula yönüyle takip — YALNIZ bu mod açıkken monte edilir: magnetometre
  * aboneliği pil harcıyor, hook'lar koşullu çağrılamadığı için ayrı bileşen.
  * `useCompassHeading` 2°'lik eşiği kendi içinde uyguluyor (titreme yok).
+ *
+ * Bu kipte kamerayı YALNIZ bu bileşen taşır: her pusula ya da konum
+ * değişiminde merkez + yön TEK `animateCamera` çağrısında. Eskiden yalnız
+ * `{ heading }` veriyordu; yeni mimaride eksik alan (merkez) haritanın o anki,
+ * animasyon ortası değerinden dolduğu için konuma dönüş animasyonunu yarıda
+ * kesiyordu — telefonda pusula sürekli güncellendiğinden konum tuşu ilk
+ * dokunuşta kullanıcıyı konumuna getiremiyordu (2026-10-18; NavScreen'deki
+ * 2026-10-13 hatasının aynısı). Pusula yoksa (simülatör, magnetometresiz
+ * cihaz) yalnız merkez taşınır, harita yine de takip eder.
  */
 function PusulaTakibi() {
-  const { mapRef } = useHome();
+  const { mapRef, location } = useHome();
   const yon = useCompassHeading();
+  const lat = location.coords?.latitude;
+  const lon = location.coords?.longitude;
   useEffect(() => {
-    if (yon === null) return;
-    mapRef.current?.animateCamera({ heading: yon }, { duration: 200 });
-  }, [yon, mapRef]);
+    if (lat === undefined || lon === undefined) return;
+    const center = { latitude: lat, longitude: lon };
+    mapRef.current?.animateCamera(yon === null ? { center } : { center, heading: yon }, {
+      duration: 200,
+    });
+  }, [yon, lat, lon, mapRef]);
   return null;
 }
 

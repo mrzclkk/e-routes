@@ -15,7 +15,12 @@ describe('takipKamerasi', () => {
 
   it('takipte yeni konum: yalnız merkez kayar, açıya dokunulmaz', () => {
     expect(takipKamerasi('follow', 'follow', KONUM)).toEqual({ center: KONUM });
-    expect(takipKamerasi('heading', 'heading', KONUM)).toEqual({ center: KONUM });
+  });
+
+  it('pusula kipi sürerken dokunmaz: kamerayı PusulaTakibi merkez + yönle tek çağrıda taşır', () => {
+    // Eskiden burada yalnız merkezli bir çağrı gidiyor, pusulanın yalnız yönlü
+    // çağrısıyla birbirini yarıda kesiyordu (konum tuşu ilk dokunuşta konuma dönemiyordu).
+    expect(takipKamerasi('heading', 'heading', KONUM)).toBeNull();
   });
 
   it('pusuladan takibe dönünce harita KUZEYE döner', () => {
