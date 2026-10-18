@@ -2,10 +2,12 @@ import { useState } from 'react';
 import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlassSurface, Icon, PressableScale, ProvincePicker, type IconName } from '@/components';
+import { useMapPreferences } from '@/hooks';
 import { useHome } from '@/screens/home/HomeContext';
 import { useSheet } from '@/screens/home/SheetContext';
 import { aktifKategori, kategoriCipiEylemi } from '@/utils/sheetPanels';
 import type { StationCategory } from '@/types';
+import { haritaCamiKoyu } from '@/utils/haritaCami';
 import { colors, DOKUNMA_MIN, elevation, radius, spacing, type as typeScale } from '@/theme';
 
 type Tone = 'dc' | 'ac' | 'brand';
@@ -44,6 +46,10 @@ export default function QuickFindBar() {
   const { state, dispatch } = useSheet();
   const { provinceFilter, setProvinceFilter } = useHome();
   const [ilPickerAcik, setIlPickerAcik] = useState(false);
+  // Uydu/hibritte cam koyu + yazı açık: koyu görüntüde (deniz) koyulaşan camın
+  // üstünde koyu yazı kayboluyordu (`haritaCamiKoyu`).
+  const mapType = useMapPreferences((s) => s.mapType);
+  const koyu = haritaCamiKoyu(mapType, Platform.OS);
 
   // Aç/kapa: aktif çipe tekrar dokunmak filtreyi kaldırır (`kategoriCipiEylemi`).
   // Aktiflik harita süzgeciyle aynı kaynaktan — üstteki kategori paneli.
@@ -64,6 +70,7 @@ export default function QuickFindBar() {
           icon="bolt"
           label="DC"
           erisimEtiketi="DC hızlı şarj"
+          koyu={koyu}
           tone="dc"
           aktif={aktif === 'dc'}
           onPress={() => kategoriDegistir('dc')}
@@ -72,6 +79,7 @@ export default function QuickFindBar() {
           icon="bolt"
           label="HPC"
           erisimEtiketi="HPC ultra hızlı şarj"
+          koyu={koyu}
           tone="brand"
           aktif={aktif === 'hpc'}
           onPress={() => kategoriDegistir('hpc')}
@@ -80,6 +88,7 @@ export default function QuickFindBar() {
           icon="plug"
           label="AC"
           erisimEtiketi="AC şarj"
+          koyu={koyu}
           tone="ac"
           aktif={aktif === 'ac'}
           onPress={() => kategoriDegistir('ac')}
@@ -91,6 +100,7 @@ export default function QuickFindBar() {
               ? [provinceFilter.province, ...provinceFilter.districts].join(' · ')
               : 'İl/İlçe'
           }
+          koyu={koyu}
           tone="brand"
           onPress={() => setIlPickerAcik(true)}
         />
@@ -115,6 +125,7 @@ function Chip({
   erisimEtiketi,
   tone,
   aktif,
+  koyu,
   onPress,
 }: {
   icon: IconName;
@@ -129,6 +140,8 @@ function Chip({
    * aç/kapa değil (İl/İlçe bir seçici açar).
    */
   aktif?: boolean;
+  /** Koyu cam + açık yazı (uydu/hibrit harita). Aktif (dolu) çipte yazı zaten beyaz. */
+  koyu: boolean;
   onPress: () => void;
 }) {
   // Çip sabit yükseklikte (36): erişilebilirlik boyutlarında yazı dışarı taşıp
@@ -137,7 +150,7 @@ function Chip({
     <>
       <Icon name={icon} size={15} color={aktif ? colors.onInk : RENK[tone]} />
       <Text
-        style={[styles.chipMetni, aktif && styles.chipMetniAktif]}
+        style={[styles.chipMetni, koyu && styles.chipMetniKoyu, aktif && styles.chipMetniAktif]}
         numberOfLines={1}
         maxFontSizeMultiplier={1.3}
       >
@@ -164,7 +177,13 @@ function Chip({
             <View style={styles.chipIcerik}>{icerik}</View>
           </View>
         ) : (
-          <GlassSurface radius={radius.pill} strong style={styles.chip} pointerEvents="none">
+          <GlassSurface
+            radius={radius.pill}
+            strong
+            koyu={koyu}
+            style={styles.chip}
+            pointerEvents="none"
+          >
             <View style={styles.chipIcerik}>{icerik}</View>
           </GlassSurface>
         )}
@@ -180,7 +199,7 @@ function Chip({
   return dolgu ? (
     <View style={dolgu}>{dokunma}</View>
   ) : (
-    <GlassSurface radius={radius.pill} strong style={styles.chip}>
+    <GlassSurface radius={radius.pill} strong koyu={koyu} style={styles.chip}>
       {dokunma}
     </GlassSurface>
   );
@@ -201,5 +220,6 @@ const styles = StyleSheet.create({
   // Aktif çip: cam yerine opak anlam rengi; gölge cam çiplerle aynı yükseklikte dursun.
   chipDolu: { borderRadius: radius.pill, borderCurve: 'continuous', ...elevation.floating },
   chipMetni: { ...typeScale.footnote, color: colors.ink, fontWeight: '600' },
+  chipMetniKoyu: { color: colors.onInk },
   chipMetniAktif: { color: colors.onInk },
 });
