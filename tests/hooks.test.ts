@@ -328,16 +328,17 @@ test('useMapStations zoom 17de kümeleme yapmaz, iki ayrı istasyon döner', asy
   await hook.unmount();
 });
 
-test('useMapStations source (rota koridoru) verilince küme yapmaz, il yüklemez', async () => {
-  // Aynı iki yakın istasyon: il verisiyle zoom 10'da tek kümeydi (yukarıdaki test). Koridorda küme
-  // yok: uzaktan bakışta üst üste bindikleri için biri ayıklanır (ayrıntı: stationClusters testleri).
+test('useMapStations source (rota koridoru) verilince tek sayı rozeti verir, il yüklemez', async () => {
+  // Aynı iki yakın istasyon: il verisiyle zoom 10'da supercluster kümesiydi (yukarıdaki test).
+  // Koridorda üst üste bindikleri için tek rozet, sayısı 2 (ayrıntı: stationClusters testleri).
   const viewport = sakaryaCercevesi(10);
   const hook = await renderHook(
     (v: MapViewport | null) => useMapStations(v, { source: sakaryaStations }),
     viewport,
   );
-  expect(hook.result.items.every((o) => o.kind === 'station')).toBe(true);
   expect(hook.result.items).toHaveLength(1);
+  const [rozet] = hook.result.items;
+  expect(rozet.kind === 'cluster' && rozet.count).toBe(2);
   expect(loadProvince).not.toHaveBeenCalled();
   await hook.unmount();
 });
