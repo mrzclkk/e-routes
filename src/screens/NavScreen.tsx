@@ -49,7 +49,14 @@ import {
 import { acikHaritaStili, haritaRenkSemasi, karanlikHaritaStili } from '@/theme/mapStyle';
 import { useGeriTusu } from '@/navigation/useGeriTusu';
 import { surusGeriEylemi } from '@/utils/geriTusu';
-import { useMapStations, useNavGuide, useRoutes, useTomTomAttribution, useVehicles } from '@/hooks';
+import {
+  useMapStations,
+  useNavDurakDeposu,
+  useNavGuide,
+  useRoutes,
+  useTomTomAttribution,
+  useVehicles,
+} from '@/hooks';
 import { formatDuration, formatDetourLabel } from '@/types';
 import type { NavWaypoint, RootStackParamList } from '@/navigation/types';
 import type { Coords, MapItem, Route, Station } from '@/types';
@@ -435,6 +442,19 @@ function NavRehber({
       rotaAra,
     ],
   );
+
+  // İstasyon kartı (`StationDetail`, ayrı native sayfa) "Durağa ekle"yi buradan
+  // çağırır: güncel `durakEkle` + eklenmiş/varış kimlikleri depoya yayınlanır
+  // (`navDurakDeposu`), ekran kapanınca bırakılır. Gezinti parametresiyle
+  // taşınmaz: serileştirilemez ve "eklendi" durumu bayatlardı.
+  useEffect(() => {
+    useNavDurakDeposu.getState().baglan({
+      ekle: durakEkle,
+      eklenenKimlikler: eklenenDuraklarKimlikleri,
+      varisKimligi: varisKimligi ?? null,
+    });
+  }, [durakEkle, eklenenDuraklarKimlikleri, varisKimligi]);
+  useEffect(() => () => useNavDurakDeposu.getState().birak(), []);
 
   /**
    * Otomatik yeniden hesaplama.
