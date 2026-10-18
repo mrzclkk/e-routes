@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import Animated, {
@@ -17,9 +17,10 @@ import {
   PressableScale,
   type MapControlItem,
 } from '@/components';
-import { useStationFilters } from '@/hooks';
+import { useMapPreferences, useStationFilters } from '@/hooks';
 import { aktifFiltreSayisi } from '@/store/stationFilters';
 import { useHome } from '@/screens/home/HomeContext';
+import { haritaCamiKoyu } from '@/utils/haritaCami';
 import { takipGorunumunde } from '@/utils/takipGorunumu';
 import { useSheet } from '@/screens/home/SheetContext';
 import { colors, radius, spacing, type as typeScale } from '@/theme';
@@ -67,6 +68,10 @@ export default function MapChrome({
   // Daraltan bir filtre açıksa tuş vurgulu: yoksa "yalnız DC" seçiliyken
   // haritada/listede AC'nin neden görünmediği hiçbir yerde anlaşılmıyordu.
   const filtreAcik = useStationFilters((s) => aktifFiltreSayisi(s) > 0);
+  // Uydu/hibritte cam koyu + yazı açık (`haritaCamiKoyu`): koyu görüntüde koyulaşan
+  // camın üstünde koyu ikon/yazı kayboluyordu.
+  const mapType = useMapPreferences((s) => s.mapType);
+  const koyu = haritaCamiKoyu(mapType, Platform.OS);
 
   // Solma eşiği geçilince JS'e tek sefer haber ver (her karede değil).
   useAnimatedReaction(
@@ -152,7 +157,7 @@ export default function MapChrome({
         style={[styles.yigin, yiginStili]}
         pointerEvents={dokunulmaz ? 'none' : 'box-none'}
       >
-        <MapControlStack items={yigin} />
+        <MapControlStack items={yigin} koyu={koyu} />
       </Animated.View>
 
       {status ? (
@@ -160,8 +165,8 @@ export default function MapChrome({
           style={[styles.durum, { top: insets.top + spacing.xs + topOffset }]}
           pointerEvents={status.onPress ? 'box-none' : 'none'}
         >
-          <GlassSurface radius={radius.pill} strong style={styles.durumHap}>
-            <DurumIcerik status={status} />
+          <GlassSurface radius={radius.pill} strong koyu={koyu} style={styles.durumHap}>
+            <DurumIcerik status={status} koyu={koyu} />
           </GlassSurface>
         </View>
       ) : null}
@@ -170,18 +175,22 @@ export default function MapChrome({
 }
 
 /** Durum çipinin gövdesi — dokunulabilirse `PressableScale`, değilse düz `View` (aynı yerleşim). */
-function DurumIcerik({ status }: { status: NonNullable<MapStatus> }) {
+function DurumIcerik({ status, koyu }: { status: NonNullable<MapStatus>; koyu: boolean }) {
   const icerik = (
     <>
       {status.tone === 'loading' ? (
-        <ActivityIndicator size="small" color={colors.inkSoft} />
+        <ActivityIndicator size="small" color={koyu ? colors.onInkSoft : colors.inkSoft} />
       ) : status.tone === 'danger' ? (
         <Icon name="warning" size={14} color={colors.danger} />
       ) : (
-        <Icon name="info" size={14} color={colors.inkSoft} />
+        <Icon name="info" size={14} color={koyu ? colors.onInkSoft : colors.inkSoft} />
       )}
       <Text
-        style={[styles.durumMetni, status.tone === 'danger' && styles.durumHata]}
+        style={[
+          styles.durumMetni,
+          koyu && styles.durumMetniKoyu,
+          status.tone === 'danger' && styles.durumHata,
+        ]}
         numberOfLines={1}
       >
         {status.text}
@@ -216,5 +225,6 @@ const styles = StyleSheet.create({
     height: 34,
   },
   durumMetni: { ...typeScale.footnote, color: colors.ink, fontWeight: '600', flexShrink: 1 },
+  durumMetniKoyu: { color: colors.onInk },
   durumHata: { color: colors.danger },
 });

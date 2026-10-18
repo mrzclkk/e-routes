@@ -175,6 +175,8 @@ export default function StationDetailContent({ station, distanceM, onDirections,
     [reportRating, blockRatingAuthor],
   );
 
+  // Dört karo yan yana (Yol tarifi + Durağa ekle + iki sabit): dar karoda kompakt yazı.
+  const kompakt = Boolean(onDirections && durak);
   const digerYorumlar = ratings.filter((r) => r.userId !== myRating?.userId);
   const konum = [station.province, station.town].filter(Boolean).join(' · ');
 
@@ -187,6 +189,7 @@ export default function StationDetailContent({ station, distanceM, onDirections,
             label={distanceM !== null ? formatDistance(distanceM) : 'Yol tarifi'}
             accessibilityLabel="Yol tarifi"
             variant="primary"
+            kompakt={kompakt}
             onPress={onDirections}
           />
         ) : null}
@@ -197,13 +200,15 @@ export default function StationDetailContent({ station, distanceM, onDirections,
             accessibilityLabel={durak.eklendi ? 'Rotada ara durak' : 'Rotaya ara durak olarak ekle'}
             variant={onDirections ? 'secondary' : 'primary'}
             disabled={durak.eklendi}
+            kompakt={kompakt}
             onPress={durak.onEkle}
           />
         ) : null}
-        <ActionTile icon="map" label="Haritalarda aç" onPress={haritalardaAc} />
+        <ActionTile icon="map" label="Haritalarda aç" kompakt={kompakt} onPress={haritalardaAc} />
         <ActionTile
           icon={myRating ? 'star' : 'starOutline'}
           label={myRating ? 'Puanın' : 'Puan ver'}
+          kompakt={kompakt}
           onPress={puanVer}
         />
       </View>

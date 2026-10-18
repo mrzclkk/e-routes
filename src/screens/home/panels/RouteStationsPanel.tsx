@@ -12,6 +12,7 @@ import {
   secimSor,
 } from '@/components';
 import { useStationFilters } from '@/hooks';
+import { useHome } from '@/screens/home/HomeContext';
 import { useSheet } from '@/screens/home/SheetContext';
 import { aktifFiltreSayisi } from '@/store/stationFilters';
 import type { UseRoutePlannerResult } from '@/screens/home/useRoutePlanner';
@@ -31,11 +32,14 @@ const RotaIstasyonSatiri = memo(function RotaIstasyonSatiri({
   first,
   last,
   onAdd,
+  onSelect,
 }: {
   r: RouteStation;
   first: boolean;
   last: boolean;
   onAdd: (station: Station) => void;
+  /** Satıra dokunmak istasyon kartını açar (2026-10-18; eskiden yalnız "+" vardı). */
+  onSelect: (station: Station) => void;
 }) {
   return (
     <ListSectionItem first={first} last={last}>
@@ -46,6 +50,7 @@ const RotaIstasyonSatiri = memo(function RotaIstasyonSatiri({
         subtitle={
           formatDetourLabel(r.detour) + (r.connectorMatch === 'match' ? ' · Aracına uygun' : '')
         }
+        onPress={() => onSelect(r.station)}
         trailing={
           <CircleButton
             icon="plus"
@@ -68,6 +73,7 @@ const anahtarCikar = (r: RouteStation) => r.station.id;
  */
 export default function RouteStationsPanel({ planner }: { planner: UseRoutePlannerResult }) {
   const { dispatch } = useSheet();
+  const { focusCoords } = useHome();
   const [sirala, setSirala] = useState<Sirala>('progress');
   const { routeStations, routeStationsLoading, routeStationsError, addStopFromStation } = planner;
   // Filtreler rota istasyonlarına da uygulanıyor (2026-10-18): liste filtre yüzünden
@@ -81,6 +87,14 @@ export default function RouteStationsPanel({ planner }: { planner: UseRoutePlann
   );
 
   const sonIndeks = siraliListe.length - 1;
+  // Satıra dokunmak kartı açar (haritadaki pinle aynı yol: `HomeScreen.istasyonAc`).
+  const istasyonAc = useCallback(
+    (station: Station) => {
+      dispatch({ type: 'push', panel: { kind: 'station', station } });
+      focusCoords(station.coords);
+    },
+    [dispatch, focusCoords],
+  );
   const satirCiz = useCallback<ListRenderItem<RouteStation>>(
     ({ item, index }) => (
       <RotaIstasyonSatiri
@@ -88,9 +102,10 @@ export default function RouteStationsPanel({ planner }: { planner: UseRoutePlann
         first={index === 0}
         last={index === sonIndeks}
         onAdd={addStopFromStation}
+        onSelect={istasyonAc}
       />
     ),
-    [sonIndeks, addStopFromStation],
+    [sonIndeks, addStopFromStation, istasyonAc],
   );
 
   const siraSec = () =>
