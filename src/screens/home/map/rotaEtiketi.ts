@@ -13,9 +13,11 @@ function kisalt(metin: string, enFazla: number): string {
  * Dört alternatifte hepsi "Alternatif" olduğu için hangisinin hangi yol olduğu
  * anlaşılmıyordu (2026-10-08, İzmit → İstanbul).
  */
-export function kartEtiketi(rota: Pick<Route, 'via'>, enHizli: boolean): string {
-  if (!rota.via) return enHizli ? 'En hızlı' : 'Alternatif';
-  return enHizli ? `En hızlı · ${rota.via} üzerinden` : `${rota.via} üzerinden`;
+export function kartEtiketi(rota: Pick<Route, 'via' | 'anaYolOnerisi'>, enHizli: boolean): string {
+  // Ana yol önerisi (en hızlı arayol ağırlıklıyken seçilen alternatif) öne çıkıyor.
+  const ad = rota.anaYolOnerisi ? 'Ana yol' : enHizli ? 'En hızlı' : null;
+  if (!rota.via) return ad ?? 'Alternatif';
+  return ad ? `${ad} · ${rota.via} üzerinden` : `${rota.via} üzerinden`;
 }
 
 /**
@@ -23,10 +25,11 @@ export function kartEtiketi(rota: Pick<Route, 'via'>, enHizli: boolean): string 
  * eşleşsin); tek rota ya da adsız rotada eski "En hızlı" / "Alternatif".
  */
 export function balonEtiketi(
-  rota: Pick<Route, 'via'>,
+  rota: Pick<Route, 'via' | 'anaYolOnerisi'>,
   enHizli: boolean,
   rotaSayisi: number,
 ): string {
   if (rotaSayisi > 1 && rota.via) return kisalt(rota.via, BALON_YOL_ADI_EN_FAZLA);
+  if (rota.anaYolOnerisi) return 'Ana yol';
   return enHizli ? 'En hızlı' : 'Alternatif';
 }

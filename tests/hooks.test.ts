@@ -87,6 +87,29 @@ test('clearing a pending route prevents it from reappearing', async () => {
   await hook.unmount();
 });
 
+test('useRoutes: ana yol önerisi varsa o varsayılan seçilir, yoksa en hızlı', async () => {
+  const hizli = { ...route, id: 'route-0' };
+  const ana = { ...route, id: 'route-1', anaYolOnerisi: true };
+  vi.mocked(computeRoutes).mockResolvedValue([hizli, ana]);
+  const hook = await renderHook(() => useRoutes(), undefined);
+  await act(async () => {
+    await hook.result.search(coords, coords);
+  });
+  expect(hook.result.selected?.id).toBe('route-1');
+  // Kullanıcı en hızlıyı seçebiliyor: öneri yalnız VARSAYILAN.
+  await act(async () => {
+    hook.result.select('route-0');
+  });
+  expect(hook.result.selected?.id).toBe('route-0');
+
+  vi.mocked(computeRoutes).mockResolvedValue([hizli, { ...route, id: 'route-1' }]);
+  await act(async () => {
+    await hook.result.search(coords, coords);
+  });
+  expect(hook.result.selected?.id).toBe('route-0');
+  await hook.unmount();
+});
+
 test('a new geometry with the same route id triggers a fresh station search', async () => {
   vi.mocked(findStationsAlongRoute).mockResolvedValue([]);
   const hook = await renderHook((value: Route | null) => useRouteStations(value), route);
@@ -305,16 +328,17 @@ test('useMapStations zoom 17de kümeleme yapmaz, iki ayrı istasyon döner', asy
   await hook.unmount();
 });
 
-test('useMapStations source (rota koridoru) verilince küme yapmaz, il yüklemez', async () => {
-  // Aynı iki yakın istasyon: il verisiyle zoom 10'da tek kümeydi (yukarıdaki test). Koridorda küme
-  // yok: uzaktan bakışta üst üste bindikleri için biri ayıklanır (ayrıntı: stationClusters testleri).
+test('useMapStations source (rota koridoru) verilince tek sayı rozeti verir, il yüklemez', async () => {
+  // Aynı iki yakın istasyon: il verisiyle zoom 10'da supercluster kümesiydi (yukarıdaki test).
+  // Koridorda üst üste bindikleri için tek rozet, sayısı 2 (ayrıntı: stationClusters testleri).
   const viewport = sakaryaCercevesi(10);
   const hook = await renderHook(
     (v: MapViewport | null) => useMapStations(v, { source: sakaryaStations }),
     viewport,
   );
-  expect(hook.result.items.every((o) => o.kind === 'station')).toBe(true);
   expect(hook.result.items).toHaveLength(1);
+  const [rozet] = hook.result.items;
+  expect(rozet.kind === 'cluster' && rozet.count).toBe(2);
   expect(loadProvince).not.toHaveBeenCalled();
   await hook.unmount();
 });
