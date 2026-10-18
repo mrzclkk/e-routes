@@ -85,6 +85,7 @@ import {
   surusKamerasi,
   type SurusTakibi,
 } from '@/utils/surusKamerasi';
+import { haritaCamiKoyu } from '@/utils/haritaCami';
 import { takipGorunumunde } from '@/utils/takipGorunumu';
 import {
   colors,
@@ -339,6 +340,11 @@ function NavRehber({
     () => geceMi(new Date(simdiMs), guide.coords ?? route.points[0]),
     [simdiMs, guide.coords, route.points],
   );
+  // Haritanın üstünde yüzen cam (geri tuşu, kontrol kapsülü): gece VEYA uydu/hibrit
+  // harita seçiliyse koyu cam + açık ikon. Uyduda görüntü kestirilemez, koyu bölgede
+  // açık cam üstündeki koyu ikon kayboluyordu (`haritaCamiKoyu`). Kartlar/liste
+  // (`koyu={gece}`) değişmedi: onların zemini harita değil.
+  const camKoyu = gece || haritaCamiKoyu(mapType, Platform.OS);
 
   // Android gezinme çubuğu: gündüz açık (koyu ikon), gece koyu (açık ikon) —
   // varsayılan açık çubuk koyu haritayla çakışıyordu (uygulama denetimi
@@ -914,7 +920,7 @@ function NavRehber({
 
       <SafeAreaView style={styles.ust} edges={['top', 'left', 'right']} pointerEvents="box-none">
         <View style={styles.ustRow}>
-          <BackButton onPress={() => setCikisSor(true)} style={styles.geri} koyu={gece} />
+          <BackButton onPress={() => setCikisSor(true)} style={styles.geri} koyu={camKoyu} />
           <View style={styles.bannerSlot}>
             {guide.phase === 'arrived' ? (
               <ListSection style={[styles.varisKart, gece && styles.varisKartKoyu]} koyu={gece}>
@@ -942,7 +948,7 @@ function NavRehber({
         pointerEvents={kontrolDokunulmaz ? 'none' : 'box-none'}
       >
         <MapControlStack
-          koyu={gece}
+          koyu={camKoyu}
           items={[
             // Ana ekrandaki kapsülün aynısı (kullanıcı istedi, 2026-10-18):
             // harita modları ve istasyon filtreleri aynı sayfaları açar. Filtre
