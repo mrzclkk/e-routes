@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Platform, StyleSheet, Text, View } from 'react-native';
@@ -77,12 +77,34 @@ function HomeIcerik() {
   // varsayılan kırmızı damlası çiziliyordu (emülatörde görüldü). Dinleyici
   // geri çağrısında `setState`: effect gövdesinde senkron çağrı değil (React Compiler kuralı).
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  //
+  // Sürüşten dönüşte ayrıca HARİTANIN KENDİSİ baştan kurulur (`haritaSurumu` → `HomeMap
+  // surum`): yeniden bağlanan harita tipini (uydu/hibrit) unutuyor ve sonradan eklenen
+  // rota çizgileri yol tarifi kapanınca silinmiyor, ekranda artık çizgi kalıyordu
+  // (2026-10-18, Android emülatörü). Yalnız sürüşten dönüşte: sayfa (formSheet)
+  // kapanışlarında harita yerinde kalıyor, boşuna yeniden kurulmasın.
   const [rotaKatmaniSurumu, setRotaKatmaniSurumu] = useState(0);
+  const [haritaSurumu, setHaritaSurumu] = useState(0);
+  const surusYiginda = useRef(false);
   useEffect(() => {
     if (Platform.OS !== 'android') return undefined;
-    return navigation.addListener('transitionEnd', (olay) => {
-      if (!olay.data.closing) setRotaKatmaniSurumu((s) => s + 1);
+    const durumDinleyici = navigation.addListener('state', (olay) => {
+      if (olay.data.state?.routes.some((r) => r.name === 'Navigation')) {
+        surusYiginda.current = true;
+      }
     });
+    const gecisDinleyici = navigation.addListener('transitionEnd', (olay) => {
+      if (olay.data.closing) return;
+      setRotaKatmaniSurumu((s) => s + 1);
+      if (surusYiginda.current) {
+        surusYiginda.current = false;
+        setHaritaSurumu((s) => s + 1);
+      }
+    });
+    return () => {
+      durumDinleyici();
+      gecisDinleyici();
+    };
   }, [navigation]);
 
   // Kullanıcı haritayı elle kaydırdı: yalnız konum takibi kapanır. Sayfa
@@ -258,6 +280,7 @@ function HomeIcerik() {
         onLongPress={haritayaUzunBasildi}
         // Yol tarifi açıkken kamera rotaya/varışa bakıyor; geç gelen ilk konum onu ezmesin.
         focusOnFirstFix={planner.destination === null}
+        surum={haritaSurumu}
       >
         {planner.destination ? (
           <RouteLayer
