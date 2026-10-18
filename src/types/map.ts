@@ -25,6 +25,14 @@ export interface MapRegion {
 export interface MapViewport {
   region: MapRegion;
   widthPt: number;
+  /**
+   * Haritanın GERÇEK kamera zoom'u, biliniyorsa. Verilmezse zoom `region`'dan
+   * türetilir; bu EĞİMLİ (pitch) kamerada yanlış çıkar: `region`, görünen yamuğun
+   * (uzak kenarı yakın kenarın 1,5–2 katı geniş) sınır kutusudur, sürüş
+   * kamerasında (eğim 45°, yön dönük) türetilen zoom gerçeğinden ~1 düşük kalıp
+   * pinleri olması gerekenden çok gruplatıyordu. Sürüş ekranı kameradan okuyup verir.
+   */
+  zoom?: number;
 }
 
 export type MapItem =
@@ -78,7 +86,8 @@ export const MAX_PROVINCES_FOR_STATIONS = 12;
  * Google/Web Mercator zoom'u: dünya genişliği 256·2^z pt.
  * Görünen boylam deltası = genişlikPt·360 / (256·2^z) → z = log2(genişlikPt·360 / (256·delta)).
  */
-export function zoomForViewport({ region, widthPt }: MapViewport): number {
+export function zoomForViewport({ region, widthPt, zoom }: MapViewport): number {
+  if (zoom !== undefined && Number.isFinite(zoom)) return Math.min(21, Math.max(0, zoom));
   const delta = Math.max(region.longitudeDelta, 1e-12);
   const z = Math.log2((Math.max(widthPt, 1) * 360) / (256 * delta));
   return Math.min(21, Math.max(0, z));

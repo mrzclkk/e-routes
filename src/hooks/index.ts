@@ -30,3 +30,4 @@ export {
 } from '@/hooks/useMapStations';
 export { useUnifiedSearch, type UseUnifiedSearchResult } from '@/hooks/useUnifiedSearch';
 export { useMapPreferences } from '@/store/mapPreferences';
+export { useNavDurakDeposu } from '@/store/navDurakDeposu';

@@ -27,6 +27,8 @@ type Props = {
   station: Station;
   /** Yol tarifi — `HomeScreen` planlayıcıya bağlar (B6). */
   onDirections: (station: Station) => void;
+  /** Bir rota varken verilir: "Durağa ekle" karosu (`HomeScreen` planlayıcıya bağlar). */
+  durak?: { eklendi: boolean; onEkle: () => void };
 };
 
 /**
@@ -34,7 +36,7 @@ type Props = {
  * ✕; altında eylem karoları ve bölümler. Orta basamakta açılır, yukarı
  * çekilince tamamı okunur.
  */
-export default function StationPanel({ station, onDirections }: Props) {
+export default function StationPanel({ station, onDirections, durak }: Props) {
   const { location } = useHome();
   const { dispatch } = useSheet();
   const mesafe = location.coords ? distanceMeters(location.coords, station.coords) : null;
@@ -55,6 +57,7 @@ export default function StationPanel({ station, onDirections }: Props) {
           station={station}
           distanceM={mesafe}
           onDirections={() => onDirections(station)}
+          durak={durak}
         />
       </BottomSheetScrollView>
     </View>

@@ -28,6 +28,7 @@ import StationLayer from '@/screens/home/map/StationLayer';
 import { useRoutePlanner } from '@/screens/home/useRoutePlanner';
 import { useRotaOnizlemeTakibi } from '@/screens/home/useRotaOnizlemeTakibi';
 import { useGeriTusu } from '@/navigation/useGeriTusu';
+import { durakDurumu } from '@/utils/durakDurumu';
 import { anaEkranGeriEylemi } from '@/utils/geriTusu';
 import type { RootStackParamList } from '@/navigation/types';
 import { aktifYer, type PanelEntry } from '@/utils/sheetPanels';
@@ -178,13 +179,34 @@ function HomeIcerik() {
             />
           );
         }
-        case 'station':
+        case 'station': {
+          const istasyon = entry.panel.station;
+          // Rota (varış) varken kartta "Durağa ekle": istasyon ara durak olur, rota
+          // yeniden hesaplanır ve kart kapanıp yol tarifi paneline dönülür. Rota
+          // yokken karo çıkmaz — "Yol tarifi" zaten varışı belirliyor.
+          const durum = durakDurumu(
+            istasyon.id,
+            planner.stops.map((d) => d.id),
+            planner.destination?.id,
+          );
+          const durak =
+            planner.destination && durum !== 'varis'
+              ? {
+                  eklendi: durum === 'eklendi',
+                  onEkle: () => {
+                    planner.addStopFromStation(istasyon);
+                    dispatch({ type: 'pop' });
+                  },
+                }
+              : undefined;
           return (
             <StationPanel
-              station={entry.panel.station}
+              station={istasyon}
               onDirections={(s) => yolTarifiIcin(stationToPlace(s))}
+              durak={durak}
             />
           );
+        }
         case 'place':
           return <PlacePanel place={entry.panel.place} onDirections={yolTarifiIcin} />;
         case 'directions':

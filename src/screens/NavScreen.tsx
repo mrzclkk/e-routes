@@ -49,7 +49,14 @@ import {
 import { acikHaritaStili, haritaRenkSemasi, karanlikHaritaStili } from '@/theme/mapStyle';
 import { useGeriTusu } from '@/navigation/useGeriTusu';
 import { surusGeriEylemi } from '@/utils/geriTusu';
-import { useMapStations, useNavGuide, useRoutes, useTomTomAttribution, useVehicles } from '@/hooks';
+import {
+  useMapStations,
+  useNavDurakDeposu,
+  useNavGuide,
+  useRoutes,
+  useTomTomAttribution,
+  useVehicles,
+} from '@/hooks';
 import { formatDuration, formatDetourLabel } from '@/types';
 import type { NavWaypoint, RootStackParamList } from '@/navigation/types';
 import type { Coords, MapItem, Route, Station } from '@/types';
@@ -213,8 +220,11 @@ function NavRehber({
     return () => clearInterval(id);
   }, []);
   const [konumBekleme, setKonumBekleme] = useState(false);
-  // Görünür harita çerçevesi — yalnız istasyon pin'lerini süzmek için.
-  const [cerceve, setCerceve] = useState<Region | null>(null);
+  // Görünür harita çerçevesi + kameranın GERÇEK zoom'u — yalnız istasyon pinlerini
+  // gruplamak için. Zoom ayrı okunuyor çünkü sürüş kamerası eğimli (45°) ve yön
+  // dönük: `region` görünen yamuğun sınır kutusu, ondan türetilen zoom gerçeğinden
+  // ~1 düşük çıkıp pinleri gereğinden çok rozete topluyordu (bkz. `MapViewport.zoom`).
+  const [gorunum, setGorunum] = useState<{ region: Region; zoom?: number } | null>(null);
 
   /**
    * "Durağa ekle" — rota koridoru kartlarındaki (RouteScreen) aynı buton
@@ -433,6 +443,19 @@ function NavRehber({
     ],
   );
 
+  // İstasyon kartı (`StationDetail`, ayrı native sayfa) "Durağa ekle"yi buradan
+  // çağırır: güncel `durakEkle` + eklenmiş/varış kimlikleri depoya yayınlanır
+  // (`navDurakDeposu`), ekran kapanınca bırakılır. Gezinti parametresiyle
+  // taşınmaz: serileştirilemez ve "eklendi" durumu bayatlardı.
+  useEffect(() => {
+    useNavDurakDeposu.getState().baglan({
+      ekle: durakEkle,
+      eklenenKimlikler: eklenenDuraklarKimlikleri,
+      varisKimligi: varisKimligi ?? null,
+    });
+  }, [durakEkle, eklenenDuraklarKimlikleri, varisKimligi]);
+  useEffect(() => () => useNavDurakDeposu.getState().birak(), []);
+
   /**
    * Otomatik yeniden hesaplama.
    *
@@ -507,8 +530,10 @@ function NavRehber({
    * Haritada çizilecek öğeler: koridor istasyonları `useMapStations`'a
    * `source` olarak veriliyor (A1'in supercluster'ı), il yüklemesi devre
    * dışı — koridor zaten `useNavGuide`'dan geliyor. `MAX_NAV_PIN` A1'le
-   * birlikte kalktı: kümeleme sayıyı zaten düşürüyor, `SURUS_ZOOM=17` sokak
-   * ölçeğinde de pratikte hep tek tek istasyon döner.
+   * birlikte kalktı: koridor modu ekranda birbirine 36 pt'den yakın istasyonları
+   * sayı rozetinde topluyor (`cakismaGrupla`), yakınlaşınca ayrışıyorlar —
+   * `SURUS_ZOOM=17`de (36 pt ≈ 30 m) yalnız aynı sahadaki istasyonlar rozet
+   * kalır.
    *
    * `guide.stationsAhead` her render'da YENİ bir dizi (ilerledikçe süzülüyor);
    * `source`'u STABİL geçmek şart (`useMapStations` şartı) yoksa supercluster
@@ -538,10 +563,41 @@ function NavRehber({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const koridorIstasyonlari = useMemo(() => koridorHam, [koridorAnahtari]);
   const viewport = useMemo(
-    () => (cerceve ? { region: cerceve, widthPt: width } : null),
-    [cerceve, width],
+    () => (gorunum ? { region: gorunum.region, widthPt: width, zoom: gorunum.zoom } : null),
+    [gorunum, width],
   );
   const { items: haritaOgeleri } = useMapStations(viewport, { source: koridorIstasyonlari });
+
+  /**
+   * Kaydırma/kamera hareketi bitince çerçeve + gerçek zoom TEK durum güncellemesiyle
+   * alınıyor (iki ayrı `setState` her bitişte pin hesabını iki kez koşturuyordu).
+   * `getCamera` başarısız olursa zoom bilinmez, çerçeveden türetilir.
+   */
+  const cerceveBitti = useCallback((region: Region) => {
+    const harita = mapRef.current;
+    if (!harita) {
+      setGorunum({ region });
+      return;
+    }
+    harita.getCamera().then(
+      (kamera) => setGorunum({ region, zoom: kamera.zoom }),
+      () => setGorunum({ region }),
+    );
+  }, []);
+
+  /**
+   * Sayı rozetine dokununca üyelerin ayrılacağı yakınlığa uç. Takip kapanır —
+   * kamera sürücünün kontrolüne geçer (kaydırmayla aynı: `onPanDrag`); konum
+   * tuşu takibi geri açar. Takip açık kalsaydı sonraki konum okuması kamerayı
+   * `SURUS_ZOOM`'a geri çekip rozeti yeniden kapatırdı.
+   */
+  const rozetiAc = useCallback((oge: Extract<MapItem, { kind: 'cluster' }>) => {
+    setTakip('none');
+    mapRef.current?.animateCamera(
+      { center: oge.coords, zoom: oge.expansionZoom + 0.5 },
+      { duration: 500 },
+    );
+  }, []);
 
   /**
    * Rota çizgisi geçilen/kalan diye ikiye bölünüyor — RouteLayer'ın (Home
@@ -691,7 +747,7 @@ function NavRehber({
         showsCompass={false}
         toolbarEnabled={false}
         onPanDrag={() => setTakip('none')}
-        onRegionChangeComplete={setCerceve}
+        onRegionChangeComplete={cerceveBitti}
       >
         {/* `canliRota`: durak eklenmediyse `route` ile aynı referans, eklendiyse
             yeniden hesaplanmış güncel yol. Geçilen kesim soluk, kalan marka
@@ -726,6 +782,7 @@ function NavRehber({
               oge={oge}
               eklendi={eklendi}
               onPress={detaya}
+              onKumePress={rozetiAc}
             />
           );
         })}
@@ -937,10 +994,13 @@ function HaritaOgesi({
   oge,
   eklendi,
   onPress,
+  onKumePress,
 }: {
   oge: MapItem;
   eklendi: boolean;
   onPress: (s: Station) => void;
+  /** Rota koridoru rozeti (üst üste binen istasyonlar): dokununca yakınlaş. */
+  onKumePress: (oge: Extract<MapItem, { kind: 'cluster' }>) => void;
 }) {
   if (oge.kind === 'station') {
     return (
@@ -960,7 +1020,21 @@ function HaritaOgesi({
       </HaritaPini>
     );
   }
-  if (oge.kind === 'cluster' || oge.kind === 'province') {
+  if (oge.kind === 'cluster') {
+    return (
+      <HaritaPini
+        coordinate={oge.coords}
+        anchor={{ x: 0.5, y: 0.5 }}
+        onPress={(olay) => {
+          olay.stopPropagation();
+          onKumePress(oge);
+        }}
+      >
+        <ClusterMarker count={oge.count} />
+      </HaritaPini>
+    );
+  }
+  if (oge.kind === 'province') {
     return (
       <HaritaPini coordinate={oge.coords} anchor={{ x: 0.5, y: 0.5 }}>
         <ClusterMarker count={oge.count} />
