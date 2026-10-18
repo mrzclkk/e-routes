@@ -44,6 +44,16 @@ const FORM_SHEET_LARGE: NativeStackNavigationOptions = {
   ...FORM_SHEET,
   sheetAllowedDetents: [1.0],
 };
+/**
+ * Filtreler: tip + güç + km çipleri + anahtarlar + temizle düğmesi 0,6'ya
+ * sığmıyordu (km çipleri sayfanın dibinde kesiliyordu, 2026-10-18 kullanıcı
+ * bildirdi). 0,85'te ilk üç grup (tip, güç, km) rahat sığar; harita hâlâ üstte
+ * görünür, filtreler anında uygulandığı için değişimi izlenir.
+ */
+const FORM_SHEET_FILTRE: NativeStackNavigationOptions = {
+  ...FORM_SHEET,
+  sheetAllowedDetents: [0.85, 1.0],
+};
 /** Harita Modları — Apple'da kompakt, içeriğe sığan bir sayfa. */
 const FORM_SHEET_FIT: NativeStackNavigationOptions = {
   ...FORM_SHEET,
@@ -175,7 +185,7 @@ export default function RootNavigator() {
             <Stack.Screen
               name="StationFilters"
               component={StationFiltersScreen}
-              options={FORM_SHEET}
+              options={FORM_SHEET_FILTRE}
             />
             <Stack.Screen name="Navigation" component={NavScreen} options={{ animation: 'fade' }} />
           </Stack.Group>

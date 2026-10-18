@@ -84,21 +84,10 @@ export default function StationFiltersScreen() {
             onSelect={setMaxDistanceKm}
           />
           <Text style={styles.dipnot}>
-            Haritada ve listelerde konumuna en fazla bu kadar uzaktaki istasyonlar gösterilir (konum
-            izni yokken uygulanmaz). Yol tarifinde rotanın ilk bu kadar km&apos;si, sürüşte önündeki
-            bu kadar km.
+            Konumuna en fazla bu kadar uzaktaki istasyonlar. Yol tarifinde rotanın ilk bu kadar
+            km&apos;si, sürüşte önündeki bu kadar km. Seçince liste en altta.
           </Text>
         </View>
-
-        {/* Kullanıcı istedi (2026-10-18): seçtiği km'de hangi istasyonların olduğunu
-            görebilsin. Haritada/listelerde görünenle aynı küme (tüm filtrelerden geçmiş),
-            yakından uzağa. */}
-        {maxDistanceKm !== null ? (
-          <YakinListe
-            km={maxDistanceKm}
-            onSec={(station) => navigation.navigate('StationDetail', { station })}
-          />
-        ) : null}
 
         <ListSection>
           <ListRow
@@ -133,6 +122,17 @@ export default function StationFiltersScreen() {
           onPress={clearFilters}
           style={styles.temizle}
         />
+
+        {/* Kullanıcı istedi (2026-10-18): seçtiği km'de hangi istasyonların olduğunu
+            görebilsin. Haritada/listelerde görünenle aynı küme (tüm filtrelerden geçmiş),
+            yakından uzağa. SAYFANIN EN ALTINDA: araya girince anahtarlar ve "Filtreleri
+            temizle" aşağı itiliyor, orta boy sayfada (0,85) kesilip erişilemiyordu. */}
+        {maxDistanceKm !== null ? (
+          <YakinListe
+            km={maxDistanceKm}
+            onSec={(station) => navigation.navigate('StationDetail', { station })}
+          />
+        ) : null}
       </ScrollView>
     </SafeAreaView>
   );
