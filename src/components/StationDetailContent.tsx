@@ -61,6 +61,13 @@ type Props = {
   distanceM: number | null;
   /** Verilirse birincil "Yol tarifi" karosu görünür (sürüş ekranında verilmez). */
   onDirections?: () => void;
+  /**
+   * Verilirse "Durağa ekle" karosu görünür — yalnız bir ROTA varken (sürüş
+   * ekranı ya da yol tarifi açıkken ana ekran). `eklendi`: zaten ara durak,
+   * karo "Rotada" olup pasifleşir. "Yol tarifi" karosu yoksa (sürüş) birincil
+   * eylem odur.
+   */
+  durak?: { eklendi: boolean; onEkle: () => void };
 };
 
 /**
@@ -73,7 +80,7 @@ type Props = {
  * operatör tarifesi (yaklaşık), puan özeti, şikâyet et / kullanıcıyı engelle,
  * kaynak atıfları (TomTom Madde 17.3, OCM lisansı).
  */
-export default function StationDetailContent({ station, distanceM, onDirections }: Props) {
+export default function StationDetailContent({ station, distanceM, onDirections, durak }: Props) {
   const navigation = useNavigation();
   const { isGuest, signOut } = useAuth();
   const {
@@ -181,6 +188,16 @@ export default function StationDetailContent({ station, distanceM, onDirections 
             accessibilityLabel="Yol tarifi"
             variant="primary"
             onPress={onDirections}
+          />
+        ) : null}
+        {durak ? (
+          <ActionTile
+            icon={durak.eklendi ? 'checkmark' : 'plus'}
+            label={durak.eklendi ? 'Rotada' : 'Durağa ekle'}
+            accessibilityLabel={durak.eklendi ? 'Rotada ara durak' : 'Rotaya ara durak olarak ekle'}
+            variant={onDirections ? 'secondary' : 'primary'}
+            disabled={durak.eklendi}
+            onPress={durak.onEkle}
           />
         ) : null}
         <ActionTile icon="map" label="Haritalarda aç" onPress={haritalardaAc} />
