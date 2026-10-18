@@ -14,9 +14,11 @@ import type { MapType } from '@/types';
  * sabitlemek: koyu cam açık görüntünün üstünde de, koyu görüntünün üstünde de
  * açık yazıyı okutur (Apple Haritalar'ın uydu modundaki yaklaşımı).
  *
- * Yalnız iOS: Android yüzeyi zaten OPAK (`Glass.android.tsx`), arka planla
- * kontrastı sabit; orada değişiklik gerekmiyor.
+ * İki platformda da aynı (kullanıcı istedi, 2026-10-18: "iOS'ta ne varsa Android'de
+ * de olsun"). Android yüzeyi opak olduğu için orada okunurluk sorunu yoktu, ama
+ * iki platformun görünümü aynı kalsın diye `GlassSurface koyu` Android'de de
+ * opak koyu zemin çiziyor (`Glass.android.tsx`).
  */
-export function haritaCamiKoyu(mapType: MapType, platform: string): boolean {
-  return platform === 'ios' && mapType !== 'standard';
+export function haritaCamiKoyu(mapType: MapType): boolean {
+  return mapType !== 'standard';
 }
