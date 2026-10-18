@@ -21,9 +21,11 @@ import BottomSheet, {
 import Animated, {
   Extrapolation,
   interpolate,
+  useAnimatedReaction,
   useAnimatedStyle,
   useSharedValue,
 } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import {
   BackButton,
   Button,
@@ -50,16 +52,23 @@ import { acikHaritaStili, haritaRenkSemasi, karanlikHaritaStili } from '@/theme/
 import { useGeriTusu } from '@/navigation/useGeriTusu';
 import { surusGeriEylemi } from '@/utils/geriTusu';
 import {
+  useMapPreferences,
   useMapStations,
   useNavDurakDeposu,
   useNavGuide,
   useRoutes,
+  useStationFilters,
   useTomTomAttribution,
   useVehicles,
 } from '@/hooks';
+import {
+  aktifFiltreSayisi,
+  passesRouteStationFilters,
+  type StationFilterValues,
+} from '@/store/stationFilters';
 import { formatDuration, formatDetourLabel } from '@/types';
 import type { NavWaypoint, RootStackParamList } from '@/navigation/types';
-import type { Coords, MapItem, Route, Station } from '@/types';
+import type { ConnectorType, Coords, MapItem, Route, RouteStation, Station } from '@/types';
 import { distanceMeters, formatDistance } from '@/utils/geo';
 import { geceMi } from '@/utils/gunes';
 import {
@@ -76,6 +85,7 @@ import {
   surusKamerasi,
   type SurusTakibi,
 } from '@/utils/surusKamerasi';
+import { takipGorunumunde } from '@/utils/takipGorunumu';
 import {
   colors,
   dokunmaPayi,
@@ -86,6 +96,41 @@ import {
   spacing,
   type as typeScale,
 } from '@/theme';
+
+/**
+ * Çekmecedeki liste ve haritadaki pinler için önümüzdeki istasyonlar: varış
+ * istasyonunun kendisi düşer; kullanıcının filtreleri uygulanır (mesafe rota
+ * boyunca, aracın ilerlemesinden — "önündeki X km"); eklenmiş duraklar filtreye
+ * takılsa da kalır.
+ *
+ * Filtre değerleri AYRI AYRI geçiyor, nesne burada kuruluyor: render'da kurulan
+ * filtre nesnesi bu fonksiyona verilince React Compiler, aşağıdaki geri tuşu
+ * `useCallback`'inin bağımlılıklarını yanlış çıkarıp bileşeni derlemiyordu
+ * (`react-hooks/preserve-manual-memoization`; bisect ile bulundu).
+ */
+function ileridekiIstasyonlar(
+  onumuzdekiler: readonly RouteStation[],
+  varisKimligi: string | undefined,
+  eklenenKimlikler: ReadonlySet<string>,
+  tiers: StationFilterValues['tiers'],
+  minPowerKw: number | null,
+  showRestricted: boolean,
+  onlyCompatible: boolean,
+  maxDistanceKm: number | null,
+  aracSoketleri: readonly ConnectorType[] | undefined,
+  ilerlemeMetre: number,
+): RouteStation[] {
+  const filtre = { tiers, minPowerKw, showRestricted, onlyCompatible, maxDistanceKm };
+  return onumuzdekiler.filter(
+    (r) =>
+      r.station.id !== varisKimligi &&
+      (eklenenKimlikler.has(r.station.id) ||
+        passesRouteStationFilters(r, filtre, aracSoketleri, ilerlemeMetre)),
+  );
+}
+
+/** Sağdaki kapsüldeki tuş sayısı (harita modları, filtreler, konum) — konumlandırma için. */
+const KONTROL_TUS_SAYISI = 3;
 
 /** İzin var ama bu süre boyunca hiç sabit gelmediyse "Konum gerekli" kartı. */
 const KONUM_BEKLEME_MS = 8000;
@@ -203,6 +248,20 @@ function NavRehber({
   useKeepAwake();
   const navigation = useNavigation();
   const { defaultVehicle } = useVehicles();
+  // Harita modları sayfasının tercihleri (ana ekranla ortak, cihazda kalıcı).
+  const mapType = useMapPreferences((s) => s.mapType);
+  const showsTraffic = useMapPreferences((s) => s.showsTraffic);
+  // Kullanıcının filtreleri (rota istasyonlarına da uygulanır, aşağıda `ilerideki`).
+  const tiers = useStationFilters((s) => s.tiers);
+  const minPowerKw = useStationFilters((s) => s.minPowerKw);
+  const showRestricted = useStationFilters((s) => s.showRestricted);
+  const onlyCompatible = useStationFilters((s) => s.onlyCompatible);
+  const maxDistanceKm = useStationFilters((s) => s.maxDistanceKm);
+  const filtreDegerleri = { tiers, minPowerKw, showRestricted, onlyCompatible, maxDistanceKm };
+  // Daraltan bir filtre açıksa filtre tuşu vurgulu (ana ekrandaki `MapChrome` kuralı).
+  const filtreSayisi = aktifFiltreSayisi(filtreDegerleri);
+  const filtreAcik = filtreSayisi > 0;
+  const filtreleriTemizle = useStationFilters((s) => s.clearFilters);
   const tomtomAtfi = useTomTomAttribution();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -402,11 +461,28 @@ function NavRehber({
    * eğim); takip effect'leri kipe bağlı değil, araya girip kesmiyor.
    */
   const konumTusu = useCallback(() => {
-    const sonraki = sonrakiSurusTakibi(takip);
-    setTakip(sonraki);
-    mapRef.current?.animateCamera(surusKamerasi(sonraki, kameraHedefi, guide.heading), {
-      duration: 300,
-    });
+    const kipiDegistir = () => {
+      const sonraki = sonrakiSurusTakibi(takip);
+      setTakip(sonraki);
+      mapRef.current?.animateCamera(surusKamerasi(sonraki, kameraHedefi, guide.heading), {
+        duration: 300,
+      });
+    };
+    const harita = mapRef.current;
+    if (takip === 'none' || !harita) {
+      kipiDegistir();
+      return;
+    }
+    // Takip açık görünüyor ama harita takip görünümünden kaymış olabilir
+    // (algılanmayan döndürme/eğme/çift dokunuş, pine dokununca Google'ın kamerayı
+    // pine kaydırması): o zaman bu dokunuş yalnız görünümü geri getirir, kipi
+    // değiştirmez. Eskiden ilk dokunuş kipi değiştiriyor, konuma dönmek ikinciyi
+    // istiyordu (kullanıcı bildirdi, 2026-10-18; ana ekrandaki tuşla aynı kural).
+    const hedef = surusKamerasi(takip, kameraHedefi, guide.heading);
+    void harita.getCamera().then((kamera) => {
+      if (takipGorunumunde(kamera, hedef)) kipiDegistir();
+      else harita.animateCamera(hedef, { duration: 300 });
+    }, kipiDegistir);
   }, [takip, kameraHedefi, guide.heading]);
 
   /**
@@ -548,9 +624,23 @@ function NavRehber({
    *   PİN'DEN düşer — "Varış" işaretiyle üst üste biniyordu (RouteLayer aynı
    *   eşikle süzüyor, kararlar.md). Listede kalırlar: orada çakışma yok.
    */
-  const ilerideki = varisKimligi
-    ? guide.stationsAhead.filter((r) => r.station.id !== varisKimligi)
-    : guide.stationsAhead;
+  // Kullanıcının filtreleri sürüşte de geçerli (2026-10-18, kullanıcı istedi):
+  // çekmecedeki liste ve haritadaki pinler aynı süzülmüş listeden. Mesafe filtresi
+  // rota boyunca, aracın ilerlemesinden ölçülür ("önündeki X km"). Eklenmiş
+  // duraklar filtreye takılsa da kalır: sürücü uğrayacağı yeri görmeli.
+  const ilerideki = ileridekiIstasyonlar(
+    guide.stationsAhead,
+    varisKimligi,
+    eklenenDuraklarKimlikleri,
+    tiers,
+    minPowerKw,
+    showRestricted,
+    onlyCompatible,
+    maxDistanceKm,
+    defaultVehicle?.connectorTypes,
+    guide.progressMeters,
+  );
+
   const varisLat = route.points[route.points.length - 1].latitude;
   const varisLon = route.points[route.points.length - 1].longitude;
   const pinIcinUzakOlanlar = ilerideki.filter(
@@ -671,9 +761,23 @@ function NavRehber({
     animatedPosition: sayfaKonumu,
   });
   const kirpmaStili = useAnimatedStyle(() => ({ height: icerikYuksekligi.get() }));
+  // Yığın üç tuş (harita modları, filtreler, konum). Çekmece büyük basamağa
+  // açılırken solar ve dokunulmaz olur (ana ekrandaki `MapChrome` deseni):
+  // küçük ekranda (iPhone SE) büyük basamakta üç tuş manevra bandının altına
+  // giriyordu.
   const kontrolStili = useAnimatedStyle(() => ({
-    transform: [{ translateY: sayfaKonumu.get() - MAP_CONTROL_ITEM_HEIGHT - spacing.md }],
+    transform: [
+      { translateY: sayfaKonumu.get() - KONTROL_TUS_SAYISI * MAP_CONTROL_ITEM_HEIGHT - spacing.md },
+    ],
+    opacity: interpolate(sayfaIndeksi.get(), [0.5, 1], [1, 0.01], Extrapolation.CLAMP),
   }));
+  const [kontrolDokunulmaz, setKontrolDokunulmaz] = useState(false);
+  useAnimatedReaction(
+    () => sayfaIndeksi.get() > 0.9,
+    (gizli, onceki) => {
+      if (gizli !== onceki) scheduleOnRN(setKontrolDokunulmaz, gizli);
+    },
+  );
 
   // Android geri tuşu (fark listesi S2): sürüşte onaysız çıkılmasın — önce
   // açık kutu/çekmece kapanır, sonra "Navigasyonu bitir?" sorulur. Varışta ve
@@ -726,7 +830,13 @@ function NavRehber({
         userInterfaceStyle={haritaRenkSemasi}
         // Gündüz Google'ın kendi renkleri; güneş batınca koyu sürüş zemini
         // (gece uzun yolda açık harita göz kamaştırıyor).
-        customMapStyle={gece ? karanlikHaritaStili : acikHaritaStili}
+        // Uydu/hibritte özel stil verilmez (ana ekranla aynı: Google uydu
+        // karolarında stil yok sayılıyor ama POI ayarı karışıyor).
+        customMapStyle={
+          mapType === 'standard' ? (gece ? karanlikHaritaStili : acikHaritaStili) : undefined
+        }
+        mapType={mapType}
+        showsTraffic={showsTraffic}
         style={StyleSheet.absoluteFill}
         initialCamera={{
           center: route.points[0],
@@ -827,10 +937,28 @@ function NavRehber({
       {/* Sağdaki yüzen kontrol kapsülü — sayfanın üst kenarına, aralarında
           12pt boşluk kalacak şekilde bağlı (`B3`nin `MapChrome` deseni:
           translateY = konum - yığınYüksekliği - 12). */}
-      <Animated.View style={[styles.kontrolKatman, kontrolStili]} pointerEvents="box-none">
+      <Animated.View
+        style={[styles.kontrolKatman, kontrolStili]}
+        pointerEvents={kontrolDokunulmaz ? 'none' : 'box-none'}
+      >
         <MapControlStack
           koyu={gece}
           items={[
+            // Ana ekrandaki kapsülün aynısı (kullanıcı istedi, 2026-10-18):
+            // harita modları ve istasyon filtreleri aynı sayfaları açar. Filtre
+            // haritadaki koridor pinlerine uygulanır (`useMapStations`), çekmecedeki
+            // liste ana ekranın rota listesi gibi süzülmez.
+            {
+              icon: 'layers',
+              accessibilityLabel: 'Harita modları',
+              onPress: () => navigation.navigate('MapModes'),
+            },
+            {
+              icon: 'filter',
+              accessibilityLabel: filtreAcik ? 'İstasyon filtreleri, açık' : 'İstasyon filtreleri',
+              active: filtreAcik,
+              onPress: () => navigation.navigate('StationFilters'),
+            },
             // Ana ekrandaki konum tuşuyla aynı simgeler ve aynı döngü
             // (`MapChrome`): boş ok = takip kapalı, dolu ok = kuzeye kilitli,
             // kuzey çizgili ok = gidiş yönüne dönük. Etiket, basınca
@@ -894,6 +1022,20 @@ function NavRehber({
                 <Text style={[styles.bos, gece && styles.geceMetinIkincil]}>
                   İstasyonlar aranıyor…
                 </Text>
+              </View>
+            ) : ilerideki.length === 0 && filtreAcik ? (
+              // Filtreler rota istasyonlarına da uygulanıyor (2026-10-18): liste filtre
+              // yüzünden boşsa nedeni söylenir ve tek dokunuşla temizlenir.
+              <View style={styles.filtreBos}>
+                <Text style={[styles.bos, gece && styles.geceMetinIkincil]}>
+                  Seçili filtrelerle eşleşen istasyon yok.
+                </Text>
+                <Button
+                  label="Filtreleri temizle"
+                  variant="destructive"
+                  onPress={filtreleriTemizle}
+                  style={styles.temizle}
+                />
               </View>
             ) : ilerideki.length === 0 ? (
               <Text style={[styles.bos, gece && styles.geceMetinIkincil]}>
@@ -1100,6 +1242,8 @@ const styles = StyleSheet.create({
   buyukIcerik: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl, gap: spacing.md },
   araniyor: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.md },
   bos: { ...typeScale.small, marginTop: spacing.md },
+  filtreBos: { gap: spacing.sm, alignItems: 'flex-start' },
+  temizle: { alignSelf: 'flex-start' },
   atif: {
     ...typeScale.caption,
     color: colors.inkMuted,

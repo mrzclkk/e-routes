@@ -34,9 +34,16 @@ export default function StationLayer({
   selectedStationId = null,
   onSelectStation,
 }: Props) {
-  const { focusCoords, fitBounds } = useHome();
+  const { location, focusCoords, fitBounds } = useHome();
   const viewport = useHomeViewport();
-  const options: UseMapStationsOptions = { category, vehicleConnectors, source };
+  // Mesafe filtresi kullanıcının konumundan ölçülür (koridorda — `source` —
+  // hook kendisi uygulamaz).
+  const options: UseMapStationsOptions = {
+    category,
+    vehicleConnectors,
+    source,
+    distanceOrigin: location.coords,
+  };
   const { items, zoom } = useMapStations(viewport, options);
   const etiketliZoom = zoom >= 15;
 

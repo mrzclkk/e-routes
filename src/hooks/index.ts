@@ -31,3 +31,4 @@ export {
 export { useUnifiedSearch, type UseUnifiedSearchResult } from '@/hooks/useUnifiedSearch';
 export { useMapPreferences } from '@/store/mapPreferences';
 export { useNavDurakDeposu } from '@/store/navDurakDeposu';
+export { useYakinIstasyonlar, type UseYakinIstasyonlarResult } from '@/hooks/useYakinIstasyonlar';

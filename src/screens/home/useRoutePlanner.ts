@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { reverseGeocode, stationToPlace, type PlaceResult } from '@/services';
-import { useRouteStations, useRoutes, useVehicles } from '@/hooks';
+import { useRouteStations, useRoutes, useStationFilters, useVehicles } from '@/hooks';
+import { passesRouteStationFilters } from '@/store/stationFilters';
 import { useHome } from '@/screens/home/HomeContext';
 import type { Coords, Route, RouteStation, Station, Vehicle } from '@/types';
 import { reorderRouteChain } from '@/utils/routeOrder';
@@ -228,13 +229,37 @@ export function useRoutePlanner(): UseRoutePlannerResult {
     error: routeStationsError,
   } = useRouteStations(selected, effectiveVehicle?.connectorTypes);
 
+  // Kullanıcının filtreleri rotada da geçerli (2026-10-18, kullanıcı istedi):
+  // liste, önizleme ve haritadaki rota pinleri aynı süzülmüş listeyi okuyor.
+  // Mesafe filtresi rota boyunca, rotanın başından ölçülür ("ilk X km").
+  const tiers = useStationFilters((s) => s.tiers);
+  const minPowerKw = useStationFilters((s) => s.minPowerKw);
+  const showRestricted = useStationFilters((s) => s.showRestricted);
+  const onlyCompatible = useStationFilters((s) => s.onlyCompatible);
+  const maxDistanceKm = useStationFilters((s) => s.maxDistanceKm);
+  const aracSoketleri = effectiveVehicle?.connectorTypes;
+
   // Rotanın zaten uğradığı istasyonlar (başlangıç, varış, eklenmiş duraklar)
   // "rota üstü aday" değil: varış istasyonu listede "+27 m sapma · durağa
   // ekle" diye çıkıyor, haritada da varış iğnesinin altında ikinci pin oluyordu.
   const routeStations = useMemo(() => {
     const haric = new Set([origin?.id, destination?.id, ...stops.map((d) => d.id)]);
-    return koridorIstasyonlari.filter((r) => !haric.has(r.station.id));
-  }, [koridorIstasyonlari, origin, destination, stops]);
+    const degerler = { tiers, minPowerKw, showRestricted, onlyCompatible, maxDistanceKm };
+    return koridorIstasyonlari.filter(
+      (r) => !haric.has(r.station.id) && passesRouteStationFilters(r, degerler, aracSoketleri),
+    );
+  }, [
+    koridorIstasyonlari,
+    origin,
+    destination,
+    stops,
+    tiers,
+    minPowerKw,
+    showRestricted,
+    onlyCompatible,
+    maxDistanceKm,
+    aracSoketleri,
+  ]);
 
   const originLabel = origin?.name ?? 'Konumunuz';
 
