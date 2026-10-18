@@ -2,6 +2,7 @@ import { memo, useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View, type ListRenderItem } from 'react-native';
 import { BottomSheetFlashList } from '@gorhom/bottom-sheet';
 import {
+  Button,
   Chip,
   CircleButton,
   IconCircle,
@@ -10,7 +11,9 @@ import {
   SheetHeader,
   secimSor,
 } from '@/components';
+import { useStationFilters } from '@/hooks';
 import { useSheet } from '@/screens/home/SheetContext';
+import { aktifFiltreSayisi } from '@/store/stationFilters';
 import type { UseRoutePlannerResult } from '@/screens/home/useRoutePlanner';
 import { compareRouteStations, formatDetourLabel, type RouteStation, type Station } from '@/types';
 import { colors, spacing, type as typeScale } from '@/theme';
@@ -67,6 +70,10 @@ export default function RouteStationsPanel({ planner }: { planner: UseRoutePlann
   const { dispatch } = useSheet();
   const [sirala, setSirala] = useState<Sirala>('progress');
   const { routeStations, routeStationsLoading, routeStationsError, addStopFromStation } = planner;
+  // Filtreler rota istasyonlarına da uygulanıyor (2026-10-18): liste filtre yüzünden
+  // boşsa nedeni söylenir ve tek dokunuşla temizlenir (`StationListPanel` deseni).
+  const filtreSayisi = useStationFilters(aktifFiltreSayisi);
+  const filtreleriTemizle = useStationFilters((s) => s.clearFilters);
 
   const siraliListe = useMemo(
     () => [...routeStations].sort((a, b) => compareRouteStations(a, b, sirala)),
@@ -120,6 +127,16 @@ export default function RouteStationsPanel({ planner }: { planner: UseRoutePlann
             </View>
           ) : routeStationsError ? (
             <Text style={styles.hata}>{routeStationsError}</Text>
+          ) : filtreSayisi > 0 ? (
+            <View style={styles.filtreBos}>
+              <Text style={styles.bos}>Seçili filtrelerle eşleşen rota istasyonu yok.</Text>
+              <Button
+                label="Filtreleri temizle"
+                variant="destructive"
+                onPress={filtreleriTemizle}
+                style={styles.temizle}
+              />
+            </View>
           ) : (
             <Text style={styles.bos}>Rotanın kalanında istasyon görünmüyor.</Text>
           )
@@ -141,4 +158,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xl,
   },
   bos: { ...typeScale.subheadline, textAlign: 'center', paddingVertical: spacing.xl },
+  filtreBos: { gap: spacing.sm, paddingBottom: spacing.xl },
+  // `Button` kendi `alignSelf: 'flex-start'`ını getiriyor; üst kabın `alignItems`'ı onu ezemez.
+  temizle: { alignSelf: 'center' },
 });

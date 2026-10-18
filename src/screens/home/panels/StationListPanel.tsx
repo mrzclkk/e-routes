@@ -103,6 +103,7 @@ export default function StationListPanel({
   const minPowerKw = useStationFilters((s) => s.minPowerKw);
   const showRestricted = useStationFilters((s) => s.showRestricted);
   const onlyCompatible = useStationFilters((s) => s.onlyCompatible);
+  const maxDistanceKm = useStationFilters((s) => s.maxDistanceKm);
   const filtreSayisi = useStationFilters(aktifFiltreSayisi);
   const filtreleriTemizle = useStationFilters((s) => s.clearFilters);
   const { priceFor } = useOperatorPrices();
@@ -122,9 +123,11 @@ export default function StationListPanel({
 
   const siraliListe = useMemo(() => {
     const yuklem = categoryPredicate('all');
-    const degerler = { tiers, minPowerKw, showRestricted, onlyCompatible };
+    const degerler = { tiers, minPowerKw, showRestricted, onlyCompatible, maxDistanceKm };
     const suzulmus = ilceyeGoreSuz(stations, etkinBolge?.districts ?? []).filter(
-      (s) => yuklem(s) && passesStationFilters(s, degerler, defaultVehicle?.connectorTypes),
+      (s) =>
+        yuklem(s) &&
+        passesStationFilters(s, degerler, defaultVehicle?.connectorTypes, location.coords),
     );
     return siraliIstasyonlar(suzulmus, siralama, location.coords, fiyatOf);
   }, [
@@ -135,6 +138,7 @@ export default function StationListPanel({
     minPowerKw,
     showRestricted,
     onlyCompatible,
+    maxDistanceKm,
     defaultVehicle,
     location.coords,
     fiyatOf,
@@ -251,7 +255,7 @@ export default function StationListPanel({
               <Text style={styles.bos}>Seçili filtrelerle eşleşen istasyon bulunamadı.</Text>
               <Button
                 label="Filtreleri temizle"
-                variant="secondary"
+                variant="destructive"
                 onPress={filtreleriTemizle}
                 style={styles.temizle}
               />

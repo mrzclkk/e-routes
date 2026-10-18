@@ -3,10 +3,13 @@ import {
   HPC_THRESHOLD_KW,
   type ChargeTier,
   type ConnectorType,
+  type Coords,
+  type RouteStation,
   type Station,
   type StationCategory,
   type StationConnector,
 } from '@/types';
+import { distanceMeters } from '@/utils/geo';
 
 /**
  * İstasyon görünürlük filtreleri — oturum boyunca, harita + listeler +
@@ -26,6 +29,13 @@ export interface StationFilterValues {
   tiers: ReadonlySet<ChargeTier>;
   minPowerKw: number | null;
   onlyCompatible: boolean;
+  /**
+   * "Yakındaki istasyon filtreleme (km)" — kullanıcının KONUMUNA en fazla bu
+   * kadar km uzaktaki istasyonlar (2026-10-18, kullanıcı istedi). `null` = yok.
+   * Konum bilinmiyorsa ve rota koridorunda (önizleme + sürüş) uygulanmaz:
+   * `passesStationFilters`'a konum verilmezse bu alan yok sayılır.
+   */
+  maxDistanceKm: number | null;
 }
 
 interface StationFilterState extends StationFilterValues {
@@ -33,6 +43,7 @@ interface StationFilterState extends StationFilterValues {
   toggleTier: (tier: ChargeTier) => void;
   setMinPowerKw: (kw: number | null) => void;
   setOnlyCompatible: (value: boolean) => void;
+  setMaxDistanceKm: (km: number | null) => void;
   /** Yalnız DARALTAN filtreleri kaldırır (`aktifFiltreSayisi`); `showRestricted` tercihine dokunmaz. */
   clearFilters: () => void;
   reset: () => void;
@@ -43,6 +54,7 @@ export const DEFAULT_STATION_FILTERS: StationFilterValues = {
   tiers: new Set<ChargeTier>(),
   minPowerKw: null,
   onlyCompatible: false,
+  maxDistanceKm: null,
 };
 
 export const useStationFilters = create<StationFilterState>((set) => ({
@@ -57,8 +69,14 @@ export const useStationFilters = create<StationFilterState>((set) => ({
     }),
   setMinPowerKw: (minPowerKw) => set({ minPowerKw }),
   setOnlyCompatible: (onlyCompatible) => set({ onlyCompatible }),
+  setMaxDistanceKm: (maxDistanceKm) => set({ maxDistanceKm }),
   clearFilters: () =>
-    set({ tiers: new Set<ChargeTier>(), minPowerKw: null, onlyCompatible: false }),
+    set({
+      tiers: new Set<ChargeTier>(),
+      minPowerKw: null,
+      onlyCompatible: false,
+      maxDistanceKm: null,
+    }),
   // Yeni Set: varsayılan nesnenin kümesi paylaşılıp dışarıdan değiştirilmesin.
   reset: () => set({ ...DEFAULT_STATION_FILTERS, tiers: new Set<ChargeTier>() }),
 }));
@@ -71,14 +89,19 @@ export const useStationFilters = create<StationFilterState>((set) => ({
  * `showRestricted` sayılmaz: o listeyi GENİŞLETEN bir tercih (varsayılan özel
  * istasyonları gizli tutuyor) ve ayrıca Tercihler'de duruyor; açık olması
  * "az sonuç" nedeni değil.
+ *
+ * `maxDistanceKm` verilmezse (eski çağıranlar) sayılmaz.
  */
 export function aktifFiltreSayisi(
-  values: Pick<StationFilterValues, 'tiers' | 'minPowerKw' | 'onlyCompatible'>,
+  values: Pick<StationFilterValues, 'tiers' | 'minPowerKw' | 'onlyCompatible'> & {
+    maxDistanceKm?: number | null;
+  },
 ): number {
   return (
     (values.tiers.size > 0 ? 1 : 0) +
     (values.minPowerKw !== null ? 1 : 0) +
-    (values.onlyCompatible ? 1 : 0)
+    (values.onlyCompatible ? 1 : 0) +
+    (values.maxDistanceKm != null ? 1 : 0)
   );
 }
 
@@ -160,11 +183,16 @@ export function isCompatible(
 /**
  * Tüm filtreler. En düşük güç seçiliyken gücü BİLİNMEYEN istasyon elenir
  * (v1 StationsScreen kuralı: kullanıcı açıkça eşik istedi, doğrulayamıyoruz).
+ *
+ * `konum`: mesafe filtresinin ölçtüğü nokta (kullanıcının konumu). Verilmezse
+ * (`null`/yok) mesafe filtresi uygulanmaz — konum bilinmiyorken ya da rota
+ * koridorunda (çağıran bilerek vermez) her şeyi gizlemesin.
  */
 export function passesStationFilters(
   station: Station,
   values: StationFilterValues,
   vehicleConnectors?: readonly ConnectorType[],
+  konum?: Coords | null,
 ): boolean {
   if (!passesAccessFilter(station, values.showRestricted)) return false;
   if (values.tiers.size > 0) {
@@ -179,7 +207,58 @@ export function passesStationFilters(
     return false;
   }
   if (values.onlyCompatible && !isCompatible(station, vehicleConnectors)) return false;
+  if (
+    values.maxDistanceKm !== null &&
+    konum &&
+    distanceMeters(konum, station.coords) > values.maxDistanceKm * 1000
+  ) {
+    return false;
+  }
   return true;
+}
+
+/**
+ * Rota istasyonları (yol tarifi + sürüş) için filtreler — kullanıcının
+ * filtrede seçtiği her şey rotada da geçerli (2026-10-18, kullanıcı istedi):
+ * şarj tipi, en düşük güç, aracıma uygun, özel istasyonlar.
+ *
+ * Mesafe filtresi rotada KUŞ UÇUŞU konuma uzaklık değil, ROTA BOYUNCA ölçülür:
+ * istasyonun rotadaki yeri (`progressMeters`) `baslangicMetre`'den en fazla
+ * `maxDistanceKm` ileride olmalı. Sürüşte `baslangicMetre` = aracın rotadaki
+ * ilerlemesi ("önündeki X km"), yol tarifinde 0 ("rotanın ilk X km'si").
+ */
+export function passesRouteStationFilters(
+  rotaIstasyonu: RouteStation,
+  values: StationFilterValues,
+  vehicleConnectors?: readonly ConnectorType[],
+  baslangicMetre = 0,
+): boolean {
+  if (!passesStationFilters(rotaIstasyonu.station, values, vehicleConnectors)) return false;
+  if (
+    values.maxDistanceKm !== null &&
+    rotaIstasyonu.progressMeters - baslangicMetre > values.maxDistanceKm * 1000
+  ) {
+    return false;
+  }
+  return true;
+}
+
+/**
+ * Mesafe filtresi için konumu ~100 m'ye yuvarlar (3 ondalık) ya da filtre
+ * kapalıysa `null` döner. Harita/kategori listesi konuma bağımlı hesabı
+ * (supercluster indeksi, il havuzu sıralaması) her GPS okumasında (≈10 m)
+ * değil, ancak ~100 m yer değiştirince yeniden yapsın; ≥ 1 km'lik yarıçapta
+ * 100 m'lik sapma önemsiz. Filtre kapalıyken konuma hiç bağlanmaz.
+ */
+export function mesafeFiltresiKonumu(
+  maxDistanceKm: number | null,
+  konum: Coords | null | undefined,
+): Coords | null {
+  if (maxDistanceKm === null || !konum) return null;
+  return {
+    latitude: Math.round(konum.latitude * 1000) / 1000,
+    longitude: Math.round(konum.longitude * 1000) / 1000,
+  };
 }
 
 /** Hızlı Bul / kategori paneli yüklemi. */
