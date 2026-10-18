@@ -19,9 +19,10 @@ export interface UseMapStationsOptions {
   /** `category: 'compatible'` ve `onlyCompatible` için. REFERANSI STABİL geç. */
   vehicleConnectors?: readonly ConnectorType[];
   /**
-   * Verilirse il yüklemesi yerine bu liste çizilir (rota koridoru) ve KÜMELENMEZ:
-   * rota üstündeki istasyonlar her yakınlıkta tek tek pin olarak gelir (kullanıcı
-   * isteği, 2026-10-10). Sınır: çerçevedeki merkeze en yakın 250 istasyon. STABİL geç.
+   * Verilirse il yüklemesi yerine bu liste çizilir (rota koridoru). Zoom kademeli
+   * supercluster kümesi YOK; ama ekranda birbirine ~36 pt'den yakın pinler her
+   * yakınlıkta tek sayı rozetine toplanır, yakınlaşınca ayrılır (2026-10-18; önceden
+   * sayısız gizleniyordu). Sınır: çerçevedeki merkeze en yakın 250 öğe. STABİL geç.
    */
   source?: readonly Station[];
   /**
