@@ -18,7 +18,8 @@ import {
   TUTAMAC_YUKSEKLIGI,
   secimSor,
 } from '@/components';
-import { useTomTomAttribution } from '@/hooks';
+import { useStationFilters, useTomTomAttribution } from '@/hooks';
+import { aktifFiltreSayisi } from '@/store/stationFilters';
 import { useHome } from '@/screens/home/HomeContext';
 import { hassasKonumIste, yaklasikKonumMu } from '@/screens/home/hassasKonum';
 import { kartEtiketi } from '@/screens/home/map/rotaEtiketi';
@@ -187,6 +188,10 @@ export default function DirectionsPanel({
   /** Başlangıç "Konumunuz" (elle seçilmemiş) ve cihaz konumu henüz yok. */
   const baslangicYok = !origin && !location.coords;
   const onizlemeIstasyonlar = routeStations.slice(0, ROTA_UZERI_ONIZLEME);
+  // Filtreler rota istasyonlarına da uygulanıyor (2026-10-18): liste filtre yüzünden
+  // boşsa nedeni söylenir ve tek dokunuşla temizlenir (`StationListPanel` deseni).
+  const filtreSayisi = useStationFilters(aktifFiltreSayisi);
+  const filtreleriTemizle = useStationFilters((s) => s.clearFilters);
   // Çekmece kapalıyken başlığın altında görünür: harita açıkken de süre/mesafe/varış elde.
   const rotaOzeti =
     destination && selected && !loading && !error
@@ -380,6 +385,16 @@ export default function DirectionsPanel({
                   />
                 ))}
               </ListSection>
+            ) : filtreSayisi > 0 ? (
+              <View style={styles.filtreBos}>
+                <Text style={styles.bos}>Seçili filtrelerle eşleşen rota istasyonu yok.</Text>
+                <Button
+                  label="Filtreleri temizle"
+                  variant="destructive"
+                  onPress={filtreleriTemizle}
+                  style={styles.temizle}
+                />
+              </View>
             ) : (
               <Text style={styles.bos}>Rotanın kalanında istasyon görünmüyor.</Text>
             )}
@@ -426,5 +441,8 @@ const styles = StyleSheet.create({
   etiket: { ...typeScale.footnote, color: colors.brand, fontWeight: '600', marginTop: 2 },
   baslatButonu: { paddingHorizontal: spacing.xl },
   bos: { ...typeScale.subheadline, textAlign: 'center', paddingVertical: spacing.lg },
+  filtreBos: { gap: spacing.sm, paddingBottom: spacing.lg },
+  // `Button` kendi `alignSelf: 'flex-start'`ını getiriyor; üst kabın `alignItems`'ı onu ezemez.
+  temizle: { alignSelf: 'center' },
   atif: { ...typeScale.footnote, textAlign: 'center', marginTop: spacing.md },
 });

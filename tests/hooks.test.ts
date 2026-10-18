@@ -7,12 +7,14 @@ import { findStationsAlongRoute } from '@/services/routeStations';
 import { fetchAvailability } from '@/services/chargingStations';
 import { loadProvince, loadProvinceFromCache } from '@/services/stationRepository';
 import { resetStationStore } from '@/store/stationStore';
+import { useStationFilters } from '@/store/stationFilters';
 import { useRoutes } from '@/hooks/useRoutes';
 import { useRouteStations } from '@/hooks/useRouteStations';
 import { useStationAvailability } from '@/hooks/useStationAvailability';
 import { useLiveLocation } from '@/hooks/useLiveLocation';
 import { useProvinceStations } from '@/hooks/useProvinceStations';
 import { useMapStations } from '@/hooks/useMapStations';
+import { useYakinIstasyonlar } from '@/hooks/useYakinIstasyonlar';
 import { buildStationIndex } from '@/services/stationClusters';
 import { useUnifiedSearch } from '@/hooks/useUnifiedSearch';
 import { searchPlaces } from '@/services/providers/tomtom';
@@ -352,6 +354,107 @@ test('useMapStations source (rota koridoru) yakınlaşınca iki istasyonu da ayr
   expect(hook.result.items.every((o) => o.kind === 'station')).toBe(true);
   expect(hook.result.items.map((o) => o.id).sort()).toEqual(['a', 'b']);
   await hook.unmount();
+});
+
+test('useMapStations mesafe filtresi: konumdan uzaktaki il istasyonları gizlenir, koridorda (source) uygulanmaz', async () => {
+  vi.mocked(loadProvince).mockResolvedValue({ stations: sakaryaStations, source: 'cache' });
+  // Konum ~50 km batıda (İzmit tarafı); istasyonlar Serdivan'da. Filtre 10 km.
+  const uzakKonum = { latitude: 40.76, longitude: 29.75 };
+  useStationFilters.getState().setMaxDistanceKm(10);
+  try {
+    const viewport = sakaryaCercevesi(17);
+    const ilHook = await renderHook(
+      (v: MapViewport | null) => useMapStations(v, { distanceOrigin: uzakKonum }),
+      viewport,
+    );
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(ilHook.result.items).toHaveLength(0);
+    await ilHook.unmount();
+
+    // Aynı istasyonlar rota koridoru olarak: mesafe filtresi yok sayılır.
+    const koridorHook = await renderHook(
+      (v: MapViewport | null) =>
+        useMapStations(v, { source: sakaryaStations, distanceOrigin: uzakKonum }),
+      viewport,
+    );
+    expect(koridorHook.result.items.map((o) => o.id).sort()).toEqual(['a', 'b']);
+    await koridorHook.unmount();
+
+    // Konum yakındaysa il istasyonları görünür.
+    const yakinHook = await renderHook(
+      (v: MapViewport | null) =>
+        useMapStations(v, { distanceOrigin: { latitude: 40.761, longitude: 30.341 } }),
+      viewport,
+    );
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(yakinHook.result.items.map((o) => o.id).sort()).toEqual(['a', 'b']);
+    await yakinHook.unmount();
+  } finally {
+    useStationFilters.getState().reset();
+  }
+});
+
+test('useMapStations source (rota koridoru) listesini SÜZMEZ: çağıran filtreyi kendisi uygular', async () => {
+  // Sürüşte eklenmiş duraklar filtreye takılsa da çizilmeli; süzme `passesRouteStationFilters`le
+  // çağıranda (planlayıcı, NavScreen). Burada uygulansaydı durak pini kaybolurdu.
+  useStationFilters.getState().setMinPowerKw(150);
+  try {
+    const hook = await renderHook(
+      (v: MapViewport | null) => useMapStations(v, { source: sakaryaStations }),
+      sakaryaCercevesi(17),
+    );
+    expect(hook.result.items.map((o) => o.id).sort()).toEqual(['a', 'b']);
+    await hook.unmount();
+  } finally {
+    useStationFilters.getState().reset();
+  }
+});
+
+test('useYakinIstasyonlar: filtre kapalıyken boş, il yüklenmez', async () => {
+  const hook = await renderHook(
+    (k: { latitude: number; longitude: number } | null) => useYakinIstasyonlar(k),
+    { latitude: 40.76, longitude: 30.34 },
+  );
+  expect(hook.result.items).toEqual([]);
+  expect(hook.result.loading).toBe(false);
+  expect(loadProvince).not.toHaveBeenCalled();
+  await hook.unmount();
+});
+
+test('useYakinIstasyonlar: km seçilince konumun ilini yükler, yarıçaptakileri yakından uzağa verir', async () => {
+  vi.mocked(loadProvince).mockResolvedValue({ stations: sakaryaStations, source: 'cache' });
+  useStationFilters.getState().setMaxDistanceKm(5);
+  try {
+    // a = (40.76, 30.34), b ~70 m kuzeydoğuda; konum a'nın ~10 m yanı.
+    const hook = await renderHook(
+      (k: { latitude: number; longitude: number } | null) => useYakinIstasyonlar(k),
+      { latitude: 40.76, longitude: 30.3401 },
+    );
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(loadProvince).toHaveBeenCalledWith('Sakarya');
+    expect(hook.result.items.map((x) => x.station.id)).toEqual(['a', 'b']);
+    expect(hook.result.items[0].distanceM).toBeLessThan(hook.result.items[1].distanceM);
+    expect(hook.result.loading).toBe(false);
+    await hook.unmount();
+
+    // Konum yoksa (izin yok) hiçbir şey yüklenmez, liste boş.
+    vi.mocked(loadProvince).mockClear();
+    const konumsuz = await renderHook(
+      (k: { latitude: number; longitude: number } | null) => useYakinIstasyonlar(k),
+      null,
+    );
+    expect(konumsuz.result.items).toEqual([]);
+    expect(loadProvince).not.toHaveBeenCalled();
+    await konumsuz.unmount();
+  } finally {
+    useStationFilters.getState().reset();
+  }
 });
 
 test('useMapStations aynı iller içinde kaydırınca kümeleme indeksini yeniden kurmaz', async () => {
