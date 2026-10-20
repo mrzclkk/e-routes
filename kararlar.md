@@ -6416,6 +6416,16 @@ Uydu/hibrit koyu cam (`haritaCamiKoyu`) koyu temayla birlikte çalışır; stand
   işiyle birlikte `HaritaPerdesi` yalnız ilk açılışta çalışıyordu; koyu temada dönüşte harita bej parlayabilirdi.
   `useHaritaYuklendi(anahtar)` artık kurulum anahtarına göre yeniden kapanıyor.
 - Ayrı kalan değişiklik: `HomeContext.ODAK_ZOOM` 15 → 11,5 commit'lenmemiş bir denemeydi, kullanıcı isteğiyle geri alındı (15).
+- **Doğrulama (koyu tema, birleştirme sonrası):** iOS (iPhone 17 Pro simülatörü, 13 Ekim debug derlemesi + Metro):
+  açılış (açık parlama yok), ana ekran, Filtreler (km çipleri, km listesi, "Daha fazla göster", kırmızı/pasif
+  "Filtreleri temizle"), listeden istasyon detayı, Harita Modları, uydu + koyu cam çipler/kapsül, Yol Tarifi,
+  4 karolu kart ("Durağa ekle", "Haritalarda / aç" kelime sınırında bölünüyor — Mirza'nın beklediği). Android
+  (Pixel 9 API 36, 13 Ekim debug derlemesi + Metro): ana ekran, istasyon kartı, Yol Tarifi, "Sürüş güvenliği"
+  yerel penceresi, sürüş ekranı, "Navigasyonu bitir?" ve **sürüşten dönüş**: art arda 8 karede harita bölgesi
+  hep koyu (ortalama parlaklık 22–47; bej yer tutucu ~220 olurdu); 3. karede yeniden kurulan haritanın üstünde
+  perde görülüyor, 8. karede koyu harita + rota. Dört kapı temiz (684 test).
+  **Denenmedi:** gerçek cihaz, release derlemesi; Android'de `react-native-maps` yamalı yeni derleme (yama
+  rota çizgisiyle ilgili, tema değil).
 
 ## 2026-10-16 — Selim'in yarım bıraktıkları (1.1.2 hazırlığı) (Mirza, kullanıcı istedi)
 
