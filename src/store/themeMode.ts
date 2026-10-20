@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useSyncExternalStore } from 'react';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
@@ -31,3 +32,17 @@ export const useThemeMode = create<ThemeModeState>()(
     },
   ),
 );
+
+/**
+ * Kayıtlı tercih okundu mu? Okuma async: bu bilinmeden uygulamayı çizersek koyu
+ * tema seçili kullanıcı ilk karede AÇIK zemin görürdü. `App` açılış
+ * animasyonunun `hazir` koşuna ve ağacın kurulmasına bunu da katıyor; animasyon
+ * zaten açık zeminde olduğu için kullanıcı hiçbir şey fark etmez.
+ */
+export function useThemeHydrated(): boolean {
+  return useSyncExternalStore(
+    (haber) => useThemeMode.persist.onFinishHydration(haber),
+    () => useThemeMode.persist.hasHydrated(),
+    () => false,
+  );
+}
