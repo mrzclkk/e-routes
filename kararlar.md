@@ -4386,11 +4386,34 @@ Faz 0–1 planı: [`docs/superpowers/plans/2026-09-24-android-faz-0-1-ilk-calist
 
 **SHA-1 listesi** (Maps Android anahtarının kısıtı; SHA-1 gizli değildir):
 
-| Anahtar            | SHA-1                                                                       | Çıkarıldığı tarih | Cloud Console'da anahtara eklendi mi? |
-| ------------------ | --------------------------------------------------------------------------- | ----------------- | ------------------------------------- |
-| Debug (prebuild)   | `5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25`               | 2026-09-25        | **evet** — 2026-09-29 (Mirza)         |
-| Upload             | `9A:6F:33:0F:AD:3B:FD:EC:7A:99:33:58:81:FC:44:7E:33:50:AA:AE`               | 2026-09-29        | **evet** — 2026-09-29 (Mirza)         |
-| Play imza anahtarı | _(ilk dahili test yüklemesinden sonra — Play Console → Uygulama bütünlüğü)_ |                   |                                       |
+| Anahtar            | SHA-1                                                         | Çıkarıldığı tarih | Cloud Console'da anahtara eklendi mi? |
+| ------------------ | ------------------------------------------------------------- | ----------------- | ------------------------------------- |
+| Debug (prebuild)   | `5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25` | 2026-09-25        | **evet** — 2026-09-29 (Mirza)         |
+| Upload             | `9A:6F:33:0F:AD:3B:FD:EC:7A:99:33:58:81:FC:44:7E:33:50:AA:AE` | 2026-09-29        | **evet** — 2026-09-29 (Mirza)         |
+| Play imza anahtarı | `1D:27:9B:4E:DE:D3:5D:42:92:DF:9C:89:A5:D4:19:4E:A7:ED:F2:AE` | 2026-10-20        | **evet** — 2026-10-20 (Mirza)         |
+
+**Play'den kurulan sürümde harita boştu (2026-10-20):** dahili test paketi
+Play'in kendi imzalama anahtarıyla dağıtılıyor; bu SHA-1 listede yoktu.
+Cloud Console'da `maps-android` anahtarına eklenip yaklaşık 10 dakika sonra
+harita çizildi (telefonda doğrulandı). Tuzaklar: Play'in "Yükleme anahtarı"
+(`9A:6F:…`, bizim keystore) ile "Uygulama imzalama anahtarı" (`1D:27:…`) ayrı
+değerlerdir — Maps için ikincisi gerekir; ilkini kopyalamak işe yaramaz.
+Play Console'da bu sertifikalar "Uygulama imzalama" sayfasında;
+"Uygulama bütünlüğü" sayfası ayarların taşındığını söylüyor ve "Otomatik koruma →
+Yönet" bir destek formuna çıkar (oraya değil).
+
+### Selim'e devir — Play mağaza görselleri, formlar, kapalı test (2026-10-20)
+
+Mirza Play tarafını dahili teste kadar getirdi (uygulama oluşturuldu, `.aab` yüklendi,
+harita Play'den kurulan sürümde doğrulandı), mağaza görsellerini üretti ve Play
+formlarının bir kısmını doldurdu. **Kalan Play formları, kapalı test (12 kişi × 14 gün)
+ve üretim başvurusu artık Selim'in görevi** (`mirza-devir-notu-2026-10-07.md`'deki
+"Play yayını Mirza'da" maddesi bununla devredildi). Hazır görseller
+`docs/play-magaza-gorselleri/`, tüm ayrıntı ve form cevapları
+[`docs/selim-devir-notu-2026-10-20.md`](docs/selim-devir-notu-2026-10-20.md). Veri
+güvenliği formu `eroute.tr/hesap-silme` (hâlâ 404) yayına girene kadar tamamlanamaz:
+[`docs/hesap-silme-sayfasi-2026-10-20.md`](docs/hesap-silme-sayfasi-2026-10-20.md).
+**Selim'in Play Console'a kullanıcı olarak davet edilmesi (Mirza) bunun ön koşulu.**
 
 ## 2026-09-25 — Android: Google "Konum Doğruluğu" penceresi döngüsü (Selim, Mirza'nın katmanı)
 
