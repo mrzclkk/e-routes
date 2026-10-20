@@ -843,6 +843,8 @@ function NavRehber({
         }
         mapType={mapType}
         showsTraffic={showsTraffic}
+        showsBuildings={false}
+        showsIndoors={false}
         style={StyleSheet.absoluteFill}
         initialCamera={{
           center: route.points[0],
