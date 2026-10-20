@@ -4365,14 +4365,14 @@ yanıltıyor) test edildi.
 Yol haritası: [`docs/superpowers/specs/2026-09-24-android-yol-haritasi-tasarim.md`](docs/superpowers/specs/2026-09-24-android-yol-haritasi-tasarim.md) ·
 Faz 0–1 planı: [`docs/superpowers/plans/2026-09-24-android-faz-0-1-ilk-calistirma.md`](docs/superpowers/plans/2026-09-24-android-faz-0-1-ilk-calistirma.md)
 
-| Konu           | Karar                                                                                       |
-| -------------- | ------------------------------------------------------------------------------------------- |
-| Hedef          | Önce Play kapalı test (12 kişi × 14 gün zorunlu), sonra üretim                              |
-| Paket adı      | `com.eroutes.app` — iOS bundle kimliğiyle aynı; **Play'e ilk yüklemeden sonra değişmez**    |
-| Derleme        | Tamamen yerel: Android Studio + **Azul Zulu 17**, `.aab` Gradle ile; EAS yok                |
-| Tasarım        | "Uyarlanmış": düzen iOS'la aynı, bileşenler Android dilinde; dinamik renk yok               |
-| Play hesabı    | Mirza açar (kişisel), Selim'i kullanıcı olarak davet eder                                   |
-| Çalışma düzeni | Android işi `.claude/worktrees/android-surumu/` worktree'sinde; dallar `selim/…`, `mirza/…` |
+| Konu           | Karar                                                                                                                                            |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Hedef          | Önce Play kapalı test (12 kişi × 14 gün zorunlu), sonra üretim                                                                                   |
+| Paket adı      | `com.eroutes.app` — iOS bundle kimliğiyle aynı; **Play'e ilk yüklemeden sonra değişmez**                                                         |
+| Derleme        | Tamamen yerel: Android Studio + **Azul Zulu 17**, `.aab` Gradle ile; EAS yok                                                                     |
+| Tasarım        | "Uyarlanmış": düzen iOS'la aynı, bileşenler Android dilinde; dinamik renk yok                                                                    |
+| Play hesabı    | Mirza açar (kişisel), Selim'i kullanıcı olarak davet eder                                                                                        |
+| Çalışma düzeni | Android işi `.claude/worktrees/android-surumu/` worktree'sinde (2026-10-20'den beri `main`'de, worktree kaldırıldı); dallar `selim/…`, `mirza/…` |
 
 **Tuzaklar (Faz 0'da bulunanlar):**
 
@@ -6915,3 +6915,25 @@ yapar; Android `npm run android`). Yalnız Metro'yu yeniden başlatmak yetmez. D
 
 **Denenmedi:** gerçek cihaz, Release derlemesi, App Store / Play paketleri. `npm audit`'teki 19 "high" (derleme araç
 zinciri: metro, braces, micromatch, node-forge, `@expo/cli`) bu işin konusu değil, dokunulmadı.
+
+## 2026-10-20 — Dal ve worktree temizliği (Selim, kullanıcı istedi)
+
+2026-10-20 proje taramasında "bayat" diye listelenenler temizlendi. Kural 2026-10-13 temizliğiyle aynı: başkasının
+(Mirza, Esma, Cihat) `main`'e alınmış dallarına açık izin olmadan dokunulmadı.
+
+- **e-routes, uzak:** `selim/koyu-tema`, `selim/landing-play-kayit`, `selim/expo-57-0-30-yama`,
+  `claude/musing-jepsen-4d6be6` (hepsi bugün `main`'e alındı) + Mirza'nın Eylül'den kalma, `main`'e girmemiş ama
+  içeriği `main`'de başka yoldan bulunan üç dalı: `mirza/aboveslot-navscreen` (`85b9025`) ve
+  `mirza/liquid-glass-gorev-10-11` (`f39e385`) — ikisi de `NSLocalNetworkUsageDescription` commit'i, `main`'de
+  `app.config.ts`'te var; `mirza/main-conflict-ve-hiz-siniri-duzeltme` (`01affc8`) — TomTom taramasında 429
+  yeniden deneme, `main`'de `scripts/scanProvinceStations.ts`'te var. Uç SHA'lar burada; gerekirse
+  `git push origin <sha>:refs/heads/<ad>` ile geri gelir.
+- **e-routes, yerel:** `selim/koyu-tema`, `claude/musing-mclean-504ad3`. Worktree: `android-surumu` ve
+  `nerede-kaldiyssan-devam-et-bc930d` (ikisi de temiz, uçları `main`'de) kaldırıldı + `git worktree prune`.
+- **e-route-landing:** `selim/hesap-silme`, `selim/landing-tamamlama`, `feat/premium-product-story`,
+  `fix/app-store-yasal` (Selim'in, hepsi `main`'de) yerelden ve uzaktan silindi.
+- **Bilerek bırakılan:** Mirza'nın ve Esma'nın `main`'e alınmış 12 uzak dalı (izin sorulacak); Esma'nın
+  aktif `esma/arac-verisi-bicim` dalı (6 commit, inceleme bekliyor); landing'de bot/Cihat'ın
+  `fix/docker-public-permissions` dalı; bugünkü iki yan oturumun worktree'leri (`musing-jepsen-4d6be6`,
+  `musing-mclean-504ad3` — uygulamanın yönettiği oturum worktree'leri, dalları `main`'de; oturumlar arşivlenince
+  kalkar) ve onlarda checkout'lu yerel `claude/musing-jepsen-4d6be6` / `selim/expo-57-0-30-yama`.
