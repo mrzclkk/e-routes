@@ -6864,3 +6864,39 @@ ayrışıyor), yol tarifi, sürüş (manevra bandı `#333D4B`, alt kart, arduvaz
 ton merdiveni, perde = harita zemini, yol etiketi kontrastı, kart-çekmece ayrımı, ikincil metin kart üstünde AA;
 merdiven testi bozma denemesiyle doğrulandı). **Denenmedi:** gerçek cihaz, release derlemesi, gece sürüşü açık
 temada (aynı tokenlar), iOS 26 öncesi BlurView yedeği.
+
+## 2026-10-20 — Expo 57.0.30 yama hizalaması (Selim, proje taramasında bulundu)
+
+**Ne:** `npx expo install --check` iki paketin SDK 57'nin beklediği yamanın gerisinde olduğunu söyledi. Yalnız
+`npx expo install --fix` ile hizalandı: sürüm elle yazılmadı, `npm audit fix --force` çalıştırılmadı.
+
+- `package.json`: `expo` ~57.0.28 → ~57.0.30, `expo-constants` ~57.0.21 → ~57.0.22. `overrides` (`@grpc/grpc-js`,
+  `uuid`) ve `expo.install.exclude` değişmedi; **`react-native-worklets` 0.10.2'de kaldı** (fix "Skipped fixing
+  dependencies: react-native-worklets" dedi, kurulu sürüm fix sonrası da 0.10.2).
+- Kilitte zincirle gelen yamalar: `expo-modules-core` 57.0.22 → 57.0.23, `expo-modules-autolinking` 57.0.15 → 57.0.16,
+  `@expo/cli` 57.0.29 → 57.0.31, `babel-preset-expo` 57.0.15 → 57.0.16, `expo-asset` 57.0.19 → 57.0.20,
+  `@expo/prebuild-config` 57.0.18 → 57.0.19, `@expo/package-manager` 1.13.1 → 1.14.2, `@expo/osascript`,
+  `@expo/xcpretty`. RN 0.86.3 / React 19.2.3 aynı. Kilidin kök `version` alanı 1.1.1'de kalmıştı; npm onu
+  `package.json`'daki 1.1.2'ye eşitledi.
+- `postinstall` (`scripts/yamaReactNativeMaps.js`) çalıştı, `MapView.java` yaması yerinde. `npx expo install --check`
+  → "Dependencies are up to date".
+
+**Doğrulama:** dört kapı temiz (689 test). **iOS:** `npm run ios` (worktree'de, Metro `--port 8082`) — prebuild +
+`pod install` + Debug simülatör derlemesi **0 hata, 0 uyarı** (Xcode 27.1); iPhone 17 Pro (iOS 26.5) açıldı, ana
+ekran + Google harita (koyu tema) + konum noktası + yakındaki istasyonlar çizildi. **Android:**
+`npm run android -- --port 8082` (aynı Metro; JDK Zulu 17) — prebuild + Gradle Debug **BUILD SUCCESSFUL** (yalnız
+`expo-modules-core` içinde Kotlin kullanımdan kalkma uyarıları); Pixel 9 API 36 emülatöründe açıldı, ana ekran +
+Google harita + konum + yakındaki istasyonlar çizildi, logcat'te çökme / JS hatası yok.
+
+**Xcode 27.1 cihaz tuzağı (2026-10-16) bu yamayla büyük olasılıkla ÇÖZÜLMÜYOR:** o kayıtta "`expo` 57.0.30 denenmedi"
+denmişti. `expo-modules-core` 57.0.23'ün hazır çerçevesi (`prebuilds/output/*/xcframeworks/ExpoModulesCore.tar.gz`)
+`.swiftinterface` başlığına göre hâlâ **Apple Swift 6.3.1** ile derlenmiş; değişiklik notunda Swift 6.4 maddesi yok.
+Cihaz/arşiv derlemesinde `EXPO_USE_PRECOMPILED_MODULES=0` yolu geçerli. Cihaz derlemesi bu işte DENENMEDİ.
+
+**Mirza'ya not:** native modül sürümleri değişti (`expo-modules-core`, `expo-constants`, `expo-modules-autolinking`)
+→ dalı aldıktan sonra `npm install` + **yeniden native derleme** gerekir (`npm run ios` prebuild + `pod install`
+yapar; Android `npm run android`). Yalnız Metro'yu yeniden başlatmak yetmez. Dalında `package-lock.json` çakışması
+çıkarsa `main`'inkini al, `npm install` çalıştır.
+
+**Denenmedi:** gerçek cihaz, Release derlemesi, App Store / Play paketleri. `npm audit`'teki 19 "high" (derleme araç
+zinciri: metro, braces, micromatch, node-forge, `@expo/cli`) bu işin konusu değil, dokunulmadı.
