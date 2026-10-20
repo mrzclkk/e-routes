@@ -6684,3 +6684,29 @@ npx expo run:ios --configuration Release --device <UDID> --no-bundler   # aynı 
 **Doğrulama (2. madde):** Android emülatöründe aynı akış (rota → Başlat → Bitir) tekrarlandı: harita uydu kalıyor, kamera yerinde, bayrak/süre balonu çiziliyor; geçişin olayları günlükle doğrulandı (sürüşe girişte bayrak kalkıyor, dönüşte `closing=false` ile harita yeniden kuruluyor). Dört kapı temiz (673 test). 3. **Android: rota çizgisi yol tarifi kapanınca bazen SİLİNMİYORDU — kök neden bulundu, yamalandı.** Belirti: "TEDY" rotası (2,7 km) açılıp ✕ ile kapatılınca bayrak ve süre balonu kalkıyor, yeşil çizgi (beyaz kenarıyla) haritada kalıyordu; sürüşe girmeden taze açılışta da oluyordu ("solarşarj", "Charge Mahal" rotalarında olmuyordu). React tarafı doğruydu (`RouteLayer` unmount günlüğü geldi). **Sebep, native günlükle kanıtlandı:** `react-native-maps` 1.27.2 Android `MapView.safeAddFeature` çocuğu `features.set(index, …)` ile listeye YERLEŞTİRİYOR; Fabric ise çocukları `zIndex`'e göre sıralayıp araya `index`'te EKLİYOR ve sonrakileri kaydırıyor. Rota açılınca işaretçiler 0, 5, 1. indekse eklendi (günlükte `add idx=0 … size=7`) ve aynı sıradaki çizgilerin listedeki yerini ezdi; ezilen çizgi haritada kalıyor ama listede olmadığı için Fabric `getChildAt(index)` ile bulamayıp silmeyi ATLIYOR (kapanışta 10 çocuktan yalnız 1 `removeFeatureAt` çağrısı geldi). Aynı rota ancak araya ekleme tetiklendiğinde bozuyordu (zamanlamaya/rotaya bağlı görünmesi bundan). **Çözüm:** `set` → `features.add(index, …)` (Fabric'le aynı anlam). Bağımlılık eklemeden: `scripts/yamaReactNativeMaps.js` (düz metin değiştirme, idempotent) `package.json` `postinstall`'ında çalışıyor; `tests/reactNativeMapsYamasi.test.ts` kurulu `MapView.java`'nın yamalı olduğunu denetliyor (yama uygulanmadıysa testler kırılır). **`npm install` sonrası kendiliğinden uygulanır; mevcut kurulumda bir kez `node scripts/yamaReactNativeMaps.js` yeter, sonra Android'i yeniden derle.** Paket sürümü değişir ve metin bulunamazsa betik uyarır, test kırılır. Doğrulama (emülatör, günlüksüz son derleme): "TEDY" aç → ✕ → çizgi kalkıyor; "Charge Mahal" → Başlat → Bitir → ✕ → harita uydu kalıyor, çizgi/bayrak/balon yerinde, kapanışta temiz; Kocaeli (41 km, 3 alternatif) → alternatif seçimi → ✕ → temiz; kapanışta native günlükte 9/9 çocuk siliniyor. Önceki 2026-10-05 `katmanSurumu` ve bu işin `HomeMap surum` yeniden kurulumu duruyor (ikisi başka sorunlar: yeniden bağlanan haritanın harita tipini unutması, özel işaretçi görünümleri). **iOS'ta etkisi yok** (yama yalnız Android Java kaynağı).
 
 **Denenmedi:** Android Release derlemesi (yükleme anahtarıyla imzalı APK debug kurulumun üstüne yazılamıyor, kaldırmak kullanıcının girişini silerdi), gerçek Android telefon, küçük ekran, Giriş/Kayıt, hibrit haritada sürüş, Android'de çok yüksek yazı boyutu, koyu uydu camının açık görüntülü uydu bölgesinde görünümü. Android durum çubuğu saati uyduda koyu bölgede koyu yazıyla zor okunuyor (iOS'taki bulguyla aynı, yapılmadı).
+
+## 2026-10-20 — App Store Connect: 1.1.2 (9) arşivlendi ve YÜKLENDİ (Mirza, kullanıcı istedi)
+
+**Karar (kullanıcıya soruldu):** sürüm **1.1.2**, build **9** (1.1.1 (8) zaten Apple'da ve 13 Ekim öncesi koddan; 1.1.1 incelemede/yayında olsa da yeni sürüm sorun çıkarmaz). Yükseltme: `app.json` + `package.json` `1.1.2`, `app.config.ts` `buildNumber: '9'` (Android `versionCode` 2'de bırakıldı, bu iş yalnız iOS). Ortak dosyalar (`app.config.ts`, `package.json`) tek amaçlı sürüm commit'inde.
+
+**Kaynak:** `main` `7520107` (Selim'in 13 Ekim düzeltmeleri, filtre/km işleri, koyu uydu camı, rota rozeti, Android eşitleme, Play belgeleri) + sürüm yükseltmesi. Yeni dal `mirza/surum-1-1-2-yukleme` (`mirza/surum-1-1-2` eski 1.1.2 hazırlık dalı, `main`'e zaten merge edilmişti ve sürümü hiç yükseltmemişti).
+
+**Adımlar (tekrarlanabilir; Xcode 27.1 / Swift 6.4 için hazır Expo modülleri KAPALI):**
+
+```bash
+export LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 EXPO_USE_PRECOMPILED_MODULES=0
+bash node_modules/expo-modules-jsi/apple/scripts/clear-caches.sh
+npm run prebuild:ios:release          # expo prebuild --clean (ios/ baştan; yerel ağ debug izni YOK)
+(cd ios && pod install)
+xcodebuild -workspace ios/ERoute.xcworkspace -scheme ERoute -configuration Release \
+  -destination 'generic/platform=iOS' -archivePath build/ERoute-1.1.2-9.xcarchive \
+  -allowProvisioningUpdates archive
+xcodebuild -exportArchive -archivePath build/ERoute-1.1.2-9.xcarchive \
+  -exportOptionsPlist build/ExportOptions.plist -exportPath build/export-9 -allowProvisioningUpdates
+```
+
+**Doğrulama:** `ARCHIVE SUCCEEDED` (150 MB, `build/ERoute-1.1.2-9.xcarchive`, gitignore'da). Arşivde Info.plist: `CFBundleShortVersionString` 1.1.2, `CFBundleVersion` 9, `com.eroutes.app`, takım `2U56CW5JDG`, `ITSAppUsesNonExemptEncryption=false`, `NSLocalNetworkUsageDescription` YOK; `main.jsbundle` gömülü (6,3 MB, `localhost:9099` geliştirme proxy'si YOK, güncel iOS kodu içinde). Yükleme: `app-store-connect` / `upload` ile `Upload succeeded`, "Uploaded ERoute", **Delivery UUID `f16879f0-a08f-4fc7-a117-c4641a1369fb`**, 11:08 yerel saat (Xcode dağıtım günlüğü geçici klasörde, silinebilir). Yerel `build/export-9` oluşmaz (hedef `upload`).
+
+**Uyarı (zararsız):** `Upload Symbols Failed` — `React.framework`, `ReactNativeDependencies.framework`, `hermesvm.framework` için arşivde dSYM yok (Expo'nun hazır xcframework'leri). Bu çerçevelerin çökme raporları sembolsüz görünür; uygulamanın kendi kodu etkilenmez.
+
+**YAPILMADI / bilinmiyor:** App Store Connect okunmadı. Apple'ın build'i işleyip işlemediği (e-posta gelir), 1.1.2 sürüm sayfasının açılıp build'e bağlanması, "What's New", ekran görüntüleri ve incelemeye gönderim senin işin (Apple hesabı). TestFlight'ta 1.1.2 (9) işlendikten sonra gerçek telefonda denenmedi (yalnız 16 Ekim'deki dev imzalı Release iPhone'a kuruldu). Not: `prebuild --clean` `ios/` klasörünü yeniden üretti; sonraki `npm run ios` kendi `preios` adımıyla yerel ağ debug iznini geri ekler.

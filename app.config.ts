@@ -148,8 +148,10 @@ export default ({ config }: ConfigContext): ExpoConfig =>
         // önce bunu artır. Build 6 = 1.0.0. App Store Connect'te 1.1.0 (7) zaten
         // yayında (6 Ekim 2026'da yüklendi; repoya yansımamıştı), bu yüzden 1.1.1
         // (2026-10-11) 8 ile gidiyor: farklı sürümde aynı numara kabul edilir ama
-        // TestFlight'ta karışıklık çıkmasın diye numara geri gitmiyor.
-        buildNumber: '8',
+        // TestFlight'ta karışıklık çıkmasın diye numara geri gitmiyor. 1.1.1 (8)
+        // yüklenmiş arşiv 13 Ekim değişikliklerinden ÖNCEKİydi; 1.1.2 (2026-10-20)
+        // 9 ile gidiyor.
+        buildNumber: '9',
         infoPlist: {
           ...config.ios?.infoPlist,
           // Uygulama yalnız iOS/Firebase/HTTPS'in standart ve muaf şifrelemesini
