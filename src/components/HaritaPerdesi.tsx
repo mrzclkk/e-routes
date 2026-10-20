@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { useColors } from '@/theme/useTheme';
+import { karanlikHaritaZemini } from '@/theme/mapStyle';
 
 /** Harita hiç `onMapLoaded` vermezse (çevrimdışı, SDK sorunu) perde en geç bu kadar durur. */
 const EN_GEC_MS = 12_000;
@@ -34,13 +34,14 @@ export function useHaritaYuklendi(anahtar: number = 0): {
   return { yuklendi: yuklenen === anahtar || suresiDolan === anahtar, onMapLoaded };
 }
 
+// Perde yalnız koyu haritada görünür (koyu tema ya da gece sürüşü); rengi harita
+// zemininin kendisi, tema paletinin `paper`'ı değil — yüklenince ton sıçramasın.
 export default function HaritaPerdesi({ gorunur }: { gorunur: boolean }) {
-  const colors = useColors();
   if (!gorunur) return null;
   return (
     <View
       pointerEvents="none"
-      style={[StyleSheet.absoluteFill, { backgroundColor: colors.paper }]}
+      style={[StyleSheet.absoluteFill, { backgroundColor: karanlikHaritaZemini }]}
     />
   );
 }

@@ -76,12 +76,12 @@ export const colors = {
   /** Camı altındaki içerikten ayıran saç teli kenar. */
   glassBorder: 'rgba(13, 34, 51, 0.06)',
   /** Gece sürüşü camı — `GlassSurface koyu`. Koyu haritada açık yıkama sırıtıyor. */
-  glassDark: 'rgba(11, 26, 38, 0.62)',
-  glassDarkStrong: 'rgba(11, 26, 38, 0.82)',
-  glassDarkEdge: 'rgba(255, 255, 255, 0.14)',
-  glassDarkBorder: 'rgba(255, 255, 255, 0.10)',
-  /** Gece sürüşünde sayfanın opak zemini. */
-  groupedBackgroundDark: '#101F2C',
+  glassDark: 'rgba(30, 37, 47, 0.62)',
+  glassDarkStrong: 'rgba(30, 37, 47, 0.85)',
+  glassDarkEdge: 'rgba(255, 255, 255, 0.12)',
+  glassDarkBorder: 'rgba(255, 255, 255, 0.08)',
+  /** Gece sürüşünde sayfanın opak zemini (koyu paletin `groupedBackground`'u ile aynı). */
+  groupedBackgroundDark: '#242C37',
   /**
    * Gece sürüşünde liste kartının zemini (`ListSection koyu`). Düz renk değil
    * beyaz yıkama: sayfanın camı/opak zemini her ne ise onun BİR KADEME üstünde
@@ -89,7 +89,7 @@ export const colors = {
    */
   surfaceDark: 'rgba(255, 255, 255, 0.08)',
   /** Koyu liste kartında satır ayracı (`line`/`separator` koyu zeminde görünmüyor). */
-  separatorDark: 'rgba(255, 255, 255, 0.10)',
+  separatorDark: 'rgba(255, 255, 255, 0.11)',
   /** Koyu zeminde ikincil metin — `onInk`in soluk hâli. */
   onInkSoft: 'rgba(255, 255, 255, 0.70)',
 
@@ -152,36 +152,42 @@ export const colors = {
 export type Palette = { [K in keyof typeof colors]: string };
 
 /**
- * Koyu palet. Zemin, mevcut gece sürüşü tonlarından (`groupedBackgroundDark`,
- * `glassDark`) türetildi; marka yeşili koyu zeminde okunsun diye bir kademe
- * açık. DC/AC anlamları korunur (turuncu yalnız DC, camgöbeği yalnız AC).
+ * Koyu palet — Apple Haritalar'ın koyu görünümünden ÖLÇÜLDÜ (2026-10-20, iPhone 17
+ * Pro simülatörü, iOS 26.5; ekran görüntüsünden piksel örneklendi). Apple'ın koyu
+ * modu nötr-soğuk arduvaz: çekmece `#262F3B`, satır `#313A45`, arama alanı ve daire
+ * düğmeler çekmeceden KOYU (`#1C242C`, ~%25 siyah), ikincil metin `#A8A8B0`,
+ * vurgu tonlu karo vurgunun ~%12'si (`#213A52`). Önceki lacivert palet (`#0B1A26`
+ * zemin) kullanıcıya göre ağırdı. Marka yeşili Apple'ın mavisinin yerini alıyor;
+ * DC/AC anlamları korunur (turuncu yalnız DC, camgöbeği yalnız AC). Harita karşılığı
+ * `mapStyle.ts` → `karanlikHaritaStili`.
  */
 export const darkColors: Palette = {
-  ink: '#EAF1F6',
-  inkPressed: '#CBD7E0',
-  inkSurface: '#16324A',
-  inkSoft: '#9FB2C0',
-  inkMuted: '#6F8696',
+  ink: '#F2F4F7',
+  inkPressed: '#D3D8DE',
+  // Çekmeceden bir kademe yukarıda duran koyu yüzey (manevra bandı, varış pini).
+  inkSurface: '#333D4B',
+  inkSoft: '#A6ABB4',
+  inkMuted: '#7E8692',
   brand: '#3DB886',
   brandPressed: '#2E9E73',
   brandFill: '#2E9E73',
-  brandSoft: 'rgba(61, 184, 134, 0.18)',
-  paper: '#0B1A26',
-  surface: '#13283A',
-  surfaceSunken: '#0F2030',
-  line: 'rgba(255, 255, 255, 0.12)',
-  separator: 'rgba(255, 255, 255, 0.08)',
-  glass: 'rgba(11, 26, 38, 0.55)',
-  glassStrong: 'rgba(11, 26, 38, 0.82)',
-  glassEdge: 'rgba(255, 255, 255, 0.14)',
-  glassBorder: 'rgba(255, 255, 255, 0.10)',
-  glassDark: 'rgba(11, 26, 38, 0.62)',
-  glassDarkStrong: 'rgba(11, 26, 38, 0.82)',
-  glassDarkEdge: 'rgba(255, 255, 255, 0.14)',
-  glassDarkBorder: 'rgba(255, 255, 255, 0.10)',
-  groupedBackgroundDark: '#101F2C',
+  brandSoft: 'rgba(61, 184, 134, 0.16)',
+  paper: '#242C37',
+  surface: '#313A46',
+  surfaceSunken: '#3A4453',
+  line: 'rgba(255, 255, 255, 0.16)',
+  separator: 'rgba(255, 255, 255, 0.11)',
+  glass: 'rgba(30, 37, 47, 0.60)',
+  glassStrong: 'rgba(30, 37, 47, 0.85)',
+  glassEdge: 'rgba(255, 255, 255, 0.12)',
+  glassBorder: 'rgba(255, 255, 255, 0.08)',
+  glassDark: 'rgba(30, 37, 47, 0.62)',
+  glassDarkStrong: 'rgba(30, 37, 47, 0.85)',
+  glassDarkEdge: 'rgba(255, 255, 255, 0.12)',
+  glassDarkBorder: 'rgba(255, 255, 255, 0.08)',
+  groupedBackgroundDark: '#242C37',
   surfaceDark: 'rgba(255, 255, 255, 0.08)',
-  separatorDark: 'rgba(255, 255, 255, 0.10)',
+  separatorDark: 'rgba(255, 255, 255, 0.11)',
   onInkSoft: 'rgba(255, 255, 255, 0.70)',
   dc: '#F26A25',
   dcSoft: 'rgba(242, 106, 37, 0.20)',
@@ -191,14 +197,15 @@ export const darkColors: Palette = {
   dangerFill: '#B4232A',
   dangerSoft: 'rgba(240, 100, 107, 0.20)',
   onInk: '#FFFFFF',
-  scrim: 'rgba(0, 0, 0, 0.60)',
-  ripple: 'rgba(255, 255, 255, 0.14)',
-  routeTraveled: 'rgba(111, 134, 150, 0.55)',
-  groupedBackground: '#101F2C',
-  fill: 'rgba(235, 235, 245, 0.14)',
-  fillSecondary: 'rgba(235, 235, 245, 0.08)',
-  tintSoft: 'rgba(61, 184, 134, 0.20)',
-  placeIcon: '#6F8696',
+  scrim: 'rgba(0, 0, 0, 0.55)',
+  ripple: 'rgba(255, 255, 255, 0.12)',
+  routeTraveled: 'rgba(126, 134, 146, 0.55)',
+  groupedBackground: '#242C37',
+  // Apple'da arama alanı ve daire düğmeler çekmeceden KOYU: açık yıkama değil siyah.
+  fill: 'rgba(0, 0, 0, 0.20)',
+  fillSecondary: 'rgba(0, 0, 0, 0.12)',
+  tintSoft: 'rgba(61, 184, 134, 0.14)',
+  placeIcon: '#7E8692',
 };
 
 /**
