@@ -6828,3 +6828,39 @@ kaçırmadan HTML'e gömüyordu (ekibin gelen kutusuna HTML/bağlantı enjeksiyo
 `2 (1.1.1)`), en az 12 test kullanıcısı (`/android-test` başvuruları `eroute.dev@gmail.com`'a düşer) → 14 gün →
 üretim başvurusu → panelde Android "Yayında". Mirza'da: Firestore `users/{uid}` silme ve `contentReports`
 kurallarının canlıda olduğunun test hesabıyla doğrulanması; e-postayla silme talebi prosedürü (sayfa "30 gün" diyor).
+
+## 2026-10-20 — Koyu tema Apple Haritalar'ın koyu görünümüne göre yeniden renklendirildi (Selim, kullanıcı istedi; iOS + Android)
+
+**İstek:** "dark mode'u tam beğenemedim. iOS'ta dark mode'a alıp Apple Maps'e bak, ona göre tekrar düzenle; aynısını
+Android'de de uygula."
+
+**Yöntem — ölçüm, tahmin değil:** iPhone 17 Pro simülatörü (iOS 26.5) sistem koyu moda alındı, Apple Haritalar'da ana
+ekran, yer kartı ve uzak görünüm açıldı; ekran görüntülerinden piksel örneklendi (küçük kutu ortalaması + bölge
+histogramı). Ölçülen: harita arazisi `#304054` (arduvaz), yol dolgusu `#5C6C80`–`#64748C`, yol kenarı `#28384C`,
+yol etiketi `#BCCCE8`, dere/su `#1C3478`; çekmece `#262F3B`, satır kartı `#313A45`, arama alanı ve daire düğmeler
+çekmeceden KOYU `#1C242C` (~%25 siyah), tutamaç `#606870`, ikincil metin `#A8A8B0`, alt yazı `#989CA8`, vurgu
+tonlu ikincil karo `#213A52` (vurgunun ~%12'si), sağdaki kapsül `#2A3441`.
+
+**Karar:** önceki koyu palet lacivert ve doygundu (`#0B1A26` zemin, `#16293A` harita); Apple'ınki nötr-soğuk arduvaz.
+
+- `darkColors` (`src/theme/index.ts`): `paper`/`groupedBackground` `#242C37`, `surface` `#313A46`, `ink` `#F2F4F7`,
+  `inkSoft` `#A6ABB4`, `inkMuted` `#7E8692`, `inkSurface` `#333D4B`, `fill` artık açık yıkama değil
+  `rgba(0,0,0,0.20)` (arama alanı/daire düğme Apple'daki gibi çekmeceden koyu), `tintSoft` %14, cam tokenları arduvaz.
+  Marka yeşili Apple'ın mavisinin yerinde; DC turuncu / AC camgöbeği anlamları değişmedi.
+- Açık paletteki gece tokenları (`glassDark*`, `groupedBackgroundDark`) da aynı arduvaza çekildi: gece sürüşü ve
+  uydu koyu camı aynı koyu haritayı paylaşıyor, lacivert cam arduvaz haritada sırıtırdı.
+- `karanlikHaritaStili` (`mapStyle.ts`) ölçülen renklerle yeniden yazıldı; ton merdiveni (su < arazi < yol < ana
+  yol < otoyol) korundu ve artık testle bekleniyor. İnce sokaklarda Google çoğunlukla KENARI çiziyor: koyu kenar
+  yolları araziden koyu gösteriyordu, `road.local` kenarı kapatıldı (Apple'da yollar zeminden açık).
+- `HaritaPerdesi` artık `paper` değil harita zemini `karanlikHaritaZemini`ni boyuyor (yüklenince ton sıçramıyor).
+- **Android (`Glass.android.tsx`):** opak yüzey koyu temayı izlemiyordu (yalnız `koyu` prop'u); koyu temada
+  `surface` = satır rengi olduğu için çekmece ile satır kartları aynı renkteydi, kartlar seçilmiyordu. iOS'taki
+  mantıkla (`koyu || dark`) koyu temada çekmece/çip/kapsül `groupedBackgroundDark`, satırlar üstünde kart. Açık
+  tema Android'i (opak beyaz Material, kararlaştırılmış) değişmedi.
+
+**Doğrulama:** iOS simülatörü — ana ekran (harita arazisi ölçümle birebir `#304054`, kapsül `#28323F` ≈ Apple
+`#2A3441`), Harita Modları, profil sayfası, uydu; Android emülatörü (Pixel 9 API 36) — ana ekran (kartlar artık
+ayrışıyor), yol tarifi, sürüş (manevra bandı `#333D4B`, alt kart, arduvaz harita). Dört kapı temiz (689 test; yeni:
+ton merdiveni, perde = harita zemini, yol etiketi kontrastı, kart-çekmece ayrımı, ikincil metin kart üstünde AA;
+merdiven testi bozma denemesiyle doğrulandı). **Denenmedi:** gerçek cihaz, release derlemesi, gece sürüşü açık
+temada (aynı tokenlar), iOS 26 öncesi BlurView yedeği.

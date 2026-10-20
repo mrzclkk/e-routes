@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { colors, createType, darkColors } from '@/theme';
+import { karanlikHaritaStili, karanlikHaritaZemini } from '@/theme/mapStyle';
 import { useThemeMode } from '@/store/themeMode';
 
 // react-native kaynağı Vitest'te ayrıştırılamıyor (tests/theme.test.ts ile aynı yol).
@@ -56,6 +57,45 @@ describe('koyu palet', () => {
   it('inkSurface üstündeki onInk metni okunur (manevra bandı)', () => {
     expect(kontrast(darkColors.onInk, darkColors.inkSurface)).toBeGreaterThanOrEqual(7);
     expect(kontrast(colors.onInk, colors.inkSurface)).toBeGreaterThanOrEqual(7);
+  });
+});
+
+describe('koyu palet — Apple Haritalar düzeni', () => {
+  it('satır kartı çekmeceden ayırt edilir (kart çekmeceden açık)', () => {
+    // Android'de çekmece ile satır aynı renk olunca kartlar kayboluyordu.
+    expect(parlaklik(darkColors.surface)).toBeGreaterThan(parlaklik(darkColors.groupedBackground));
+    expect(kontrast(darkColors.surface, darkColors.groupedBackground)).toBeGreaterThanOrEqual(1.2);
+  });
+
+  it('ikincil metin kart üstünde de AA okunur', () => {
+    expect(kontrast(darkColors.inkSoft, darkColors.surface)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe('koyu harita stili', () => {
+  const renk = (featureType: string | undefined, elementType: string) =>
+    karanlikHaritaStili.find((k) => k.featureType === featureType && k.elementType === elementType)
+      ?.stylers[0] as { color?: string } | undefined;
+
+  it('ton merdiveni korunur: su < arazi < yol < ana yol < otoyol', () => {
+    const merdiven = [
+      renk('water', 'geometry'),
+      renk('landscape', 'geometry'),
+      renk('road', 'geometry.fill'),
+      renk('road.arterial', 'geometry.fill'),
+      renk('road.highway', 'geometry.fill'),
+    ].map((k) => parlaklik(k?.color ?? ''));
+    for (let i = 1; i < merdiven.length; i++) expect(merdiven[i]).toBeGreaterThan(merdiven[i - 1]);
+  });
+
+  it('perde harita zemininin rengini boyar (ton sıçraması yok)', () => {
+    expect(renk('landscape', 'geometry')?.color).toBe(karanlikHaritaZemini);
+    expect(renk(undefined, 'geometry')?.color).toBe(karanlikHaritaZemini);
+  });
+
+  it('yol etiketleri koyu zeminde okunur', () => {
+    const etiket = renk('road', 'labels.text.fill')?.color ?? '';
+    expect(kontrast(etiket, karanlikHaritaZemini)).toBeGreaterThanOrEqual(4.5);
   });
 });
 

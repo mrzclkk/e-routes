@@ -166,7 +166,7 @@ Uygulama eski Google kayıtlarını da yayın veri yolundan çıkarır.
   koyu temada yanlış renk çizer. Bileşende `makeStyles((c, t) => ({…}))`
   (`@/theme/useTheme`) + `const styles = useStyles()`; satır içi renk için
   `useColors()`. `tests/temaKurali.test.ts` ihlali yakalar. Dolgu rengi gerekirse
-  `brandFill`/`dangerFill` (üstünde `onInk`), koyu lacivert yüzey için
+  `brandFill`/`dangerFill` (üstünde `onInk`), koyu yüzey için
   `inkSurface` — `ink` koyu temada AÇIK renktir, zemin olarak kullanma. Tema
   yalnız Tercihler'den elle seçilir, sistemi izlemez (`src/store/themeMode.ts`).
 - **Android (2026-09-24).** Yol haritası:
