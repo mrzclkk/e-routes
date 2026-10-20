@@ -2,11 +2,17 @@ import { useEffect, useMemo } from 'react';
 import { buildStationIndex, mergeProvinceItems, queryMapItems } from '@/services/stationClusters';
 import { provincesForBounds, TURKEY_PROVINCES } from '@/data/turkeyProvinces';
 import { ensureProvince, ensureProvinceCounts, useStationStore } from '@/store/stationStore';
-import { categoryPredicate, passesStationFilters, useStationFilters } from '@/store/stationFilters';
+import {
+  categoryPredicate,
+  mesafeFiltresiKonumu,
+  passesStationFilters,
+  useStationFilters,
+} from '@/store/stationFilters';
 import {
   MAX_PROVINCES_FOR_STATIONS,
   zoomForViewport,
   type ConnectorType,
+  type Coords,
   type MapItem,
   type MapViewport,
   type Station,
@@ -19,9 +25,15 @@ export interface UseMapStationsOptions {
   /** `category: 'compatible'` ve `onlyCompatible` için. REFERANSI STABİL geç. */
   vehicleConnectors?: readonly ConnectorType[];
   /**
-   * Verilirse il yüklemesi yerine bu liste çizilir (rota koridoru) ve KÜMELENMEZ:
-   * rota üstündeki istasyonlar her yakınlıkta tek tek pin olarak gelir (kullanıcı
-   * isteği, 2026-10-10). Sınır: çerçevedeki merkeze en yakın 250 istasyon. STABİL geç.
+   * Verilirse il yüklemesi yerine bu liste çizilir (rota koridoru). Zoom kademeli
+   * supercluster kümesi YOK; ama ekranda birbirine ~36 pt'den yakın pinler her
+   * yakınlıkta tek sayı rozetine toplanır, yakınlaşınca ayrılır (2026-10-18; önceden
+   * sayısız gizleniyordu). Sınır: çerçevedeki merkeze en yakın 250 öğe. STABİL geç.
+   *
+   * Liste SÜZÜLMÜŞ gelir, burada filtre UYGULANMAZ: iki çağıran da (ana ekran
+   * planlayıcısı, sürüş ekranı) kullanıcının filtrelerini rota istasyonlarına
+   * kendisi uygular (`passesRouteStationFilters`; mesafe rota boyunca) — sürüşte
+   * eklenmiş duraklar filtreye takılsa da çizilsin diye (2026-10-18).
    */
   source?: readonly Station[];
   /**
@@ -31,6 +43,12 @@ export interface UseMapStationsOptions {
    * kategori/il değişiminde indeks iki kez kuruluyordu (telefonda ~100 ms).
    */
   statusOnly?: boolean;
+  /**
+   * Mesafe filtresinin ("Yakındaki istasyon filtreleme") ölçtüğü nokta —
+   * kullanıcının konumu. Verilmezse ya da `source` (rota koridoru) varsa mesafe
+   * filtresi uygulanmaz.
+   */
+  distanceOrigin?: Coords | null;
 }
 
 export interface UseMapStationsResult {
@@ -71,17 +89,46 @@ export function useMapStations(
   viewport: MapViewport | null,
   options: UseMapStationsOptions = {},
 ): UseMapStationsResult {
-  const { category = 'all', vehicleConnectors, source, statusOnly = false } = options;
+  const {
+    category = 'all',
+    vehicleConnectors,
+    source,
+    statusOnly = false,
+    distanceOrigin,
+  } = options;
   const showRestricted = useStationFilters((s) => s.showRestricted);
   const tiers = useStationFilters((s) => s.tiers);
   const minPowerKw = useStationFilters((s) => s.minPowerKw);
   const onlyCompatible = useStationFilters((s) => s.onlyCompatible);
+  const maxDistanceKm = useStationFilters((s) => s.maxDistanceKm);
+
+  // Mesafe filtresi koridorda uygulanmaz; konum ~100 m'ye yuvarlı (her GPS
+  // okumasında havuz + supercluster indeksi yeniden kurulmasın) ve filtre
+  // kapalıyken hiç bağlanılmaz. Bağımlılık yuvarlı SAYILARDA, nesnede değil.
+  const mesafeKonumu = source ? null : mesafeFiltresiKonumu(maxDistanceKm, distanceOrigin);
+  const mesafeLat = mesafeKonumu?.latitude;
+  const mesafeLon = mesafeKonumu?.longitude;
 
   const yuklem = useMemo(() => {
     const kategori = categoryPredicate(category, vehicleConnectors);
-    const degerler = { showRestricted, tiers, minPowerKw, onlyCompatible };
-    return (s: Station) => kategori(s) && passesStationFilters(s, degerler, vehicleConnectors);
-  }, [category, vehicleConnectors, showRestricted, tiers, minPowerKw, onlyCompatible]);
+    const degerler = { showRestricted, tiers, minPowerKw, onlyCompatible, maxDistanceKm };
+    const konum =
+      mesafeLat === undefined || mesafeLon === undefined
+        ? null
+        : { latitude: mesafeLat, longitude: mesafeLon };
+    return (s: Station) =>
+      kategori(s) && passesStationFilters(s, degerler, vehicleConnectors, konum);
+  }, [
+    category,
+    vehicleConnectors,
+    showRestricted,
+    tiers,
+    minPowerKw,
+    onlyCompatible,
+    maxDistanceKm,
+    mesafeLat,
+    mesafeLon,
+  ]);
 
   const region = viewport?.region ?? null;
 
@@ -112,7 +159,7 @@ export function useMapStations(
 
   const havuz = useMemo(() => {
     if (statusOnly) return BOS_HAVUZ;
-    if (source) return source.filter(yuklem);
+    if (source) return source;
     if (cokGenis) return BOS_HAVUZ;
     const byId = new Map<string, Station>();
     for (const name of iller) {

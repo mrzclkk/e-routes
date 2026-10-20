@@ -1,6 +1,6 @@
 {
   "name": "e-route",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "main": "index.ts",
   "dependencies": {
     "@expo/vector-icons": "^15.0.2",
@@ -48,6 +48,7 @@
     "vitest": "^5.0.0"
   },
   "scripts": {
+    "postinstall": "node scripts/yamaReactNativeMaps.js",
     "test": "vitest run",
     "start": "expo start",
     "preandroid": "expo prebuild --platform android --no-install",
@@ -70,6 +71,7 @@
     "match-epdk": "node --env-file=.env --import tsx scripts/matchEpdk.ts",
     "seed-vehicle-catalog": "node --env-file=.env --import tsx scripts/seedVehicleCatalog.ts",
     "seed-operator-prices": "node --env-file=.env --import tsx scripts/seedOperatorPrices.ts",
+    "arac-dogrula": "node --import tsx scripts/aracVerisiDogrula.ts",
     "sim:tr": "xcrun simctl location booted set 40.7594,30.3444",
     "emu:tr": "adb emu geo fix 30.3444 40.7594"
   },

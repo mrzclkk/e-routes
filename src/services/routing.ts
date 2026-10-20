@@ -1,4 +1,5 @@
 import { env } from '@/config/env';
+import { anaYolIndeksi, arayolMetresi } from '@/services/anaYol';
 import { UserError } from '@/services/errors';
 import { decodePolyline } from '@/services/polyline';
 import { fetchJson } from '@/services/http';
@@ -169,6 +170,7 @@ export async function computeRoutes(
         points,
         encodedPolyline: encoded,
         steps,
+        arayolMetre: arayolMetresi(steps),
       };
     })
     .filter((r): r is Route => r !== null)
@@ -183,7 +185,16 @@ export async function computeRoutes(
   // Etiketler SIRALAMADAN sonra: "bu rotayı ötekilerden ayıran yol" tüm
   // alternatiflere bakılarak seçiliyor (kararlar.md → 2026-10-08, alternatif adları).
   const etiketler = yolEtiketleri(rotalar);
-  return rotalar.map((r, i) => ({ ...r, id: `route-${i}`, via: etiketler[i] }));
+  // Ana yol önceliği: en hızlı rota arayol ağırlıklıysa ve makul bir ana yol
+  // alternatifi varsa o varsayılan seçilir (`useRoutes`). "En hızlı = route-0"
+  // sözleşmesi bozulmuyor; yalnız `anaYolOnerisi` işareti ekleniyor.
+  const oneri = anaYolIndeksi(rotalar);
+  return rotalar.map((r, i) => ({
+    ...r,
+    id: `route-${i}`,
+    via: etiketler[i],
+    ...(i === oneri && oneri > 0 ? { anaYolOnerisi: true } : {}),
+  }));
 }
 
 /**

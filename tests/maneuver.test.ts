@@ -60,4 +60,8 @@ test('yonMetni: modifier → Türkçe yön', () => {
   expect(yonMetni('uturn')).toBe('geri dön');
   expect(yonMetni('straight')).toBe('düz');
   expect(yonMetni(undefined)).toBe('düz');
+  // Ara durağa varış: modifier ("sağda") yön değil, banner "durak" demeli.
+  expect(yonMetni('right', 'arrive')).toBe('durak');
+  expect(yonMetni(undefined, 'arrive')).toBe('durak');
+  expect(yonMetni('right', 'turn')).toBe('sağa');
 });

@@ -3,6 +3,7 @@ import { ActivityIndicator, Text, View } from 'react-native';
 import { FlashList, type ListRenderItem } from '@shopify/flash-list';
 import { useBottomSheetScrollableCreator } from '@gorhom/bottom-sheet';
 import {
+  Button,
   Chip,
   CircleButton,
   IconCircle,
@@ -11,7 +12,10 @@ import {
   SheetHeader,
   secimSor,
 } from '@/components';
+import { useStationFilters } from '@/hooks';
+import { useHome } from '@/screens/home/HomeContext';
 import { useSheet } from '@/screens/home/SheetContext';
+import { aktifFiltreSayisi } from '@/store/stationFilters';
 import type { UseRoutePlannerResult } from '@/screens/home/useRoutePlanner';
 import { compareRouteStations, formatDetourLabel, type RouteStation, type Station } from '@/types';
 import { spacing } from '@/theme';
@@ -30,11 +34,14 @@ const RotaIstasyonSatiri = memo(function RotaIstasyonSatiri({
   first,
   last,
   onAdd,
+  onSelect,
 }: {
   r: RouteStation;
   first: boolean;
   last: boolean;
   onAdd: (station: Station) => void;
+  /** Satıra dokunmak istasyon kartını açar (2026-10-18; eskiden yalnız "+" vardı). */
+  onSelect: (station: Station) => void;
 }) {
   const colors = useColors();
   return (
@@ -46,6 +53,7 @@ const RotaIstasyonSatiri = memo(function RotaIstasyonSatiri({
         subtitle={
           formatDetourLabel(r.detour) + (r.connectorMatch === 'match' ? ' · Aracına uygun' : '')
         }
+        onPress={() => onSelect(r.station)}
         trailing={
           <CircleButton
             icon="plus"
@@ -71,8 +79,13 @@ export default function RouteStationsPanel({ planner }: { planner: UseRoutePlann
   const kaydirmaBileseni = useBottomSheetScrollableCreator();
   const colors = useColors();
   const { dispatch } = useSheet();
+  const { focusCoords } = useHome();
   const [sirala, setSirala] = useState<Sirala>('progress');
   const { routeStations, routeStationsLoading, routeStationsError, addStopFromStation } = planner;
+  // Filtreler rota istasyonlarına da uygulanıyor (2026-10-18): liste filtre yüzünden
+  // boşsa nedeni söylenir ve tek dokunuşla temizlenir (`StationListPanel` deseni).
+  const filtreSayisi = useStationFilters(aktifFiltreSayisi);
+  const filtreleriTemizle = useStationFilters((s) => s.clearFilters);
 
   const siraliListe = useMemo(
     () => [...routeStations].sort((a, b) => compareRouteStations(a, b, sirala)),
@@ -80,6 +93,14 @@ export default function RouteStationsPanel({ planner }: { planner: UseRoutePlann
   );
 
   const sonIndeks = siraliListe.length - 1;
+  // Satıra dokunmak kartı açar (haritadaki pinle aynı yol: `HomeScreen.istasyonAc`).
+  const istasyonAc = useCallback(
+    (station: Station) => {
+      dispatch({ type: 'push', panel: { kind: 'station', station } });
+      focusCoords(station.coords);
+    },
+    [dispatch, focusCoords],
+  );
   const satirCiz = useCallback<ListRenderItem<RouteStation>>(
     ({ item, index }) => (
       <RotaIstasyonSatiri
@@ -87,9 +108,10 @@ export default function RouteStationsPanel({ planner }: { planner: UseRoutePlann
         first={index === 0}
         last={index === sonIndeks}
         onAdd={addStopFromStation}
+        onSelect={istasyonAc}
       />
     ),
-    [sonIndeks, addStopFromStation],
+    [sonIndeks, addStopFromStation, istasyonAc],
   );
 
   const siraSec = () =>
@@ -129,6 +151,16 @@ export default function RouteStationsPanel({ planner }: { planner: UseRoutePlann
             </View>
           ) : routeStationsError ? (
             <Text style={styles.hata}>{routeStationsError}</Text>
+          ) : filtreSayisi > 0 ? (
+            <View style={styles.filtreBos}>
+              <Text style={styles.bos}>Seçili filtrelerle eşleşen rota istasyonu yok.</Text>
+              <Button
+                label="Filtreleri temizle"
+                variant="destructive"
+                onPress={filtreleriTemizle}
+                style={styles.temizle}
+              />
+            </View>
           ) : (
             <Text style={styles.bos}>Rotanın kalanında istasyon görünmüyor.</Text>
           )
@@ -150,4 +182,7 @@ const useStyles = makeStyles((c, t) => ({
     paddingVertical: spacing.xl,
   },
   bos: { ...t.subheadline, textAlign: 'center', paddingVertical: spacing.xl },
+  filtreBos: { gap: spacing.sm, paddingBottom: spacing.xl },
+  // `Button` kendi `alignSelf: 'flex-start'`ını getiriyor; üst kabın `alignItems`'ı onu ezemez.
+  temizle: { alignSelf: 'center' },
 }));

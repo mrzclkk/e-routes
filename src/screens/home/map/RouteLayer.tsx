@@ -58,7 +58,7 @@ type Props = {
  * Rota katmanı (V2, spec "directions" haritası) — `MapView` çocuğu. Seçili
  * rota kalın marka yeşili (konum varsa geçilen/kalan ayrımıyla), alternatifler
  * soluk gri ve dokunulabilir, süre balonları, başlangıç/varış işaretleri,
- * koridor istasyonları `StationLayer` ile (`source`) — kümelenmeden, tekil pin.
+ * koridor istasyonları `StationLayer` ile (`source`) — tekil pin, üst üste binenler sayı rozetinde.
  *
  * Kamera rota DEĞİŞİNCE tüm rotaya sığdırılır; kullanıcı ilerlemeye başlayınca
  * takibe geçişi `useRotaOnizlemeTakibi` yapar (bkz. `useRoutePlanner` notu).

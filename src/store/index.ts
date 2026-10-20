@@ -13,7 +13,6 @@ export {
 export {
   ensureProvince,
   getStations,
-  invalidateProvince,
   useStationStore,
   type ProvinceEntry,
 } from '@/store/stationStore';
@@ -28,3 +27,4 @@ export {
   type StationFilterValues,
 } from '@/store/stationFilters';
 export { useMapPreferences, type MapPreferencesState } from '@/store/mapPreferences';
+export { useNavDurakDeposu, type NavDurakDeposuState } from '@/store/navDurakDeposu';

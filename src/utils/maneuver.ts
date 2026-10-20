@@ -68,7 +68,14 @@ export function maneuverIcon(type: string, modifier?: string): ManeuverIconName 
   return (modifier ? MODIFIER_IKON[modifier] : undefined) ?? 'arrow-up';
 }
 
-/** modifier → "sola" / "hafif sağa" / "geri dön" … ; yoksa "düz". */
-export function yonMetni(modifier?: string): string {
+/**
+ * modifier → "sola" / "hafif sağa" / "geri dön" … ; yoksa "düz".
+ *
+ * `type: 'arrive'` (ara durağa varış) için modifier "durak sağda" demek, bir
+ * dönüş yönü değil: banner "N m sonra sağa" diyerek sürücüyü yanıltmasın diye
+ * "durak" döner.
+ */
+export function yonMetni(modifier?: string, type?: string): string {
+  if (type === 'arrive') return 'durak';
   return (modifier && YON[modifier]) ?? 'düz';
 }

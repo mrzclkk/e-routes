@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   CircleButton,
   GIZLILIK_URL,
+  GOOGLE_GIZLILIK_URL,
   GOOGLE_MAPS_SARTLARI_URL,
   IconCircle,
   KOSULLAR_URL,
@@ -157,6 +158,11 @@ export default function AccountScreen() {
             leading={<IconCircle icon="globe" tone="neutral" />}
             title="Google Maps Şartları"
             onPress={() => void yasalMetniAc(GOOGLE_MAPS_SARTLARI_URL)}
+          />
+          <ListRow
+            leading={<IconCircle icon="globe" tone="neutral" />}
+            title="Google Gizlilik Politikası"
+            onPress={() => void yasalMetniAc(GOOGLE_GIZLILIK_URL)}
           />
         </ListSection>
 

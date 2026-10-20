@@ -18,13 +18,14 @@ import {
   TUTAMAC_YUKSEKLIGI,
   secimSor,
 } from '@/components';
-import { useTomTomAttribution } from '@/hooks';
+import { useStationFilters, useTomTomAttribution } from '@/hooks';
+import { aktifFiltreSayisi } from '@/store/stationFilters';
 import { useHome } from '@/screens/home/HomeContext';
 import { hassasKonumIste, yaklasikKonumMu } from '@/screens/home/hassasKonum';
 import { kartEtiketi } from '@/screens/home/map/rotaEtiketi';
 import { useSheet } from '@/screens/home/SheetContext';
 import type { UseRoutePlannerResult } from '@/screens/home/useRoutePlanner';
-import { formatDetourLabel, formatDuration } from '@/types';
+import { formatDetourLabel, formatDuration, type Station } from '@/types';
 import { formatDistance } from '@/utils/geo';
 import { radius, spacing } from '@/theme';
 import { makeStyles, useColors, useTheme } from '@/theme/useTheme';
@@ -93,7 +94,14 @@ export default function DirectionsPanel({
   const { colors, type: typeScale } = useTheme();
   const navigation = useNavigation();
   const { dispatch } = useSheet();
-  const { location } = useHome();
+  const { location, focusCoords } = useHome();
+  // Önizlemedeki istasyon satırına dokunmak kartı açar (haritadaki pinle aynı yol:
+  // `HomeScreen.istasyonAc`). Eskiden satırlar dokunulamıyordu, yalnız "+" vardı;
+  // rota listesinden doluluk/fiyat/soket bakılamıyordu (2026-10-18 tarama).
+  const istasyonAc = (station: Station) => {
+    dispatch({ type: 'push', panel: { kind: 'station', station } });
+    focusCoords(station.coords);
+  };
   const tomtomAtfi = useTomTomAttribution();
   const {
     origin,
@@ -192,6 +200,10 @@ export default function DirectionsPanel({
   /** Başlangıç "Konumunuz" (elle seçilmemiş) ve cihaz konumu henüz yok. */
   const baslangicYok = !origin && !location.coords;
   const onizlemeIstasyonlar = routeStations.slice(0, ROTA_UZERI_ONIZLEME);
+  // Filtreler rota istasyonlarına da uygulanıyor (2026-10-18): liste filtre yüzünden
+  // boşsa nedeni söylenir ve tek dokunuşla temizlenir (`StationListPanel` deseni).
+  const filtreSayisi = useStationFilters(aktifFiltreSayisi);
+  const filtreleriTemizle = useStationFilters((s) => s.clearFilters);
   // Çekmece kapalıyken başlığın altında görünür: harita açıkken de süre/mesafe/varış elde.
   const rotaOzeti =
     destination && selected && !loading && !error
@@ -373,6 +385,7 @@ export default function DirectionsPanel({
                       formatDetourLabel(r.detour) +
                       (r.connectorMatch === 'match' ? ' · Aracına uygun' : '')
                     }
+                    onPress={() => istasyonAc(r.station)}
                     trailing={
                       <CircleButton
                         icon="plus"
@@ -385,6 +398,16 @@ export default function DirectionsPanel({
                   />
                 ))}
               </ListSection>
+            ) : filtreSayisi > 0 ? (
+              <View style={styles.filtreBos}>
+                <Text style={styles.bos}>Seçili filtrelerle eşleşen rota istasyonu yok.</Text>
+                <Button
+                  label="Filtreleri temizle"
+                  variant="destructive"
+                  onPress={filtreleriTemizle}
+                  style={styles.temizle}
+                />
+              </View>
             ) : (
               <Text style={styles.bos}>Rotanın kalanında istasyon görünmüyor.</Text>
             )}
@@ -431,5 +454,8 @@ const useStyles = makeStyles((c, t) => ({
   etiket: { ...t.footnote, color: c.brand, fontWeight: '600', marginTop: 2 },
   baslatButonu: { paddingHorizontal: spacing.xl },
   bos: { ...t.subheadline, textAlign: 'center', paddingVertical: spacing.lg },
+  filtreBos: { gap: spacing.sm, paddingBottom: spacing.lg },
+  // `Button` kendi `alignSelf: 'flex-start'`ını getiriyor; üst kabın `alignItems`'ı onu ezemez.
+  temizle: { alignSelf: 'center' },
   atif: { ...t.footnote, textAlign: 'center', marginTop: spacing.md },
 }));

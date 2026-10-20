@@ -12,8 +12,12 @@ import type { Coords } from '@/types';
  * - Pusuladan takibe dönüş (`heading` → `follow`) → merkez + KUZEY. Pusula
  *   aboneliği kapanınca harita son açıda kalıyordu; kullanıcı elle
  *   döndürmek zorunda kalıyordu (2026-10-01, kullanıcı bildirdi).
- * - Diğer her durumda yalnız merkez kayar (zoom ve açı değişmez; pusula
- *   modunda açıyı `PusulaTakibi` veriyor).
+ * - Pusula kipi SÜRERKEN (`heading` → `heading`) → dokunma: kamerayı
+ *   `PusulaTakibi` merkez + yönle TEK çağrıda taşıyor. Burada ayrıca yalnız
+ *   merkezli bir `animateCamera` gelince iki kısmi çağrı birbirini yarıda
+ *   kesiyordu (eksik alan haritanın animasyon ortası değerinden doluyor) ve
+ *   konum tuşu kullanıcıyı konumuna getiremiyordu (2026-10-18).
+ * - Diğer her durumda yalnız merkez kayar (zoom ve açı değişmez).
  */
 export function takipKamerasi(
   onceki: TrackingMode,
@@ -23,5 +27,6 @@ export function takipKamerasi(
   if (simdi === 'none' || !konum) return null;
   if (onceki === 'none') return null;
   if (onceki === 'heading' && simdi === 'follow') return { center: konum, heading: 0 };
+  if (onceki === 'heading' && simdi === 'heading') return null;
   return { center: konum };
 }

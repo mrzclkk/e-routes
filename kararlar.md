@@ -15,6 +15,9 @@ Kararlar"a taşınır ve gerekçesi yazılır. Karar değişirse eski satır sil
 
 ---
 
+> ⚠️ **ÖNEMLİ — Selim'in kararı bekleniyor (2026-10-16):** Rotalar ana yol yerine ara sokaklardan geçiyor; kök neden
+> OSM verisi. Seçenekler ve öneri: "Açık Sorular" → **S8**.
+
 ## Durum
 
 | Faz                                       | Durum                                                                                                                   | Sorumlu                                     |
@@ -43,33 +46,33 @@ Kararlar"a taşınır ve gerekçesi yazılır. Karar değişirse eski satır sil
 Dosya uzun; bir konuyu tümünü okumadan bulmak için. Başlıklar `## Alınan
 Kararlar — …` biçiminde, aşağıda kısaltıldı.
 
-| Konu                                                                                    | Bölüm                                                                                                                                                  |
-| --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Proje yönü, yığın (Firebase / Google Maps / RN Navigation seçimi)                       | "Proje yönü", "Faz 0", "Faz 1"                                                                                                                         |
-| Firebase, Auth, araç profili, `firestore.rules`                                         | "Faz 2 (servis)", "Faz 2 nasıl bağlandı"                                                                                                               |
-| Harita, konum izni akışı                                                                | "Faz 3"                                                                                                                                                |
-| Simülatör GPS sahte / `sim:tr` / kalıcı değil                                           | "`npm run sim:tr` — simülatör konumu kalıcı değil"                                                                                                     |
-| İstasyon sağlayıcı seçimi (TomTom birincil, OCM yedek), kota, misafir girişi            | "Faz 4", "Maliyet ve misafir girişi"                                                                                                                   |
-| İl/ilçe bölge araması, `provinceStations/{il}` Firestore önbelleği, tarama script'i     | "İl/ilçe bölge araması", "Ek — Firestore önbelleği"                                                                                                    |
-| **Tarama şişmesi (iller-arası kopya), `provinceForPoint`, il-atama filtresi**           | "İl-atama ve dedup — tarama şişmesi düzeltmesi"                                                                                                        |
-| **Harita / liste / rota'nın DB'den okuması, `stationRepository` + `stationStore`**      | "DB öncelikli istasyon verisi, okuma tarafı"                                                                                                           |
-| Puanlama servisi + istasyon detay + canlı doluluk                                       | "Faz 6 (servis)", "Faz 6 eki: adres ve canlı doluluk", "Faz 6 arayüzü"                                                                                 |
-| Rota hesaplama + rota koridoru istasyonları                                             | "Faz 7", "Faz 8" (+ arayüz bölümleri)                                                                                                                  |
-| Canlı konum / en yakın çekmecesi                                                        | "Faz 9", "Faz 9 arayüzü: çekmece + arama"                                                                                                              |
-| Hata yönetimi, EAS build, ikon/splash, marka rengi                                      | "Faz 10", "Logoya göre marka rengi", "2026-09-07 — değişiklik kayıtları"                                                                               |
-| Harita pin şekli + HPC/DC/AC soket filtreleri (+ 150 pin sınırı etkileşimi)             | "Harita filtreleri + pin/splash iterasyonu"                                                                                                            |
-| **Araç kataloğu + operatör fiyatları (Firestore referans koleksiyonları)**              | "Firestore referans koleksiyonları + arayüz cilası"                                                                                                    |
-| **İstasyon fiyatı neden "yaklaşık" ve operatör bazlı**                                  | ↳ "İstasyon fiyatı — neden operatör + tip ve neden yaklaşık"                                                                                           |
-| **Harita ölçeği / çekmece yüksekliği / `mapPadding`**                                   | ↳ "Harita ölçeği, çekmece yüksekliği, `mapPadding`"                                                                                                    |
-| **Rota başlangıç noktası seçimi, `usePlaceSearch`**                                     | ↳ "Rota — başlangıç noktası artık seçilebiliyor"                                                                                                       |
-| **Ekranlar arası bağlantı (haritada göster / rota oluştur)**                            | ↳ "Ekranlar arası bağlantı denetimi"                                                                                                                   |
-| **TomTom kredisinin bitmesi (403 InsufficientFunds)**                                   | ↳ "TomTom: günlük kota değil, kredi bitti"                                                                                                             |
-| **Rota hesabı Google'dan OSRM'e geçiş (Spec 2A), sessiz canlı rehber (Spec 2B)**        | ↳ "Rota-üzeri istasyon + canlı yol tarifi — routing sağlayıcı" (alt not) — ayrıntı `docs/superpowers/plans/2026-09-08-spec-2a-*.md` ve `-spec-2b-*.md` |
-| **App Store imzalama (90035), bundle kimliği `com.eroutes.app`, dSYM uyarıları**        | "App Store'a ilk yükleme: imzalama"                                                                                                                    |
-| **V2: sekmesiz tek ekran, alt sayfa, birleşik arama, kümeleme, dokunma geri bildirimi** | "2026-09-17 — V2: Apple Haritalar arayüzü" — ayrıntı `docs/superpowers/specs/2026-09-17-v2-*.md` ve `plans/2026-09-17-v2-*.md`                         |
-| Kim hangi klasöre dokunuyor                                                             | "Sahiplik — kim neye dokunuyor"                                                                                                                        |
-| Cevaplanmamış sorular (S3 anahtar kısıtlaması, S7 TomTom şartları)                      | "Açık Sorular"                                                                                                                                         |
-| **Şu an ne kaldı**                                                                      | "2026-09-07 — değişiklik kayıtları + sıradaki iş" → "Sıradaki iş"                                                                                      |
+| Konu                                                                                                                         | Bölüm                                                                                                                                                  |
+| ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Proje yönü, yığın (Firebase / Google Maps / RN Navigation seçimi)                                                            | "Proje yönü", "Faz 0", "Faz 1"                                                                                                                         |
+| Firebase, Auth, araç profili, `firestore.rules`                                                                              | "Faz 2 (servis)", "Faz 2 nasıl bağlandı"                                                                                                               |
+| Harita, konum izni akışı                                                                                                     | "Faz 3"                                                                                                                                                |
+| Simülatör GPS sahte / `sim:tr` / kalıcı değil                                                                                | "`npm run sim:tr` — simülatör konumu kalıcı değil"                                                                                                     |
+| İstasyon sağlayıcı seçimi (TomTom birincil, OCM yedek), kota, misafir girişi                                                 | "Faz 4", "Maliyet ve misafir girişi"                                                                                                                   |
+| İl/ilçe bölge araması, `provinceStations/{il}` Firestore önbelleği, tarama script'i                                          | "İl/ilçe bölge araması", "Ek — Firestore önbelleği"                                                                                                    |
+| **Tarama şişmesi (iller-arası kopya), `provinceForPoint`, il-atama filtresi**                                                | "İl-atama ve dedup — tarama şişmesi düzeltmesi"                                                                                                        |
+| **Harita / liste / rota'nın DB'den okuması, `stationRepository` + `stationStore`**                                           | "DB öncelikli istasyon verisi, okuma tarafı"                                                                                                           |
+| Puanlama servisi + istasyon detay + canlı doluluk                                                                            | "Faz 6 (servis)", "Faz 6 eki: adres ve canlı doluluk", "Faz 6 arayüzü"                                                                                 |
+| Rota hesaplama + rota koridoru istasyonları                                                                                  | "Faz 7", "Faz 8" (+ arayüz bölümleri)                                                                                                                  |
+| Canlı konum / en yakın çekmecesi                                                                                             | "Faz 9", "Faz 9 arayüzü: çekmece + arama"                                                                                                              |
+| Hata yönetimi, EAS build, ikon/splash, marka rengi                                                                           | "Faz 10", "Logoya göre marka rengi", "2026-09-07 — değişiklik kayıtları"                                                                               |
+| Harita pin şekli + HPC/DC/AC soket filtreleri (+ 150 pin sınırı etkileşimi)                                                  | "Harita filtreleri + pin/splash iterasyonu"                                                                                                            |
+| **Araç kataloğu + operatör fiyatları (Firestore referans koleksiyonları)**                                                   | "Firestore referans koleksiyonları + arayüz cilası"                                                                                                    |
+| **İstasyon fiyatı neden "yaklaşık" ve operatör bazlı**                                                                       | ↳ "İstasyon fiyatı — neden operatör + tip ve neden yaklaşık"                                                                                           |
+| **Harita ölçeği / çekmece yüksekliği / `mapPadding`**                                                                        | ↳ "Harita ölçeği, çekmece yüksekliği, `mapPadding`"                                                                                                    |
+| **Rota başlangıç noktası seçimi, `usePlaceSearch`**                                                                          | ↳ "Rota — başlangıç noktası artık seçilebiliyor"                                                                                                       |
+| **Ekranlar arası bağlantı (haritada göster / rota oluştur)**                                                                 | ↳ "Ekranlar arası bağlantı denetimi"                                                                                                                   |
+| **TomTom kredisinin bitmesi (403 InsufficientFunds)**                                                                        | ↳ "TomTom: günlük kota değil, kredi bitti"                                                                                                             |
+| **Rota hesabı Google'dan OSRM'e geçiş (Spec 2A), sessiz canlı rehber (Spec 2B)**                                             | ↳ "Rota-üzeri istasyon + canlı yol tarifi — routing sağlayıcı" (alt not) — ayrıntı `docs/superpowers/plans/2026-09-08-spec-2a-*.md` ve `-spec-2b-*.md` |
+| **App Store imzalama (90035), bundle kimliği `com.eroutes.app`, dSYM uyarıları**                                             | "App Store'a ilk yükleme: imzalama"                                                                                                                    |
+| **V2: sekmesiz tek ekran, alt sayfa, birleşik arama, kümeleme, dokunma geri bildirimi**                                      | "2026-09-17 — V2: Apple Haritalar arayüzü" — ayrıntı `docs/superpowers/specs/2026-09-17-v2-*.md` ve `plans/2026-09-17-v2-*.md`                         |
+| Kim hangi klasöre dokunuyor                                                                                                  | "Sahiplik — kim neye dokunuyor"                                                                                                                        |
+| ⚠️ **ÖNEMLİ: ara sokak rotaları — Selim'in kararı (S8)**, cevaplanmamış sorular (S3 anahtar kısıtlaması, S7 TomTom şartları) | "Açık Sorular"                                                                                                                                         |
+| **Şu an ne kaldı**                                                                                                           | "2026-09-07 — değişiklik kayıtları + sıradaki iş" → "Sıradaki iş"                                                                                      |
 
 ---
 
@@ -923,6 +926,17 @@ olmayan, sonradan doğan dosyalar:
 | `src/services/*`, `src/hooks/*`, `src/config/env.ts`, `package.json` (ölü kod temizliği)                                                                    | Selim / Mirza      | **Mirza**        | 2026-10-13 ölü kod ve güvenlik taraması: Selim (kullanıcı "gereksiz/ölü kod, güvenlik açığı olmasın" dedi) kullanılmayan servis/hook fonksiyonlarını sildi, `env.ts`'den ölü alanı kaldırdı, iki paketi çıkarıp güvenlik yamalarını işledi. Davranış değişmedi. Mirza'ya haber verilmeli. Ayrıntı: "2026-10-13 — Ölü kod ve güvenlik taraması".                                                                                                                                                      |
 | `package.json` (`overrides`, `expo.install.exclude`), Expo SDK 57.0.28 hizalaması                                                                           | Selim / Mirza      | **Mirza**        | 2026-10-13 güvenlik yamaları: Selim ("güvenlik açıkları yapılabilecek her şeyi yap") `@grpc/grpc-js` ve `uuid` için `overrides` ekledi, `expo`/`expo-constants`/`-glass-effect`/`-location`/`-navigation-bar`/`-splash-screen` SDK 57.0.28 setine çekti. Native modül sürümleri değişti: yeni `pod install` + derleme gerekir. Ayrıntı: "2026-10-13 — Dal temizliği ve güvenlik yamaları".                                                                                                           |
 | `src/theme/*`, `src/store/themeMode.ts` (yeni), 38 bileşen + 28 ekran + `RootNavigator` + `App.tsx` (koyu tema)                                             | Selim / Mirza      | **Selim**        | 2026-10-14 koyu tema: Selim (kullanıcı "hem iOS'ta hem Android'de koyu tema") yaptı; `src/store/themeMode.ts` Mirza'nın klasöründe, tek dosya. Ayrıntı: "2026-10-14 — Koyu tema".                                                                                                                                                                                                                                                                                                                    |
+| `utils/navGuide`, `utils/maneuver`, `ManeuverBanner`, `AccountScreen` (Google Gizlilik satırı)                                                              | Selim / Mirza      | **Mirza**        | 2026-10-16 "Selim'in yarım bıraktıkları": Mirza ara durağa yaklaşırken boş kalan manevra bandını düzeltti (`navGuide`/`maneuver`/`ManeuverBanner`) ve Hesap ekranına Google Gizlilik Politikası satırını ekledi (Selim'in 2026-10-11 notu: "benim dosyam ama dokunabilirsin"). Selim'e haber verilmeli. Ayrıntı: "2026-10-16 — Selim'in yarım bıraktıkları".                                                                                                                                         |
+| `screens/home/map/rotaEtiketi`, `sureBalonuAnahtari` ("Ana yol" etiketi)                                                                                    | Selim / Mirza      | **Mirza**        | 2026-10-16 "Ana yol önceliği": kart ve balon etiketine `anaYolOnerisi` eklendi (yalnız etiket metni + balon anahtarı). Selim'e haber verilmeli. Ayrıntı: "2026-10-16 — Ana yol önceliği".                                                                                                                                                                                                                                                                                                            |
+| `NavScreen`, `StationLayer`, `RouteLayer` (yorum)                                                                                                           | Selim / Mirza      | **Selim**        | 2026-10-18 koridor pin gruplama: Mirza (kullanıcı istedi) `NavScreen`e gerçek kamera zoom'u okumayı ve sayı rozetine dokununca yakınlaşmayı ekledi, iki katmanın yorumlarını güncelledi. Selim'e haber verilmeli. Ayrıntı: "2026-10-18 — Rota koridorunda sayı rozeti".                                                                                                                                                                                                                              |
+| `StationDetailContent`, `StationDetailScreen`, `StationPanel`, `HomeScreen`, `NavScreen` (Durağa ekle karosu)                                               | Selim / Mirza      | **Selim**        | 2026-10-18 istasyon kartında "Durağa ekle": Mirza (kullanıcı istedi) karta isteğe bağlı `durak` karosu ekledi, `HomeScreen`/`NavScreen` bağladı. Selim'e haber verilmeli. Ayrıntı: "2026-10-18 — İstasyon kartında Durağa ekle".                                                                                                                                                                                                                                                                     |
+| `MapChrome`, `HomeMap`, `takipKamerasi`, `utils/takipGorunumu` (yeni), `NavScreen` (konum tuşu, kontrol kapsülü)                                            | Selim / Mirza      | **Selim**        | 2026-10-18 konum tuşu iki dokunuş + sürüşte kapsül: Mirza (kullanıcı istedi) pusula takibini tek kamera çağrısına indirdi, konum tuşuna kayma denetimi ekledi, sürüşe harita modları/filtre tuşlarını koydu. Selim'e haber verilmeli. Ayrıntı: "2026-10-18 — Konum tuşu tek dokunuşta konuma döner".                                                                                                                                                                                                 |
+| `StationFiltersScreen`, `StationLayer`, `HomePanel`, `StationListPanel`, `CategoryPanel` (mesafe filtresi)                                                  | Selim / Mirza      | **Selim**        | 2026-10-18 "Yakındaki istasyon filtreleme (km)": Mirza (kullanıcı istedi) filtre sayfasına km çiplerini ekledi, dört yüzeye konumu geçirdi. Selim'e haber verilmeli. Ayrıntı: "2026-10-18 — Yakındaki istasyon filtreleme (km)".                                                                                                                                                                                                                                                                     |
+| `useRoutePlanner`, `DirectionsPanel`, `RouteStationsPanel`, `StationFiltersScreen`, `NavScreen` (filtreler rotada + Filtreleri temizle)                     | Selim / Mirza      | **Selim**        | 2026-10-18 filtreler rotada/sürüşte: Mirza (kullanıcı istedi) rota istasyonlarını kullanıcının filtreleriyle süzdü, boş listelere ve filtre sayfasına "Filtreleri temizle" koydu, "Sıfırla"yı kaldırdı. Selim'e haber verilmeli. Ayrıntı: "2026-10-18 — Filtreler rotada ve sürüşte de geçerli".                                                                                                                                                                                                     |
+| `StationFiltersScreen` (mesafe listesi), `StationListPanel`/`DirectionsPanel`/`RouteStationsPanel`/`NavScreen` (kırmızı Filtreleri temizle)                 | Selim / Mirza      | **Selim**        | 2026-10-18 km listesi + kırmızı düğme: Mirza (kullanıcı istedi) filtre sayfasına seçili km'deki istasyonların listesini, beş "Filtreleri temizle" düğmesine kırmızı (`destructive`) rengi ekledi. Selim'e haber verilmeli. Ayrıntı: "2026-10-18 — Seçili km'deki istasyon listesi".                                                                                                                                                                                                                  |
+| `QuickFindBar`, `MapChrome`, `NavScreen` (koyu cam), `utils/haritaCami` (yeni)                                                                              | Selim / Mirza      | **Selim**        | 2026-10-18 uyduda okunmayan çipler: Mirza (kullanıcı istedi) uydu/hibrit haritada yüzen cam kontrolleri koyu cam + açık yazı yaptı. Selim'e haber verilmeli. Ayrıntı: "2026-10-18 — Uydu haritada DC/HPC/AC çipleri okunmuyordu".                                                                                                                                                                                                                                                                    |
+| `DirectionsPanel`, `RouteStationsPanel`, `ActionTile`, `StationDetailContent` (ekran testi düzeltmeleri)                                                    | Selim / Mirza      | **Selim**        | 2026-10-18 ekran testi: Mirza (kullanıcı istedi) rota üzerindeki istasyon satırlarını dokunulur yaptı (`DirectionsPanel`, `RouteStationsPanel`) ve 4 karolu istasyon kartında etiket kırılmasın diye `ActionTile`'a `kompakt` kipi ekledi (`StationDetailContent` yalnız "Durağa ekle" varken açıyor). Selim'e haber verilmeli. Ayrıntı: "2026-10-18 — Tüm ekranlar gezildi: kayma/görünmeme/eksik taraması".                                                                                        |
+| `HomeMap`, `HomeScreen`, `utils/haritaCami`, `package.json` (`postinstall`), `scripts/yamaReactNativeMaps.js` (Android eşitleme)                            | Selim / Mirza      | **Selim**        | 2026-10-18 Android = iOS: Mirza (kullanıcı istedi) koyu uydu camını Android'e de açtı (`haritaCamiKoyu` artık platform almıyor) ve sürüşten dönüşte Android ana haritasını baştan kuruyor (`HomeMap surum`, `HomeScreen` `haritaSurumu`). Ortak dosya `package.json`: yeni `postinstall` (react-native-maps Android yaması), Selim'in bir `npm install` çalıştırması yeter. Selim'e haber verilmeli. Ayrıntı: "2026-10-18 — Android, iOS ile eşitlendi".                                             |
 
 Hatırlatma: `src/types/` tiplerini **Mirza tanımlar**, Selim sadece kullanır.
 
@@ -1224,7 +1238,7 @@ Selim yeni bir Mirza maddesi yaptıkça oraya eklenir.
 Sırayla numaralı; cevaplanan soru "Alınan Kararlar"a taşınır. Numaralar
 sabit kalıyor: S1 ve S2 "Proje yönü" tablosuna, S6 "Faz 2 nasıl bağlandı"
 bölümüne, S3 ve S5 ise "Maliyet ve misafir girişi" tablosuna taşındı. Bilgi
-notu olan S4 dışında açık soru kalmadı.
+notu olan S4 dışında açık soru kalmadı. **S8 (2026-10-16) açık — ÖNEMLİ, karar Selim'in.**
 
 ### S7 — TomTom verisi Google haritasında gösterilebilir mi? (Mirza'ya)
 
@@ -1342,6 +1356,42 @@ periyodik yeniden taranan bir önbellek) açıkça kapsayan bir ticari/lisans
 görüşmesi gerekiyor — bu bir geliştirici forumu sorusu değil, satış/lisans
 ekibiyle konuşulacak bir konu. **Ticari (App Store) yayına çıkmadan önce
 netleşmeli.**
+
+### S8 — ⚠️ ÖNEMLİ: Rota ana yol yerine ara sokaklardan geçiyor — ne yapılacak? (Selim'e — karar Selim'in)
+
+**Durum:** Mirza telefonda iki kez gösterdi (Loca → Oncharge, Serdivan): ortada düz bir ana cadde varken rota
+`182. Sokak`, `233. Sokak`… gibi ara sokaklardan gidiyor. "Önceliğimiz ana yollar; sadece Sakarya değil her yer için."
+
+**Kök neden (ölçüldü):** OSM verisi. Üniversite Caddesi `vehicle=destination` etiketli (2013'ten beri); OSRM kısıtlı
+yoldan geçişe izin vermiyor. Caddenin ana parçaları kampüs DIŞINDA → büyük olasılıkla etiket hatası. Kısıt kalksa rota
+2,6 km / 6,0 dk yerine **2,0 km / 3,8 dk, Üniversite Caddesi üzerinden** olurdu. Türkiye genelinde aynı türden 39 ana
+yol parçasında geçiş engelleniyor (Ankara 12, Sakarya 6, İzmir 5, İstanbul 4…), ayrıca `access=no` ve "yapım hâlinde"
+etiketli yüzlerce parça var. Ayrıntı: "2026-10-16 — Ara sokaklara sapmanın asıl nedeni" kaydı ve
+[`docs/osrm-ana-yol/osm-kisitli-ana-yollar.md`](docs/osrm-ana-yol/osm-kisitli-ana-yollar.md) (+ CSV liste).
+
+**Uygulama kodu bunu düzeltemez:** rotayı OSRM üretir; istemci yalnız OSRM'in verdiği rotalar arasından seçebilir.
+İstemci tarafında ana yolu bulmanın üç yolu ölçüldü, hiçbiri işe yaramadı.
+
+**Selim'in karar vermesi gerekenler:**
+
+1. **OSM düzeltmesi:** Üniversite Caddesi'ndeki (way 215584327, 215586082, 1485707783/84) `vehicle=destination`
+   kaldırılsın mı? Önce yerinde levha kontrolü ("yalnız … gidenler" / "yetkili araç" var mı). Kim bakacak, kimin OSM
+   hesabıyla düzenlenecek? (Herkese açık düzenleme; Claude yapmaz.)
+2. **Cihat:** OSRM sunucusunun OSM verisini güncellemesi ve düzenli (ör. haftalık) güncellemeye bağlaması istensin mi,
+   kim konuşacak? Güncellenmezse OSM düzeltmesi rotaya hiç yansımaz; sunucu verisinin tarihi bilinmiyor.
+3. **Türkiye listesi:** CSV'deki kısıtlı/yapım hâlinde ana yollar gözden geçirilsin mi, hangi illerden başlanmalı?
+   (Hepsi hata değil: Cumhurbaşkanlığı Bulvarı, kampüs/askerî alanlar gerçek kısıt.)
+4. **İstemci "ana yol önceliği"** (`mirza/ana-yol-onceligi` dalı, `main`'e ALINMADI): en hızlı rota arayol ağırlıklıysa
+   makul bir ana yol alternatifini varsayılan seçiyor, "Ana yol" etiketiyle. Bu rotayı düzeltmez; örneklemde
+   alternatifli rotaların ~%14'ünde varsayılanı değiştiriyor (medyan +%7 süre, en fazla +1,8 km). `main`'e alınsın mı?
+5. **Sunucu ağırlık yaması** (konut/servis yollarına ağırlık cezası, süre aynı kalır —
+   [`docs/osrm-ana-yol/README.md`](docs/osrm-ana-yol/README.md)): Cihat'a önerilsin mi? Kısıtlı yolları AÇMAZ; yalnız açık
+   ana yolların seçilmediği durumlar için. Denenmedi; yerelde doğrulamak OSRM kurulumu + Türkiye verisi indirmeyi gerektirir.
+6. **Rotayı sürükleyerek şekillendirme** (Google Maps gibi, kullanıcı ana yola çeker): harita katmanı (Selim'in
+   klasörleri), büyük iş. Yapılsın mı, ertelensin mi?
+
+**Önerilen sıra (bağlayıcı değil, Mirza oturumu):** 1 + 2 önce (asıl çözüm bunlar); 4 ayrıca değerlendirilebilir;
+5 Cihat'a "isteğe bağlı" diye iletilir; 6 ertelenir.
 
 ### S4 — Faz 0 sürecinde oluşan yan etki (bilgi)
 
@@ -4337,11 +4387,35 @@ Faz 0–1 planı: [`docs/superpowers/plans/2026-09-24-android-faz-0-1-ilk-calist
 
 **SHA-1 listesi** (Maps Android anahtarının kısıtı; SHA-1 gizli değildir):
 
-| Anahtar            | SHA-1                                                                       | Çıkarıldığı tarih | Cloud Console'da anahtara eklendi mi? |
-| ------------------ | --------------------------------------------------------------------------- | ----------------- | ------------------------------------- |
-| Debug (prebuild)   | `5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25`               | 2026-09-25        | **evet** — 2026-09-29 (Mirza)         |
-| Upload             | `9A:6F:33:0F:AD:3B:FD:EC:7A:99:33:58:81:FC:44:7E:33:50:AA:AE`               | 2026-09-29        | **evet** — 2026-09-29 (Mirza)         |
-| Play imza anahtarı | _(ilk dahili test yüklemesinden sonra — Play Console → Uygulama bütünlüğü)_ |                   |                                       |
+| Anahtar            | SHA-1                                                         | Çıkarıldığı tarih | Cloud Console'da anahtara eklendi mi? |
+| ------------------ | ------------------------------------------------------------- | ----------------- | ------------------------------------- |
+| Debug (prebuild)   | `5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25` | 2026-09-25        | **evet** — 2026-09-29 (Mirza)         |
+| Upload             | `9A:6F:33:0F:AD:3B:FD:EC:7A:99:33:58:81:FC:44:7E:33:50:AA:AE` | 2026-09-29        | **evet** — 2026-09-29 (Mirza)         |
+| Play imza anahtarı | `1D:27:9B:4E:DE:D3:5D:42:92:DF:9C:89:A5:D4:19:4E:A7:ED:F2:AE` | 2026-10-20        | **evet** — 2026-10-20 (Mirza)         |
+
+**Play'den kurulan sürümde harita boştu (2026-10-20):** dahili test paketi
+Play'in kendi imzalama anahtarıyla dağıtılıyor; bu SHA-1 listede yoktu.
+Cloud Console'da `maps-android` anahtarına eklenip yaklaşık 10 dakika sonra
+harita çizildi (telefonda doğrulandı). Tuzaklar: Play'in "Yükleme anahtarı"
+(`9A:6F:…`, bizim keystore) ile "Uygulama imzalama anahtarı" (`1D:27:…`) ayrı
+değerlerdir — Maps için ikincisi gerekir; ilkini kopyalamak işe yaramaz.
+Play Console'da bu sertifikalar "Uygulama imzalama" sayfasında;
+"Uygulama bütünlüğü" sayfası ayarların taşındığını söylüyor ve "Otomatik koruma →
+Yönet" bir destek formuna çıkar (oraya değil).
+
+### Selim'e devir — Play mağaza görselleri, formlar, kapalı test (2026-10-20)
+
+Mirza Play tarafını dahili teste kadar getirdi (uygulama oluşturuldu, `.aab` yüklendi,
+harita Play'den kurulan sürümde doğrulandı), mağaza görsellerini üretti ve Play
+formlarının bir kısmını doldurdu. **Kalan Play formları, kapalı test (12 kişi × 14 gün)
+ve üretim başvurusu artık Selim'in görevi** (`mirza-devir-notu-2026-10-07.md`'deki
+"Play yayını Mirza'da" maddesi bununla devredildi). Hazır görseller
+`docs/play-magaza-gorselleri/`, tüm ayrıntı ve form cevapları
+[`docs/selim-devir-notu-2026-10-20.md`](docs/selim-devir-notu-2026-10-20.md). Veri
+güvenliği formu `eroute.tr/hesap-silme` (hâlâ 404) yayına girene kadar tamamlanamaz:
+[`docs/hesap-silme-sayfasi-2026-10-20.md`](docs/hesap-silme-sayfasi-2026-10-20.md).
+**Selim'in Play Console'a kullanıcı olarak davet edilmesi (Mirza) bunun ön koşulu.**
+**→ Devralındı (Selim, 2026-10-20):** davet kabul edildi; Veri güvenliği taslağı ve `eroute.tr/hesap-silme` yapıldı — bkz. "2026-10-20 — Play Veri güvenliği taslağı ve landing tamamlama" (dosyanın sonu).
 
 ## 2026-09-25 — Android: Google "Konum Doğruluğu" penceresi döngüsü (Selim, Mirza'nın katmanı)
 
@@ -4703,6 +4777,12 @@ Taslak: [`docs/play-veri-guvenligi-2026-09-28.md`](docs/play-veri-guvenligi-2026
 Performance Data, Product Interaction, Device ID, Other Data Types beyan ediyor; App Store Connect App Privacy
 cevabı (2026-09-15) "Diagnostics / Usage Data / Device ID: Hayır" diyor. Apple SDK verisinin de beyanını
 istiyor → bir sonraki iOS gönderiminden önce düzeltilmeli (Mirza; devir notunda).
+
+**✅ Düzeltildi (2026-09-29, Mirza).** App Privacy canlıda 5 türden 11 türe çıkarıldı: Google Maps SDK
+manifestosundan Device ID, Product Interaction, Crash Data, Performance Data, Other Data Types; ayrıca hiç
+girilmemiş Search History ve araç bilgileri. App Store Connect'te build'siz yayınlandı (anında canlı).
+Ayrıntı ve canlı tablo: [`docs/app-store-connect-2026-09-15.md`](docs/app-store-connect-2026-09-15.md) →
+"Güncelleme 2026-09-29". Commit `3bbfeed`, `main`'de (`a9421e5`).
 
 **Tuzak:** gizlilik/veri beyanı yazarken yalnız kendi kodumuza değil, gömülü SDK'ların beyanına da bak — Play
 ("SDK'ların topladığı dahil") ve Apple (gizlilik manifestoları) ikisi de sayıyor.
@@ -6198,6 +6278,23 @@ Senin katmanındaki dosyalara üç iş dokundu (hepsi `main`'de, ayrıntılar yu
 
 Ölü `LegalLinks` bileşenini sildim (senin 10 Ekim notun). Onunla birlikte `GOOGLE_GIZLILIK_URL` sabitini (`src/components/LegalLinks.tsx`) kullanan yer kalmadı; sabiti bıraktım. Aynı dosyadaki yoruma göre Google Maps Platform Hizmet Şartları §3.2.2(a) kullanıcıya İKİ metnin de bildirilmesini istiyor, ama Hesap ekranı (`AccountScreen`) yalnız "Google Haritalar Ek Hizmet Şartları"na bağlantı veriyor, Google Gizlilik Politikası'na vermiyor. **Karar ve iş sende:** ya Hesap ekranına ikinci bağlantıyı ekle, ya da gerekmediğine karar verip sabiti (ve `components/index.ts` dışa aktarımını) sil. Benim dosyam ama bu iş için dokunabilirsin.
 
+## 2026-10-11 — App Store Connect durumu ve 1.1.1 arşivi (Mirza, kullanıcı istedi)
+
+**Mağaza durumu (App Store Connect'ten okundu, 2026-10-11):** yayında **1.1.0 (7)** (6 Ekim'de yüklendi, repoya HİÇ yansımamıştı: repoda 1.0.0 / build 6 yazıyordu). TestFlight yüklemeleri: 1.1.0 (7), 1.0.0 (6), 1.0.0 (5), 1.0.0 (4) iki kez "Failed" (eksik `NSMotionUsageDescription`, bkz. önceki kayıt). **1.1.1 "Prepare for Submission" taslağı açık**; build bağlı DEĞİL, "What's New" boş, ekran görüntüleri (7/10) devralınmış, review bilgisi/demo hesap dolu, yayın "otomatik, herkese anında".
+
+**Build numarası:** 1.1.0 (7) zaten var; Apple farklı sürümde aynı numarayı kabul eder ama TestFlight'ta karışmasın diye 1.1.1 için **8** seçildi (`app.config.ts` `buildNumber: '8'`). Android `versionCode` 2 (Play'e hiç yüklenmediyse 1 de olurdu; yükseltilmesi zararsız).
+
+**Arşiv (2026-10-11):** `npm run prebuild:ios:release` + `pod install` + `xcodebuild … archive` → `build/ERoute-1.1.1-8.xcarchive` (160 MB, gitignore'da). Doğrulama: `ARCHIVE SUCCEEDED`; Info.plist sürüm 1.1.1, build 8, `NSLocalNetworkUsageDescription` yok, `ITSAppUsesNonExemptEncryption=false`; `main.jsbundle` gömülü; bundle `com.eroutes.app`, takım `2U56CW5JDG`. Arşivdeki imza "Apple Development" (otomatik imzada beklenen); Apple Distribution imzası dışa aktarma/yükleme sırasında atılır. `build/ExportOptions.plist` (app-store-connect, upload) hazır.
+
+~~**YÜKLEME YAPILMADI** (Mirza'nın Apple hesabı ister). Yol: `open build/ERoute-1.1.1-8.xcarchive` → Organizer → Distribute App → App Store Connect → Upload; ya da `xcodebuild -exportArchive -archivePath build/ERoute-1.1.1-8.xcarchive -exportOptionsPlist build/ExportOptions.plist -exportPath build/export-8 -allowProvisioningUpdates`. Sonra: build işlenince 1.1.1 sayfasında seç, "What's New" yaz, "Add for Review".~~ — **Yanlış, düzeltildi (2026-10-15):** bu satır yüklemeden ÖNCE yazılmıştı ve yükleme sonra yapıldığı hâlde güncellenmemişti.
+
+**Gerçek durum — build 8 YÜKLENDİ (2026-10-11 00:43 yerel saat).** Kaynak: Xcode dağıtım günlükleri (`/var/folders/…/T/ERoute_2026-10-11_00-42-07.722.xcdistributionlogs`; geçici klasör, silinebilir). Sürüm 1.1.1, build 8, `app-store-connect` / `upload` seçenekleriyle: `UPLOAD SUCCEEDED with no errors`, Delivery UUID `3d9478d0-d1ae-4bbc-8637-a50b44905e44`, 24,6 MB, uyarı listesi boş. 00:38'de 1.1.1 (7) yüklemesi de başarılı görünüyor (Delivery `2ab086a0-1b95-4ce4-9751-3183b44d1c2d`).
+
+- **Yüklenen arşiv 13 Ekim değişikliklerinden ÖNCEKİdir.** Selim'in sürüş konum tuşu / iOS kamera takibi düzeltmesi, ölü kod temizliği ve Expo SDK 57.0.28 hizalaması build 8'de YOK.
+- **2026-10-15'te `main`'den 1.1.1 (8) arşivi yeniden alındı** (`ARCHIVE SUCCEEDED`, `main.jsbundle` içinde `surusKamerasi` var) ama sürüm + build numarası yüklenmiş olanla aynı → Apple reddeder, **yüklenmemeli**. Yüklenen arşiv yerelde `build/ERoute-1.1.1-8-ESKI-13-Ekim-oncesi.xcarchive` adıyla duruyor.
+- **Selim'in değişikliklerini göndermek için** `app.config.ts` → `buildNumber: '9'`, `npm run prebuild:ios:release` + `pod install` + yeniden arşiv gerekir. 1.1.1 henüz incelemeye gönderilmediyse build 9 aynı sürümde seçilir; gönderildiyse 1.1.2'ye kalır.
+- **Bilinmiyor:** App Store Connect'te build 8'in işlenip işlenmediği, 1.1.1'e bağlanıp bağlanmadığı, "What's New"un yazılıp yazılmadığı, incelemeye gönderilip gönderilmediği. 11 Ekim'den sonra App Store Connect okunmadı.
+
 ## 2026-10-13 — Sürüş ekranı: konum tuşu ilk dokunuşta çalışmıyordu, kamera konumu takip etmiyordu, gece listesi beyazdı (Selim, kullanıcı bildirdi)
 
 **Bildirilen:** (1) Gece sürüşünde çekmecedeki istasyon listesi koyu zeminde beyaz kart olarak çiziliyor. (2) Sürüş ekranında "konumuma dön" ilk dokunuşta çalışmıyor, ikincide çalışıyor. (3) Ana ekrandaki konum tuşunun davranışı (ilk dokunuş telefonun baktığı yön, ikinci dokunuş kuzeye kilit) sürüş ekranına da konsun.
@@ -6304,3 +6401,420 @@ Senin katmanındaki dosyalara üç iş dokundu (hepsi `main`'de, ayrıntılar yu
 **Bilinen sınırlar:** açık tema seçiliyken telefon koyuysa uygulama açık kalır (bilerek). Koyu seçili kullanıcıda uygulama açılırken tercih async okunduğu için ilk karede kısa süre açık zemin görünebilir (açılış animasyonu zaten açık). Android debug derlemesinde native splash'ten sonra birkaç siyah kare var — açık temada da var (JS paketi yüklenirken), koyu temadan değil; release'te doğrulanmadı. Kümeler (`ClusterMarker`) arayüzden tetiklenip görülmedi; renkleri token düzeyinde doğrulandı. Gerçek cihaz ve release derlemesi denenmedi.
 
 **Mirza'ya not:** yeni ekran/bileşende `colors`/`type`'ı modül düzeyinde import etme (`tests/temaKurali.test.ts` kırmızı olur); `makeStyles`/`useColors` kullan. Dolgu için `brandFill`/`dangerFill`, koyu yüzey için `inkSurface`.
+
+### Ek — 2026-10-20: `main` ile birleştirme ve iki düzeltme (Selim)
+
+Dal 14 Ekim'den beri `main`'in 62 commit gerisindeydi; birleştirmede 12 dosyada çakışma çıktı (Mirza'nın filtre,
+uydu camı, Durağa ekle, rota rozeti, Android eşitleme işleri). Hepsi iki tarafı koruyarak çözüldü; Mirza'nın yeni
+stilleri `makeStyles`'a taşındı (`ActionTile` `kompakt`, panellerdeki `filtreBos`/`temizle`, `MapChrome`/`QuickFindBar`
+`…Koyu` stilleri, `RootNavigator` `FORM_SHEET_FILTRE`), `StationFiltersScreen`'deki yeni `YakinListe` temaya bağlandı.
+Uydu/hibrit koyu cam (`haritaCamiKoyu`) koyu temayla birlikte çalışır; standart harita koyu temada yine koyu stil.
+
+- **Bilinen sınır kapandı:** koyu seçili kullanıcı açılışta ilk karede açık zemin görmüyor — `useThemeHydrated`
+  (`themeMode.ts`), `App` ağacı ve açılış animasyonu tercih okunana kadar bekliyor.
+- **Perde yeniden kurulumda da:** Mirza'nın "sürüşten dönünce ana harita baştan kurulur" (`HomeMap key={surum}`)
+  işiyle birlikte `HaritaPerdesi` yalnız ilk açılışta çalışıyordu; koyu temada dönüşte harita bej parlayabilirdi.
+  `useHaritaYuklendi(anahtar)` artık kurulum anahtarına göre yeniden kapanıyor.
+- Ayrı kalan değişiklik: `HomeContext.ODAK_ZOOM` 15 → 11,5 commit'lenmemiş bir denemeydi, kullanıcı isteğiyle geri alındı (15).
+
+## 2026-10-16 — Selim'in yarım bıraktıkları (1.1.2 hazırlığı) (Mirza, kullanıcı istedi)
+
+Kaynak: Selim'in 2026-10-01 kod incelemesinin "düzeltilmedi / dokunulmayan küçükler" listesi, 2026-10-11 ve 2026-10-13 notları. Hepsi `mirza/surum-1-1-2` dalında, iş başına ayrı commit. Dört kapı temiz (typecheck, lint, format:check, test 568).
+
+| #   | Konu                                                         | Karar / sonuç                                                                                                                                                                                                                                                                                                                                                           |
+| --- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A1  | `NavScreen` kamera effect yorumu                             | "Kip bağımlılıkta yok, tuşa basınca effect ayrıca çalışmaz" yanlıştı: `kameraYonu` kipe bağlı, `heading` ↔ `follow` geçişinde effect bir kez daha çalışıyor. Zararsız (iki çağrı AYNI hedefi taşıyor); yorum düzeltildi, kod aynı.                                                                                                                                      |
+| A2  | Tanınmayan soket (`other`, ör. CCS1) AC sayılıyordu          | `stationMatchesTier` / `stationTiers` artık `other`'ı ne AC ne DC sayıyor; türü bilinen soket yoksa istasyon her filtreye uyar (soketsizle aynı kural), etiket akım tipinden türer. Karışık istasyonda karar yalnız bilinen soketlere göre. Test: `tests/stationFilters.test.ts`.                                                                                       |
+| A3  | Çevrimdışıyken puan gönder/sil düğmesi sonsuza dek dönüyordu | `setDoc`/`deleteDoc` sunucu onayını bekleyip çözülmüyor. `src/services/writeTimeout.ts` → `withWriteTimeout` (10 sn), `deadline-exceeded` ile reddeder; `toUserMessage` bunu zaten "İnternete ulaşılamıyor…"a çeviriyor. **Yazma İPTAL EDİLMEZ**: kuyruktaki puan bağlantı gelince yine gider (belge kimliği uid olduğundan idempotent).                                |
+| A4  | Ara durağa yaklaşırken manevra bandı boş kalıyordu           | OSRM her bacağı `arrive` ile bitirip yenisini `depart` ile açıyor; `manevra()` her `arrive`'ı varış sayıp `null` dönüyordu. Artık yalnız rotanın SON adımındaki `arrive` `null` (→ `phase: 'arrived'`); ara durakta banner "N m sonra durak" / "Şimdi durak" der, ardındaki `depart` "sonra ..." satırına yön uydurmaz. `yonMetni(modifier, type)`: `arrive` → "durak". |
+| A5  | `invalidateProvince` hiçbir yerden çağrılmıyordu             | Silindi (+ `store/index.ts` dışa aktarımı, iki testten biri; diğeri `resetStationStore` ile aynı korumayı sınıyor).                                                                                                                                                                                                                                                     |
+| B2  | Google Gizlilik Politikası bağlantısı                        | Hesap ekranına "Google Gizlilik Politikası" satırı eklendi (`GOOGLE_GIZLILIK_URL`); Maps şartları §3.2.2(a) iki metni de ister. İki adres 200 döndü. Sabit artık kullanılıyor, silinmedi.                                                                                                                                                                               |
+
+**Doğrulama (2026-10-16, Android emülatörü, Pixel 9 API 36, Release, `docs/android-test-yardimcilari/drive.py` ile):**
+
+- **A4:** solarşarj'ı ara durak yapıp (Serdivan, 4,2 km, iki bacak) sürüldü. Durağa girişte "sonra durak — 355. Sokak" (ardındaki satır), ardından ana satır "202 m sonra durak" → … → "38 m sonra durak" → "Şimdi durak", geçince sıradaki gerçek manevra ("88 m sonra sola"). Düzeltmeden önce son dönüşten durağa kadar banner BOŞTU.
+- **B2:** Hesap ekranında "Google Gizlilik Politikası" satırı görünüyor; dokununca tarayıcı açılıyor (emülatörde Chrome ilk-kurulum ekranı, bilinen durum), geri tuşu uygulamaya dönüyor.
+- **A1, A5:** yorum / ölü kod, davranış değişmedi. **A2, A3:** yalnız birim testle doğrulandı (cihazda değil).
+- **iOS'ta hiçbir şey cihazda doğrulanmadı** (simülatör paneli çalışmıyor, bkz. Tuzaklar).
+
+**Çıkmaz/yan yoldaki duraklar — ÇÖZÜLDÜ (aynı gün).** Durak bir yan yolun ucundaysa (benzin istasyonu otoparkı, çıkmaz sokak) ya da rota kendi üstünden geçiyorsa (Agora rotasında Çark Caddesi gidişte ve dönüşte AYNI yol) bir konum iki ilerlemeye de uyuyordu; `projectOntoPolyline` hafızasız "en yakın segment" seçtiği için ilerleme gidiş ↔ dönüş bacağı arasında sıçrıyor, sürüş ekranı durağa son ~100 m'de çıkış manevrasını gösteriyordu.
+
+- **Çözüm:** `projectOntoPolylineNear(point, polyline, cumulative, hintMeters)` (`utils/geo.ts`): en yakından `PROJEKSIYON_ADAY_PAYI_M` = 5 m içindeki bütün segmentler aday; aralarından SON bilinen ilerlemeye en yakın olan seçilir, geride kalan 2 kat cezalı (eşitlikte ileri: uçtan dönen sürücü dönüş bacağına geçer, gecikme ≤ ~3 × uca kalan mesafe). İpucu yalnız adaylar arasında eşitliği bozar; konum gerçekten tek yere yakınsa (ışınlanma, yeniden hesap, tünel çıkışı) ipucu ezilir. `perpendicularMeters` ipucundan bağımsız gerçek en yakın mesafe: rotadan çıkma kararı değişmedi.
+- **Bağlantı:** `progressOnRoute(..., hintMeters)`; `useNavGuide` son ilerlemeyi `{route, progress}` durumunda tutuyor (render'da `ref` yasak, varış/oturma mandalları gibi koşullu `setState`; ipucu = sonucun kendisi olunca kararlı, en çok bir ek render). Rota değişince (yeniden hesaplama) ipucu yok sayılır. Başka çağıran yok (`remainingWaypoints`, koridor taraması ipucusuz kaldı).
+- **Gerçek geometride ölçüm** (Agora rotası, 8,2 km, 2 bacak): ilerleme geri sıçraması eski izdüşümde 10 m adımla **126**, 30 m adımla **42**; yenisinde **0**.
+- **Emülatör (Release, Agora durağı):** durağa giriş, "sonra durak — 611. Sokak", "Şimdi durak" ve çıkış kesintisiz, çıkış manevrası durağın ÖNÜNE geçmiyor; çıkıştan varışa kalan mesafe örneklerde hiç artmadı (3300 → 1800 m, 60 örnek). 30 m/s'de bir kez 2,8 → 3,1 km tutarsız örnek görüldü, 12 m/s'de ve gerçek geometride yeniden üretilemedi (emülatör konum akışı/örnekleme; algoritma değil).
+- **Test:** `tests/projeksiyonIpucu.test.ts` (8).
+- **Bilinen küçük bedel:** köşede, geride kalan segmentin ucu da aday olduğundan ilerleme en fazla ~5 m geri kalabilir; bir sonraki okumada düzelir.
+
+**Yapılmadı:**
+
+- **B1** (il balonlarında kategori filtresi sayıyı etkilemiyor): ürün kararı, 1.1.2'ye alınmadı.
+- **Aynı çevrimdışı askıda kalma** başka iki yazmada da var, dokunulmadı: `contentSafety.blockUser` (`setDoc`) ve `users.updateUserProfile` (`updateDoc`). A3'teki `withWriteTimeout` oraya da takılabilir.
+- Sürüm 1.1.2 / build 9 yükseltmesi ve yeni arşiv: ayrı iş.
+
+**Tuzaklar (bu turda bulundu):**
+
+- **Xcode 27.1'de `Simulator.app` yok** ve Claude'un simülatör paneli (`mcp__Claude_Code_iOS_Simulator__control`) CoreSimulator'u yükleyemiyor ("couldn't be loaded because its executable couldn't be located"). `xcrun simctl` ve `expo run:ios` çalışıyor (derle, kur, aç, `simctl io screenshot`); **dokunma/kaydırma yapılamıyor.** iOS'ta etkileşimli test için telefon ya da çalışan bir panel gerekir.
+- **`expo prebuild --clean --platform android` `android/local.properties`'i siliyor** → derleme "SDK location not found" der. Çözüm: `export ANDROID_HOME=$HOME/Library/Android/sdk`. `expo run:android --device` AVD **adını** ister (`Pixel_9_API_36`), `emulator-5554` değil.
+- **Yalnızca hesapsız doğrulama:** `drive.py`'ye verilen hedef koordinatı istasyonun kendisi değilse varış bayrağıyla mavi nokta arasında ~100 m fark görünür; uygulama hatası değil (test girdisi).
+
+**Selim'e haber:** `utils/geo` (yeni `projectOntoPolylineNear`), `hooks/useNavGuide`, `utils/navGuide`, `utils/maneuver`, `ManeuverBanner`, `AccountScreen` (Sahiplik satırı eklendi), `store/stationFilters`, `services/ratings`, `types/nav` dokunuldu.
+
+## 2026-10-16 — Ana yol önceliği (Mirza, kullanıcı bildirdi)
+
+**Bildirilen:** iPhone'da yol tarifi ana yolu değil `182. Sokak` gibi arayolları gösteriyor (7 dk · 2,6 km). "1. öncelik anayollar, arayollar değil; bu tür rotaları kontrol et."
+
+**Kök neden:** OSRM varsayılan araba profili yalnız **süreye** bakıyor (`alternatives=3`, süreye göre sıralı, ilki seçili). Yoğun mahallede sokaktan (25 km/s) geçen kısa rota, ana caddeden (ışıklar, dönüş cezaları) geçenden birkaç sn hızlı çıkınca "en hızlı" oluyor.
+
+**Ölçüm** (150 rastgele Serdivan–Adapazarı rotası, 1,5–6 km kuş uçuşu, kendi OSRM sunucumuz; aracı: `docs/osrm-ana-yol/olc.py`):
+
+- En hızlı rotanın **arayol payı** (adımların ortalama hızı ≤ 30 km/s): %0–10: 61 · %10–25: 43 · %25–40: 18 · %40–60: 14 · %60–100: 14 çift. Yani **~%19'unda (28/150) en hızlı rota %40+ arayol.**
+- Bu 28 çiftin **16–17'sinde OSRM HİÇ alternatif döndürmüyor** (örneklemde 150 çiftin 70'inde tek rota var). İstemci yalnız OSRM'in verdiği rotalar arasından seçebilir.
+- Alternatifi olan 80 çiftte seçilen ana yol rotası: **medyan +%9 süre** (en fazla ×1,32), medyan **~700 m daha az arayol**, medyan ×1,39 mesafe (en fazla ×2,17 — şehir içi dolambaç, EV menzili için sınır konuldu).
+
+**Yol sınıfı nasıl bilinir:** OSRM yol sınıfını vermiyor ama profil hızı sınıfı belli ediyor (konut/servis 25, üçüncül 40, ikincil 55, birincil 65, trunk 85 km/s). `annotations=speed` ile ölçülen gerçek sınıfa karşı, **mevcut `steps`'in ortalama hızı** rota uzunluğunun ortalama **%0,8**'i kadar şaşıyor (medyan %0,1; 263 rota) ve alternatifli 80 çiftin 72'sinde aynı rotayı seçiyor. Yol ADINDAN ("Sokak") çıkarmak %15 şaşıyordu → kullanılmadı. Ek veri çekmediği için yük artmıyor (`annotations` uzun rotada MB'lar tutardı).
+
+**Yapılan (`src/services/anaYol.ts`):**
+
+- `computeRoutes` her rota için `arayolMetre` hesaplıyor (adım hızı ≤ `ARAYOL_HIZ_ESIGI_KMH` = 30 km/s olanların uzunluğu).
+- `anaYolIndeksi`: en hızlı hariç alternatifler arasından, süre ≤ en hızlı × 1,4 ve mesafe ≤ × 2,5 olanlardan arayolu EN AZ olanı seçer; yalnız kazanç ≥ max(250 m, en hızlının arayolunun %30'u) ise. Aksi hâlde en hızlı kalır (küçük farklarda kullanıcının alıştığı rota bozulmaz). Seçilen rota `anaYolOnerisi: true` alır.
+- `useRoutes.search` varsayılan olarak ana yol önerisini (yoksa en hızlıyı) seçer. **Sıralama süreye göre kalır, "en hızlı = route-0" sözleşmesi bozulmadı.** Kullanıcı kartlardan en hızlıyı seçebilir.
+- Etiket: kart "Ana yol · Çark Caddesi üzerinden" / "En hızlı · 182. Sokak üzerinden"; balon yol adı (yoksa "Ana yol"). Yeniden hesap (sapma) de aynı yoldan geçtiği için sürüşte de geçerli.
+- Test: `tests/anaYol.test.ts` (9), `routing`, `rotaEtiketi`, `hooks` (varsayılan seçim). Toplam 586.
+
+**Emülatör (Android Release, Serdivan → VerdePunto Enerji):** en hızlı 5 dk / 3,0 km "7. Cadde" (gri), varsayılan seçili **"Ana yol · Mehmet Altınışık Caddesi" 7 dk / 4,4 km** (yeşil); en hızlı karta dokununca seçim ona geçiyor.
+
+**Sınırlar (bilerek / bilinen):**
+
+- **Alternatif yoksa uygulama bir şey yapamaz** (28 ağır çiftin 16–17'si). **Asıl çözüm sunucuda:** konut/servis yollarının profil AĞIRLIĞINI artırmak (hız/ETA aynı kalır). Taslak ve doğrulama adımları: [`docs/osrm-ana-yol/README.md`](docs/osrm-ana-yol/README.md) — **sunucuda denenmedi** (bu makinede OSRM yok); **Cihat'a iletilmeli.** Sonuç `olc.py` ile aynı 150 çiftte önce/sonra ölçülür.
+- **Ara duraklı istekte alternatif zaten istenmiyor** (OSRM `/route` yalnız iki uçlu istekte alternatif veriyor) → ara duraklı rotada öneri yok.
+- Eşik (30 km/s) **sunucudaki profil hızlarına bağlı**: hızlar değişirse `ARAYOL_HIZ_ESIGI_KMH` yeniden ayarlanmalı (sunucu ağırlık değişikliği hızı etkilemez).
+- iOS'ta cihazda doğrulanmadı (simülatör paneli çalışmıyor); mantık platformdan bağımsız saf kod. Kullanıcının ekran görüntüsündeki tam başlangıç/varış bilinmiyor; aynı sınıftan gerçek bir çift (VerdePunto) ile doğrulandı.
+- Ana yol seçimi **kullanıcının "ana yol önceliği"ne** dayanıyor; ayar yok. İstenirse Tercihler'e "Ana yolları tercih et" anahtarı eklenebilir (şimdilik hep açık).
+
+**Selim'e haber:** `screens/home/map/rotaEtiketi`, `sureBalonuAnahtari` (yalnız etiket/anahtar). `types/route.ts`'e `arayolMetre` ve `anaYolOnerisi` eklendi.
+
+## 2026-10-16 — TUZAK: Xcode 27.1 (Swift 6.4) cihaz derlemesini bozuyor — önceden derlenmiş Expo modülleri (Mirza)
+
+**Belirti:** `expo run:ios --device …` / arşiv `xcodebuild` kodu 65 ile düşüyor:
+`failed to build module 'ExpoModulesCore'; this SDK is not supported by the compiler (the SDK is built with 'Apple Swift version 6.3.1' … this compiler is 'Apple Swift version 6.4')` ve `cannot find type '__ObjC::expo' in scope` (`ExpoModulesJSI.swiftinterface:733`). **Yalnız cihaz (arm64-apple-ios) dilimi**; simülatör derlemesi aynı Xcode'da geçti. Dünkü arşiv Xcode 27.0 ile sorunsuzdu; Xcode 27.1'e bu sabah güncellendi.
+
+**Neden:** (1) Expo SDK 57'nin üretilen `Podfile`'ı varsayılan `ENV['EXPO_USE_PRECOMPILED_MODULES'] ||= '1'` → `ExpoModulesCore` Expo'nun **Swift 6.3.1 ile derlediği hazır xcframework**'ten geliyor; Swift 6.4 içe aktaramıyor. (2) `node_modules/expo-modules-jsi/apple/Products/ExpoModulesJSI.xcframework`'ün `ios-arm64` dilimi eski Xcode'dan (15 Ekim) kalmıştı ve derleme aşaması yeniden üretmedi. `DerivedData` temizliği TEK BAŞINA işe yaramadı.
+
+**Çözüm (yerel, işe yaradı):**
+
+```bash
+export EXPO_USE_PRECOMPILED_MODULES=0          # Expo modülleri kaynaktan derlenir
+bash node_modules/expo-modules-jsi/apple/scripts/clear-caches.sh
+(cd ios && pod install)                         # aynı env ile; Pods artık hazır çerçeveye bağlı değil
+npx expo run:ios --configuration Release --device <UDID> --no-bundler   # aynı env ile
+```
+
+**App Store arşivi için de geçerli:** 1.1.2 arşivi Xcode 27.1'de aynı adımları ister (yoksa 65 hatası). Kalıcı yapmak için `ios/Podfile.properties.json`'a `"EXPO_USE_PRECOMPILED_MODULES": "false"` düşmeli (`ios/` üretilen klasör; `expo-build-properties` projede YOK → küçük bir config plugin gerekir, `app.config.ts` ortak dosya → **karar bekliyor**). Alternatif: Expo'nun Swift 6.4 uyumlu yaması (`expo` 57.0.30 çıkmış, denenmedi; sürüm hizalaması için `npx expo install --fix`).
+
+**Bedel:** Expo modülleri kaynaktan derlendiği için ilk derleme daha uzun (~ek birkaç dk).
+
+**Telefona kurulum (2026-10-16):** "Mirza iPhone" (iPhone 13, iOS 26.6.2, UDID `00008110-000168611422401E`). Dev imzalı Release derlemesi, `mirza/ana-yol-onceligi` dalından (1.1.2 çalışmaları + ana yol önceliği). **Sürüm numarası 1.1.1 (8) kaldı** (bump yapılmadı), TestFlight'taki aynı sürümün üstüne kuruldu; ayırt etmek için Hesap ekranında "Google Gizlilik Politikası" satırı ve rota kartında "Ana yol" etiketi. Başlatma doğrulandı (8 sn sonra süreç çalışıyor), cihazda gezilmedi.
+
+### Ek — kullanıcı telefonda denedi: "daha saçma olmuş" (2026-10-16, Mirza)
+
+**Rota:** Loca (Kemalpaşa 180. Sokak) → Oncharge (Üniversite Caddesi 31AC), Serdivan. Yeniden üretildi: OSRM en hızlı **2,6 km / 6,5 dk / arayol %95** (`182. Sokak`, `233. Sokak`, `237. Sokak`…), tek alternatifi **5,3 km / 7,0 dk / arayol %8** (Girne Cd. → 32 Evler Cd. → 2. Cadde…). Kullanıcının çizdiği yol, Charge Mahal'in (6. Cadde) hemen güneyindeki ana cadde (**Üniversite Caddesi**).
+
+**Bulgu 1 — ilk sürümüm dolambacı seçiyordu:** mesafe sınırı ×2,5 idi, alternatif ×2,06 olduğu için "Ana yol" diye 2,6 km'lik yolculuğa 5,3 km'lik bir dolambaç varsayılan seçildi → "saçma". **Düzeltildi:** mesafe ≤ ×1,6 **ve** ek mesafe ≤ 2 km (`ANA_YOL_AZAMI_EK_MESAFE_M`); örneklemde bu iki sınırla 11 alternatif seçilir (en fazla ×1,41, +1,8 km). Bu rota için sonuç artık yine "En hızlı · 182. Sokak" (regresyon testi `tests/anaYol.test.ts`).
+
+**Bulgu 2 — çizilen ana yol rotası VAR ama OSRM onu SUNMUYOR:** `Loca → (Üniversite Caddesi üzerinde bir ara nokta) → Oncharge` = **2,7 km / 6,6 dk / arayol %30** (en hızlıdan +0,1 dk, +160 m). Alternatif algoritması bunu üretmiyor, onun yerine büyük dolambacı veriyor. İstemci yalnız OSRM'in verdiği rotalar arasından seçebilir.
+
+**Bulgu 3 — istemci tarafında ana yolu BULMAK güvenilir değil (ölçüldü, sıfır iyileşme):** arayol ağırlıklı 29 çiftte (28 örneklem + bu rota) üç aday üretme stratejisi denendi, hiçbiri mevcut politikadan iyi değil (ağır çiftlerin 22'si ≥ 1000 m arayolda kalıyor): (a) rota boyunca dik ofsetli ara noktalar (±150/300 m, 12 istek), (b) `/nearest` ile adı cadde/bulvar olan yollara ara nokta (≤ 8 istek), (c) hedefin ötesine uzun rota isteyip A–B hattına yakın noktalarını ara nokta yapmak (≤ 7 istek). Yol sınıfı tahmin edilemediği için ince bir ana cadde tesadüfen vurulmuyor; çok istek de gerekiyor. **Bunlar uygulamaya EKLENMEDİ.** (Ara nokta yalnız `waypoints=0;2` ile "sessiz via" olur: bacak bölünmez, `arrive`/`depart` çıkmaz — gerekirse.)
+
+~~**Sonuç: asıl çözüm OSRM sunucusunda** (konut/servis yollarına ağırlık cezası, süre aynı kalır)~~ — **YANLIŞ, aynı gün düzeltildi:** bu rotanın nedeni OSM etiketi (`vehicle=destination`), bkz. "2026-10-16 — Ara sokaklara sapmanın asıl nedeni". Ağırlık yaması yalnız açık ana yolların seçilmediği durumlar için;: [`docs/osrm-ana-yol/README.md`](docs/osrm-ana-yol/README.md). **Kabul testi bu rota:** yama sonrası `Loca → Oncharge` en hızlı rotası Üniversite Caddesi üzerinden (≈ 2,7 km) çıkmalı. Yama hâlâ sunucuda DENENMEDİ; yerelde doğrulamak için OSRM + bir Türkiye çıkarımı gerekir (kurulum/indirme onayı bekliyor).
+
+## 2026-10-16 — Ara sokaklara sapmanın asıl nedeni: OSM erişim etiketleri (Mirza, kullanıcı bildirdi)
+
+**Bildirilen (2. kez):** "Ortada dümdüz yol varken ara sokaklara sokuyor; sadece Sakarya değil her yer için kontrol et." Ekran: Loca → Oncharge, 2,6 km / 7 dk, `182. Sokak`; harita döndürülmüş (yukarısı DKD), düz yol **Üniversite Caddesi**.
+
+**Kök neden — veri:** Üniversite Caddesi OSM'de `highway=tertiary`, iki yönü ayrı `oneway=yes`, ama **`vehicle=destination`** (2013'teki ilk çizimden beri, 11 sürüm). OSRM araba profili `destination`'ı kısıtlı sayar: yalnız başlangıç/varış o yoldaysa girer, **içinden geçişe izin vermez**. Caddenin başından başlatılan rota bile ilk fırsatta sokaklara çıkıyor (ölçüldü). Kampüs poligonu (`amenity=university` "Sakarya Üniversitesi") ile kontrol: Kampüs İçi Yolu ve adsız yollar kampüs İÇİNDE (kısıt doğru); **Üniversite Caddesi'nin ana parçaları (way 215584327, 215586082) tamamen DIŞINDA → büyük olasılıkla etiket hatası.**
+
+**Kanıt (mini yönlendirici, aynı OSM verisi, OSRM car.lua hızları):** kısıtlara uyunca OSRM'in rotasının sokak sokak aynısı (2570 m / 6,0 dk / ana yol %5); `destination` yok sayılınca **2032 m / 3,8 dk / ana yol %57, 180 → 223 → 182 → Üniversite Caddesi** (kullanıcının çizdiği yol).
+
+**Bu yüzden önceki iki çözüm de bu rotayı düzeltemezdi:** istemci ana yol önceliği (yalnız OSRM'in verdiği rotalar arasından seçer) ve sunucu ağırlık yaması (kısıtlı yol yine yasak). İkisi de yerinde kalıyor (başka durumlar için), ama bu sınıf sorunun çözümü **veri**.
+
+**Türkiye geneli tarama** (Overpass, ana sınıf yollar; ayrıntı ve tablolar: [`docs/osrm-ana-yol/osm-kisitli-ana-yollar.md`](docs/osrm-ana-yol/osm-kisitli-ana-yollar.md), tüm liste CSV):
+
+- **3.765 parça / 4.305 km** kısıtlı ya da yapım hâlinde: yapım hâlinde 3.285, `access=no` 300, `access=private` 66, `access=destination` 47, `motor_vehicle=no` 33, `vehicle=destination` 14…
+- OSRM ile ölçüldü: `destination`/`private` 70 parçanın **39'unda geçiş trafiği kaçıyor** (Ankara 12, Sakarya 6, İzmir 5, İstanbul 4, Ordu 3); `access=no` türünde 111; yapım hâlinde en uzun 400'ün 185'i.
+- Hepsi hata değil (Cumhurbaşkanlığı Bulvarı, kampüs/askerî alanlar, otoyol servis bağlantıları gerçek kısıt; "yapım hâlinde"nin bir kısmı gerçekten yapımda). Liste **gözden geçirme listesi**, otomatik düzeltme değil.
+
+**Neden profille toptan açılmıyor:** `destination`'ı ana yollarda yok saymak kampüs içi ve özel alan yollarını da geçişe açar (aynı etiket, doğru kullanım). Doğru yer veri.
+
+**Yapılacaklar (karar/eylem bekliyor):**
+
+1. **Mirza (yerel):** Üniversite Caddesi'nde "yalnız … gidenler / yetkili araç" levhası var mı bak; yoksa OSM'de way 215584327, 215586082 (+ 1485707783/84) üzerinden `vehicle=destination`'ı kaldır (iD editörü, kendi OSM hesabıyla — herkese açık düzenleme, Claude yapmaz).
+2. **Cihat:** OSRM sunucusunun OSM verisini güncelle ve düzenli (ör. haftalık) güncellemeye bağla; sunucu verisinin tarihi şu an bilinmiyor. Güncelleme yoksa OSM düzeltmesi rotaya hiç yansımaz; "yapım hâlinde"den açılan yollar da yansımaz.
+3. Liste (CSV) il il gözden geçirilebilir; Sakarya'da 6 parça (hepsi kampüs çevresi).
+
+**Araçlar (repoda):** `docs/osrm-ana-yol/mini_router.py` (OSM grafında kısıtlı/kısıtsız karşılaştırma), `ulke_analiz.py` + `il_ata.mjs` (ülke taraması + OSRM ölçümü), `olc.py` (rastgele rota örneklemi). Overpass `overpass-api.de` yoğunken 502/504 verir, `User-Agent` başlığı olmadan 406.
+
+## 2026-10-18 — Rota koridorunda sayı rozeti: üst üste binen istasyonlar gruplanır, yakınlaşınca ayrılır (Mirza, kullanıcı istedi)
+
+**İstek (sürüş ekranından iki ekran görüntüsüyle):** "Bu iki fotoğraftaki istasyonlar aynı yerde. Aynı yerde olanları sayı olarak gruplandır ama bu kamera açısıyla yakınlaştıkça belli olsun istasyonlar."
+
+**Sebep:** Koridor modunda (`NavScreen` + `RouteLayer`, `useMapStations(source)`) 2026-10-11'den beri `cakismaAyikla` birbirine 36 pt'den yakın pinlerden yalnız en güçlüsünü çiziyor, ötekileri SAYISIZ gizliyordu; ayrıca z ≥ 15'te ayıklama tamamen kapandığı için aynı sahadaki (akaryakıt istasyonunda ZES + Trugo gibi birkaç metre arayla) istasyonlar üst üste çizilip tek pin gibi görünüyordu. İki ekran görüntüsünde aynı yerde bir ekranda 8, ötekinde 3 pin vardı. Üstüne sürüş kamerası eğimli (45°, yön dönük): `region` görünen yamuğun sınır kutusu, ondan türetilen zoom gerçeğinden yaklaşık 1 düşük çıkıyor, pinler olması gerekenden çok toplanıyordu.
+
+**Karar:**
+
+| Konu          | Karar                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Gruplama      | `cakismaAyikla` → `cakismaGrupla` (`src/services/stationClusters.ts`): ekranda birbirine `KORIDOR_PIN_ARALIGI_PT` (36 pt) içindeki istasyonlar tek **sayı rozeti**. Temsilci yine en güçlü (`maxPowerKw`, boşsa en sona, eşitte kimlik) — kaydırırken aynı pinler kalır. Hücre ızgarasıyla O(n); öğe sayısı eskisiyle aynı (250 → ~8), performans kazancı durur.                                                              |
+| Zoom kapanışı | **YOK.** `KORIDOR_AYIKLAMA_BITIS_ZOOM` (15) silindi. Rozet, ekran mesafesi 36 pt'yi aşınca kendiliğinden ayrı pinlere bölünür; aynı sahadaki istasyonlar ancak çok yakınlaşınca (~z18,5–19,5) ayrılır — rozetin gerekçesi bu. Ana harita (`kumele = true`, `CLUSTER_OFF_ZOOM` 14,9) değişmedi.                                                                                                                                |
+| Rozet konumu  | Üyelerin ortalaması (bir istasyonun değil, bir yerin işareti). `id`: `cluster:koridor:<temsilci>`. `bounds: null` — birkaç metre arayla sınır kutusu neredeyse bir nokta, `fitToCoordinates` kamerayı en yakın zoom'a fırlatırdı.                                                                                                                                                                                             |
+| Dokunma       | `expansionZoom` = en uzak üyenin temsilciden ayrılacağı zoom (`zoom + log2(36 / enUzakPt)`, tavan 20). `StationLayer` (ana ekran rota önizlemesi) zaten `focusCoords(coords, expansionZoom + 0.5)` çağırıyor. `NavScreen` aynısını `animateCamera` ile yapıyor ve **takibi kapatıyor** (kaydırmayla aynı): açık kalsa sonraki konum okuması kamerayı `SURUS_ZOOM`'a çekip rozeti geri kapatırdı; konum tuşu takibi geri açar. |
+| Eğimli kamera | `MapViewport.zoom?` eklendi (`src/types/map.ts`): verilirse `zoomForViewport` onu kullanır. `NavScreen` `onRegionChangeComplete`'te `mapRef.getCamera()` ile gerçek kamera zoom'unu okuyup çerçeveyle TEK `setState`'te saklıyor; `getCamera` başarısız olursa eski yol (çerçeveden türet). `region` sorgu kutusu olarak kalıyor (yamuğu kapsadığı için doğru).                                                               |
+
+**Doğrulama:** `tests/stationClusters.test.ts` (24 test): üçlü tek rozet sayı 3 + uzak olan tekil; çift → rozet 2, en güçlünün kimliği, ortada, `bounds` yok; bilinmeyen güç sona / eşitlikte kimlik kararlı; aralık dışı çift ayrı; z15 / z17 / z18,5'te kapanma yok; aynı çift z12'de rozet, z17'de iki pin; `expansionZoom + 0,5`'te ayrılır, − 0,5'te hâlâ rozet; aynı koordinat tavanı aşmaz; zincirde (A–B–C) her üye temsilcisinin aralığında; `viewport.zoom` verilince türetilen zoom yerine o; `zoomForViewport` kırpma/NaN; `tests/hooks.test.ts` koridor testi rozete güncellendi. **Mutasyon:** `zoomForViewport`'tan `zoom` satırı çıkarılınca iki test kırılıyor. Dört kapı temiz (594 test).
+
+**iOS simülatöründe görüldü (iPhone 17 Pro, debug + Metro, 2026-10-18):**
+
+- **Rota önizlemesi** (Serdivan → Kocaeli/İzmit ve → Adapazarı): koridorda yeşil sayı rozetleri çıkıyor ("22", "12", "2"). Adapazarı rotasında Yeşil Bosna Cd. üzerindeki iki istasyon (~200 m arayla) uzak görünümde "2" rozeti; rozete dokununca harita yakınlaşıp ikisi ayrı pine bölündü (mavi AC + turuncu DC, etiketli). Yani gruplama → dokunma → açılma zinciri `StationLayer` yolunda çalışıyor.
+- **Eğimli kamera ÖLÇÜLDÜ** (geçici günlük, sonra silindi): sürüş kamerası eğim 45°, gerçek kamera zoom'u hep **17,00**; `region`'dan türetilen zoom **16,33** (yön ~349°, kabaca kuzeye dönük) ve **15,44** (yön 276°, yana dönük). Yani sapma 0,7–1,6 zoom, yön döndükçe büyüyor. Eski yolla (36 pt eşiği 2^1,56 ≈ 3 kat şişip) ~106 pt'ye kadar uzaktaki pinler gereksiz rozete girerdi; `getCamera().zoom` bunu düzeltiyor. `getCamera` iOS Google Haritalar'da çalışıyor.
+- Sürüş ekranı rota üstünde açılıyor, koridor pinleri çiziliyor, çökme yok.
+
+**Denenmedi:** sürüş ekranında bir RAZET (yakın bir çift 36 pt'nin altında kalınca) ve ona dokununca `rozetiAc` — denediğim iki konumda (İzmit merkezi, Serdivan çıkışı) 17'de çift yoktu, Adapazarı çiftine simüle konumla gidemeden harita takıldı; Android; gerçek telefon. Sürüş ekranında `rozetiAc` yalnız kod okumasıyla incelendi.
+
+**TUZAK — simülatörde rota alınamıyor (kodla ilgisi YOK, bu Mac'in ağı):** simülatördeki uygulamada rota isteği "İnternete ulaşılamıyor" ile bitiyordu, Mac'ten `curl` aynı isteği 0,1–0,7 sn'de alıyordu. İki ayrı sebep: (1) `osrm.cihatsengun.com` `alt-svc: h3` bildiriyor, simülatör QUIC (UDP 443) deniyor ve bu ağda bağlantı hiç kurulmuyor; (2) Mac'te `ProxyAutoConfigURLString = http://wpad/wpad.dat` + otomatik keşif açık (`scutil --proxy`): her yeni bağlantı PAC değerlendirmesini (`kCFErrorDomainCFNetwork 308`) bekleyip uygulamanın 15 sn'lik zaman aşımına takılıyor, localhost'a bile. Çözüm DENEMELERİ: "Tekrar dene"yi arka arkaya basmak (PAC hatası bitince sonraki istek geçiyor, ~1–2 dk); test için aynı sunucuya TCP ile ileten yerel bir vekil (`EXPO_PUBLIC_OSRM_URL=http://localhost:PORT`, vekil `::` dinlemeli — yalnız 127.0.0.1 dinlerse `localhost` önce `::1`e gidip takılıyor). Sistem proxy ayarı DEĞİŞTİRİLMEDİ. Ayrıca: simülatörde kurulu eski uygulama gömülü JS paketliydi (Metro'ya bağlanmıyordu); `npm run ios` ile debug derleme gerekti, ilk açılışta Metro hazır değilse "No script URL provided" çıkıyor (uygulamayı kapatıp yeniden açmak yetiyor), debug açılışı ~1 dk sürüyor.
+
+**Bilinen sınırlar:** (1) Rozetin içine giren istasyon ayrı pin olarak çizilmez: "Durağa ekle" ile eklenmiş (`eklendi`) ya da ana ekranda seçili istasyon bir rozetin üyesiyse onun büyük pini görünmez — seçili/eklenmiş istasyonu gruplamadan muaf tutmak ayrı iş (aynı sınır eski ayıklamada da vardı, orada pin tamamen kayboluyordu). (2) Aynı koordinattaki iki kayıt hiçbir zoom'da ayrılmaz; veri tarafında (`dedupe-provinces`) farklı işletmeciler bilerek birleştirilmiyor.
+
+**Selim'e:** `NavScreen.tsx` (`cerceveBitti`, `rozetiAc`, `HaritaOgesi.onKumePress`) ve `StationLayer`/`RouteLayer` yorumlarına dokunuldu; rozet görünümü (`ClusterMarker`, marka yeşili) değişmedi.
+
+## 2026-10-18 — İstasyon kartında "Durağa ekle" (Mirza, kullanıcı istedi)
+
+**İstek (sürüş ekranından ekran görüntüsüyle):** "Oluşturulan rota üzerindeki istasyona tıkladığımız zaman çıkan kartta da rotaya ekle kısmı ekleyelim." Sürüşte bir istasyon pinine ya da listedeki satıra dokununca açılan kartta (`StationDetail`) yalnız "Haritalarda aç" / "Puan ver" vardı; "Durağa ekle" yalnız çekmecedeki listede (artı ikonu) duruyordu.
+
+**Karar:**
+
+| Konu            | Karar                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Karo            | `StationDetailContent`'e isteğe bağlı `durak: { eklendi, onEkle }`. Verilirse "Durağa ekle" `ActionTile`'ı çıkar (artı ikonu); zaten ara durak ise "Rotada" (onay ikonu), pasif. Sürüşte "Yol tarifi" karosu olmadığı için birincil (marka dolu) karo bu; ana ekranda ikincil (yan yana dört karo).                                                                                                                                                                                                                                          |
+| Sürüş ekranı    | `NavScreen`, güncel `durakEkle`'sini + eklenmiş durak kimliklerini + varış kimliğini `useNavDurakDeposu`'na (zustand, `src/store/navDurakDeposu.ts`) yayınlar, ekran kapanınca bırakır. Kart (`StationDetailScreen`) depodan okur; "Durağa ekle"ye basınca `durakEkle(istasyon)` çağrılır ve kart KAPANIR (sürücü "Rota güncelleniyor…"u haritada görsün; ağ hatasında `durakEkle` durağı kendisi geri alır). Depo seçildi, gezinti parametresi değil: fonksiyon serileştirilemez (React Navigation uyarısı) ve "eklendi" durumu bayatlardı. |
+| Ana ekran       | Bir varış (rota) varken (`planner.destination`) istasyon panelinde aynı karo: `planner.addStopFromStation` + `pop` (yol tarifi paneline dönülür, durak listede). Rota yokken karo çıkmaz: "Yol tarifi" zaten varışı belirliyor. Rota varken "Yol tarifi" karosu hâlâ varışı DEĞİŞTİRİR (davranış aynı).                                                                                                                                                                                                                                      |
+| Varış istasyonu | Durak yapılamaz: karo hiç çıkmaz (`durakDurumu` → `varis`). Sürüşte varış istasyonu pin ve listeden zaten düşüyor (`varisKimligi`), ama karta başka yoldan açılırsa diye ayrıca korunuyor.                                                                                                                                                                                                                                                                                                                                                   |
+| Durum           | Saf `src/utils/durakDurumu.ts`: `eklenebilir` / `eklendi` / `varis` (varış önce gelir).                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+
+**Doğrulama:** `tests/durakDurumu.test.ts` (8 test: üç durum, varış önceliği, Set/dizi, depo yayın/yeniden yayın/bırakma). Dört kapı temiz. **Denenmedi (cihazda/simülatörde):** karo görünümü ve yerleşimi (özellikle ana ekranda dört karo yan yana, "Haritalarda aç" iki satıra sarıyor mu), sürüşte basınca kartın kapanıp rotanın güncellenmesi, ana ekranda durağın yol tarifi paneline düşmesi, Android. **Bilinen sınır:** sürüşte karo, kartı açan istasyonun koridorda olup olmadığına bakmaz; kart yalnız sürüş ekranındaki pin/listeden açıldığı için pratikte hep koridordaki istasyon.
+
+## 2026-10-18 — Konum tuşu tek dokunuşta konuma döner; sürüş ekranında harita modları + filtreler (Mirza, kullanıcı istedi)
+
+**İstek (ana ekran ekran görüntüsüyle, sağdaki kapsül işaretli):** "Yuvarlak içine aldığım kısmı sürüş ekranına da ekle; canlı konuma geri gelme tuşu tek tıkta canlı konuma gelmesi gerekirken 2 defa tıklamak gerekiyor."
+
+**Konum tuşu — bulunan sebepler (kod okuması; telefonda yeniden üretilmedi):**
+
+1. **Ana ekranda pusula kipi kamerayı yarıda kesiyordu.** `PusulaTakibi` her pusula değişiminde yalnız `animateCamera({ heading })` gönderiyordu; takip effect'i de yalnız `{ center }`. Yeni mimaride eksik alan haritanın O ANKİ (animasyon ortası) değerinden doluyor (`NavScreen`'de 2026-10-13'te bulunan hatanın aynısı): telefonda pusula sürekli güncellendiği için merkeze dönüş animasyonu her seferinde yarıda kalıyor, harita konuma varamıyordu. Simülatörde pusula olmadığı için görünmüyordu. **Düzeltme:** pusula kipinde kamerayı YALNIZ `PusulaTakibi` taşıyor, merkez + yön TEK çağrıda (pusula yoksa yalnız merkez); `takipKamerasi` `heading` → `heading` için `null`.
+2. **Takip "açık" görünüp harita konumdan kaymış olabiliyor.** İstasyona odaklanma (`focusCoords`) ve rota sığdırma takibi kapatmıyor; sürüşte döndürme/eğme/çift dokunuş `onPanDrag` vermiyor; Google pine dokununca kamerayı pine kaydırıyor (`didTapMarker` → `NO`). Bu durumda ilk dokunuş kipi değiştiriyordu (ana ekranda takip → pusula — ki 1. yüzünden konuma varamıyordu; sürüşte gidiş yönü → kuzey), konuma dönmek ikinci dokunuşu istiyordu. **Düzeltme:** saf `src/utils/takipGorunumu.ts` → `takipGorunumunde(kamera, hedef)`. Konum tuşu önce `getCamera` ile bakar: harita takip görünümünde değilse (merkez kayması > 60 pt; sürüşte ayrıca zoom > 0,5, yön > 20°, eğim > 10°) yalnız görünümü geri getirir, kipi DEĞİŞTİRMEZ; görünümdeyse eskisi gibi kip döngüsü. Eşikler cömert: sürüşte kamera araca 400 ms'lik animasyonla yetişiyor, hızlı giderken geride kalması "kaymış" sayılsaydı kip değiştirmek iki dokunuş isterdi. `getCamera` başarısızsa eski davranış.
+
+**Sürüş ekranı kapsülü:** ana ekranın kapsülünün aynısı — harita modları (`MapModes`), istasyon filtreleri (`StationFilters`, açık filtre varsa tuş vurgulu), konum. Sürüş haritası artık `useMapPreferences`'ı uyguluyor (`mapType`, `showsTraffic`; uydu/hibritte özel stil yok, gece koyu stil yalnız standartta). Filtre haritadaki koridor pinlerine uygulanır (zaten `useMapStations` süzüyordu); çekmecedeki liste, ana ekranın rota listesi gibi süzülmez. Yığın üç tuşa göre konumlanıyor (`KONTROL_TUS_SAYISI`) ve çekmece büyük basamağa açılırken solup dokunulmaz oluyor (`MapChrome` deseni; iPhone SE'de büyük basamakta manevra bandının altına giriyordu). **Bedel:** konum tuşu da çekmece açıkken gizli (Apple Haritalar gibi).
+
+**React Compiler notu:** ana ekranda konum tuşu işleyicisi `mapRef`'e dokunduğu için `yigin.length` render'da ref okuması sayıldı (`react-hooks/refs`); yükseklik sabit `YIGIN_TUS_SAYISI`'ndan.
+
+**Doğrulama:** `tests/takipGorunumu.test.ts` (yeni: eşik altı/üstü kayma, ekran noktasıyla ölçüm, zoom/yön/eğim, 360° sarma, verilmeyen alanlar, zoom bilinmiyorsa eski davranış), `tests/takipKamerasi.test.ts` (pusula kipinde `null`). Dört kapı temiz. **Denenmedi (telefon/simülatör):** iki dokunuş hatasının telefonda gerçekten bu sebeplerden geldiği (yeniden üretilmedi — simülatörde pusula yok), sürüş kapsülünün görünümü, uydu/trafik sürüşte, çekmece açılınca solma, Android. **Telefonda bakılacak:** ana ekranda takip açıkken bir istasyona dokun → konum tuşuna BİR KEZ bas → konuma dönmeli; pusula kipinde (kuzey çizgili ok) harita konumda kalmalı ve dönmeli.
+
+## 2026-10-18 — Yakındaki istasyon filtreleme (km) (Mirza, kullanıcı istedi)
+
+**İstek:** "Filtreler kısmına 'Yakındaki istasyon filtreleme (km)' bunu ekle, kullanıcı istediği yakınlığa göre de istasyon seçebilsin."
+
+**Karar:**
+
+| Konu                 | Karar                                                                                                                                                                                                                                                                                                                                                                                 |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Seçenekler           | Filtreler sayfasında "En düşük güç"ün altında çipler: **1, 3, 5, 10, 25, 50 km**; seçili çipe yeniden dokununca kalkar (güç çipleriyle aynı `ChipRow`, artık birimli). Dipnot: konuma uzaklık, rota üstüne ve konum izni yokken uygulanmaz.                                                                                                                                           |
+| Ölçüt                | Kullanıcının KONUMUNA kuş uçuşu uzaklık (`distanceMeters`), yol mesafesi değil. Yeni alan `StationFilterValues.maxDistanceKm` (varsayılan `null`); `passesStationFilters`'a 4. parametre `konum` — verilmezse mesafe filtresi yok sayılır.                                                                                                                                            |
+| Uygulandığı yerler   | Ana harita pinleri (`useMapStations` → `distanceOrigin`, `StationLayer` kullanıcının konumunu verir), "Yakındaki İstasyonlar" (`HomePanel`), İstasyonlar listesi (`StationListPanel`), Hızlı Bul kategori paneli (`CategoryPanel`, panel merkezinden değil kullanıcının konumundan).                                                                                                  |
+| Uygulanmadığı yerler | ~~Rota koridoru (ana ekran rota önizlemesi + sürüş): rota boyunca uzak istasyonlar zaten amaç.~~ **Aynı gün değişti:** rotada da uygulanıyor, rota boyunca ölçülerek — bkz. "2026-10-18 — Filtreler rotada ve sürüşte de geçerli". Konum bilinmiyorken. Türkiye görünümündeki il balonlarının sayıları (önbellek sayıları; diğer filtreler de bu sayılara uygulanmıyor — aynı sınır). |
+| Sayaç                | `aktifFiltreSayisi` mesafeyi de daraltan filtre sayar (filtre tuşu vurgusu, "Filtrele · N", "Filtreleri temizle"); `clearFilters`/`reset` kaldırır. Sürüş ekranının filtre tuşu vurgusunda SAYILMAZ (koridora uygulanmadığı için yanıltırdı).                                                                                                                                         |
+| Performans           | Konum ~100 m'ye yuvarlı (`mesafeFiltresiKonumu`); harita havuzu + supercluster indeksi ve kategori havuzu her GPS okumasında (≈10 m) değil ~100 m'de bir yeniden kurulur. Filtre kapalıyken konuma hiç bağlanılmaz (eski davranış, ek maliyet yok). ≥ 1 km yarıçapta 100 m sapma önemsiz.                                                                                             |
+
+**Doğrulama:** `tests/stationFilters.test.ts` +6 (içeride/dışarıda, konumsuz yok sayma, kapalıyken uzaklık önemsiz, sayaç, mağaza temizleme, yuvarlama), `tests/hooks.test.ts` +1 (`useMapStations`: uzak konumda il istasyonları gizli, `source` ile görünür, yakın konumda görünür). Mutasyon: mesafe karşılaştırması kapatılınca iki test kırılıyor. Dört kapı temiz. **Denenmedi (cihazda/simülatörde):** filtre sayfasında çiplerin görünümü, haritada/listelerde süzme, filtre tuşu vurgusu, Android.
+
+## 2026-10-18 — Filtreler rotada ve sürüşte de geçerli; "Filtreleri temizle" (Mirza, kullanıcı istedi)
+
+**İstek:** "Sürüş ekranında ya da rota oluşturduğumuz zamanda filtreden kullanıcı neyi seçmişse ona göre bulsun istasyonları; ayrıca filtreleri temizle kısmı yok, bunu da ekle."
+
+**Önceki durum:** rota istasyonlarının PİNLERİ tip/güç/uyum filtrelerinden geçiyordu (`useMapStations` koridor kaynağını süzüyordu), LİSTELERİ geçmiyordu (yol tarifi önizlemesi, tam rota listesi, sürüş çekmecesi) — haritada olmayan istasyon listede çıkıyordu. Mesafe filtresi rotada hiç yoktu.
+
+**Karar:**
+
+| Konu                             | Karar                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Süzme yeri                       | Saf `passesRouteStationFilters(rotaIstasyonu, filtre, aracSoketleri, baslangicMetre)` (`src/store/stationFilters.ts`). **Ana ekran:** `useRoutePlanner.routeStations` süzülür → önizleme, tam liste ve rota pinleri aynı listeyi okur; araç olarak rotanın aracı (`effectiveVehicle`). **Sürüş:** `ilerideki` süzülür (çekmece + pinler); eklenmiş duraklar filtreye takılsa da kalır.                                                                                                                                                  |
+| Mesafe filtresi rotada           | Kuş uçuşu konuma uzaklık değil, ROTA BOYUNCA: yol tarifinde rotanın ilk X km'si (`progressMeters` ≤ X), sürüşte aracın önündeki X km (`progressMeters − guide.progressMeters` ≤ X). Filtre sayfasının dipnotu bunu söylüyor.                                                                                                                                                                                                                                                                                                            |
+| `useMapStations` koridor kaynağı | Artık SÜZÜLMEZ (`source` olduğu gibi çizilir): iki çağıran listeyi kendisi süzüyor; burada ikinci kez süzülseydi sürüşte filtreye takılan eklenmiş durağın pini kaybolurdu.                                                                                                                                                                                                                                                                                                                                                             |
+| Filtreleri temizle               | Filtre sayfasının en altında "Filtreleri temizle (N)" düğmesi (filtre yokken pasif) → `clearFilters` (yalnız daraltan filtreler; "Özel istasyonları göster" tercihine dokunmaz). Sol üstteki küçük "Sıfırla" kaldırıldı (gözden kaçıyordu, özel istasyon tercihini de sıfırlıyordu). Filtre yüzünden boşalan rota listelerinde (yol tarifi önizlemesi, tam rota listesi, sürüş çekmecesi) "Seçili filtrelerle eşleşen … yok" + "Filtreleri temizle" (`StationListPanel` deseni). Sürüşün filtre tuşu vurgusu artık mesafeyi de sayıyor. |
+| React Compiler                   | `NavScreen`'de render'da kurulan filtre nesnesini süzme fonksiyonuna vermek, derleyicinin geri tuşu `useCallback`'inin bağımlılıklarını yanlış çıkarmasına yol açtı (`react-hooks/preserve-manual-memoization`, bisect ile bulundu). Süzme modül düzeyinde `ileridekiIstasyonlar`'a taşındı, filtre değerleri ayrı ayrı geçiyor.                                                                                                                                                                                                        |
+
+**Doğrulama:** `tests/stationFilters.test.ts` +4 (rotada tip/güç, rota boyunca ilk X km, sürüşte önündeki X km, kapalıyken uzaklık önemsiz), `tests/hooks.test.ts` +1 (koridor kaynağı süzülmez). Dört kapı temiz. **Denenmedi (cihazda/simülatörde):** yol tarifi ve sürüşte süzülmüş liste/pinler, boş liste + "Filtreleri temizle", filtre sayfasının yeni düğmesi, Android.
+
+## 2026-10-18 — Seçili km'deki istasyon listesi; "Filtreleri temizle" kırmızı (Mirza, kullanıcı istedi)
+
+**İstek:** "Kullanıcı seçtiği km'ye göre o uzaklıktaki istasyonlar listelensin, kullanıcı o uzaklıkta hangi istasyon var görebilsin; ve filtreleri temizle butonunu kırmızı yap."
+
+**Karar:**
+
+| Konu          | Karar                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Liste yeri    | Filtre sayfasında km çiplerinin ve dipnotun HEMEN altında, yalnız bir km seçiliyken: başlık "**5 km içinde 12 istasyon**", altında istasyon satırları (`SearchResultRow`: ad, işletmeci/tür, mesafe), yakından uzağa. Satıra dokununca istasyon kartı (`StationDetail`) açılır. İlk 8 satır, "Daha fazla göster (N)" her basışta 20 ekler (hepsini birden çizmek, kalabalık illerde yüzlerce satırlık kaydırılabilir sayfayı ağırlaştırırdı). |
+| Küme          | Haritada/listelerde görünenin AYNISI: kullanıcının TÜM filtrelerinden (tip, güç, aracıma uygun, özel istasyon tercihi, yarıçap) geçenler. Saf `yakinIstasyonlar` (`src/utils/yakinIstasyonlar.ts`); mesafe ve sıra gerçek konumdan, süzme ~100 m yuvarlı konumdan (`CategoryPanel` ile aynı gerekçe).                                                                                                                                         |
+| Veri          | `useYakinIstasyonlar` (`src/hooks`): yarıçapın kapladığı illeri (`provincesForBounds`, sınırda 2–4 il) `ensureProvince` ile yükler, depodan okur. Filtre kapalıyken ya da konum yokken hiçbir il yüklenmez. Konum için sayfa `useLocation()` çağırıyor (kendi GPS aboneliği, sayfa açıkken; `StationDetailScreen` ile aynı desen).                                                                                                            |
+| Boş durumlar  | Konum yok: "Konumun alınamadı. Listeyi görmek için konum iznini açık tut." Yükleniyor: gösterge. Boş: "Bu mesafede, seçili filtrelerle eşleşen istasyon yok. Mesafeyi artırmayı ya da diğer filtreleri temizlemeyi dene."                                                                                                                                                                                                                     |
+| Kırmızı düğme | Filtre sayfasındaki "Filtreleri temizle (N)" `destructive` (dolu `colors.danger`, beyaz yazı; filtre yokken pasif/soluk). Aynı etiketli DÖRT düğme (İstasyonlar listesi, yol tarifi önizlemesi, tam rota listesi, sürüş çekmecesi) görünüm tutarlı olsun diye aynı renge çekildi; sürüşte gece/gündüz ayrımı kalktı (kırmızı iki zeminde de okunuyor). **Bedel:** boş liste ekranlarında daha gürültülü bir düğme.                            |
+
+**Doğrulama:** `tests/yakinIstasyonlar.test.ts` (yeni, 6: yarıçap + yakından uzağa sıra, yarıçap büyüyünce liste büyür, tip/güç filtresi, özel istasyon tercihi, gerçek konumdan mesafe, filtre kapalıyken sınır yok), `tests/hooks.test.ts` +2 (kapalıyken il yüklenmez; km seçilince `Sakarya` yüklenir ve sıralı döner; konum yokken boş). Mutasyon: sıra ters çevrilince 4, il yükleme kapatılınca 1 test kırılıyor. Dört kapı temiz. **Denenmedi (cihazda/simülatörde):** listenin görünümü ve satır dokunuşunda kartın açılması, konum izni yokken mesajı, büyük illerde "Daha fazla göster" akıcılığı, kırmızı düğmenin görünümü, Android.
+
+### Ek (aynı gün, telefonda bakılınca): filtre sayfası çekmeceye sığmıyordu
+
+**Bildirilen (ekran görüntüsüyle):** Filtreler sayfasında yeni "Yakındaki istasyon filtreleme (km)" çipleri çekmecenin dibinde kesiliyor, sığmıyor.
+
+**Sebep:** (1) Sayfa `FORM_SHEET` ile 0,6 yükseklikte açılıyordu; tip (3 satır) + güç + km bölümleri bu alana sığmıyor (ölçüm: başlık ~100 + tip ~220 + güç ~90 + km ~150 pt ≈ 560 pt, sayfa ≈ 495 pt). (2) Seçili km'nin listesi km çipleriyle "Özel istasyonları göster / Yalnız aracıma uygun" anahtarları ve "Filtreleri temizle" düğmesinin ARASINA girmişti: km seçilince bu üç kontrol çok aşağı itiliyordu (kaydırarak ulaşılabilir ama kesik görünüyordu).
+
+**Düzeltme:** (1) Yeni `FORM_SHEET_FILTRE` (`RootNavigator`): `sheetAllowedDetents: [0.85, 1.0]` — ilk üç grup (tip, güç, km) rahat sığar, harita üstte görünür kalır, filtreler anında uygulandığı için değişim izlenir. (2) Km listesi sayfanın EN ALTINA taşındı (anahtarlar ve "Filtreleri temizle"den sonra); km dipnotu kısaltıldı ("Seçince liste en altta"). Davranış değişmedi, yalnız yerleşim.
+
+**Denenmedi (telefonda):** 0,85 yüksekliğin görünümü (özellikle küçük ekranlarda), listenin en altta bulunması, Android (aynı detent alanı).
+
+## 2026-10-18 — Uydu haritada DC/HPC/AC çipleri okunmuyordu (Mirza, kullanıcı bildirdi)
+
+**Bildirilen (ekran görüntüsüyle):** Uydu haritada koyu bir bölgenin (deniz) üstünde DC / HPC / AC / İl/İlçe çiplerinin yazıları görünmüyor.
+
+**Sebep:** iOS 26'daki gerçek Liquid Glass arkasındaki görüntüye göre kendiliğinden açılıp koyulaşıyor; çiplerin yazısı ve ikonları ise sabit koyu mürekkep rengi (`colors.ink`). Standart harita hep açık (`acikHaritaStili`), orada sorun yok; uydu/hibritte görüntü kestirilemez (deniz koyu, çatılar açık). Aynı sorun sağdaki kontrol kapsülünde, durum çipinde ve sürüşte (harita tipi artık sürüşte de uygulanıyor) geri tuşu/kapsülde de vardı. Android'de yüzey zaten OPAK (`Glass.android.tsx`) → etkilenmiyor.
+
+**Karar:** Luminansı kestirmek yerine uydu/hibritte camı baştan KOYU sabitlemek (Apple Haritalar'ın uydu modundaki yaklaşımı): koyu cam hem koyu hem açık görüntüde açık yazıyı okutur. Saf `haritaCamiKoyu(mapType, platform)` (`src/utils/haritaCami.ts`): yalnız iOS ve `standard` dışı. Uygulandığı yerler: `QuickFindBar` çipleri (cam `koyu` + yazı `onInk`; aktif/dolu çipte yazı zaten beyaz), `MapChrome` kapsülü (`MapControlStack koyu`) ve durum çipi (cam + yazı + ikon + gösterge), `NavScreen` geri tuşu ve kapsül (`gece || uydu`). Kartlar/liste/alt sayfa değişmedi (zemini harita değil, okunuyorlardı).
+
+**Doğrulama:** `tests/haritaCami.test.ts` (iOS'ta uydu/hibrit koyu, standart açık; Android hiçbirinde). **iOS simülatöründe görüldü** (iPhone 17 Pro, Gölcük koyu, uydu): çipler beyaz yazı + koyu cam, kapsül koyu cam + açık ikon; standart haritada açık cam + koyu yazı (değişmedi). **Denenmedi:** hibrit, gerçek telefon, sürüş ekranında uydu, açık görüntülü uydu bölgesinde koyu cam (koyu cam açık görüntünün üstünde de beyaz yazıyı okutmalı ama görülmedi). **Görülen ayrı bulgu (yapılmadı):** uyduda koyu bölgede sistem durum çubuğundaki saat de koyu yazıyla zor okunuyor (`StatusBar` stili harita tipine göre değişmiyor).
+
+## 2026-10-18 — Tüm ekranlar gezildi: kayma/görünmeme/eksik taraması (Mirza, kullanıcı istedi)
+
+**İstenen:** "Tüm ekranları test et; kayma var mı, görünmeme var mı, eksik yerler var mı; hata varsa düzelt."
+
+**Nasıl:** iPhone 17 Pro simülatöründe debug derleme, standart ve uydu harita, normal ve "erişilebilirlik XXXL" yazı boyutu. Yazı boyutu testi bayat yerleşimi yanlış hata gösterebiliyor: boyutu çalışırken değiştirince bir kez "kırpılma" gördüm, uygulamayı **yeniden başlatınca** yoktu — AX boyutunda her bulguyu taze açılışta doğrula.
+
+**Gezilen ve sorunsuz bulunanlar:** Ana ekran (standart + uydu), Harita Modları sayfası, arama paneli, "Yakındaki İstasyonlar" listesi, "Hızlı şarj (DC)" kategori paneli, "İl seç" sayfası (arama, liste, Uygula/İptal), istasyon kartı (3 karolu), Puan ver, Filtreler (km çipleri, "Filtreleri temizle", km listesi), Hesap, Araçlarım, araç düzenleme formu, Yol tarifi paneli (açık/kapalı), sürüş ekranı (manevra bandı, 3 tuşlu kapsül, "Varış / Bitir", "Durağa ekle" karosu), XXXL yazıda ana ekran, istasyon kartı, yol tarifi ve sürüş.
+
+**Bulunan ve düzeltilen iki hata:**
+
+| #   | Belirti                                                                                                                                                        | Sebep                                                                                                                                             | Düzeltme                                                                                                                                                                                            |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Yol tarifi önizlemesinde "Rota üzerindeki istasyonlar" satırına dokununca hiçbir şey olmuyordu                                                                 | `DirectionsPanel` ve `RouteStationsPanel` satırlarına `onPress` bağlanmamıştı (yalnız sağdaki "+" çalışıyordu); haritadaki pin ise kartı açıyordu | Satıra dokununca istasyon kartı açılır ve harita ona odaklanır (`dispatch push station` + `focusCoords`) — haritadaki pinle aynı akış. `RouteStationsPanel`'de satır bileşenine `onSelect` geçti    |
+| 2   | Rota seçiliyken istasyon kartında 4 karo (Yol tarifi, Durağa ekle, Haritalarda aç, Puan ver) yan yana sığmıyor, "Haritalarda aç" kelime ortasından kırılıyordu | 3 yerine 4 karo aynı genişliği paylaşıyor; etiket 13 pt + geniş iç boşlukla sığmıyordu                                                            | `ActionTile`'a `kompakt` kipi: iç boşluk `spacing.xs`, etiket 12/16, `maxFontSizeMultiplier` 1,3. `StationDetailContent` yalnız `onDirections && durak` (4 karo) iken açar; 3 karolu kart değişmedi |
+
+**Doğrulama:** İkisi de simülatörde görüldü: satıra dokununca kart açılıyor; 4 karoda etiket artık "Haritalarda" / "aç" diye kelime sınırında iki satıra bölünüyor, kelime ortasında kırılma yok. Dört kapı temiz (634 test). Bu iki düzeltme için yeni birim testi yok (saf mantık değil, yerleşim/bağlama).
+
+**Denenmedi:** Giriş/Kayıt (kimlik bilgisi girilmez, hesap açılmaz), küçük ekran (iPhone SE boyu), Android, gerçek telefon, hibrit harita, arama panelinde yazılmış metinle sonuç listesi, "Tercihler" sayfasının içi, AX boyutunun üstündeki ek yazı boyutları. Uyduda koyu bölgede sistem durum çubuğundaki saat koyu yazıyla zor okunuyor (önceki kayıttaki bulgu, hâlâ yapılmadı).
+
+**Simülatör tuzağı (ek):** Mac'in WPAD proxy'si yüzünden uygulamanın rota isteği bazen proxy'ye 3–5 "Tekrar dene"ye kadar ulaşmıyor (Safari ve curl anında ulaşıyor) — kod hatası değil, dört denemede geçti. Geliştirici menüsü olmadan açılıyorsa ("No script URL provided") kırmızı ekrandaki **Reload** düğmesi uygulamayı Metro'ya bağlıyor; `simctl launch` / `openurl` tek başına yetmedi.
+
+## 2026-10-18 — Android, iOS ile eşitlendi (Mirza, kullanıcı istedi)
+
+**İstenen:** "Android ile iOS aynı olsun; iOS'ta ne varsa Android'de de yap." Bugünkü işlerin hiçbiri Android'de denenmemişti.
+
+**Nasıl:** Pixel 9 emülatörü (API 36, Google Play imajı), debug derleme (`expo run:android`), Serdivan konumu (`npm run emu:tr`). Emülatörde kurulu eski `com.eroutes.app` farklı imzalıydı (Release/yükleme anahtarı) → kurulum `INSTALL_FAILED_UPDATE_INCOMPATIBLE` verdi, kaldırıp yeniden kurduk. **Giriş ekranını kullanıcı elle geçti** (hesap/kimlik bilgisi girmek asistana yasak).
+
+**Android'de iOS ile aynı çıkanlar (kod ortak, gözle görüldü):** ana ekran ve yakındaki liste, Harita Modları (standart/uydu/hibrit), DC kategori çipleri, istasyon kartı (4 karoda "Haritalarda aç" TEK satır — Android'de sığıyor), Filtreler (0,85'te açılıyor, km çipleri, "Filtreleri temizle" kırmızı, km listesi en altta, "Daha fazla göster"), arama (yazılan metinle sonuç), yol tarifi, rota üzerindeki satıra dokununca kart açılıyor, sürüş ekranı (manevra bandı, 3 tuşlu kapsül, gece/uydu koyu cam, çekmece), sürüşte "Durağa ekle" (rota yenileniyor, istasyon ✓), ana ekranda konum tuşu TEK dokunuşta konuma dönüyor, rota üzerinde sayı rozetleri (22, 12, 7…) ve yakınlaşınca ayrılıyor.
+
+**Yapılan değişiklikler:**
+
+1. **Koyu uydu camı Android'de de.** `haritaCamiKoyu(mapType)` artık platform almıyor (`mapType !== 'standard'`). Android yüzeyi opak olduğu için okunurluk sorunu yoktu, ama iki platformun görünümü aynı olsun diye: `GlassSurface koyu` Android'de opak koyu zemin çiziyor (`Glass.android.tsx` zaten destekliyordu). Test tek teste indi (`tests/haritaCami.test.ts`).
+2. **Sürüşten dönünce ana harita uydu yerine standart çiziliyordu (yalnız Android).** Sebep: `react-native-maps` 1.27.2 `MapView`'ı pencereden ayırıp geri takınca (ana ekran sürüş ekranının altında kalınca) haritayı yeniden kuruyor; `onMapReady` kamera/stil/trafiği geri yüklüyor, `mapType`'ı değil (kaynakta `MapView.java` `onAttachedToWindow` → `getMapAsync`). Cam koyu kalıyor, harita standart oluyordu. **Çözüm:** `HomeScreen` yalnız Android'de ve yalnız sürüşten dönüşte (`state` olayı yığında `Navigation` gördü, ardından `transitionEnd` `closing=false`) `haritaSurumu`'nu artırıyor; `HomeMap surum` prop'u `MapView`'a `key` olarak veriliyor → harita sıfırdan kuruluyor, `onMapReady`'de son bölgeye `animateToRegion(…, 0)` ile dönüyor. Sayfa (formSheet) kapanışlarında yeniden kurulmuyor. Mevcut 2026-10-05 `katmanSurumu` (rota katmanını `transitionEnd`'de yeniden kurma) duruyor.
+
+**Doğrulama (2. madde):** Android emülatöründe aynı akış (rota → Başlat → Bitir) tekrarlandı: harita uydu kalıyor, kamera yerinde, bayrak/süre balonu çiziliyor; geçişin olayları günlükle doğrulandı (sürüşe girişte bayrak kalkıyor, dönüşte `closing=false` ile harita yeniden kuruluyor). Dört kapı temiz (673 test). 3. **Android: rota çizgisi yol tarifi kapanınca bazen SİLİNMİYORDU — kök neden bulundu, yamalandı.** Belirti: "TEDY" rotası (2,7 km) açılıp ✕ ile kapatılınca bayrak ve süre balonu kalkıyor, yeşil çizgi (beyaz kenarıyla) haritada kalıyordu; sürüşe girmeden taze açılışta da oluyordu ("solarşarj", "Charge Mahal" rotalarında olmuyordu). React tarafı doğruydu (`RouteLayer` unmount günlüğü geldi). **Sebep, native günlükle kanıtlandı:** `react-native-maps` 1.27.2 Android `MapView.safeAddFeature` çocuğu `features.set(index, …)` ile listeye YERLEŞTİRİYOR; Fabric ise çocukları `zIndex`'e göre sıralayıp araya `index`'te EKLİYOR ve sonrakileri kaydırıyor. Rota açılınca işaretçiler 0, 5, 1. indekse eklendi (günlükte `add idx=0 … size=7`) ve aynı sıradaki çizgilerin listedeki yerini ezdi; ezilen çizgi haritada kalıyor ama listede olmadığı için Fabric `getChildAt(index)` ile bulamayıp silmeyi ATLIYOR (kapanışta 10 çocuktan yalnız 1 `removeFeatureAt` çağrısı geldi). Aynı rota ancak araya ekleme tetiklendiğinde bozuyordu (zamanlamaya/rotaya bağlı görünmesi bundan). **Çözüm:** `set` → `features.add(index, …)` (Fabric'le aynı anlam). Bağımlılık eklemeden: `scripts/yamaReactNativeMaps.js` (düz metin değiştirme, idempotent) `package.json` `postinstall`'ında çalışıyor; `tests/reactNativeMapsYamasi.test.ts` kurulu `MapView.java`'nın yamalı olduğunu denetliyor (yama uygulanmadıysa testler kırılır). **`npm install` sonrası kendiliğinden uygulanır; mevcut kurulumda bir kez `node scripts/yamaReactNativeMaps.js` yeter, sonra Android'i yeniden derle.** Paket sürümü değişir ve metin bulunamazsa betik uyarır, test kırılır. Doğrulama (emülatör, günlüksüz son derleme): "TEDY" aç → ✕ → çizgi kalkıyor; "Charge Mahal" → Başlat → Bitir → ✕ → harita uydu kalıyor, çizgi/bayrak/balon yerinde, kapanışta temiz; Kocaeli (41 km, 3 alternatif) → alternatif seçimi → ✕ → temiz; kapanışta native günlükte 9/9 çocuk siliniyor. Önceki 2026-10-05 `katmanSurumu` ve bu işin `HomeMap surum` yeniden kurulumu duruyor (ikisi başka sorunlar: yeniden bağlanan haritanın harita tipini unutması, özel işaretçi görünümleri). **iOS'ta etkisi yok** (yama yalnız Android Java kaynağı).
+
+**Denenmedi:** Android Release derlemesi (yükleme anahtarıyla imzalı APK debug kurulumun üstüne yazılamıyor, kaldırmak kullanıcının girişini silerdi), gerçek Android telefon, küçük ekran, Giriş/Kayıt, hibrit haritada sürüş, Android'de çok yüksek yazı boyutu, koyu uydu camının açık görüntülü uydu bölgesinde görünümü. Android durum çubuğu saati uyduda koyu bölgede koyu yazıyla zor okunuyor (iOS'taki bulguyla aynı, yapılmadı).
+
+## 2026-10-20 — App Store Connect: 1.1.2 (9) arşivlendi ve YÜKLENDİ (Mirza, kullanıcı istedi)
+
+**Karar (kullanıcıya soruldu):** sürüm **1.1.2**, build **9** (1.1.1 (8) zaten Apple'da ve 13 Ekim öncesi koddan; 1.1.1 incelemede/yayında olsa da yeni sürüm sorun çıkarmaz). Yükseltme: `app.json` + `package.json` `1.1.2`, `app.config.ts` `buildNumber: '9'` (Android `versionCode` 2'de bırakıldı, bu iş yalnız iOS). Ortak dosyalar (`app.config.ts`, `package.json`) tek amaçlı sürüm commit'inde.
+
+**Kaynak:** `main` `7520107` (Selim'in 13 Ekim düzeltmeleri, filtre/km işleri, koyu uydu camı, rota rozeti, Android eşitleme, Play belgeleri) + sürüm yükseltmesi. Yeni dal `mirza/surum-1-1-2-yukleme` (`mirza/surum-1-1-2` eski 1.1.2 hazırlık dalı, `main`'e zaten merge edilmişti ve sürümü hiç yükseltmemişti).
+
+**Adımlar (tekrarlanabilir; Xcode 27.1 / Swift 6.4 için hazır Expo modülleri KAPALI):**
+
+```bash
+export LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 EXPO_USE_PRECOMPILED_MODULES=0
+bash node_modules/expo-modules-jsi/apple/scripts/clear-caches.sh
+npm run prebuild:ios:release          # expo prebuild --clean (ios/ baştan; yerel ağ debug izni YOK)
+(cd ios && pod install)
+xcodebuild -workspace ios/ERoute.xcworkspace -scheme ERoute -configuration Release \
+  -destination 'generic/platform=iOS' -archivePath build/ERoute-1.1.2-9.xcarchive \
+  -allowProvisioningUpdates archive
+xcodebuild -exportArchive -archivePath build/ERoute-1.1.2-9.xcarchive \
+  -exportOptionsPlist build/ExportOptions.plist -exportPath build/export-9 -allowProvisioningUpdates
+```
+
+**Doğrulama:** `ARCHIVE SUCCEEDED` (150 MB, `build/ERoute-1.1.2-9.xcarchive`, gitignore'da). Arşivde Info.plist: `CFBundleShortVersionString` 1.1.2, `CFBundleVersion` 9, `com.eroutes.app`, takım `2U56CW5JDG`, `ITSAppUsesNonExemptEncryption=false`, `NSLocalNetworkUsageDescription` YOK; `main.jsbundle` gömülü (6,3 MB, `localhost:9099` geliştirme proxy'si YOK, güncel iOS kodu içinde). Yükleme: `app-store-connect` / `upload` ile `Upload succeeded`, "Uploaded ERoute", **Delivery UUID `f16879f0-a08f-4fc7-a117-c4641a1369fb`**, 11:08 yerel saat (Xcode dağıtım günlüğü geçici klasörde, silinebilir). Yerel `build/export-9` oluşmaz (hedef `upload`).
+
+**Uyarı (zararsız):** `Upload Symbols Failed` — `React.framework`, `ReactNativeDependencies.framework`, `hermesvm.framework` için arşivde dSYM yok (Expo'nun hazır xcframework'leri). Bu çerçevelerin çökme raporları sembolsüz görünür; uygulamanın kendi kodu etkilenmez.
+
+**YAPILMADI / bilinmiyor:** App Store Connect okunmadı. Apple'ın build'i işleyip işlemediği (e-posta gelir), 1.1.2 sürüm sayfasının açılıp build'e bağlanması, "What's New", ekran görüntüleri ve incelemeye gönderim senin işin (Apple hesabı). TestFlight'ta 1.1.2 (9) işlendikten sonra gerçek telefonda denenmedi (yalnız 16 Ekim'deki dev imzalı Release iPhone'a kuruldu). Not: `prebuild --clean` `ios/` klasörünü yeniden üretti; sonraki `npm run ios` kendi `preios` adımıyla yerel ağ debug iznini geri ekler.
+
+## 2026-10-20 — Android ve iOS performans turu: 11 Ekim ölçümleri tekrarlandı; sürüşte 3B bina kapatıldı (Mirza, kullanıcı istedi)
+
+**İstek:** "Android ve iOS için test yap, optimize bir şekilde çalışsın, her yer." 11 Ekim'deki aynı istek ve aynı iki ölçüm yöntemi kullanıldı; o günden sonra rota rozeti, filtreler, harita yeniden kurulumu ve Android yaması eklendi, gerileme var mı bakıldı.
+
+**Ortam tuzağı (önemli):** Android ölçümü sırasında **iOS simülatörü açık kalınca** aynı sahne %15–34 takılma verdi (Mac yükü ~6); simülatör kapatılınca %2,3–5,3. **Ölçümden önce simülatörü ve Gradle/Kotlin arka plan işlerini kapat**, ölçümü en az 3 kez tekrarla. Düşük zoomda (z6–z9) ilk geçişte harita karoları indirilirken %40–55 takılma çıkıyor; **karoları ısıtmadan ölçme** (2 ısınma turu) ve kamera rotadan kaymasın diye net-sıfır sapmalı kaydırma kullan (art arda tek yönlü kaydırma haritayı Sudan'a kaydırmıştı).
+
+**Ölçüm A (çevrimdışı, gerçek İstanbul verisi 3.316 istasyon, uygulamanın kendi `queryMapItems`'i, 4 ekran boyutu):** sorgu süresi p95 ≤ 2,1 ms (en kötü tablet z11 kümesiz). Ana harita z14,9'da çizilen öğe p95 54 / 69 / 80 (360 / 390 / 430 pt) ve 161 (tablet): 11 Ekim'le aynı bant. (Kümesiz tablosu İstanbul'un TÜM istasyonlarını koridor sayıyor, yani üst sınır; gerçek koridor çok daha az.)
+
+**Ölçüm B (Pixel 9 emülatörü, Release, `dumpsys gfxinfo`):**
+
+| Senaryo                                                                         | Takılan kare | p50 / p95                | 11 Ekim (debug) |
+| ------------------------------------------------------------------------------- | ------------ | ------------------------ | --------------- |
+| Soğuk açılış (`am start -W`)                                                    | —            | 490 ms                   | —               |
+| Maslak ana harita (31 pin), kaydırma                                            | %2,3–5,3     | 16 / 17 ms               | %7,4            |
+| Rota koridoru İstanbul→Ankara, z9, rozetli pinler açık                          | %5,4–7,3     | 16 / 17–23 ms            | %5,6–10,6       |
+| Aynı, pinler kapalı (karolar ısınmış)                                           | %3,3–4,6     | 16 / 17 ms               | %3,4            |
+| Ana ekran alt sayfa sürükleme + liste                                           | %0,9–1,7     | 16 / 17 ms               | —               |
+| **Sürüş ekranı (eğim 45°, takip, 60 sn GPS 15 m/sn, Levent 3B binalar) — ÖNCE** | **%40,9**    | **31 / 81 ms** (p99 117) | —               |
+| **Sürüş ekranı — SONRA (`showsBuildings={false}`, `showsIndoors={false}`)**     | **%10,4**    | **16 / 17 ms** (p99 17)  | —               |
+
+Gerileme YOK (rozet, filtre, yeniden kurulum, Android yaması maliyet getirmedi). Düşük zoomda (z6) rota ve pin YOKKEN bile %52–55 takılma çıkıyor (kontrol): bu emülatörün/harita karolarının sınırı, uygulama kaynaklı değil.
+
+**Sorun ve çözüm — sürüş ekranı:** eğimli (45°) sürüş kamerasında Google'ın 3B bina kabartması emülatörde %41 takılma ve p95 81 ms üretti (takip kamerası her konum güncellemesinde animasyon yapıyor, her karede bina çiziliyor). `NavScreen` haritasına `showsBuildings={false}` ve `showsIndoors={false}` eklendi (iki platform): takılma %41 → %10, kare sayısı 631 → 887, p95 81 → 17 ms. Bedel: sürüşte bina kabartması yok, düz bina taban alanları görünüyor. Ana harita (eğimsiz) değişmedi.
+
+**iOS:** simülatörde sürüş ekranı bu ayarla sorunsuz çizildi (rota, manevra bandı, kontrol kapsülü); **kare hızı ölçülmedi** (simülatör sayıları gerçek cihazı yansıtmaz, Instruments gerekir). Aynı ayar iOS'ta `buildingsEnabled=false` demek.
+
+**Gözlem (tekrarlanmadı):** bir akışta sürüşte kamera takibi kendiliğinden kapandı (pusula yerine konum oku); konum tuşu takibi geri getirdi, sonraki iki 60 sn'lik akışta tekrar olmadı. Emülatörde `geo fix` ile sıçrayan konumlarla görüldü; gerçek cihazda görülürse `NavScreen` `onPanDrag`/`setTakip` yolu incelenmeli.
+
+**Denenmedi:** gerçek iPhone/Android telefonda kare hızı (iPhone'a 1.1.2 Release kurulu ama cihazda gezilmedi), düşük donanımlı cihaz, iOS Instruments, uydu/hibrit sürüş, tablet. Android `android/` klasörü bu turda yeniden üretilmedi (sürüm adı 1.1.1 görünür); `npm run android` `preandroid` ile üretir.
+
+## 2026-10-20 — Play Veri güvenliği taslağı ve landing tamamlama (Selim, Mirza'nın devir notu)
+
+Mirza'nın [`docs/selim-devir-notu-2026-10-20.md`](docs/selim-devir-notu-2026-10-20.md) notu devralındı.
+Play Console'da 11 kurulum görevinden 10'u Mirza tarafından tamamlanmıştı; kalan tek görev **Veri güvenliği**.
+
+**Play Console — Veri güvenliği (TASLAK, gönderilmedi):** [`docs/play-veri-guvenligi-2026-09-28.md`](docs/play-veri-guvenligi-2026-09-28.md)
+cevaplarıyla dolduruldu ve taslak kaydedildi: toplama Evet, aktarımda şifreleme Evet, hesap türü "Kullanıcı adı ve
+şifre", silme adresi `https://eroute.tr/hesap-silme`; 12 veri türünün hepsi "Tamamlandı" (Maps SDK satırları —
+uygulama işlemleri, kilitlenme günlükleri, teşhis, cihaz kimlikleri — "paylaşıldı" ve zorunlu). İsteğe bağlı
+"hesap silmeden kısmi veri silme" sorusu **boş** bırakıldı (uygulamada tek yorum/puan silme doğrulanmadı).
+Google, adres 404 iken "URL'de sorun" uyarısı veriyor → **landing deploy edildikten sonra** 5. adım önizleme + gönder.
+
+**Landing (`seelimsenn/e-route-landing`, `main`'e alındı, DEPLOY BEKLİYOR — Cihat):**
+
+- `/hesap-silme` (Play şartı) + gizlilik/KVKK/koşullar/destekteki eski "Profil → Ayarlar → Hesabı sil" yolu
+  "Profil → Hesap Ayarları → Hesabı sil" oldu; misafir silme iki yoldan yazıldı (`signOut` misafirde veriyi siler).
+- Mağaza bağlantıları **admin panelinden** yönetilir (`content.stores`, `androidStatus: test|live`). Play üretim
+  onayı gelince panelde "Yayında" seçmek yeter; deploy gerekmez. App Store: `id6810215748`.
+- `/indir` (QR/sosyal medya için tek adres; iPhone→App Store, Android→Play ya da `/android-test`),
+  `/android-test` (kapalı test başvuru formu → `/api/contact` `android_test`), iOS akıllı uygulama bandı, JSON-LD, OG.
+- İleriye dönük: `.well-known/assetlinks.json` (Play imza SHA-256 `AA:DF:3C:…:F9:53`) ve `apple-app-site-association`
+  (`2U56CW5JDG.com.eroutes.app`, yalnız `/istasyon/*`) + `/istasyon/<id>` web yedeği. **Uygulama tarafı yok**:
+  istasyon paylaşımı yapılırsa `associatedDomains: ['applinks:eroute.tr']` ve Android `intentFilters` (`autoVerify`,
+  `https://eroute.tr/istasyon/*`) eklenmeli; landing'e yeniden deploy gerekmez.
+- Yasal metinler Veri güvenliği beyanıyla tutarlı: gizlilik + KVKK'da Google Maps SDK'nın Google'a ilettiği veriler,
+  18 yaş sınırı (Play hedef kitle 18+), koşullarda Google Play Hizmet Şartları.
+
+**Landing'de bulunan ve düzeltilen hatalar:** (1) Ana sayfa build'de statik üretildiği için **admin panelinde
+kaydedilen hiçbir değişiklik canlıya yansımıyordu** → `force-dynamic`. (2) İletişim e-postası form girdisini
+kaçırmadan HTML'e gömüyordu (ekibin gelen kutusuna HTML/bağlantı enjeksiyonu) → `escapeHtml`. Testler:
+`tests/landing-completeness.cjs` (eski içerik dosyası uyumu dahil, bozma denemesiyle doğrulandı).
+
+**Sırada:** Cihat deploy → `eroute.tr/hesap-silme` 200 → Play Veri güvenliği gönder → kapalı test kanalı (Türkiye,
+`2 (1.1.1)`), en az 12 test kullanıcısı (`/android-test` başvuruları `eroute.dev@gmail.com`'a düşer) → 14 gün →
+üretim başvurusu → panelde Android "Yayında". Mirza'da: Firestore `users/{uid}` silme ve `contentReports`
+kurallarının canlıda olduğunun test hesabıyla doğrulanması; e-postayla silme talebi prosedürü (sayfa "30 gün" diyor).

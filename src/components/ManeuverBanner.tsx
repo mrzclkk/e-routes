@@ -25,6 +25,7 @@ const YAKIN_M = 30;
 /**
  * Üstteki koyu manevra kutusu. `offRoute` iken kırmızı uyarıya döner.
  * `maneuver` null ise (steps yok / arrived) NavScreen bunu hiç render etmez.
+ * Ara durağa yaklaşırken `type: 'arrive'` gelir → "N m sonra durak".
  * İkon + yön eşlemesi saf `@/utils/maneuver` içinde (test edilebilir).
  */
 /** Manevra oku boyutu (spec: sürüş kartı, direksiyon başında bir bakışta okunmalı). */
@@ -79,7 +80,7 @@ export default function ManeuverBanner({
   }
   if (!maneuver) return null;
 
-  const yon = yonMetni(maneuver.modifier);
+  const yon = yonMetni(maneuver.modifier, maneuver.type);
   const ikon = maneuverIcon(maneuver.type, maneuver.modifier);
   const mesafeMetni =
     maneuver.distanceMeters < YAKIN_M
@@ -133,7 +134,7 @@ function SonraSatiri({ manevra }: { manevra: NextManeuver }) {
         color={colors.onInk}
       />
       <Text style={styles.sonraMetin} numberOfLines={1}>
-        sonra {yonMetni(manevra.modifier)}
+        sonra {yonMetni(manevra.modifier, manevra.type)}
         {manevra.streetName ? ` — ${manevra.streetName}` : ''}
       </Text>
     </View>

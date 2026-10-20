@@ -22,3 +22,17 @@ test('balon: uzun yol adı kısaltılır, sabit ölçülü balonu şişirmez', (
   expect(etiket.length).toBeLessThanOrEqual(BALON_YOL_ADI_EN_FAZLA);
   expect(etiket.endsWith('…')).toBe(true);
 });
+
+test('kart: ana yol önerisi "Ana yol" diye etiketlenir, en hızlı olan kendi etiketini korur', () => {
+  expect(kartEtiketi({ via: 'Çark Caddesi', anaYolOnerisi: true }, false)).toBe(
+    'Ana yol · Çark Caddesi üzerinden',
+  );
+  expect(kartEtiketi({ via: '182. Sokak' }, true)).toBe('En hızlı · 182. Sokak üzerinden');
+  expect(kartEtiketi({ anaYolOnerisi: true }, false)).toBe('Ana yol');
+});
+
+test('balon: ana yol önerisi yol adı yoksa "Ana yol" der', () => {
+  expect(balonEtiketi({ anaYolOnerisi: true }, false, 2)).toBe('Ana yol');
+  // Yol adı varsa kartla eşleşsin diye yine yol adı.
+  expect(balonEtiketi({ via: 'Çark Caddesi', anaYolOnerisi: true }, false, 2)).toBe('Çark Caddesi');
+});

@@ -25,24 +25,27 @@ elimde değildi.
 | Araç kataloğu | 40            | **40**; 40 belge kimliğinin tamamı statik dosyadan türetilenle aynı. Togg T10X V1 Standart'ın 5 alanı birebir aynı | [Console ✓] |
 | Tarifeler     | 3             | **3** (`oncharge`, `trugo`, `zes`). `zes`'in bütün alanları betikteki değerlerle aynı. Console'dan eklenen yok | [Console ✓] |
 | İl / ilçe     | 81 / 973      | 81 / 973, Türkçe alfabe sırası doğru. `provinceStations`'ta da 81 il belgesi var | [sayıldı], [Console ✓] |
-| İstasyon      | ~12.800       | Beklenen **~14.3xx** (aşağıya bakın); kesin toplam dışa aktarmayla ölçülecek | [kararlar] |
+| İstasyon      | ~12.800       | **14.377** (17 Eylül, `meta/provinceStationCounts` ile üretimde doğrulanmış). Bugünkü toplam dışa aktarmayla yeniden ölçülecek | [kararlar] |
 | İstanbul      | ~2.700        | **3.316** (5 parça: 4 × 800 + 116); `meta`'da `all: 3316`, `public: 2391` | [Console ✓] |
 
 **"~12.800" nereden geliyor:** 7 Eylül'de 12.824 sayılmış. 8 Eylül'deki
 özyinelemeli tarama sonrası 15.098 olmuş (14.377 TomTom + 721 Google). 15
 Eylül'de 721 Google kaydı silinmiş. İstanbul 8 Eylül'den beri yeniden
-taranmamış (`fetchedAt` 8 Eylül) **[Console ✓]**. Bugünkü toplamın 14.377'ye
-yakın olması bekleniyor. Kesin sayı `meta/provinceStationCounts`'taki 81
-`all` değerinin toplamından ya da dışa aktarmadan çıkacak.
+taranmamış (`fetchedAt` 8 Eylül) **[Console ✓]**. 17 Eylül'de
+`meta/provinceStationCounts` yazılırken üretimde 81 il / **14.377** istasyon
+doğrulanmış; bu, 15.098 − 721 Google kaydına birebir eşit **[kararlar]**
+("Track A teslim"). Bugünkü kesin sayı dışa aktarmadan çıkacak.
 
 **"İstanbul ~2.700" nereden geliyor:** `scripts/provinceStore.ts`'in başındaki
 yorumdan (parçalama yazılırkenki sayı). Kod yorumu eskimiş **[kod]**. Gerçek
 sayı 3.316 **[Console ✓]**.
 
 **İstanbul'da 3.334 → 3.316 (−18) farkı:** Kayıtlara göre İstanbul'un 3'ü
-Google kaydıydı (3.334 − 3.331 TomTom), bunlar 15 Eylül'de silindi. Kalan 15'in
-nedeni bilinmiyor. Belgedeki `dedupedAt` alanı taramadan 2 dakika sonrasını
-gösteriyor; yakın-kopya temizliği olabilir, ama doğrulanmadı. **Açık.**
+Google kaydıydı (3.334 − 3.331 TomTom), bunlar 15 Eylül'de silindi. Kalan 15
+için Mirza'nın cevabı (sözlü, 16 Ekim): "aynı olanlar silindi, düzeltilmiş
+olabilir". Yani yakın-kopya temizliği. Belgedeki `dedupedAt` alanının
+taramadan 2 dakika sonrasını göstermesi bununla uyumlu. Kesin sayım
+yapılmadı; dışa aktarmada yinelenen kayıt kontrolü bunu teyit edecek.
 
 ---
 
@@ -214,7 +217,9 @@ Eşarj gibi görünür operatörlerin tarifesi yok.
 **G12. "Varış bataryası hesabı" kodda yok.** Görev belgesi "bugün
 eroute.tr'deki Canlı Takip ve varış bataryası hesabı"ndan bahsediyor. 21 Eylül
 kaydı ise "kod tabanında hiçbir menzil/şarj hesabı yok" diyor **[kararlar]**.
-eroute.tr ayrı bir site mi?
+Mirza'nın cevabı (sözlü, 16 Ekim): "arabaların özellik verilerinin toplanması
+lazım". Yani hesap için önce araç verisi gerekiyor. G7 ile birlikte, görevin
+2. kısmının (kaynaklı araç verisi) G-11'den önce gelmesi zorunlu.
 
 **G13. `authorName` gerçek görünen adı puan belgesine kopyalıyor.** Dışa
 aktarma `ratings`'e hiç dokunmamalı. Sentetik veride ad üretici ayrı olmalı.
@@ -226,6 +231,20 @@ G-7 yetki testleri bizim sorgu katmanımız üzerinde yazılacak.
 ---
 
 ## 4. Mirza'ya sorular (KT-2 öncesi)
+
+**Cevap durumu (16 Ekim, Mirza, sözlü):**
+
+| #   | Konu                 | Cevap                                                                                   |
+| --- | -------------------- | --------------------------------------------------------------------------------------- |
+| 1   | İstasyon sayısı      | **Bugünkü sayı neyse o.** Belgedeki ~12.800 / ~2.700 hedef değil; dışa aktarmanın ölçtüğü sayı esas |
+| 2   | `restricted`         | **İçe alınsın, `access` alanıyla işaretlensin** (silinmesin)                            |
+| 3   | Misafir yazması      | **Misafir engelleme ve şikâyet yazamaz.** Bizim veri tabanında kural bu (G-7). Uygulamanın bugünkü `firestore.rules`'ı buna izin veriyor; o fark T-6'ya not edilecek, uygulamaya dokunulmuyor |
+| 4   | Kopuk bağ istatistiği | **Evet**: `stationId → puan sayısı` toplu sayımı verilecek (uid ve yorum olmadan)     |
+| 5   | İstanbul −15         | **Aynı olanlar silindi** (yakın-kopya temizliği), "düzeltilmiş olabilir"                |
+| 6   | Varış bataryası      | **Önce araçların özellik verisi toplanmalı** (hesap henüz yok, G12)                     |
+| 7   | Hedef şema taslağı   | Mirza repoya yükleyecek                                                                 |
+
+Sorular:
 
 1. **İstasyon sayısı:** Görev belgesindeki "~12.800" ve "İstanbul ~2.700"
    eski sayılar (İstanbul bugün 3.316). Belgedeki hedef sayıları
