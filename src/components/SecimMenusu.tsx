@@ -1,9 +1,9 @@
-import { StyleSheet, Text } from 'react-native';
+import { Text } from 'react-native';
 import ListRow from '@/components/ListRow';
 import ListSection from '@/components/ListSection';
 import Sheet from '@/components/Sheet';
 import { secimKapat, secimSec, useSecimMenusu } from '@/components/secimDeposu';
-import { colors, type as typeScale } from '@/theme';
+import { makeStyles } from '@/theme/useTheme';
 
 /**
  * Android seçim menüsü (spec 2026-09-25, alt iş A): alttan açılan sayfa,
@@ -13,6 +13,7 @@ import { colors, type as typeScale } from '@/theme';
  * istekten çizilmeye devam ediyor ki Modal aşağı kayarken boşalmasın.
  */
 export default function SecimMenusu() {
+  const styles = useStyles();
   const { istek, acik } = useSecimMenusu();
   return (
     <Sheet visible={acik} onClose={secimKapat} title={istek?.baslik ?? ''} closeLabel="Vazgeç">
@@ -33,6 +34,6 @@ export default function SecimMenusu() {
   );
 }
 
-const styles = StyleSheet.create({
-  mesaj: { ...typeScale.bodySoft, color: colors.inkSoft },
-});
+const useStyles = makeStyles((c, t) => ({
+  mesaj: { ...t.bodySoft, color: c.inkSoft },
+}));

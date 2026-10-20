@@ -1,7 +1,8 @@
 import type { ComponentProps } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type GlassIOS from '@/components/Glass';
-import { colors, elevation, radius as radiusOlcegi } from '@/theme';
+import { elevation, radius as radiusOlcegi } from '@/theme';
+import { makeStyles, useTheme } from '@/theme/useTheme';
 
 /**
  * Props iOS `GlassSurface`'ten — `import type` derlemede siliniyor, çalışma
@@ -26,11 +27,17 @@ export default function GlassSurface({
   radius = radiusOlcegi.lg,
   strong,
   interactive,
-  koyu = false,
+  koyu: koyuIstek = false,
   style,
   children,
   ...rest
 }: Props) {
+  const styles = useStyles();
+  // iOS `Glass.tsx` ile aynı: koyu tema (Tercihler) ya da gece/uydu (`koyu`) → koyu yüzey.
+  // Koyu temada `surface` liste satırlarının rengi; çekmece de aynı renk olunca satır
+  // kartları kayboluyordu. Koyu yüzey Apple'ın çekmece tonu, satırlar üstünde kart olur.
+  const { dark } = useTheme();
+  const koyu = koyuIstek || dark;
   return (
     <View {...rest} style={[styles.yuzey, koyu && styles.koyu, { borderRadius: radius }, style]}>
       {children}
@@ -38,13 +45,13 @@ export default function GlassSurface({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   yuzey: {
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.line,
+    borderColor: c.line,
     overflow: 'hidden',
     ...elevation.floating,
   },
-  koyu: { backgroundColor: colors.groupedBackgroundDark, borderColor: colors.glassDarkBorder },
-});
+  koyu: { backgroundColor: c.groupedBackgroundDark, borderColor: c.glassDarkBorder },
+}));

@@ -23,7 +23,8 @@ import { useHome } from '@/screens/home/HomeContext';
 import { haritaCamiKoyu } from '@/utils/haritaCami';
 import { takipGorunumunde } from '@/utils/takipGorunumu';
 import { useSheet } from '@/screens/home/SheetContext';
-import { colors, radius, spacing, type as typeScale } from '@/theme';
+import { radius, spacing } from '@/theme';
+import { makeStyles, useColors } from '@/theme/useTheme';
 
 export type MapStatus = {
   text: string;
@@ -60,6 +61,7 @@ export default function MapChrome({
   /** Durum çipini bu kadar aşağı it — üstte başka bir yüzen katman varsa (`QuickFindBar`). */
   topOffset?: number;
 }) {
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
   const { mapRef, location, trackingMode, setTrackingMode, focusCoords } = useHome();
@@ -176,6 +178,8 @@ export default function MapChrome({
 
 /** Durum çipinin gövdesi — dokunulabilirse `PressableScale`, değilse düz `View` (aynı yerleşim). */
 function DurumIcerik({ status, koyu }: { status: NonNullable<MapStatus>; koyu: boolean }) {
+  const styles = useStyles();
+  const colors = useColors();
   const icerik = (
     <>
       {status.tone === 'loading' ? (
@@ -213,7 +217,7 @@ function DurumIcerik({ status, koyu }: { status: NonNullable<MapStatus>; koyu: b
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c, t) => ({
   yigin: { position: 'absolute', top: 0, right: spacing.lg },
   durum: { position: 'absolute', left: spacing.lg, right: spacing.xxxl + spacing.xl },
   durumHap: { alignSelf: 'flex-start', height: 34 },
@@ -224,7 +228,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     height: 34,
   },
-  durumMetni: { ...typeScale.footnote, color: colors.ink, fontWeight: '600', flexShrink: 1 },
-  durumMetniKoyu: { color: colors.onInk },
-  durumHata: { color: colors.danger },
-});
+  durumMetni: { ...t.footnote, color: c.ink, fontWeight: '600', flexShrink: 1 },
+  durumMetniKoyu: { color: c.onInk },
+  durumHata: { color: c.danger },
+}));

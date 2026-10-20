@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Keyboard, StyleSheet, View } from 'react-native';
+import { Keyboard, View } from 'react-native';
 import BottomSheet, { useBottomSheetSpringConfigs } from '@gorhom/bottom-sheet';
 import Animated, {
   Extrapolation,
@@ -19,11 +19,13 @@ import {
   type PanelEntry,
 } from '@/utils/sheetPanels';
 import { SHEET_HANDLE_HEIGHT, useSheet } from '@/screens/home/SheetContext';
-import { colors, motion, sheet } from '@/theme';
+import { motion, sheet } from '@/theme';
+import { makeStyles } from '@/theme/useTheme';
 import type { ReactNode } from 'react';
 
 /** Apple'ın ince tutamaç çubuğu — varsayılan gorhom tutamacından kısa ve silik. */
 function Tutamac() {
+  const styles = useStyles();
   return (
     <View style={styles.tutamacAlani}>
       <View style={styles.tutamac} />
@@ -45,6 +47,7 @@ export default function MapSheet({
 }: {
   renderPanel: (entry: PanelEntry) => ReactNode;
 }) {
+  const styles = useStyles();
   const { top, dispatch, metrics, animatedIndex, animatedPosition } = useSheet();
   const sayfaRef = useRef<BottomSheet>(null);
   const yayAyari = useBottomSheetSpringConfigs(motion.sheetSpring);
@@ -148,7 +151,7 @@ export default function MapSheet({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   tutamacAlani: {
     height: SHEET_HANDLE_HEIGHT,
     alignItems: 'center',
@@ -158,9 +161,9 @@ const styles = StyleSheet.create({
     width: 36,
     height: 5,
     borderRadius: 3,
-    backgroundColor: colors.inkMuted,
+    backgroundColor: c.inkMuted,
     opacity: 0.45,
   },
   panel: { flex: 1 },
   kirpik: { overflow: 'hidden' },
-});
+}));

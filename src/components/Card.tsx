@@ -1,6 +1,7 @@
 import { StyleSheet, View, type ViewStyle } from 'react-native';
 import PressableScale from '@/components/PressableScale';
-import { colors, elevation, radius, spacing } from '@/theme';
+import { elevation, radius, spacing } from '@/theme';
+import { makeStyles } from '@/theme/useTheme';
 import type { ReactNode } from 'react';
 
 type Props = {
@@ -18,6 +19,7 @@ type Props = {
  * bırakıyor. Tek gölge sekme çubuğunda — o gerçekten haritanın üstünde yüzüyor.
  */
 export default function Card({ children, onPress, accessibilityLabel, style }: Props) {
+  const styles = useStyles();
   if (!onPress) {
     return <View style={[styles.card, style]}>{children}</View>;
   }
@@ -36,17 +38,17 @@ export default function Card({ children, onPress, accessibilityLabel, style }: P
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   card: {
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     borderRadius: radius.lg,
     borderCurve: 'continuous',
     // Liquid Glass: saç teli kenarlık yerine çok hafif gölge. Kenarlık kalıyor
     // ama neredeyse görünmez (`glassBorder`) — kart kağıt zeminden bu ikisiyle
     // birlikte ayrışıyor.
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.glassBorder,
+    borderColor: c.glassBorder,
     ...elevation.resting,
     padding: spacing.xl,
   },
-});
+}));

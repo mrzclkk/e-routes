@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import AuthLayout from '@/screens/auth/AuthLayout';
 import {
@@ -14,13 +14,16 @@ import {
 } from '@/components';
 import ListInputRow from '@/components/ListInputRow';
 import { useAuth } from '@/hooks';
-import { colors, HIT_SLOP_MIN, spacing, type as typeScale } from '@/theme';
+import { HIT_SLOP_MIN, spacing } from '@/theme';
+import { makeStyles, useTheme } from '@/theme/useTheme';
 import { validateDisplayName } from '@/types';
 
 /** Firebase'in alt sınırı 6; kullanıcıya da bu söyleniyor. */
 const MIN_SIFRE = 6;
 
 export default function RegisterScreen() {
+  const styles = useStyles();
+  const { colors, type: typeScale } = useTheme();
   const navigation = useNavigation();
   const { signUp, error, busy, clearError } = useAuth();
 
@@ -158,8 +161,8 @@ export default function RegisterScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  hata: { ...typeScale.footnote, color: colors.danger, paddingHorizontal: spacing.lg },
+const useStyles = makeStyles((c, t) => ({
+  hata: { ...t.footnote, color: c.danger, paddingHorizontal: spacing.lg },
   kabulBlok: { gap: spacing.sm, paddingHorizontal: spacing.xs },
   kabulSatir: {
     flexDirection: 'row',
@@ -167,7 +170,7 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     minHeight: HIT_SLOP_MIN,
   },
-  kabulMetin: { ...typeScale.subheadline, color: colors.ink, flex: 1 },
+  kabulMetin: { ...t.subheadline, color: c.ink, flex: 1 },
   girisSatiri: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -175,6 +178,6 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   girisBaglanti: { minHeight: HIT_SLOP_MIN, justifyContent: 'center' },
-  girisMetni: { ...typeScale.body, color: colors.brand, fontWeight: '600' },
-  kvkkNot: { ...typeScale.footnote, textAlign: 'center' },
-});
+  girisMetni: { ...t.body, color: c.brand, fontWeight: '600' },
+  kvkkNot: { ...t.footnote, textAlign: 'center' },
+}));

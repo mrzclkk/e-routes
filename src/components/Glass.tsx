@@ -1,7 +1,8 @@
 import { Platform, StyleSheet, View, type ViewProps } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
-import { colors, elevation, glassBlur, radius as radiusOlcegi } from '@/theme';
+import { elevation, glassBlur, radius as radiusOlcegi } from '@/theme';
+import { makeStyles, useTheme } from '@/theme/useTheme';
 
 /**
  * Modül yüklenirken bir kez: iOS 26+ ve derleyici Liquid Glass'ı destekliyor
@@ -43,11 +44,15 @@ export default function GlassSurface({
   radius = radiusOlcegi.lg,
   strong = false,
   interactive = false,
-  koyu = false,
+  koyu: koyuIstek = false,
   style,
   children,
   ...rest
 }: Props) {
+  const styles = useStyles();
+  const { colors, dark } = useTheme();
+  // Koyu tema (Tercihler) ya da gece sürüşü (`koyu` prop'u): ikisi de koyu cam.
+  const koyu = koyuIstek || dark;
   if (YEREL_CAM) {
     return (
       <GlassView
@@ -81,7 +86,7 @@ export default function GlassSurface({
       >
         <BlurView
           intensity={glassBlur.intensity}
-          tint={glassBlur.tint}
+          tint={koyu ? 'systemThinMaterialDark' : glassBlur.tint}
           style={StyleSheet.absoluteFill}
         />
         <View style={[StyleSheet.absoluteFill, { backgroundColor: yikama }]} />
@@ -96,16 +101,16 @@ export default function GlassSurface({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   yerel: { borderCurve: 'continuous', overflow: 'hidden' },
   dis: {
     borderCurve: 'continuous',
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.glassBorder,
+    borderColor: c.glassBorder,
     ...elevation.floating,
   },
-  disKoyu: { borderColor: colors.glassDarkBorder },
+  disKoyu: { borderColor: c.glassDarkBorder },
   kirp: { overflow: 'hidden', borderCurve: 'continuous' },
-  parlaklik: { height: 1, backgroundColor: colors.glassEdge },
-  parlaklikKoyu: { backgroundColor: colors.glassDarkEdge },
-});
+  parlaklik: { height: 1, backgroundColor: c.glassEdge },
+  parlaklikKoyu: { backgroundColor: c.glassDarkEdge },
+}));

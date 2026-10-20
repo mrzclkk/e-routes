@@ -161,6 +161,14 @@ Uygulama eski Google kayıtlarını da yayın veri yolundan çıkarır.
 - **Ekran dosyalarına doğrudan hex renk yazma.** Renk, boşluk, tipografi
   `src/theme/index.ts` içinden gelir. Turuncu (`colors.dc`) bu uygulamada
   "yüksek gerilim / DC şarj" demektir — dekorasyon olarak kullanma.
+- **Koyu tema (2026-10-14): renk MODÜL DÜZEYİNDE alınmaz.** `colors`/`type`'ı
+  `@/theme`'den import edip `StyleSheet.create` içinde kullanma; açık palettir,
+  koyu temada yanlış renk çizer. Bileşende `makeStyles((c, t) => ({…}))`
+  (`@/theme/useTheme`) + `const styles = useStyles()`; satır içi renk için
+  `useColors()`. `tests/temaKurali.test.ts` ihlali yakalar. Dolgu rengi gerekirse
+  `brandFill`/`dangerFill` (üstünde `onInk`), koyu yüzey için
+  `inkSurface` — `ink` koyu temada AÇIK renktir, zemin olarak kullanma. Tema
+  yalnız Tercihler'den elle seçilir, sistemi izlemez (`src/store/themeMode.ts`).
 - **Android (2026-09-24).** Yol haritası:
   `docs/superpowers/specs/2026-09-24-android-yol-haritasi-tasarim.md`. JDK
   **Azul Zulu 17** (`brew install --cask zulu@17`), Android Studio'nun JBR'si

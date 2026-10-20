@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Platform, StyleSheet, Text, type ViewStyle } from 'react-native';
+import { Platform, Text, type ViewStyle } from 'react-native';
 import Animated, {
   interpolateColor,
   useAnimatedStyle,
@@ -8,19 +8,10 @@ import Animated, {
 } from 'react-native-reanimated';
 import Icon, { type IconName } from '@/components/Icon';
 import PressableScale from '@/components/PressableScale';
-import {
-  colors,
-  DOKUNMA_MIN,
-  dokunmaPayi,
-  motion,
-  radius,
-  spacing,
-  type as typeScale,
-} from '@/theme';
+import { DOKUNMA_MIN, dokunmaPayi, motion, radius, spacing } from '@/theme';
+import { makeStyles, useColors } from '@/theme/useTheme';
 
 type Tone = 'brand' | 'dc' | 'ac';
-
-const TON: Record<Tone, string> = { brand: colors.brand, dc: colors.dc, ac: colors.ac };
 
 type Props = {
   label: string;
@@ -50,8 +41,10 @@ export default function Chip({
   accessibilityLabel,
   style,
 }: Props) {
+  const styles = useStyles();
+  const colors = useColors();
   const secili = useSharedValue(selected ? 1 : 0);
-  const tonRengi = TON[tone];
+  const tonRengi = { brand: colors.brandFill, dc: colors.dc, ac: colors.ac }[tone];
 
   // Seçim prop'u değişince animasyonu başlat. Paylaşılan değere yazmak React
   // state'i değil — effect içi senkron setState kuralına girmiyor.
@@ -103,7 +96,7 @@ const ANDROID = Platform.OS === 'android';
 const IOS_DOKUNMA_PAYI = ANDROID ? 0 : dokunmaPayi(HAP_YUKSEKLIK);
 const ANDROID_KUTU = Math.max(HAP_YUKSEKLIK, DOKUNMA_MIN);
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((_c, t) => ({
   // Dokunulan alan da hap kadar yuvarlak: Android ripple'ı buna kırpılıyor
   // (`rippleKirpma`). Zemini olmadığı için iOS'ta görünür fark yok.
   dokunma: { borderRadius: radius.pill },
@@ -118,5 +111,5 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
   },
   // `flexShrink`: dar bir kapta (daralan çip) `numberOfLines={1}` yazıyı `…` ile keser; kısıt yoksa etkisiz.
-  etiket: { ...typeScale.subheadline, fontWeight: '500', flexShrink: 1 },
-});
+  etiket: { ...t.subheadline, fontWeight: '500', flexShrink: 1 },
+}));

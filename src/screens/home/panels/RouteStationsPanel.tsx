@@ -1,6 +1,7 @@
 import { memo, useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View, type ListRenderItem } from 'react-native';
-import { BottomSheetFlashList } from '@gorhom/bottom-sheet';
+import { ActivityIndicator, Text, View } from 'react-native';
+import { FlashList, type ListRenderItem } from '@shopify/flash-list';
+import { useBottomSheetScrollableCreator } from '@gorhom/bottom-sheet';
 import {
   Button,
   Chip,
@@ -17,7 +18,8 @@ import { useSheet } from '@/screens/home/SheetContext';
 import { aktifFiltreSayisi } from '@/store/stationFilters';
 import type { UseRoutePlannerResult } from '@/screens/home/useRoutePlanner';
 import { compareRouteStations, formatDetourLabel, type RouteStation, type Station } from '@/types';
-import { colors, spacing, type as typeScale } from '@/theme';
+import { spacing } from '@/theme';
+import { makeStyles, useColors } from '@/theme/useTheme';
 
 type Sirala = 'progress' | 'detour' | 'power';
 const SIRALAMA_ETIKETI: Record<Sirala, string> = {
@@ -41,6 +43,7 @@ const RotaIstasyonSatiri = memo(function RotaIstasyonSatiri({
   /** Satıra dokunmak istasyon kartını açar (2026-10-18; eskiden yalnız "+" vardı). */
   onSelect: (station: Station) => void;
 }) {
+  const colors = useColors();
   return (
     <ListSectionItem first={first} last={last}>
       <ListRow
@@ -72,6 +75,9 @@ const anahtarCikar = (r: RouteStation) => r.station.id;
  * `DirectionsPanel`'deki 3'lük önizlemenin tam listesi.
  */
 export default function RouteStationsPanel({ planner }: { planner: UseRoutePlannerResult }) {
+  const styles = useStyles();
+  const kaydirmaBileseni = useBottomSheetScrollableCreator();
+  const colors = useColors();
   const { dispatch } = useSheet();
   const { focusCoords } = useHome();
   const [sirala, setSirala] = useState<Sirala>('progress');
@@ -129,7 +135,10 @@ export default function RouteStationsPanel({ planner }: { planner: UseRoutePlann
         <Chip label={SIRALAMA_ETIKETI[sirala]} menu onPress={siraSec} />
       </View>
       {/* Sanal liste — uzun rotada koridor yüzlerce istasyon (bkz. StationListPanel). */}
-      <BottomSheetFlashList
+      <FlashList
+        // gorhom'un kendi `BottomSheetFlashList`'i kullanımdan kalktı (uyarı veriyordu);
+        // aynı işi görüyor: kaydırma bileşeni çekmeceyle konuşan ScrollView.
+        renderScrollComponent={kaydirmaBileseni}
         data={routeStationsLoading || routeStationsError ? [] : siraliListe}
         keyExtractor={anahtarCikar}
         renderItem={satirCiz}
@@ -161,19 +170,19 @@ export default function RouteStationsPanel({ planner }: { planner: UseRoutePlann
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c, t) => ({
   kap: { flex: 1 },
   cipSatiri: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm },
   govde: { paddingTop: spacing.md, paddingBottom: spacing.xxxl * 2 },
   durum: { paddingVertical: spacing.xl, alignItems: 'center' },
   hata: {
-    ...typeScale.subheadline,
-    color: colors.danger,
+    ...t.subheadline,
+    color: c.danger,
     textAlign: 'center',
     paddingVertical: spacing.xl,
   },
-  bos: { ...typeScale.subheadline, textAlign: 'center', paddingVertical: spacing.xl },
+  bos: { ...t.subheadline, textAlign: 'center', paddingVertical: spacing.xl },
   filtreBos: { gap: spacing.sm, paddingBottom: spacing.xl },
   // `Button` kendi `alignSelf: 'flex-start'`ını getiriyor; üst kabın `alignItems`'ı onu ezemez.
   temizle: { alignSelf: 'center' },
-});
+}));

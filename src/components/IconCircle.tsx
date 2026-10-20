@@ -1,19 +1,22 @@
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import Icon, { type IconName } from '@/components/Icon';
-import { colors } from '@/theme';
+import type { Palette } from '@/theme';
+import { makeStyles, useColors } from '@/theme/useTheme';
 
 export type IconCircleTone = 'dc' | 'ac' | 'brand' | 'place' | 'neutral' | 'danger' | 'unknown';
 
 /** Ton → daire zemini. İkon `neutral` dışında beyaz. */
-const ZEMIN: Record<IconCircleTone, string> = {
-  dc: colors.dc,
-  ac: colors.ac,
-  brand: colors.brand,
-  place: colors.placeIcon,
-  neutral: colors.fill,
-  danger: colors.danger,
-  unknown: colors.inkMuted,
-};
+function zemin(c: Palette): Record<IconCircleTone, string> {
+  return {
+    dc: c.dc,
+    ac: c.ac,
+    brand: c.brandFill,
+    place: c.placeIcon,
+    neutral: c.fill,
+    danger: c.danger,
+    unknown: c.inkMuted,
+  };
+}
 
 /**
  * Renkli dairede ikon — Apple Haritalar sonuç satırlarının sol ikonu (V2).
@@ -31,11 +34,13 @@ export default function IconCircle({
   tone: IconCircleTone;
   size?: number;
 }) {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <View
       style={[
         styles.daire,
-        { width: size, height: size, borderRadius: size / 2, backgroundColor: ZEMIN[tone] },
+        { width: size, height: size, borderRadius: size / 2, backgroundColor: zemin(colors)[tone] },
       ]}
     >
       <Icon
@@ -47,6 +52,6 @@ export default function IconCircle({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(() => ({
   daire: { alignItems: 'center', justifyContent: 'center' },
-});
+}));

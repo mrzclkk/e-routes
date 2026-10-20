@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Keyboard, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Keyboard, Text, View } from 'react-native';
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import {
   CircleButton,
@@ -25,7 +25,8 @@ import SearchResultRow from '@/screens/home/panels/SearchResultRow';
 import type { SearchResult, Station, StationCategory } from '@/types';
 import type { SearchMode } from '@/utils/sheetPanels';
 import { distanceMeters } from '@/utils/geo';
-import { colors, spacing, type as typeScale } from '@/theme';
+import { spacing } from '@/theme';
+import { makeStyles, useColors } from '@/theme/useTheme';
 
 type YakindaBul = {
   category: StationCategory;
@@ -72,6 +73,8 @@ type Props = {
  * (gri daire + rota oku).
  */
 export default function SearchPanel({ mode, onPick, onDirections }: Props) {
+  const styles = useStyles();
+  const colors = useColors();
   const { location, focusCoords } = useHome();
   const { dispatch } = useSheet();
   const { defaultVehicle } = useVehicles();
@@ -289,16 +292,16 @@ export default function SearchPanel({ mode, onPick, onDirections }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c, t) => ({
   kap: { flex: 1 },
   baslik: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   arama: { flex: 1 },
   govde: { paddingBottom: spacing.xxxl * 6 },
   ilkBolum: { marginTop: spacing.lg },
   durum: { paddingVertical: spacing.xl, alignItems: 'center' },
-  durumMetni: { ...typeScale.subheadline, textAlign: 'center', paddingVertical: spacing.xl },
-  hata: { color: colors.danger },
+  durumMetni: { ...t.subheadline, textAlign: 'center', paddingVertical: spacing.xl },
+  hata: { color: c.danger },
   bosSonuc: { alignItems: 'center', gap: spacing.xs, paddingVertical: spacing.lg },
-  bosBaslik: { ...typeScale.subtitle, textAlign: 'center' },
-  bosIpucu: { ...typeScale.subheadline, textAlign: 'center' },
-});
+  bosBaslik: { ...t.subtitle, textAlign: 'center' },
+  bosIpucu: { ...t.subheadline, textAlign: 'center' },
+}));

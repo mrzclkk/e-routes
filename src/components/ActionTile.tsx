@@ -1,7 +1,8 @@
-import { StyleSheet, Text } from 'react-native';
+import { Text } from 'react-native';
 import Icon, { type IconName } from '@/components/Icon';
 import PressableScale from '@/components/PressableScale';
-import { colors, radius, spacing, type as typeScale } from '@/theme';
+import { radius, spacing } from '@/theme';
+import { makeStyles, useColors } from '@/theme/useTheme';
 
 type Props = {
   icon: IconName;
@@ -33,6 +34,8 @@ export default function ActionTile({
   accessibilityLabel,
   kompakt = false,
 }: Props) {
+  const styles = useStyles();
+  const colors = useColors();
   const birincil = variant === 'primary';
   const renk = birincil ? colors.onInk : colors.brand;
   return (
@@ -65,7 +68,7 @@ export default function ActionTile({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c, t) => ({
   karo: {
     flex: 1,
     minHeight: 60,
@@ -77,9 +80,9 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
   },
   karoKompakt: { paddingHorizontal: spacing.xs },
-  birincil: { backgroundColor: colors.brand },
-  ikincil: { backgroundColor: colors.tintSoft },
+  birincil: { backgroundColor: c.brandFill },
+  ikincil: { backgroundColor: c.tintSoft },
   pasif: { opacity: 0.45 },
-  etiket: { ...typeScale.footnote, fontWeight: '600' },
+  etiket: { ...t.footnote, fontWeight: '600' },
   etiketKompakt: { fontSize: 12, lineHeight: 16 },
-});
+}));

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, ScrollView, Text, TextInput, View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import {
   Button,
@@ -12,7 +12,8 @@ import {
 import { useStationRatings } from '@/hooks';
 import type { RootStackParamList } from '@/navigation/types';
 import type { StationRating } from '@/types';
-import { colors, radius, spacing, type as typeScale } from '@/theme';
+import { radius, spacing } from '@/theme';
+import { makeStyles, useColors } from '@/theme/useTheme';
 
 /**
  * Puan verme sayfası (V2) — native iOS sayfası olarak açılır.
@@ -24,6 +25,8 @@ import { colors, radius, spacing, type as typeScale } from '@/theme';
  * yaşanan hata (kararlar.md, "Faz 6'da bulunan hata").
  */
 export default function RateStationScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const navigation = useNavigation();
   const { station } = useRoute<RouteProp<RootStackParamList, 'RateStation'>>().params;
   const { myRating, loading, busy, error, submitRating, removeRating } = useStationRatings(
@@ -77,6 +80,8 @@ function PuanFormu({
   onSubmit: (score: number, comment: string | null) => Promise<void>;
   onDelete: () => Promise<void>;
 }) {
+  const styles = useStyles();
+  const colors = useColors();
   const [puan, setPuan] = useState(myRating?.score ?? 0);
   const [yorum, setYorum] = useState(myRating?.comment ?? '');
   // Çok satırlı alanda return satır ekler; klavyeyi kapatan tuş yok — "Bitti" çubuğu.
@@ -131,20 +136,20 @@ function PuanFormu({
   );
 }
 
-const styles = StyleSheet.create({
-  dolu: { flex: 1, backgroundColor: colors.groupedBackground },
+const useStyles = makeStyles((c, t) => ({
+  dolu: { flex: 1, backgroundColor: c.groupedBackground },
   icerik: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg, paddingBottom: spacing.xxxl },
   yukleniyor: { marginTop: spacing.xxl },
   form: { gap: spacing.lg, marginTop: spacing.lg },
   yildizlar: { alignItems: 'center', paddingVertical: spacing.md },
   yorumKutusu: { padding: spacing.lg, minHeight: 120 },
   yorum: {
-    fontFamily: typeScale.body.fontFamily,
-    fontSize: typeScale.body.fontSize,
-    color: colors.ink,
+    fontFamily: t.body.fontFamily,
+    fontSize: t.body.fontSize,
+    color: c.ink,
     minHeight: 96,
     textAlignVertical: 'top',
     borderRadius: radius.sm,
   },
-  hata: { ...typeScale.footnote, color: colors.danger },
-});
+  hata: { ...t.footnote, color: c.danger },
+}));

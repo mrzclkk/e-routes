@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlassSurface, Icon, PressableScale, ProvincePicker, type IconName } from '@/components';
 import { useMapPreferences } from '@/hooks';
@@ -8,10 +8,10 @@ import { useSheet } from '@/screens/home/SheetContext';
 import { aktifKategori, kategoriCipiEylemi } from '@/utils/sheetPanels';
 import type { StationCategory } from '@/types';
 import { haritaCamiKoyu } from '@/utils/haritaCami';
-import { colors, DOKUNMA_MIN, elevation, radius, spacing, type as typeScale } from '@/theme';
+import { DOKUNMA_MIN, elevation, radius, spacing } from '@/theme';
+import { makeStyles, useColors } from '@/theme/useTheme';
 
 type Tone = 'dc' | 'ac' | 'brand';
-const RENK: Record<Tone, string> = { dc: colors.dc, ac: colors.ac, brand: colors.brand };
 
 /** Yığının sayfanın üst kenarından yukarı boşluğu — `MapChrome`'un durum
  *  çipiyle aynı payı kullanır ki ikisi art arda göründüğünde hizalı dursun. */
@@ -42,6 +42,7 @@ const CIP_KUTU_PAYI = (CIP_KUTU - QUICK_FIND_BAR_HEIGHT) / 2;
  * sonucu görmemek kullanıcıyı "çalışmadı mı?" diye düşündürür.
  */
 export default function QuickFindBar() {
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const { state, dispatch } = useSheet();
   const { provinceFilter, setProvinceFilter } = useHome();
@@ -144,11 +145,15 @@ function Chip({
   koyu: boolean;
   onPress: () => void;
 }) {
+  const styles = useStyles();
+  const colors = useColors();
+  const renk: Record<Tone, string> = { dc: colors.dc, ac: colors.ac, brand: colors.brand };
+  const dolguRengi: Record<Tone, string> = { ...renk, brand: colors.brandFill };
   // Çip sabit yükseklikte (36): erişilebilirlik boyutlarında yazı dışarı taşıp
   // alttan kesiliyordu (denetim D10). Ölçek 1.3'te sınırlı.
   const icerik = (
     <>
-      <Icon name={icon} size={15} color={aktif ? colors.onInk : RENK[tone]} />
+      <Icon name={icon} size={15} color={aktif ? colors.onInk : renk[tone]} />
       <Text
         style={[styles.chipMetni, koyu && styles.chipMetniKoyu, aktif && styles.chipMetniAktif]}
         numberOfLines={1}
@@ -165,7 +170,9 @@ function Chip({
     // Aç/kapa çiplerinde durum ekran okuyucuya da söylenir ("seçili").
     accessibilityState: aktif === undefined ? undefined : { selected: aktif },
   } as const;
-  const dolgu = aktif ? [styles.chip, styles.chipDolu, { backgroundColor: RENK[tone] }] : null;
+  const dolgu = aktif
+    ? [styles.chip, styles.chipDolu, { backgroundColor: dolguRengi[tone] }]
+    : null;
 
   if (ANDROID) {
     // Dış kutu dokunulan alan (48dp, şeffaf); içindeki 36dp'lik cam çip yalnız
@@ -205,7 +212,7 @@ function Chip({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c, t) => ({
   kap: { position: 'absolute', left: 0, right: 0 },
   icerik: { paddingHorizontal: spacing.lg, gap: spacing.sm },
   chip: { height: QUICK_FIND_BAR_HEIGHT },
@@ -219,7 +226,7 @@ const styles = StyleSheet.create({
   },
   // Aktif çip: cam yerine opak anlam rengi; gölge cam çiplerle aynı yükseklikte dursun.
   chipDolu: { borderRadius: radius.pill, borderCurve: 'continuous', ...elevation.floating },
-  chipMetni: { ...typeScale.footnote, color: colors.ink, fontWeight: '600' },
-  chipMetniKoyu: { color: colors.onInk },
-  chipMetniAktif: { color: colors.onInk },
-});
+  chipMetni: { ...t.footnote, color: c.ink, fontWeight: '600' },
+  chipMetniKoyu: { color: c.onInk },
+  chipMetniAktif: { color: c.onInk },
+}));

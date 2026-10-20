@@ -1,9 +1,10 @@
-import { StyleSheet, type ViewStyle } from 'react-native';
+import { type ViewStyle } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import GlassSurface from '@/components/Glass';
 import PressableScale from '@/components/PressableScale';
-import { colors, DOKUNMA_MIN, radius } from '@/theme';
+import { DOKUNMA_MIN, radius } from '@/theme';
+import { makeStyles, useColors } from '@/theme/useTheme';
 
 type Props = {
   /** Verilmezse `navigation.goBack()`. Onay isteyen ekranlar (NavScreen) ya da
@@ -22,6 +23,8 @@ type Props = {
  * çağıranın işi; bileşen düz akış-içi bir buton, hiçbir şeyin üstüne binmez.
  */
 export default function BackButton({ onPress, style, koyu = false }: Props) {
+  const styles = useStyles();
+  const colors = useColors();
   const navigation = useNavigation();
   const geri = onPress ?? (() => navigation.goBack());
 
@@ -44,7 +47,7 @@ export default function BackButton({ onPress, style, koyu = false }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(() => ({
   // Kutu = dokunma alanı (Android 48dp, iOS 44pt). `hitSlop` burada işe yaramaz:
   // düğme cam yüzeyin içinde ve dokunma alanı üst öğenin sınırını aşamaz (denetim D8).
   tus: { width: DOKUNMA_MIN, height: DOKUNMA_MIN },
@@ -59,4 +62,4 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     borderCurve: 'continuous',
   },
-});
+}));

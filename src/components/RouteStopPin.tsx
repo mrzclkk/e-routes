@@ -1,5 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
-import { colors, type as typeScale } from '@/theme';
+import { Text, View } from 'react-native';
+import { makeStyles } from '@/theme/useTheme';
 
 const CAP = 30;
 
@@ -16,6 +16,7 @@ const CAP = 30;
  * `RouteEndPin`: bitmap'te saydam köşeli kare olarak görünüyordu).
  */
 export default function RouteStopPin({ sira }: { sira: number }) {
+  const styles = useStyles();
   return (
     <View style={styles.kap}>
       <View style={styles.daire}>
@@ -28,19 +29,19 @@ export default function RouteStopPin({ sira }: { sira: number }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c, t) => ({
   kap: { alignItems: 'center' },
   daire: {
     width: CAP,
     height: CAP,
     borderRadius: CAP / 2,
-    backgroundColor: colors.ink,
+    backgroundColor: c.inkSurface,
     borderWidth: 2,
-    borderColor: colors.surface,
+    borderColor: c.onInk,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  sira: { ...typeScale.data, fontSize: 14, lineHeight: 17, color: colors.onInk },
+  sira: { ...t.data, fontSize: 14, lineHeight: 17, color: c.onInk },
   uc: {
     width: 0,
     height: 0,
@@ -49,7 +50,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 7,
     borderLeftColor: 'transparent',
     borderRightColor: 'transparent',
-    borderTopColor: colors.ink,
+    borderTopColor: c.ink,
     marginTop: -2,
   },
-});
+}));

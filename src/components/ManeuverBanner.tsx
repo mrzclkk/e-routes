@@ -3,7 +3,8 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import type { NextManeuver } from '@/types';
 import { formatDistance } from '@/utils/geo';
 import { maneuverIcon, yonMetni } from '@/utils/maneuver';
-import { colors, elevation, radius, spacing, type as typeScale } from '@/theme';
+import { elevation, radius, spacing } from '@/theme';
+import { makeStyles, useColors } from '@/theme/useTheme';
 
 type Props = {
   maneuver: NextManeuver | null;
@@ -38,6 +39,8 @@ export default function ManeuverBanner({
   rerouteGaveUp,
   toRouteMeters,
 }: Props) {
+  const styles = useStyles();
+  const colors = useColors();
   if (offRoute) {
     return (
       <View style={[styles.kutu, styles.uyari]}>
@@ -121,6 +124,8 @@ export default function ManeuverBanner({
  * kaçıyor. Mesafe YOK: ikincil bilgi, bandı şişirmemeli.
  */
 function SonraSatiri({ manevra }: { manevra: NextManeuver }) {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <View style={styles.sonra}>
       <MaterialCommunityIcons
@@ -136,7 +141,7 @@ function SonraSatiri({ manevra }: { manevra: NextManeuver }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c, t) => ({
   /**
    * Liquid Glass kuralının BİLİNÇLİ istisnası: bu bant haritanın üstünde
    * yüzüyor ama cam değil, koyu ve düz. Direksiyon başında bir bakışta
@@ -145,7 +150,7 @@ const styles = StyleSheet.create({
    * ekranında opak koyu bant kullanıyor.
    */
   kutu: {
-    backgroundColor: colors.ink,
+    backgroundColor: c.inkSurface,
     borderRadius: radius.xl,
     borderCurve: 'continuous',
     paddingHorizontal: spacing.lg,
@@ -153,11 +158,11 @@ const styles = StyleSheet.create({
     ...elevation.lifted,
   },
   satir: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  uyari: { backgroundColor: colors.danger },
+  uyari: { backgroundColor: c.dangerFill },
   metin: { flex: 1 },
-  mesafe: { ...typeScale.largeTitle, color: colors.onInk },
+  mesafe: { ...t.largeTitle, color: c.onInk },
   // 80% beyaz: sokak adı ikincil bilgi, mesafenin/yönün önüne geçmemeli.
-  sokak: { ...typeScale.headline, color: colors.onInk, opacity: 0.8 },
+  sokak: { ...t.headline, color: c.onInk, opacity: 0.8 },
   sonra: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -165,8 +170,8 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
     paddingTop: spacing.sm,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.onInk,
+    borderTopColor: c.onInk,
     opacity: 0.6,
   },
-  sonraMetin: { ...typeScale.footnote, color: colors.onInk, flex: 1 },
-});
+  sonraMetin: { ...t.footnote, color: c.onInk, flex: 1 },
+}));

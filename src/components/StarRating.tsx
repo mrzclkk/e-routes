@@ -1,7 +1,8 @@
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import PressableScale from '@/components/PressableScale';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { colors, HIT_SLOP_MIN, spacing } from '@/theme';
+import { HIT_SLOP_MIN, spacing } from '@/theme';
+import { makeStyles, useColors } from '@/theme/useTheme';
 
 type Props = {
   /** Gösterilecek puan (0–5). Ortalamada ondalıklı olabilir. */
@@ -33,6 +34,8 @@ export default function StarRating({
   disabled = false,
   accessibilityLabel,
 }: Props) {
+  const styles = useStyles();
+  const colors = useColors();
   const girisModu = Boolean(onChange);
 
   return (
@@ -81,7 +84,7 @@ export default function StarRating({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(() => ({
   satir: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   dokunma: { minWidth: HIT_SLOP_MIN / 2, alignItems: 'center', justifyContent: 'center' },
-});
+}));

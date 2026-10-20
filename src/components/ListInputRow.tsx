@@ -1,7 +1,8 @@
-import { StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { Text, TextInput, View, type TextInputProps } from 'react-native';
 import { useKlavyeBitti } from '@/components/KlavyeBitti';
 import ListRow from '@/components/ListRow';
-import { colors, spacing, type as typeScale } from '@/theme';
+import { spacing } from '@/theme';
+import { makeStyles, useColors } from '@/theme/useTheme';
 
 type Props = Omit<TextInputProps, 'style'> & {
   label: string;
@@ -20,6 +21,8 @@ type Props = Omit<TextInputProps, 'style'> & {
  * `ListSection`'ın verdiği `first`'ü `ListRow`'a iletmek için ayrı bileşen.
  */
 export default function ListInputRow({ label, error, first, ...input }: Props) {
+  const styles = useStyles();
+  const colors = useColors();
   // Sayı klavyesinde "bitti" tuşu yok (iOS) — bkz. `KlavyeBitti`.
   const { inputAccessoryViewID, aksesuar } = useKlavyeBitti(input.keyboardType, input.multiline);
   return (
@@ -55,7 +58,7 @@ export default function ListInputRow({ label, error, first, ...input }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c, t) => ({
   giris: {
     // `lineHeight` yok — iOS'ta `TextInput`'e satır yüksekliği verilince yazı
     // kutunun içinde kayıyor (bkz. `Input`, `SearchField`).
@@ -63,17 +66,17 @@ const styles = StyleSheet.create({
     // Eskiden eşit paylaşım vardı (etiket kırpılmasın diye); bu da uzun e-postayı
     // satırın yarısına sıkıştırıyordu. Çok uzun etiket %55'te durur ve sarar.
     flex: 1,
-    fontFamily: typeScale.body.fontFamily,
-    fontSize: typeScale.body.fontSize,
-    color: colors.ink,
+    fontFamily: t.body.fontFamily,
+    fontSize: t.body.fontSize,
+    color: c.ink,
     textAlign: 'right',
     paddingVertical: 0,
   },
-  hatali: { color: colors.danger },
+  hatali: { color: c.danger },
   hata: {
-    ...typeScale.footnote,
-    color: colors.danger,
+    ...t.footnote,
+    color: c.danger,
     paddingHorizontal: spacing.lg,
     paddingBottom: spacing.sm,
   },
-});
+}));

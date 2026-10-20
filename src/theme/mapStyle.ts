@@ -42,17 +42,30 @@ export const acikHaritaStili = [
 ];
 
 /**
- * Gece sürüş haritası — yalnız `NavScreen`, güneş battığında (`@/utils/gunes`).
+ * Koyu harita zemini (arazi). `HaritaPerdesi` de bu rengi boyar: karolar gelene
+ * kadarki perde ile yüklenen harita aynı tonda olsun, geçişte parlama ya da ton
+ * sıçraması görünmesin.
+ */
+export const karanlikHaritaZemini = '#304054';
+
+/**
+ * Koyu harita — koyu tema (`HomeMap`) ve gece sürüşü (`NavScreen`, güneş battığında).
  *
  * "Renk verme" kuralının bilinçli istisnası, çünkü burada koşullar tersine
  * dönüyor: Google'ın KOYU karosu yok. Açık haritada elle renklendirme
- * Google'ın kendi iyi paletini bozuyordu; gecede bozulacak bir palet yok,
- * renk vermek tek yol. Gece yapılan uzun yolda açık harita göz kamaştırıyor.
+ * Google'ın kendi iyi paletini bozuyordu; koyuda bozulacak bir palet yok,
+ * renk vermek tek yol.
+ *
+ * Renkler Apple Haritalar'ın koyu görünümünden ÖLÇÜLDÜ (2026-10-20, iOS 26.5
+ * simülatörü, ekran görüntüsünden piksel): arazi `#304054` arduvaz, yol dolgusu
+ * `#5C6C80`–`#64748C`, yol kenarı araziden koyu `#28384C`, yol etiketi
+ * `#BCCCE8`, su doygun mavi `#1C3478`. Önceki lacivert palet (`#16293A` arazi)
+ * kullanıcıya göre ağırdı.
  *
  * Asıl tuzak aynı kalıyor: TON AYRIMI. Açık denemedeki hata her şeyi aynı
  * parlaklığa çekmekti. Burada sıralama bilinçli ve korunmalı —
- * su (en koyu) < arazi < yol < otoyol (en açık). Yeni bir renk eklerken bu
- * merdiveni bozma; yollar arazi'den açık olmazsa gece harita okunmaz.
+ * su (en koyu) < arazi < yol < ana yol < otoyol (en açık). Yeni bir renk
+ * eklerken bu merdiveni bozma; yollar araziden açık olmazsa harita okunmaz.
  */
 export const karanlikHaritaStili = [
   { featureType: 'poi.business', stylers: [{ visibility: 'off' }] },
@@ -62,20 +75,28 @@ export const karanlikHaritaStili = [
   { featureType: 'poi.sports_complex', stylers: [{ visibility: 'off' }] },
   { featureType: 'transit', stylers: [{ visibility: 'off' }] },
 
-  // Ton merdiveni (koyudan açığa): su → arazi → yol → otoyol.
-  { elementType: 'geometry', stylers: [{ color: '#16293A' }] },
-  { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#0B1A26' }] },
-  { featureType: 'landscape', elementType: 'geometry', stylers: [{ color: '#16293A' }] },
-  { featureType: 'poi.park', elementType: 'geometry', stylers: [{ color: '#1C3328' }] },
-  { featureType: 'road', elementType: 'geometry.fill', stylers: [{ color: '#2C4256' }] },
-  { featureType: 'road', elementType: 'geometry.stroke', stylers: [{ color: '#101E2B' }] },
-  { featureType: 'road.highway', elementType: 'geometry.fill', stylers: [{ color: '#3A5570' }] },
-  { featureType: 'road.highway', elementType: 'geometry.stroke', stylers: [{ color: '#16293A' }] },
+  // Ton merdiveni (koyudan açığa): su → arazi → yol → ana yol → otoyol.
+  { elementType: 'geometry', stylers: [{ color: karanlikHaritaZemini }] },
+  { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#1A2D5C' }] },
+  { featureType: 'landscape', elementType: 'geometry', stylers: [{ color: karanlikHaritaZemini }] },
+  { featureType: 'landscape.man_made', elementType: 'geometry', stylers: [{ color: '#35465A' }] },
+  { featureType: 'poi', elementType: 'geometry', stylers: [{ color: '#33445A' }] },
+  { featureType: 'poi.park', elementType: 'geometry', stylers: [{ color: '#2B4A47' }] },
+  { featureType: 'road', elementType: 'geometry.fill', stylers: [{ color: '#5C6C82' }] },
+  { featureType: 'road', elementType: 'geometry.stroke', stylers: [{ color: '#28384C' }] },
+  // İnce sokaklarda Google çoğunlukla KENARI çiziyor: koyu kenar yolu araziden koyu
+  // gösteriyordu (Apple'da yollar zeminden açık). Sokakta kenar kapalı, yalnız dolgu.
+  { featureType: 'road.local', elementType: 'geometry.stroke', stylers: [{ visibility: 'off' }] },
+  { featureType: 'road.arterial', elementType: 'geometry.fill', stylers: [{ color: '#65768E' }] },
+  { featureType: 'road.highway', elementType: 'geometry.fill', stylers: [{ color: '#7386A0' }] },
+  { featureType: 'road.highway', elementType: 'geometry.stroke', stylers: [{ color: '#28384C' }] },
 
   // Etiketler: koyu zeminde okunsun diye açık metin + koyu kontur. Bu
   // olmadan Google'ın açık-harita etiketleri (koyu metin) görünmez olurdu.
-  { elementType: 'labels.text.fill', stylers: [{ color: '#A8BCCC' }] },
-  { elementType: 'labels.text.stroke', stylers: [{ color: '#0B1622' }] },
-  { featureType: 'road', elementType: 'labels.text.fill', stylers: [{ color: '#C4D4E0' }] },
-  { featureType: 'poi', elementType: 'labels.text.fill', stylers: [{ color: '#8AA0B0' }] },
+  { elementType: 'labels.text.fill', stylers: [{ color: '#B4C2D6' }] },
+  { elementType: 'labels.text.stroke', stylers: [{ color: '#1C2838' }] },
+  { featureType: 'road', elementType: 'labels.text.fill', stylers: [{ color: '#BCCCE8' }] },
+  { featureType: 'poi', elementType: 'labels.text.fill', stylers: [{ color: '#8E9DB2' }] },
+  { featureType: 'poi.park', elementType: 'labels.text.fill', stylers: [{ color: '#7CC08E' }] },
+  { featureType: 'water', elementType: 'labels.text.fill', stylers: [{ color: '#8FA6D6' }] },
 ];

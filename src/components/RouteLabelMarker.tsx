@@ -1,5 +1,6 @@
-import { StyleSheet, Text, View } from 'react-native';
-import { colors, radius, spacing, type as typeScale } from '@/theme';
+import { Text, View } from 'react-native';
+import { radius, spacing } from '@/theme';
+import { makeStyles } from '@/theme/useTheme';
 import { formatDuration } from '@/types';
 
 type Props = {
@@ -16,6 +17,7 @@ type Props = {
  * çeviriyor, seçim değişince `key`e yansıtılmalı — bkz. `RouteLayer`).
  */
 export default function RouteLabelMarker({ seconds, selected, label }: Props) {
+  const styles = useStyles();
   return (
     <View style={[styles.balon, selected ? styles.secili : styles.alternatif]}>
       {/* Harita `Marker`'ı bitmap'e çevriliyor: balonun ölçüsü sabit olmalı.
@@ -37,7 +39,7 @@ export default function RouteLabelMarker({ seconds, selected, label }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c, t) => ({
   balon: {
     alignItems: 'center',
     paddingHorizontal: spacing.sm + 2,
@@ -46,16 +48,16 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
     minWidth: 64,
   },
-  secili: { backgroundColor: colors.brand },
+  secili: { backgroundColor: c.brandFill },
   alternatif: {
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     borderWidth: 1,
-    borderColor: colors.line,
+    borderColor: c.line,
   },
-  sure: { ...typeScale.headline, fontSize: 15, lineHeight: 18, color: colors.ink },
-  sureSecili: { color: colors.onInk },
-  etiket: { ...typeScale.footnote, fontSize: 11, lineHeight: 13, color: colors.inkSoft },
-  etiketSecili: { color: colors.onInk, opacity: 0.85 },
+  sure: { ...t.headline, fontSize: 15, lineHeight: 18, color: c.ink },
+  sureSecili: { color: c.onInk },
+  etiket: { ...t.footnote, fontSize: 11, lineHeight: 13, color: c.inkSoft },
+  etiketSecili: { color: c.onInk, opacity: 0.85 },
   uc: {
     position: 'absolute',
     bottom: -4,
@@ -63,6 +65,6 @@ const styles = StyleSheet.create({
     height: 8,
     transform: [{ rotate: '45deg' }],
   },
-  ucSecili: { backgroundColor: colors.brand },
-  ucAlternatif: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line },
-});
+  ucSecili: { backgroundColor: c.brandFill },
+  ucAlternatif: { backgroundColor: c.surface, borderWidth: 1, borderColor: c.line },
+}));

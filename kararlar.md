@@ -925,6 +925,7 @@ olmayan, sonradan doğan dosyalar:
 | `NavScreen`, `ListSection`, `ListRow`, `theme` (gece listesi), `utils/surusKamerasi` (yeni)                                                                 | Selim / Mirza      | **Mirza**        | 2026-10-13 sürüş ekranı: Selim (kullanıcı "konum tuşu ilk basışta çalışmıyor, gece listesi beyaz" dedi) konum tuşunu ana ekrandaki üç kipli döngüye çevirdi, iOS'ta kamera takibini tek `animateCamera`'ya indirdi, `ListSection`/`ListRow`'a `koyu` ekledi. `NavScreen` Mirza'nın katmanı, sahiplik onda kalıyor, Mirza'ya haber verilmeli. Ayrıntı: "2026-10-13 — Sürüş ekranı konum tuşu".                                                                                                        |
 | `src/services/*`, `src/hooks/*`, `src/config/env.ts`, `package.json` (ölü kod temizliği)                                                                    | Selim / Mirza      | **Mirza**        | 2026-10-13 ölü kod ve güvenlik taraması: Selim (kullanıcı "gereksiz/ölü kod, güvenlik açığı olmasın" dedi) kullanılmayan servis/hook fonksiyonlarını sildi, `env.ts`'den ölü alanı kaldırdı, iki paketi çıkarıp güvenlik yamalarını işledi. Davranış değişmedi. Mirza'ya haber verilmeli. Ayrıntı: "2026-10-13 — Ölü kod ve güvenlik taraması".                                                                                                                                                      |
 | `package.json` (`overrides`, `expo.install.exclude`), Expo SDK 57.0.28 hizalaması                                                                           | Selim / Mirza      | **Mirza**        | 2026-10-13 güvenlik yamaları: Selim ("güvenlik açıkları yapılabilecek her şeyi yap") `@grpc/grpc-js` ve `uuid` için `overrides` ekledi, `expo`/`expo-constants`/`-glass-effect`/`-location`/`-navigation-bar`/`-splash-screen` SDK 57.0.28 setine çekti. Native modül sürümleri değişti: yeni `pod install` + derleme gerekir. Ayrıntı: "2026-10-13 — Dal temizliği ve güvenlik yamaları".                                                                                                           |
+| `src/theme/*`, `src/store/themeMode.ts` (yeni), 38 bileşen + 28 ekran + `RootNavigator` + `App.tsx` (koyu tema)                                             | Selim / Mirza      | **Selim**        | 2026-10-14 koyu tema: Selim (kullanıcı "hem iOS'ta hem Android'de koyu tema") yaptı; `src/store/themeMode.ts` Mirza'nın klasöründe, tek dosya. Ayrıntı: "2026-10-14 — Koyu tema".                                                                                                                                                                                                                                                                                                                    |
 | `utils/navGuide`, `utils/maneuver`, `ManeuverBanner`, `AccountScreen` (Google Gizlilik satırı)                                                              | Selim / Mirza      | **Mirza**        | 2026-10-16 "Selim'in yarım bıraktıkları": Mirza ara durağa yaklaşırken boş kalan manevra bandını düzeltti (`navGuide`/`maneuver`/`ManeuverBanner`) ve Hesap ekranına Google Gizlilik Politikası satırını ekledi (Selim'in 2026-10-11 notu: "benim dosyam ama dokunabilirsin"). Selim'e haber verilmeli. Ayrıntı: "2026-10-16 — Selim'in yarım bıraktıkları".                                                                                                                                         |
 | `screens/home/map/rotaEtiketi`, `sureBalonuAnahtari` ("Ana yol" etiketi)                                                                                    | Selim / Mirza      | **Mirza**        | 2026-10-16 "Ana yol önceliği": kart ve balon etiketine `anaYolOnerisi` eklendi (yalnız etiket metni + balon anahtarı). Selim'e haber verilmeli. Ayrıntı: "2026-10-16 — Ana yol önceliği".                                                                                                                                                                                                                                                                                                            |
 | `NavScreen`, `StationLayer`, `RouteLayer` (yorum)                                                                                                           | Selim / Mirza      | **Selim**        | 2026-10-18 koridor pin gruplama: Mirza (kullanıcı istedi) `NavScreen`e gerçek kamera zoom'u okumayı ve sayı rozetine dokununca yakınlaşmayı ekledi, iki katmanın yorumlarını güncelledi. Selim'e haber verilmeli. Ayrıntı: "2026-10-18 — Rota koridorunda sayı rozeti".                                                                                                                                                                                                                              |
@@ -6377,6 +6378,55 @@ Senin katmanındaki dosyalara üç iş dokundu (hepsi `main`'de, ayrıntılar yu
 
 **Mirza'ya not:** yeni `pod install` + derleme gerekir (native modül sürümleri). `package.json`'daki `overrides` ve `expo.install.exclude` bilerek; kaldırma. `main`'e girmemiş Mirza dalların varsa (özellikle `mirza/aboveslot-navscreen`, `mirza/liquid-glass-gorev-10-11`, `mirza/main-conflict-ve-hiz-siniri-duzeltme` dokunulmadı) rebase'te `package-lock.json` çakışması çıkabilir: `main`'inkini al, `npm install` çalıştır.
 
+## 2026-10-14 — Koyu tema (Selim, kullanıcı istedi; iOS + Android)
+
+**İstek:** "hem iOS'ta hem Android'de koyu tema yapmaya başla" → ardından "hiçbir yerde koyu temadan kaynaklı ya da başka bir şeyden kaynaklı hata olmasın".
+
+**Karar — nasıl açılır:** yalnız ELLE seçim (Tercihler → "Koyu tema"), varsayılan AÇIK, telefonun temasını İZLEMEZ. Seçim `src/store/themeMode.ts`'te (AsyncStorage `theme-mode:v1`). Sistemi izlememe kararı kullanıcının; bu yüzden native taraf (`userInterfaceStyle: light`, `withAndroidLightTheme`) DEĞİŞMEDİ, koyu tema tamamen JS katmanında.
+
+**Mimari:**
+
+- `src/theme/index.ts`: `Palette` tipi, `darkColors` (açık palettekiyle AYNI anahtar kümesi — TypeScript zorlar), `createType(palette)`; eski `colors`/`type` açık tema olarak duruyor.
+- `src/theme/useTheme.ts`: `useTheme()`, `useColors()`, `makeStyles((c, t) => ({…}))`. Statik `StyleSheet.create` yerine bileşen içinde `useMemo`.
+- Yeni tokenlar: `inkSurface` (koyu lacivert YÜZEY — `ink` koyu temada açık metin rengi olduğu için zemin olamaz), `brandFill`/`dangerFill` (DOLGU; üstünde beyaz metin — `brand`/`danger` koyuda metin olarak okunsun diye açılaştı).
+- 38 bileşen, 28 ekran/panel, `RootNavigator` (formSheet seçenekleri + `NavigationContainer` teması palete bağlı), `App.tsx` (zemin, `StatusBar`) geçirildi. Betik + elle düzeltme; kural testi: `tests/temaKurali.test.ts`.
+- `Appearance.setColorScheme(seçili)` (App.tsx): yerel uyarı kutuları, klavye, anahtarlar, form sayfaları seçili temayı izler. Android gezinme çubuğu da (`NavigationBar.setStyle`).
+- Harita: normal haritada `karanlikHaritaStili` (daha önce yalnız gece sürüşünde); NavScreen koyu temada HER ZAMAN gece görünümü, açıkta güneşe göre (`geceMi`). Pinler bitmap: tema değişince `key` ile yeniden kurulur.
+- Harita karo yer tutucusu: Google yüklenmemiş karoları açık gri/bej çiziyor ve stil buna etki etmiyor → koyu temada `HaritaPerdesi` (`onMapLoaded` ya da en geç 12 sn). Açılış animasyonu her temada AÇIK (native splash ve logo görseli açık zeminde tasarlı).
+
+**Yolda bulunan ve düzeltilen hatalar:** (1) Uydu/Hibrit karolarının ikonu koyu temada görünmezdi; (2) giriş logosu koyu zeminde kare kutu gibi duruyordu → yuvarlak köşe; (3) manevra bandı/varış pini `ink` zeminle beyaza dönerdi → `inkSurface`; (4) `BottomSheetFlashList` kullanımdan kalktığı için LogBox uyarısı veriyordu → `FlashList` + `useBottomSheetScrollableCreator`; (5) Android'de koyu tema açıkken açılışta harita bej parlıyordu.
+
+**Doğrulama:** iOS (iPhone 17 Pro simülatörü) ve Android (Pixel 9 API 36 emülatörü): ana ekran, istasyon listesi/detayı, yol tarifi, sürüş (hareketli, manevra bandı, Bitir, varış, çıkış onayı), Tercihler, Hesap, Araçlar, araç formu, Filtreler, Harita Modları, Giriş/Kayıt, il seçici, yerel uyarı kutuları. `typecheck`, `lint`, `format:check`, `test` (560) temiz.
+
+**Bilinen sınırlar:** açık tema seçiliyken telefon koyuysa uygulama açık kalır (bilerek). Koyu seçili kullanıcıda uygulama açılırken tercih async okunduğu için ilk karede kısa süre açık zemin görünebilir (açılış animasyonu zaten açık). Android debug derlemesinde native splash'ten sonra birkaç siyah kare var — açık temada da var (JS paketi yüklenirken), koyu temadan değil; release'te doğrulanmadı. Kümeler (`ClusterMarker`) arayüzden tetiklenip görülmedi; renkleri token düzeyinde doğrulandı. Gerçek cihaz ve release derlemesi denenmedi.
+
+**Mirza'ya not:** yeni ekran/bileşende `colors`/`type`'ı modül düzeyinde import etme (`tests/temaKurali.test.ts` kırmızı olur); `makeStyles`/`useColors` kullan. Dolgu için `brandFill`/`dangerFill`, koyu yüzey için `inkSurface`.
+
+### Ek — 2026-10-20: `main` ile birleştirme ve iki düzeltme (Selim)
+
+Dal 14 Ekim'den beri `main`'in 62 commit gerisindeydi; birleştirmede 12 dosyada çakışma çıktı (Mirza'nın filtre,
+uydu camı, Durağa ekle, rota rozeti, Android eşitleme işleri). Hepsi iki tarafı koruyarak çözüldü; Mirza'nın yeni
+stilleri `makeStyles`'a taşındı (`ActionTile` `kompakt`, panellerdeki `filtreBos`/`temizle`, `MapChrome`/`QuickFindBar`
+`…Koyu` stilleri, `RootNavigator` `FORM_SHEET_FILTRE`), `StationFiltersScreen`'deki yeni `YakinListe` temaya bağlandı.
+Uydu/hibrit koyu cam (`haritaCamiKoyu`) koyu temayla birlikte çalışır; standart harita koyu temada yine koyu stil.
+
+- **Bilinen sınır kapandı:** koyu seçili kullanıcı açılışta ilk karede açık zemin görmüyor — `useThemeHydrated`
+  (`themeMode.ts`), `App` ağacı ve açılış animasyonu tercih okunana kadar bekliyor.
+- **Perde yeniden kurulumda da:** Mirza'nın "sürüşten dönünce ana harita baştan kurulur" (`HomeMap key={surum}`)
+  işiyle birlikte `HaritaPerdesi` yalnız ilk açılışta çalışıyordu; koyu temada dönüşte harita bej parlayabilirdi.
+  `useHaritaYuklendi(anahtar)` artık kurulum anahtarına göre yeniden kapanıyor.
+- Ayrı kalan değişiklik: `HomeContext.ODAK_ZOOM` 15 → 11,5 commit'lenmemiş bir denemeydi, kullanıcı isteğiyle geri alındı (15).
+- **Doğrulama (koyu tema, birleştirme sonrası):** iOS (iPhone 17 Pro simülatörü, 13 Ekim debug derlemesi + Metro):
+  açılış (açık parlama yok), ana ekran, Filtreler (km çipleri, km listesi, "Daha fazla göster", kırmızı/pasif
+  "Filtreleri temizle"), listeden istasyon detayı, Harita Modları, uydu + koyu cam çipler/kapsül, Yol Tarifi,
+  4 karolu kart ("Durağa ekle", "Haritalarda / aç" kelime sınırında bölünüyor — Mirza'nın beklediği). Android
+  (Pixel 9 API 36, 13 Ekim debug derlemesi + Metro): ana ekran, istasyon kartı, Yol Tarifi, "Sürüş güvenliği"
+  yerel penceresi, sürüş ekranı, "Navigasyonu bitir?" ve **sürüşten dönüş**: art arda 8 karede harita bölgesi
+  hep koyu (ortalama parlaklık 22–47; bej yer tutucu ~220 olurdu); 3. karede yeniden kurulan haritanın üstünde
+  perde görülüyor, 8. karede koyu harita + rota. Dört kapı temiz (684 test).
+  **Denenmedi:** gerçek cihaz, release derlemesi; Android'de `react-native-maps` yamalı yeni derleme (yama
+  rota çizgisiyle ilgili, tema değil).
+
 ## 2026-10-16 — Selim'in yarım bıraktıkları (1.1.2 hazırlığı) (Mirza, kullanıcı istedi)
 
 Kaynak: Selim'in 2026-10-01 kod incelemesinin "düzeltilmedi / dokunulmayan küçükler" listesi, 2026-10-11 ve 2026-10-13 notları. Hepsi `mirza/surum-1-1-2` dalında, iş başına ayrı commit. Dört kapı temiz (typecheck, lint, format:check, test 568).
@@ -6755,6 +6805,7 @@ uygulama işlemleri, kilitlenme günlükleri, teşhis, cihaz kimlikleri — "pay
 Google, adres 404 iken "URL'de sorun" uyarısı veriyor → **landing deploy edildikten sonra** 5. adım önizleme + gönder.
 
 **Landing (`seelimsenn/e-route-landing`, `main`'e alındı, DEPLOY BEKLİYOR — Cihat):**
+
 - `/hesap-silme` (Play şartı) + gizlilik/KVKK/koşullar/destekteki eski "Profil → Ayarlar → Hesabı sil" yolu
   "Profil → Hesap Ayarları → Hesabı sil" oldu; misafir silme iki yoldan yazıldı (`signOut` misafirde veriyi siler).
 - Mağaza bağlantıları **admin panelinden** yönetilir (`content.stores`, `androidStatus: test|live`). Play üretim
@@ -6777,3 +6828,39 @@ kaçırmadan HTML'e gömüyordu (ekibin gelen kutusuna HTML/bağlantı enjeksiyo
 `2 (1.1.1)`), en az 12 test kullanıcısı (`/android-test` başvuruları `eroute.dev@gmail.com`'a düşer) → 14 gün →
 üretim başvurusu → panelde Android "Yayında". Mirza'da: Firestore `users/{uid}` silme ve `contentReports`
 kurallarının canlıda olduğunun test hesabıyla doğrulanması; e-postayla silme talebi prosedürü (sayfa "30 gün" diyor).
+
+## 2026-10-20 — Koyu tema Apple Haritalar'ın koyu görünümüne göre yeniden renklendirildi (Selim, kullanıcı istedi; iOS + Android)
+
+**İstek:** "dark mode'u tam beğenemedim. iOS'ta dark mode'a alıp Apple Maps'e bak, ona göre tekrar düzenle; aynısını
+Android'de de uygula."
+
+**Yöntem — ölçüm, tahmin değil:** iPhone 17 Pro simülatörü (iOS 26.5) sistem koyu moda alındı, Apple Haritalar'da ana
+ekran, yer kartı ve uzak görünüm açıldı; ekran görüntülerinden piksel örneklendi (küçük kutu ortalaması + bölge
+histogramı). Ölçülen: harita arazisi `#304054` (arduvaz), yol dolgusu `#5C6C80`–`#64748C`, yol kenarı `#28384C`,
+yol etiketi `#BCCCE8`, dere/su `#1C3478`; çekmece `#262F3B`, satır kartı `#313A45`, arama alanı ve daire düğmeler
+çekmeceden KOYU `#1C242C` (~%25 siyah), tutamaç `#606870`, ikincil metin `#A8A8B0`, alt yazı `#989CA8`, vurgu
+tonlu ikincil karo `#213A52` (vurgunun ~%12'si), sağdaki kapsül `#2A3441`.
+
+**Karar:** önceki koyu palet lacivert ve doygundu (`#0B1A26` zemin, `#16293A` harita); Apple'ınki nötr-soğuk arduvaz.
+
+- `darkColors` (`src/theme/index.ts`): `paper`/`groupedBackground` `#242C37`, `surface` `#313A46`, `ink` `#F2F4F7`,
+  `inkSoft` `#A6ABB4`, `inkMuted` `#7E8692`, `inkSurface` `#333D4B`, `fill` artık açık yıkama değil
+  `rgba(0,0,0,0.20)` (arama alanı/daire düğme Apple'daki gibi çekmeceden koyu), `tintSoft` %14, cam tokenları arduvaz.
+  Marka yeşili Apple'ın mavisinin yerinde; DC turuncu / AC camgöbeği anlamları değişmedi.
+- Açık paletteki gece tokenları (`glassDark*`, `groupedBackgroundDark`) da aynı arduvaza çekildi: gece sürüşü ve
+  uydu koyu camı aynı koyu haritayı paylaşıyor, lacivert cam arduvaz haritada sırıtırdı.
+- `karanlikHaritaStili` (`mapStyle.ts`) ölçülen renklerle yeniden yazıldı; ton merdiveni (su < arazi < yol < ana
+  yol < otoyol) korundu ve artık testle bekleniyor. İnce sokaklarda Google çoğunlukla KENARI çiziyor: koyu kenar
+  yolları araziden koyu gösteriyordu, `road.local` kenarı kapatıldı (Apple'da yollar zeminden açık).
+- `HaritaPerdesi` artık `paper` değil harita zemini `karanlikHaritaZemini`ni boyuyor (yüklenince ton sıçramıyor).
+- **Android (`Glass.android.tsx`):** opak yüzey koyu temayı izlemiyordu (yalnız `koyu` prop'u); koyu temada
+  `surface` = satır rengi olduğu için çekmece ile satır kartları aynı renkteydi, kartlar seçilmiyordu. iOS'taki
+  mantıkla (`koyu || dark`) koyu temada çekmece/çip/kapsül `groupedBackgroundDark`, satırlar üstünde kart. Açık
+  tema Android'i (opak beyaz Material, kararlaştırılmış) değişmedi.
+
+**Doğrulama:** iOS simülatörü — ana ekran (harita arazisi ölçümle birebir `#304054`, kapsül `#28323F` ≈ Apple
+`#2A3441`), Harita Modları, profil sayfası, uydu; Android emülatörü (Pixel 9 API 36) — ana ekran (kartlar artık
+ayrışıyor), yol tarifi, sürüş (manevra bandı `#333D4B`, alt kart, arduvaz harita). Dört kapı temiz (689 test; yeni:
+ton merdiveni, perde = harita zemini, yol etiketi kontrastı, kart-çekmece ayrımı, ikincil metin kart üstünde AA;
+merdiven testi bozma denemesiyle doğrulandı). **Denenmedi:** gerçek cihaz, release derlemesi, gece sürüşü açık
+temada (aynı tokenlar), iOS 26 öncesi BlurView yedeği.
