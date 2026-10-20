@@ -4402,6 +4402,19 @@ Play Console'da bu sertifikalar "Uygulama imzalama" sayfasında;
 "Uygulama bütünlüğü" sayfası ayarların taşındığını söylüyor ve "Otomatik koruma →
 Yönet" bir destek formuna çıkar (oraya değil).
 
+### Selim'e devir — Play mağaza görselleri, formlar, kapalı test (2026-10-20)
+
+Mirza Play tarafını dahili teste kadar getirdi (uygulama oluşturuldu, `.aab` yüklendi,
+harita Play'den kurulan sürümde doğrulandı), mağaza görsellerini üretti ve Play
+formlarının bir kısmını doldurdu. **Kalan Play formları, kapalı test (12 kişi × 14 gün)
+ve üretim başvurusu artık Selim'in görevi** (`mirza-devir-notu-2026-10-07.md`'deki
+"Play yayını Mirza'da" maddesi bununla devredildi). Hazır görseller
+`docs/play-magaza-gorselleri/`, tüm ayrıntı ve form cevapları
+[`docs/selim-devir-notu-2026-10-20.md`](docs/selim-devir-notu-2026-10-20.md). Veri
+güvenliği formu `eroute.tr/hesap-silme` (hâlâ 404) yayına girene kadar tamamlanamaz:
+[`docs/hesap-silme-sayfasi-2026-10-20.md`](docs/hesap-silme-sayfasi-2026-10-20.md).
+**Selim'in Play Console'a kullanıcı olarak davet edilmesi (Mirza) bunun ön koşulu.**
+
 ## 2026-09-25 — Android: Google "Konum Doğruluğu" penceresi döngüsü (Selim, Mirza'nın katmanı)
 
 **Sahiplik istisnası:** `src/services/location.ts` Mirza'nın katmanında;
