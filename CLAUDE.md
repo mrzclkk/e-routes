@@ -177,6 +177,7 @@ Uygulama eski Google kayıtlarını da yayın veri yolundan çıkarır.
   uyarı çıkar; anahtar `com.eroutes.app` + imza SHA-1'leriyle kısıtlanmalı (durum ve
   liste: `kararlar.md` → "Android"). `react-native-maps` eklentisine
   `androidGoogleMapsApiKey` verilmezse anahtar manifest'ten **silinir**
-  (`tests/appConfig.test.ts` korur). Android işi ayrı worktree'de
-  (`.claude/worktrees/android-surumu/`); worktree adı tam olarak `android`/`ios`
-  **olamaz** — `guard-paths.sh` yolu native klasör sanıp düzenlemeyi bloklar.
+  (`tests/appConfig.test.ts` korur). Android işi artık `main`'de (eski
+  `android-surumu` worktree'si 2026-10-20'de kaldırıldı); yeni bir worktree
+  açarsan adı tam olarak `android`/`ios` **olamaz** — `guard-paths.sh` yolu
+  native klasör sanıp düzenlemeyi bloklar.
