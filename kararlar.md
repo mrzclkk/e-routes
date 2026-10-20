@@ -6710,3 +6710,33 @@ xcodebuild -exportArchive -archivePath build/ERoute-1.1.2-9.xcarchive \
 **Uyarı (zararsız):** `Upload Symbols Failed` — `React.framework`, `ReactNativeDependencies.framework`, `hermesvm.framework` için arşivde dSYM yok (Expo'nun hazır xcframework'leri). Bu çerçevelerin çökme raporları sembolsüz görünür; uygulamanın kendi kodu etkilenmez.
 
 **YAPILMADI / bilinmiyor:** App Store Connect okunmadı. Apple'ın build'i işleyip işlemediği (e-posta gelir), 1.1.2 sürüm sayfasının açılıp build'e bağlanması, "What's New", ekran görüntüleri ve incelemeye gönderim senin işin (Apple hesabı). TestFlight'ta 1.1.2 (9) işlendikten sonra gerçek telefonda denenmedi (yalnız 16 Ekim'deki dev imzalı Release iPhone'a kuruldu). Not: `prebuild --clean` `ios/` klasörünü yeniden üretti; sonraki `npm run ios` kendi `preios` adımıyla yerel ağ debug iznini geri ekler.
+
+## 2026-10-20 — Android ve iOS performans turu: 11 Ekim ölçümleri tekrarlandı; sürüşte 3B bina kapatıldı (Mirza, kullanıcı istedi)
+
+**İstek:** "Android ve iOS için test yap, optimize bir şekilde çalışsın, her yer." 11 Ekim'deki aynı istek ve aynı iki ölçüm yöntemi kullanıldı; o günden sonra rota rozeti, filtreler, harita yeniden kurulumu ve Android yaması eklendi, gerileme var mı bakıldı.
+
+**Ortam tuzağı (önemli):** Android ölçümü sırasında **iOS simülatörü açık kalınca** aynı sahne %15–34 takılma verdi (Mac yükü ~6); simülatör kapatılınca %2,3–5,3. **Ölçümden önce simülatörü ve Gradle/Kotlin arka plan işlerini kapat**, ölçümü en az 3 kez tekrarla. Düşük zoomda (z6–z9) ilk geçişte harita karoları indirilirken %40–55 takılma çıkıyor; **karoları ısıtmadan ölçme** (2 ısınma turu) ve kamera rotadan kaymasın diye net-sıfır sapmalı kaydırma kullan (art arda tek yönlü kaydırma haritayı Sudan'a kaydırmıştı).
+
+**Ölçüm A (çevrimdışı, gerçek İstanbul verisi 3.316 istasyon, uygulamanın kendi `queryMapItems`'i, 4 ekran boyutu):** sorgu süresi p95 ≤ 2,1 ms (en kötü tablet z11 kümesiz). Ana harita z14,9'da çizilen öğe p95 54 / 69 / 80 (360 / 390 / 430 pt) ve 161 (tablet): 11 Ekim'le aynı bant. (Kümesiz tablosu İstanbul'un TÜM istasyonlarını koridor sayıyor, yani üst sınır; gerçek koridor çok daha az.)
+
+**Ölçüm B (Pixel 9 emülatörü, Release, `dumpsys gfxinfo`):**
+
+| Senaryo                                                                         | Takılan kare | p50 / p95                | 11 Ekim (debug) |
+| ------------------------------------------------------------------------------- | ------------ | ------------------------ | --------------- |
+| Soğuk açılış (`am start -W`)                                                    | —            | 490 ms                   | —               |
+| Maslak ana harita (31 pin), kaydırma                                            | %2,3–5,3     | 16 / 17 ms               | %7,4            |
+| Rota koridoru İstanbul→Ankara, z9, rozetli pinler açık                          | %5,4–7,3     | 16 / 17–23 ms            | %5,6–10,6       |
+| Aynı, pinler kapalı (karolar ısınmış)                                           | %3,3–4,6     | 16 / 17 ms               | %3,4            |
+| Ana ekran alt sayfa sürükleme + liste                                           | %0,9–1,7     | 16 / 17 ms               | —               |
+| **Sürüş ekranı (eğim 45°, takip, 60 sn GPS 15 m/sn, Levent 3B binalar) — ÖNCE** | **%40,9**    | **31 / 81 ms** (p99 117) | —               |
+| **Sürüş ekranı — SONRA (`showsBuildings={false}`, `showsIndoors={false}`)**     | **%10,4**    | **16 / 17 ms** (p99 17)  | —               |
+
+Gerileme YOK (rozet, filtre, yeniden kurulum, Android yaması maliyet getirmedi). Düşük zoomda (z6) rota ve pin YOKKEN bile %52–55 takılma çıkıyor (kontrol): bu emülatörün/harita karolarının sınırı, uygulama kaynaklı değil.
+
+**Sorun ve çözüm — sürüş ekranı:** eğimli (45°) sürüş kamerasında Google'ın 3B bina kabartması emülatörde %41 takılma ve p95 81 ms üretti (takip kamerası her konum güncellemesinde animasyon yapıyor, her karede bina çiziliyor). `NavScreen` haritasına `showsBuildings={false}` ve `showsIndoors={false}` eklendi (iki platform): takılma %41 → %10, kare sayısı 631 → 887, p95 81 → 17 ms. Bedel: sürüşte bina kabartması yok, düz bina taban alanları görünüyor. Ana harita (eğimsiz) değişmedi.
+
+**iOS:** simülatörde sürüş ekranı bu ayarla sorunsuz çizildi (rota, manevra bandı, kontrol kapsülü); **kare hızı ölçülmedi** (simülatör sayıları gerçek cihazı yansıtmaz, Instruments gerekir). Aynı ayar iOS'ta `buildingsEnabled=false` demek.
+
+**Gözlem (tekrarlanmadı):** bir akışta sürüşte kamera takibi kendiliğinden kapandı (pusula yerine konum oku); konum tuşu takibi geri getirdi, sonraki iki 60 sn'lik akışta tekrar olmadı. Emülatörde `geo fix` ile sıçrayan konumlarla görüldü; gerçek cihazda görülürse `NavScreen` `onPanDrag`/`setTakip` yolu incelenmeli.
+
+**Denenmedi:** gerçek iPhone/Android telefonda kare hızı (iPhone'a 1.1.2 Release kurulu ama cihazda gezilmedi), düşük donanımlı cihaz, iOS Instruments, uydu/hibrit sürüş, tablet. Android `android/` klasörü bu turda yeniden üretilmedi (sürüm adı 1.1.1 görünür); `npm run android` `preandroid` ile üretir.
