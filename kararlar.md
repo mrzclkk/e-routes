@@ -4414,6 +4414,7 @@ ve üretim başvurusu artık Selim'in görevi** (`mirza-devir-notu-2026-10-07.md
 güvenliği formu `eroute.tr/hesap-silme` (hâlâ 404) yayına girene kadar tamamlanamaz:
 [`docs/hesap-silme-sayfasi-2026-10-20.md`](docs/hesap-silme-sayfasi-2026-10-20.md).
 **Selim'in Play Console'a kullanıcı olarak davet edilmesi (Mirza) bunun ön koşulu.**
+**→ Devralındı (Selim, 2026-10-20):** davet kabul edildi; Veri güvenliği taslağı ve `eroute.tr/hesap-silme` yapıldı — bkz. "2026-10-20 — Play Veri güvenliği taslağı ve landing tamamlama" (dosyanın sonu).
 
 ## 2026-09-25 — Android: Google "Konum Doğruluğu" penceresi döngüsü (Selim, Mirza'nın katmanı)
 
@@ -6710,3 +6711,39 @@ xcodebuild -exportArchive -archivePath build/ERoute-1.1.2-9.xcarchive \
 **Uyarı (zararsız):** `Upload Symbols Failed` — `React.framework`, `ReactNativeDependencies.framework`, `hermesvm.framework` için arşivde dSYM yok (Expo'nun hazır xcframework'leri). Bu çerçevelerin çökme raporları sembolsüz görünür; uygulamanın kendi kodu etkilenmez.
 
 **YAPILMADI / bilinmiyor:** App Store Connect okunmadı. Apple'ın build'i işleyip işlemediği (e-posta gelir), 1.1.2 sürüm sayfasının açılıp build'e bağlanması, "What's New", ekran görüntüleri ve incelemeye gönderim senin işin (Apple hesabı). TestFlight'ta 1.1.2 (9) işlendikten sonra gerçek telefonda denenmedi (yalnız 16 Ekim'deki dev imzalı Release iPhone'a kuruldu). Not: `prebuild --clean` `ios/` klasörünü yeniden üretti; sonraki `npm run ios` kendi `preios` adımıyla yerel ağ debug iznini geri ekler.
+
+## 2026-10-20 — Play Veri güvenliği taslağı ve landing tamamlama (Selim, Mirza'nın devir notu)
+
+Mirza'nın [`docs/selim-devir-notu-2026-10-20.md`](docs/selim-devir-notu-2026-10-20.md) notu devralındı.
+Play Console'da 11 kurulum görevinden 10'u Mirza tarafından tamamlanmıştı; kalan tek görev **Veri güvenliği**.
+
+**Play Console — Veri güvenliği (TASLAK, gönderilmedi):** [`docs/play-veri-guvenligi-2026-09-28.md`](docs/play-veri-guvenligi-2026-09-28.md)
+cevaplarıyla dolduruldu ve taslak kaydedildi: toplama Evet, aktarımda şifreleme Evet, hesap türü "Kullanıcı adı ve
+şifre", silme adresi `https://eroute.tr/hesap-silme`; 12 veri türünün hepsi "Tamamlandı" (Maps SDK satırları —
+uygulama işlemleri, kilitlenme günlükleri, teşhis, cihaz kimlikleri — "paylaşıldı" ve zorunlu). İsteğe bağlı
+"hesap silmeden kısmi veri silme" sorusu **boş** bırakıldı (uygulamada tek yorum/puan silme doğrulanmadı).
+Google, adres 404 iken "URL'de sorun" uyarısı veriyor → **landing deploy edildikten sonra** 5. adım önizleme + gönder.
+
+**Landing (`seelimsenn/e-route-landing`, `main`'e alındı, DEPLOY BEKLİYOR — Cihat):**
+- `/hesap-silme` (Play şartı) + gizlilik/KVKK/koşullar/destekteki eski "Profil → Ayarlar → Hesabı sil" yolu
+  "Profil → Hesap Ayarları → Hesabı sil" oldu; misafir silme iki yoldan yazıldı (`signOut` misafirde veriyi siler).
+- Mağaza bağlantıları **admin panelinden** yönetilir (`content.stores`, `androidStatus: test|live`). Play üretim
+  onayı gelince panelde "Yayında" seçmek yeter; deploy gerekmez. App Store: `id6810215748`.
+- `/indir` (QR/sosyal medya için tek adres; iPhone→App Store, Android→Play ya da `/android-test`),
+  `/android-test` (kapalı test başvuru formu → `/api/contact` `android_test`), iOS akıllı uygulama bandı, JSON-LD, OG.
+- İleriye dönük: `.well-known/assetlinks.json` (Play imza SHA-256 `AA:DF:3C:…:F9:53`) ve `apple-app-site-association`
+  (`2U56CW5JDG.com.eroutes.app`, yalnız `/istasyon/*`) + `/istasyon/<id>` web yedeği. **Uygulama tarafı yok**:
+  istasyon paylaşımı yapılırsa `associatedDomains: ['applinks:eroute.tr']` ve Android `intentFilters` (`autoVerify`,
+  `https://eroute.tr/istasyon/*`) eklenmeli; landing'e yeniden deploy gerekmez.
+- Yasal metinler Veri güvenliği beyanıyla tutarlı: gizlilik + KVKK'da Google Maps SDK'nın Google'a ilettiği veriler,
+  18 yaş sınırı (Play hedef kitle 18+), koşullarda Google Play Hizmet Şartları.
+
+**Landing'de bulunan ve düzeltilen hatalar:** (1) Ana sayfa build'de statik üretildiği için **admin panelinde
+kaydedilen hiçbir değişiklik canlıya yansımıyordu** → `force-dynamic`. (2) İletişim e-postası form girdisini
+kaçırmadan HTML'e gömüyordu (ekibin gelen kutusuna HTML/bağlantı enjeksiyonu) → `escapeHtml`. Testler:
+`tests/landing-completeness.cjs` (eski içerik dosyası uyumu dahil, bozma denemesiyle doğrulandı).
+
+**Sırada:** Cihat deploy → `eroute.tr/hesap-silme` 200 → Play Veri güvenliği gönder → kapalı test kanalı (Türkiye,
+`2 (1.1.1)`), en az 12 test kullanıcısı (`/android-test` başvuruları `eroute.dev@gmail.com`'a düşer) → 14 gün →
+üretim başvurusu → panelde Android "Yayında". Mirza'da: Firestore `users/{uid}` silme ve `contentReports`
+kurallarının canlıda olduğunun test hesabıyla doğrulanması; e-postayla silme talebi prosedürü (sayfa "30 gün" diyor).
