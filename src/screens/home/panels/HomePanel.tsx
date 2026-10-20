@@ -146,9 +146,12 @@ export default function HomePanel() {
   const minPowerKw = useStationFilters((s) => s.minPowerKw);
   const showRestricted = useStationFilters((s) => s.showRestricted);
   const onlyCompatible = useStationFilters((s) => s.onlyCompatible);
-  const filtre = { tiers, minPowerKw, showRestricted, onlyCompatible };
+  const maxDistanceKm = useStationFilters((s) => s.maxDistanceKm);
+  const filtre = { tiers, minPowerKw, showRestricted, onlyCompatible, maxDistanceKm };
   const yakinlar = nearestStations
-    .filter(({ station }) => passesStationFilters(station, filtre, defaultVehicle?.connectorTypes))
+    .filter(({ station }) =>
+      passesStationFilters(station, filtre, defaultVehicle?.connectorTypes, location.coords),
+    )
     .slice(0, BOLUM_SATIRI);
   const merkez = location.coords;
 

@@ -13,7 +13,8 @@ type Props = {
   vehicleConnectors?: readonly ConnectorType[];
   /**
    * Verilirse il yerine bu liste çizilir (rota koridoru — `RouteLayer`);
-   * kümelenmez, her yakınlıkta tekil pin (`useMapStations`).
+   * supercluster kademesi yok, ama ekranda üst üste binen pinler her yakınlıkta
+   * sayı rozetinde toplanır ve yakınlaşınca ayrışır (`useMapStations`).
    */
   source?: readonly Station[];
   selectedStationId?: string | null;
@@ -23,7 +24,8 @@ type Props = {
 /**
  * İstasyon kümeleme katmanı (V2, spec K7) — `MapView` çocuğu. Çerçeveye göre
  * tek istasyon / küme / il balonu çizer; dokunma sırasıyla kartı açar,
- * kümeyi/ili sınırına yakınlaştırır. `source` verilirse kümeleme yok.
+ * kümeyi/ili sınırına yakınlaştırır. `source` verilirse yalnız üst üste binen
+ * pinler rozete toplanır (rota koridoru).
  */
 export default function StationLayer({
   category = 'all',
@@ -32,9 +34,16 @@ export default function StationLayer({
   selectedStationId = null,
   onSelectStation,
 }: Props) {
-  const { focusCoords, fitBounds } = useHome();
+  const { location, focusCoords, fitBounds } = useHome();
   const viewport = useHomeViewport();
-  const options: UseMapStationsOptions = { category, vehicleConnectors, source };
+  // Mesafe filtresi kullanıcının konumundan ölçülür (koridorda — `source` —
+  // hook kendisi uygulamaz).
+  const options: UseMapStationsOptions = {
+    category,
+    vehicleConnectors,
+    source,
+    distanceOrigin: location.coords,
+  };
   const { items, zoom } = useMapStations(viewport, options);
   const etiketliZoom = zoom >= 15;
 

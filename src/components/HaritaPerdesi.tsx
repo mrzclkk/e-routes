@@ -14,15 +14,24 @@ const EN_GEC_MS = 12_000;
  * yüklenene kadar (ya da `EN_GEC_MS` dolana kadar — harita hiç yüklenmese bile
  * kullanıcı sonsuza dek boş bir ekran görmesin) tema zeminini gösterir.
  * Dokunuşu yutmaz.
+ *
+ * `anahtar`: harita `key` ile baştan kurulduğunda (HomeMap `surum`, sürüşten
+ * dönüşte Android) yeni harita da önce yer tutucu çizer; perde o kurulum için
+ * yeniden kapanmalı. Hangi kurulumun yüklendiği/süresinin dolduğu saklanıp
+ * render'da karşılaştırılıyor (effect içinde senkron `setState` yok).
  */
-export function useHaritaYuklendi(): { yuklendi: boolean; onMapLoaded: () => void } {
-  const [yuklendi, setYuklendi] = useState(false);
+export function useHaritaYuklendi(anahtar: number = 0): {
+  yuklendi: boolean;
+  onMapLoaded: () => void;
+} {
+  const [yuklenen, setYuklenen] = useState<number | null>(null);
+  const [suresiDolan, setSuresiDolan] = useState<number | null>(null);
   useEffect(() => {
-    const id = setTimeout(() => setYuklendi(true), EN_GEC_MS);
+    const id = setTimeout(() => setSuresiDolan(anahtar), EN_GEC_MS);
     return () => clearTimeout(id);
-  }, []);
-  const onMapLoaded = useCallback(() => setYuklendi(true), []);
-  return { yuklendi, onMapLoaded };
+  }, [anahtar]);
+  const onMapLoaded = useCallback(() => setYuklenen(anahtar), [anahtar]);
+  return { yuklendi: yuklenen === anahtar || suresiDolan === anahtar, onMapLoaded };
 }
 
 export default function HaritaPerdesi({ gorunur }: { gorunur: boolean }) {

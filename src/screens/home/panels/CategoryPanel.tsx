@@ -5,7 +5,12 @@ import { ListSection, SheetHeader } from '@/components';
 import { useVehicles } from '@/hooks';
 import { provinceForPoint } from '@/data/turkeyProvinces';
 import { ensureProvince, getStations, useStationStore } from '@/store/stationStore';
-import { categoryPredicate, passesStationFilters, useStationFilters } from '@/store/stationFilters';
+import {
+  categoryPredicate,
+  mesafeFiltresiKonumu,
+  passesStationFilters,
+  useStationFilters,
+} from '@/store/stationFilters';
 import { useHome } from '@/screens/home/HomeContext';
 import { useSheet } from '@/screens/home/SheetContext';
 import SearchResultRow from '@/screens/home/panels/SearchResultRow';
@@ -47,6 +52,12 @@ export default function CategoryPanel({
   const minPowerKw = useStationFilters((s) => s.minPowerKw);
   const showRestricted = useStationFilters((s) => s.showRestricted);
   const onlyCompatible = useStationFilters((s) => s.onlyCompatible);
+  const maxDistanceKm = useStationFilters((s) => s.maxDistanceKm);
+  // Mesafe filtresi KULLANICININ konumundan (panel merkezinden değil: filtre
+  // "konumuna X km"), ~100 m'ye yuvarlı — her GPS okumasında il havuzu yeniden süzülmesin.
+  const mesafeKonumu = mesafeFiltresiKonumu(maxDistanceKm, location.coords);
+  const mesafeLat = mesafeKonumu?.latitude;
+  const mesafeLon = mesafeKonumu?.longitude;
 
   const merkez = center ?? location.coords;
 
@@ -71,10 +82,15 @@ export default function CategoryPanel({
 
   const liste = useMemo(() => {
     const kategoriYuklemi = categoryPredicate(category, defaultVehicle?.connectorTypes);
-    const degerler = { tiers, minPowerKw, showRestricted, onlyCompatible };
+    const degerler = { tiers, minPowerKw, showRestricted, onlyCompatible, maxDistanceKm };
+    const konum =
+      mesafeLat === undefined || mesafeLon === undefined
+        ? null
+        : { latitude: mesafeLat, longitude: mesafeLon };
     const havuz = getStations(Object.keys(iller)).filter(
       (s) =>
-        kategoriYuklemi(s) && passesStationFilters(s, degerler, defaultVehicle?.connectorTypes),
+        kategoriYuklemi(s) &&
+        passesStationFilters(s, degerler, defaultVehicle?.connectorTypes, konum),
     );
     if (merkezLat === undefined || merkezLon === undefined) return havuz.slice(0, EN_FAZLA);
     const merkezYakin = { latitude: merkezLat, longitude: merkezLon };
@@ -90,6 +106,9 @@ export default function CategoryPanel({
     minPowerKw,
     showRestricted,
     onlyCompatible,
+    maxDistanceKm,
+    mesafeLat,
+    mesafeLon,
     iller,
     merkezLat,
     merkezLon,

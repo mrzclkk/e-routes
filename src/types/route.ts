@@ -33,6 +33,16 @@ export interface Route {
    * yol adı bulunamazsa yok.
    */
   via?: string;
+  /**
+   * Adımların ortalama hızı konut/servis sınıfında (≤ 30 km/s) olan kısmın
+   * uzunluğu, metre ("arayol"). `computeRoutes` doldurur; `anaYolIndeksi` buna bakar.
+   */
+  arayolMetre?: number;
+  /**
+   * `true`: en hızlı DEĞİL ama ana yollardan geçtiği için varsayılan seçilen
+   * rota (en çok bir rotada olur). Kartta "Ana yol" diye etiketlenir.
+   */
+  anaYolOnerisi?: boolean;
 }
 
 /**

@@ -41,6 +41,13 @@ type Props = {
    * emülatöründe görüldü, 2026-10-01). Varsayılan `true`.
    */
   focusOnFirstFix?: boolean;
+  /**
+   * Android: değişince harita görünümü SIFIRDAN kurulur (`key`), son bölgeye döner.
+   * Sürüş ekranından dönünce react-native-maps 1.27.2'nin yeniden bağlanan haritası
+   * harita tipini unutuyor ve sonradan eklenen çizgileri bir daha silemiyor
+   * (`HomeScreen` sürüşten dönüşte artırır). iOS'ta hiç artmaz.
+   */
+  surum?: number;
   /** Katmanlar: istasyonlar, rota, pinler. */
   children?: ReactNode;
 };
@@ -49,14 +56,28 @@ type Props = {
  * Pusula yönüyle takip — YALNIZ bu mod açıkken monte edilir: magnetometre
  * aboneliği pil harcıyor, hook'lar koşullu çağrılamadığı için ayrı bileşen.
  * `useCompassHeading` 2°'lik eşiği kendi içinde uyguluyor (titreme yok).
+ *
+ * Bu kipte kamerayı YALNIZ bu bileşen taşır: her pusula ya da konum
+ * değişiminde merkez + yön TEK `animateCamera` çağrısında. Eskiden yalnız
+ * `{ heading }` veriyordu; yeni mimaride eksik alan (merkez) haritanın o anki,
+ * animasyon ortası değerinden dolduğu için konuma dönüş animasyonunu yarıda
+ * kesiyordu — telefonda pusula sürekli güncellendiğinden konum tuşu ilk
+ * dokunuşta kullanıcıyı konumuna getiremiyordu (2026-10-18; NavScreen'deki
+ * 2026-10-13 hatasının aynısı). Pusula yoksa (simülatör, magnetometresiz
+ * cihaz) yalnız merkez taşınır, harita yine de takip eder.
  */
 function PusulaTakibi() {
-  const { mapRef } = useHome();
+  const { mapRef, location } = useHome();
   const yon = useCompassHeading();
+  const lat = location.coords?.latitude;
+  const lon = location.coords?.longitude;
   useEffect(() => {
-    if (yon === null) return;
-    mapRef.current?.animateCamera({ heading: yon }, { duration: 200 });
-  }, [yon, mapRef]);
+    if (lat === undefined || lon === undefined) return;
+    const center = { latitude: lat, longitude: lon };
+    mapRef.current?.animateCamera(yon === null ? { center } : { center, heading: yon }, {
+      duration: 200,
+    });
+  }, [yon, lat, lon, mapRef]);
   return null;
 }
 
@@ -110,6 +131,7 @@ export default function HomeMap({
   onPress,
   onLongPress,
   focusOnFirstFix = true,
+  surum = 0,
   children,
 }: Props) {
   const { mapRef, location, mapReady, trackingMode, onRegionChange, onMapLayout, onMapReady } =
@@ -117,7 +139,8 @@ export default function HomeMap({
   const mapType = useMapPreferences((s) => s.mapType);
   const showsTraffic = useMapPreferences((s) => s.showsTraffic);
   const { dark } = useTheme();
-  const harita = useHaritaYuklendi();
+  // Sürüşten dönüşte harita `key={surum}` ile yeniden kurulur; perde yeni kurulumu da beklesin.
+  const harita = useHaritaYuklendi(surum);
   const { coords, live, status } = location;
   const altPay = useYumusakPay(padding.bottom ?? 0);
 
@@ -143,6 +166,12 @@ export default function HomeMap({
     const bolge = sinirlardanBolge(sinirlar);
     if (!ayniBolge(sonBolgeRef.current, bolge)) bolgeBildir(bolge);
   }, [mapRef, bolgeBildir]);
+  // Yeniden kurulan harita (`surum` > 0) Türkiye görünümüyle açılır; eski bölgeye dön.
+  const haritaHazir = useCallback(() => {
+    onMapReady();
+    const bolge = sonBolgeRef.current;
+    if (surum > 0 && bolge) mapRef.current?.animateToRegion(bolge, 0);
+  }, [onMapReady, surum, mapRef]);
   useEffect(() => {
     if (!mapReady || !coords) return;
     const kilit = live ? canliKilit : onizlemeKilidi;
@@ -188,6 +217,7 @@ export default function HomeMap({
     <>
       {trackingMode === 'heading' ? <PusulaTakibi /> : null}
       <MapView
+        key={surum}
         ref={mapRef}
         provider={PROVIDER_GOOGLE}
         userInterfaceStyle={haritaRenkSemasi}
@@ -199,7 +229,7 @@ export default function HomeMap({
         }
         showsTraffic={showsTraffic}
         onLayout={(e) => onMapLayout(e.nativeEvent.layout.width)}
-        onMapReady={onMapReady}
+        onMapReady={haritaHazir}
         onMapLoaded={harita.onMapLoaded}
         onRegionChangeComplete={bolgeBildir}
         onPanDrag={onPanStart}

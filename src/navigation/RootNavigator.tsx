@@ -46,6 +46,16 @@ function formSheetSecenekleri(c: Palette) {
   return {
     FORM_SHEET,
     FORM_SHEET_LARGE: { ...FORM_SHEET, sheetAllowedDetents: [1.0] } as NativeStackNavigationOptions,
+    /**
+     * Filtreler: tip + güç + km çipleri + anahtarlar + temizle düğmesi 0,6'ya
+     * sığmıyordu (km çipleri sayfanın dibinde kesiliyordu, 2026-10-18 kullanıcı
+     * bildirdi). 0,85'te ilk üç grup (tip, güç, km) rahat sığar; harita hâlâ üstte
+     * görünür, filtreler anında uygulandığı için değişimi izlenir.
+     */
+    FORM_SHEET_FILTRE: {
+      ...FORM_SHEET,
+      sheetAllowedDetents: [0.85, 1.0],
+    } as NativeStackNavigationOptions,
     /** Harita Modları — Apple'da kompakt, içeriğe sığan bir sayfa. */
     FORM_SHEET_FIT: {
       ...FORM_SHEET,
@@ -134,7 +144,8 @@ function navigationTheme(c: Palette, dark: boolean): Theme {
 export default function RootNavigator() {
   const styles = useStyles();
   const { colors, dark } = useTheme();
-  const { FORM_SHEET, FORM_SHEET_LARGE, FORM_SHEET_FIT } = formSheetSecenekleri(colors);
+  const { FORM_SHEET, FORM_SHEET_LARGE, FORM_SHEET_FILTRE, FORM_SHEET_FIT } =
+    formSheetSecenekleri(colors);
   const { user, initializing } = useAuth();
 
   // Uygulama açılırken "bu cihazda kayıtlı oturum var mı" sorusu cevaplanana
@@ -187,7 +198,7 @@ export default function RootNavigator() {
             <Stack.Screen
               name="StationFilters"
               component={StationFiltersScreen}
-              options={FORM_SHEET}
+              options={FORM_SHEET_FILTRE}
             />
             <Stack.Screen name="Navigation" component={NavScreen} options={{ animation: 'fade' }} />
           </Stack.Group>
