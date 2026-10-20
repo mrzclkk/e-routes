@@ -4,6 +4,7 @@
 **Sahipler:** Selim (arayüz: `src/screens`, `src/components`, `src/navigation`, `src/theme`, mağaza görselleri) +
 Mirza (servis/yapılandırma: `src/services`, `src/hooks`, `src/store`, `src/config`, imzalama, Play hesabı ve formları)
 **Onay:** Dört bölüm sohbette tek tek onaylandı (2026-09-24). Bu belge onların birleşimi.
+**Durum (2026-10-20):** kutular `kararlar.md` → "Android" kayıtlarına göre işaretlendi; işaretsiz olan = yapılmadı, kısmen yapıldı ya da kanıtı yok.
 
 ## Amaç
 
@@ -121,25 +122,25 @@ derleme almak ötekini etkilemez.
 
 ## Faz 0 — Hazırlık
 
-- [ ] **Mirza:** Play Console kişisel geliştirici hesabı (tek seferlik ücret, kimlik + telefon doğrulaması). Bu hafta.
-- [ ] **Mirza:** Selim'i Play Console'a kullanıcı olarak davet et (mağaza sayfası + sürüm yetkisi).
-- [ ] **Mirza:** Google Cloud → Maps SDK for Android etkin; **Android anahtarını oluştur** (bugün `.env`'de boş) ve `com.eroutes.app` + **debug SHA-1** ile kısıtla (prebuild'in ürettiği `android/app/debug.keystore` iki makinede aynı → tek SHA-1; `keytool -list -v -keystore android/app/debug.keystore -alias androiddebugkey -storepass android`). Değeri iki `.env`'e özel kanaldan.
-- [ ] **İkisi:** Android Studio (SDK Platform 36, Build-Tools 36, platform-tools, Emulator); JDK = **Azul Zulu 17** (`brew install --cask zulu@17` — Expo SDK 57 kurulum belgesi; Android Studio'nun JBR'si değil); `~/.zshrc` → `ANDROID_HOME`, `JAVA_HOME`, `PATH` (`platform-tools`, `emulator`).
-- [ ] **İkisi:** Emülatör (AVD) — Pixel, API 36, **"Google Play" sistem imajı** (düz AOSP imajında Play Services yok → Google harita çizilmez).
+- [x] **Mirza:** Play Console kişisel geliştirici hesabı (tek seferlik ücret, kimlik + telefon doğrulaması). Bu hafta.
+- [x] **Mirza:** Selim'i Play Console'a kullanıcı olarak davet et (mağaza sayfası + sürüm yetkisi).
+- [x] **Mirza:** Google Cloud → Maps SDK for Android etkin; **Android anahtarını oluştur** (bugün `.env`'de boş) ve `com.eroutes.app` + **debug SHA-1** ile kısıtla (prebuild'in ürettiği `android/app/debug.keystore` iki makinede aynı → tek SHA-1; `keytool -list -v -keystore android/app/debug.keystore -alias androiddebugkey -storepass android`). Değeri iki `.env`'e özel kanaldan.
+- [x] **İkisi:** Android Studio (SDK Platform 36, Build-Tools 36, platform-tools, Emulator); JDK = **Azul Zulu 17** (`brew install --cask zulu@17` — Expo SDK 57 kurulum belgesi; Android Studio'nun JBR'si değil); `~/.zshrc` → `ANDROID_HOME`, `JAVA_HOME`, `PATH` (`platform-tools`, `emulator`).
+- [x] **İkisi:** Emülatör (AVD) — Pixel, API 36, **"Google Play" sistem imajı** (düz AOSP imajında Play Services yok → Google harita çizilmez).
 - [ ] **İkisi:** Gerçek telefonda Geliştirici seçenekleri + USB hata ayıklama.
-- [ ] **Ortak küçük commit:** `kararlar.md` → paket adı kararı (`com.eroutes.app`, eski notun geçersizliği); `app.config.ts` → yanlış `com.eroute.app` yorumunu düzelt.
+- [x] **Ortak küçük commit:** `kararlar.md` → paket adı kararı (`com.eroutes.app`, eski notun geçersizliği); `app.config.ts` → yanlış `com.eroute.app` yorumunu düzelt.
 
 ## Faz 1 — İlk çalıştırma
 
 Dal: `selim/android-ilk-calistirma` (worktree'de).
 
-- [ ] `npm run android` → emülatör; derleme hatalarını çöz.
-- [ ] `package.json` → `"emu:tr": "adb emu geo fix 30.3444 40.7594"` — **dikkat: önce boylam, sonra enlem** (`sim:tr`'nin tersi). Gerçek telefonda konum gerçek GPS'tir.
+- [x] `npm run android` → emülatör; derleme hatalarını çöz.
+- [x] `package.json` → `"emu:tr": "adb emu geo fix 30.3444 40.7594"` — **dikkat: önce boylam, sonra enlem** (`sim:tr`'nin tersi). Gerçek telefonda konum gerçek GPS'tir.
 - [ ] **Duman testi:** giriş/misafir, harita + kümeler, istasyon detayı (canlı doluluk), arama, filtreler + İl/İlçe, rota planlama + rota-üstü istasyonlar, sürüş (gündüz/gece, yeniden hesaplama), araç formu, puanlama, ayarlar/hesap silme, KVKK ve gizlilik bağlantıları, harici harita, destek e-postası.
-- [ ] **Release derleme** de dene (`npx expo run:android --variant release`) — R8/Hermes sorunları yalnız orada çıkar; performans ölçümü gerçek telefonda release ile yapılır.
-- [ ] Birleştirilmiş manifest'teki izinleri oku (`android/app/build/intermediates/merged_manifest*/…/AndroidManifest.xml`) — Faz 2a'daki `blockedPermissions` listesinin girdisi.
-- [ ] **Çıktı — Android fark listesi** (`docs/android-fark-listesi.md`): her madde = gözlem + sahibi (Selim/Mirza) + öncelik (**2a** engelleyici / **2b** cila).
-- [ ] **Çıktı — Android tasarım dili spec'i** (`docs/superpowers/specs/YYYY-MM-DD-android-tasarim-dili-tasarim.md`, yazıldığı günün tarihiyle; Selim): aşağıdaki özetin ayrıntısı.
+- [x] **Release derleme** de dene (`npx expo run:android --variant release`) — R8/Hermes sorunları yalnız orada çıkar; performans ölçümü gerçek telefonda release ile yapılır.
+- [x] Birleştirilmiş manifest'teki izinleri oku (`android/app/build/intermediates/merged_manifest*/…/AndroidManifest.xml`) — Faz 2a'daki `blockedPermissions` listesinin girdisi.
+- [x] **Çıktı — Android fark listesi** (`docs/android-fark-listesi.md`): her madde = gözlem + sahibi (Selim/Mirza) + öncelik (**2a** engelleyici / **2b** cila).
+- [x] **Çıktı — Android tasarım dili spec'i** (`docs/superpowers/specs/YYYY-MM-DD-android-tasarim-dili-tasarim.md`, yazıldığı günün tarihiyle; Selim): aşağıdaki özetin ayrıntısı.
 
 **Faz 1'de doğrulanacak şüpheliler:** geri tuşu/hareketi; kenardan kenara ekran
 (gesture vs 3 tuşlu gezinme); form sayfası basamakları; pin görüntüye çevirme
@@ -151,23 +152,23 @@ renkleri; varsayılan gereksiz manifest izinleri; Firestore bağlantısı (takı
 
 ### Selim (arayüz)
 
-- [ ] **Geri tuşu/hareketi.** Kural: _geri, ekrandaki en üst geçici durumu kapatır; hiçbiri yoksa sistem davranışı._
+- [x] **Geri tuşu/hareketi.** Kural: _geri, ekrandaki en üst geçici durumu kapatır; hiçbiri yoksa sistem davranışı._
   - Ana ekran sırası: arama odağı/klavye → panel yığını (`pop`) → rota planlama → seçili istasyon → çıkış.
   - Sürüş: geri = mevcut **"Navigasyonu bitir?"** onayını aç (doğrudan `goBack` değil).
   - Yığın ve form sayfası ekranlarını React Navigation zaten geri alıyor — dokunulmaz.
   - Karar mantığı saf fonksiyon (`geriKarari(durum)`, `sheetPanels.ts` gibi) + **Vitest**; çağıran kanca `src/navigation/useAndroidBack.ts`.
   - `predictiveBackGestureEnabled: false` şimdilik kalır (Faz 4'te yeniden bakılır).
 - [ ] **Kenardan kenara ekran:** çekmece kapalı basamak boşluğu (`collapsedBottomGap`), sürüş ekranı alt boşluğu, durum/gezinme çubuğu ikon renkleri (gece dahil) — gesture ve 3 tuşlu gezinmede.
-- [ ] **Form sayfaları** (Ayarlar, Hesap, Araçlar, Tercihler, Harita modları): basamaklar Android'de bozuksa Android'e özel `presentation: 'modal'`.
-- [ ] **Harita pinleri:** boş/kırpık çıkarsa `tracksViewChanges` ilk çizimde açık → `onLayout` sonrası kapalı; etiket kapsülü genişliği.
-- [ ] **Tasarım temeli** (bkz. aşağıdaki bölüm): `GlassSurface`, `Icon`, `PressableScale`, `theme`.
-- [ ] Yaklaşık konumda gösterilecek uyarı/istem arayüzü (Mirza'nın `precise` bilgisini tüketir).
+- [x] **Form sayfaları** (Ayarlar, Hesap, Araçlar, Tercihler, Harita modları): basamaklar Android'de bozuksa Android'e özel `presentation: 'modal'`. _(Yapıldı 2026-09-28: basamaklar bozuk değildi, `modal`'a gerek kalmadı; tutamaç + üst boşluk düzeltildi — `kararlar.md` "Android cila 1".)_
+- [x] **Harita pinleri:** boş/kırpık çıkarsa `tracksViewChanges` ilk çizimde açık → `onLayout` sonrası kapalı; etiket kapsülü genişliği.
+- [x] **Tasarım temeli** (bkz. aşağıdaki bölüm): `GlassSurface`, `Icon`, `PressableScale`, `theme`. _(Yapıldı 2026-09-25; sapma: `Icon` Material Symbols'e geçmedi, MaterialCommunityIcons kaldı — `kararlar.md` "Android tasarım dili".)_
+- [x] Yaklaşık konumda gösterilecek uyarı/istem arayüzü (Mirza'nın `precise` bilgisini tüketir).
 
 ### Mirza (servis / yapılandırma)
 
-- [ ] **Yaklaşık konum:** `LocationPermission` tipine `precise: boolean` (tip Mirza'da; `toPermission` Android `accuracy: 'fine' | 'coarse'` okur) + Vitest. Yaklaşıkta yakındaki listesi çalışır; **"Başlat"tan önce hassas konum** istenir (Android 12+ "hassasa yükselt" penceresi).
-- [ ] **Manifest izinleri:** `app.config.ts` → `android.blockedPermissions`. Hedef: yalnız konum (hassas + yaklaşık), internet, titreşim, ekranı açık tutma. Gerçek liste Faz 1'deki manifest okumasından.
-- [ ] **Dış bağlantılar:** Google Haritalar + `geo:` seçicisi; `expo-mail-composer` kullanılamıyorsa yedek (`mailto:` ya da adresi kopyala).
+- [x] **Yaklaşık konum:** `LocationPermission` tipine `precise: boolean` (tip Mirza'da; `toPermission` Android `accuracy: 'fine' | 'coarse'` okur) + Vitest. Yaklaşıkta yakındaki listesi çalışır; **"Başlat"tan önce hassas konum** istenir (Android 12+ "hassasa yükselt" penceresi).
+- [x] **Manifest izinleri:** `app.config.ts` → `android.blockedPermissions`. Hedef: yalnız konum (hassas + yaklaşık), internet, titreşim, ekranı açık tutma. Gerçek liste Faz 1'deki manifest okumasından.
+- [x] **Dış bağlantılar:** Google Haritalar + `geo:` seçicisi; `expo-mail-composer` kullanılamıyorsa yedek (`mailto:` ya da adresi kopyala).
 - [ ] **Koşullu** (yalnız Faz 1 gösterirse): Firestore takılıyorsa `initializeFirestore` + long-polling ayarı; gerçek cihazda release kasıyorsa ertelenen iki iş öne çekilir — `HomeContext` konum referansı + liste sanallaştırma (`kararlar.md`, 2026-09-23 performans taraması).
 
 ### Bitiş ölçütü (= ilk kapalı test sürümüne izin)
@@ -203,17 +204,17 @@ Ayrıntısı Faz 1'de yazılacak ayrı spec'te; buradaki kapsam:
 
 ### Mirza (yapılandırma)
 
-- [ ] `app.config.ts` → **`android.versionCode`** (her yükleme benzersiz ve artan; `app.json` `version` iki platformda ortak kalır).
+- [x] `app.config.ts` → **`android.versionCode`** (her yükleme benzersiz ve artan; `app.json` `version` iki platformda ortak kalır).
 - [ ] **Upload keystore:** `keytool` ile üret, **repo dışında** sakla, yedeği + şifreleri şifre yöneticisinde (ikiniz de derleme alabilesiniz diye).
-- [ ] **CNG'ye dayanıklı imzalama:** `plugins/withAndroidReleaseSigning.js` — `android/app/build.gradle`'a release `signingConfig` ekler, değerleri `~/.gradle/gradle.properties`'ten okur (`EROUTE_UPLOAD_STORE_FILE`, `…_PASSWORD`, `…_KEY_ALIAS`, `…_KEY_PASSWORD`). Elle `build.gradle` düzenlemesi bir sonraki prebuild'de kaybolur.
-- [ ] `package.json` → `"android:aab"`: `expo prebuild --clean --platform android --no-install && cd android && ./gradlew bundleRelease` (çıktı: `android/app/build/outputs/bundle/release/app-release.aab`).
-- [ ] **Önce dahili test kanalı** (incelemesiz, anında): `.aab` yükle → ikiniz Play'den kurun → Play Console → Uygulama bütünlüğü → **Play imza anahtarı SHA-1** + upload anahtarı SHA-1'i Maps Android anahtarına ekle. Eklenmezse Play'den kurulan uygulamada **harita zemini boş** kalır (iOS'ta 2026-09-10'da yaşanan sorunun eşi). Harita görünene kadar kapalı teste geçme.
+- [x] **CNG'ye dayanıklı imzalama:** `plugins/withAndroidReleaseSigning.js` — `android/app/build.gradle`'a release `signingConfig` ekler, değerleri `~/.gradle/gradle.properties`'ten okur (`EROUTE_UPLOAD_STORE_FILE`, `…_PASSWORD`, `…_KEY_ALIAS`, `…_KEY_PASSWORD`). Elle `build.gradle` düzenlemesi bir sonraki prebuild'de kaybolur.
+- [x] `package.json` → `"android:aab"`: `expo prebuild --clean --platform android --no-install && cd android && ./gradlew bundleRelease` (çıktı: `android/app/build/outputs/bundle/release/app-release.aab`).
+- [x] **Önce dahili test kanalı** (incelemesiz, anında): `.aab` yükle → ikiniz Play'den kurun → Play Console → Uygulama bütünlüğü → **Play imza anahtarı SHA-1** + upload anahtarı SHA-1'i Maps Android anahtarına ekle. Eklenmezse Play'den kurulan uygulamada **harita zemini boş** kalır (iOS'ta 2026-09-10'da yaşanan sorunun eşi). Harita görünene kadar kapalı teste geçme. _(Yapıldı 2026-10-20: `.aab` yüklendi, Mirza telefonda kurdu, SHA-1'ler eklendi, harita çiziliyor; Selim'in kendi kurulumu kayıtta yok.)_
 - [ ] **Uygulama içeriği formları:** gizlilik politikası (mevcut sayfa); uygulama erişimi (incelemeciler misafir modunu kullanabilir); reklam: yok; içerik derecelendirme; hedef kitle; **Veri güvenliği** (iOS App Privacy cevapları temel — konum, e-posta, kullanıcı kimliği, puan/yorum); **hesap silme web adresi** (Play, uygulama içi silmeye ek olarak istiyor → gizlilik sitesine küçük bir sayfa).
 
 ### Selim (görseller)
 
 - [ ] Kısa (≤80 karakter) + uzun açıklama (TR).
-- [ ] 512×512 ikon, **1024×500 tanıtım görseli**, en az 2 telefon ekran görüntüsü (4–8 önerilir; tasarım temeli bittikten sonra çekilir).
+- [x] 512×512 ikon, **1024×500 tanıtım görseli**, en az 2 telefon ekran görüntüsü (4–8 önerilir; tasarım temeli bittikten sonra çekilir). _(Üretildi 2026-10-20: `docs/play-magaza-gorselleri/`; Play'e girildiği panelden doğrulanmalı.)_
 
 ### Kapalı test kanalı
 

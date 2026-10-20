@@ -71,7 +71,7 @@ Kararlar — …` biçiminde, aşağıda kısaltıldı.
 | **App Store imzalama (90035), bundle kimliği `com.eroutes.app`, dSYM uyarıları**                                             | "App Store'a ilk yükleme: imzalama"                                                                                                                    |
 | **V2: sekmesiz tek ekran, alt sayfa, birleşik arama, kümeleme, dokunma geri bildirimi**                                      | "2026-09-17 — V2: Apple Haritalar arayüzü" — ayrıntı `docs/superpowers/specs/2026-09-17-v2-*.md` ve `plans/2026-09-17-v2-*.md`                         |
 | Kim hangi klasöre dokunuyor                                                                                                  | "Sahiplik — kim neye dokunuyor"                                                                                                                        |
-| ⚠️ **ÖNEMLİ: ara sokak rotaları — Selim'in kararı (S8)**, cevaplanmamış sorular (S3 anahtar kısıtlaması, S7 TomTom şartları) | "Açık Sorular"                                                                                                                                         |
+| ⚠️ **ÖNEMLİ: ara sokak rotaları — Selim'in kararı (S8)**, cevaplanmamış soru (S7 TomTom verisini 30 gün saklama, Madde 11.4) | "Açık Sorular"                                                                                                                                         |
 | **Şu an ne kaldı**                                                                                                           | "2026-09-07 — değişiklik kayıtları + sıradaki iş" → "Sıradaki iş"                                                                                      |
 
 ---
@@ -1238,7 +1238,9 @@ Selim yeni bir Mirza maddesi yaptıkça oraya eklenir.
 Sırayla numaralı; cevaplanan soru "Alınan Kararlar"a taşınır. Numaralar
 sabit kalıyor: S1 ve S2 "Proje yönü" tablosuna, S6 "Faz 2 nasıl bağlandı"
 bölümüne, S3 ve S5 ise "Maliyet ve misafir girişi" tablosuna taşındı. Bilgi
-notu olan S4 dışında açık soru kalmadı. **S8 (2026-10-16) açık — ÖNEMLİ, karar Selim'in.**
+notu olan S4 dışında **iki soru açık: S7** (TomTom verisinin Firestore'da 30 gün
+saklanıp tüm kullanıcılara sunulması, Madde 11.4 — TomTom ile lisans görüşmesi
+gerekiyor) **ve S8** (2026-10-16, ÖNEMLİ — karar Selim'in).
 
 ### S7 — TomTom verisi Google haritasında gösterilebilir mi? (Mirza'ya)
 
@@ -1381,16 +1383,18 @@ etiketli yüzlerce parça var. Ayrıntı: "2026-10-16 — Ara sokaklara sapmanı
    kim konuşacak? Güncellenmezse OSM düzeltmesi rotaya hiç yansımaz; sunucu verisinin tarihi bilinmiyor.
 3. **Türkiye listesi:** CSV'deki kısıtlı/yapım hâlinde ana yollar gözden geçirilsin mi, hangi illerden başlanmalı?
    (Hepsi hata değil: Cumhurbaşkanlığı Bulvarı, kampüs/askerî alanlar gerçek kısıt.)
-4. **İstemci "ana yol önceliği"** (`mirza/ana-yol-onceligi` dalı, `main`'e ALINMADI): en hızlı rota arayol ağırlıklıysa
+4. **İstemci "ana yol önceliği"** (`mirza/ana-yol-onceligi` dalı): en hızlı rota arayol ağırlıklıysa
    makul bir ana yol alternatifini varsayılan seçiyor, "Ana yol" etiketiyle. Bu rotayı düzeltmez; örneklemde
-   alternatifli rotaların ~%14'ünde varsayılanı değiştiriyor (medyan +%7 süre, en fazla +1,8 km). `main`'e alınsın mı?
+   alternatifli rotaların ~%14'ünde varsayılanı değiştiriyor (medyan +%7 süre, en fazla +1,8 km). **→ `main`'e alındı
+   (2026-10-18; birleştirmeler `a841e96`, `deb844d`, `af1c85b`; kod `cd2db5c` + `6c2b571`, `routing.ts` + `rotaEtiketi.ts`).**
+   Birleştirmeleri Mirza yaptı; "alınsın mı?" sorusu fiilen kapandı, Selim'in kayıtlı bir onayı yok — geri almak isterse karar onda.
 5. **Sunucu ağırlık yaması** (konut/servis yollarına ağırlık cezası, süre aynı kalır —
    [`docs/osrm-ana-yol/README.md`](docs/osrm-ana-yol/README.md)): Cihat'a önerilsin mi? Kısıtlı yolları AÇMAZ; yalnız açık
    ana yolların seçilmediği durumlar için. Denenmedi; yerelde doğrulamak OSRM kurulumu + Türkiye verisi indirmeyi gerektirir.
 6. **Rotayı sürükleyerek şekillendirme** (Google Maps gibi, kullanıcı ana yola çeker): harita katmanı (Selim'in
    klasörleri), büyük iş. Yapılsın mı, ertelensin mi?
 
-**Önerilen sıra (bağlayıcı değil, Mirza oturumu):** 1 + 2 önce (asıl çözüm bunlar); 4 ayrıca değerlendirilebilir;
+**Önerilen sıra (bağlayıcı değil, Mirza oturumu):** 1 + 2 önce (asıl çözüm bunlar); 4 zaten `main`'de (2026-10-18);
 5 Cihat'a "isteğe bağlı" diye iletilir; 6 ertelenir.
 
 ### S4 — Faz 0 sürecinde oluşan yan etki (bilgi)
@@ -2205,14 +2209,18 @@ Selim "Rotayı Başlat" ekranını simülatörde gezdi, "tam istediğim gibi
 olmamış" dedi. Plan işaretli olsa da spec ↔ uygulama arasında şu boşluklar
 var. **Karar yarın** — hangileri bu turda yapılacak, hangileri sonraya:
 
-1. **Konum yok / izin reddi ekranı — spec §3.5, YAPILMADI.** `useNavGuide`
+1. **Konum yok / izin reddi ekranı — spec §3.5, YAPILMADI** (→ sonradan yapıldı:
+   `073fc4f`, 2026-09-09, `selim/navscreen-cila`; `NavScreen.tsx` `konumYok` /
+   `konumBekleme` durum kartı — aşağıdaki "Karar (2026-09-09)"). `useNavGuide`
    `coords == null` iken `snapped`'i `route.points[0]`'a düşürüyor; ekran
    kamerası rota başında donmuş + ilk manevra banner'ı ile hiçbir açıklama
    olmadan kalıyor (simülatörde konum ayarlı değilken "bitmemiş" hissinin en
    olası sebebi bu). Spec: "Konum gerekli" kartı + [Bitir]. NavScreen
    doğrudan `useLocation()` kullanabilir (`status: 'denied'` / uzun süre
    `coords == null`) — Mirza'nın hook'una dokunmadan Track B'de yapılır.
-2. **`route.points.length < 2` savunması — spec §3.5, YAPILMADI.** Bozuk rota
+2. **`route.points.length < 2` savunması — spec §3.5, YAPILMADI** (→ sonradan
+   yapıldı: `073fc4f`, 2026-09-09; `NavScreen.tsx` `params.route.points.length < 2`
+   → "Rota geçersiz" kartı). Bozuk rota
    param'ıyla açılırsa hemen [Bitir]'e düşmeli (minör).
 3. **`MapControls` konumu.** `NavScreen.tsx` içindeki `styles.kontroller`
    `top: '38%'` ile ekranın ortasında yüzüyor. Spec 2A'da "yakınlaştırma/
@@ -6068,6 +6076,13 @@ Rota değişince (alternatif seçimi, yeni varış) karar baştan verilir; takip
 **Açık — alternatif seçilince "Başlat" yarım görünüyor (iki platformda, DÜZELTİLMEDİ):** orta basamakta ikinci kart sayfanın alt kenarında kalıyor; seçilince kartın "Başlat" düğmesi ekran kenarında yarıya kadar kesiliyor (dokunulabilir ama kesik). Nedeni `BottomSheetScrollView`'in orta basamakta KAYDIRILACAK taşması olmaması: gorhom kaydırma alanı en büyük basamağın yüksekliğinde, alttaki içerik ekran kenarının ALTINDA duruyor. Denendi: seçilen kartı `scrollTo` ile görünür alana getirmek — hiçbir şey yapmıyor (taşma yok), geri alındı. Seçenekler (tasarım kararı, Selim'in katmanı): (1) rota kartlarını başlangıç/varış satırlarının ÜSTÜNE almak, (2) "Başlat"ı sayfa başlığına (her basamakta görünen yere) taşımak, (3) alt karta dokununca sayfayı büyük basamağa çıkarmak (haritayı örter). Öneri: (2) — kapsül basamağında da rota hemen başlatılabilir.
 
 **Açık — Android: sürüş ekranından dönünce rota katmanında kırmızı VARSAYILAN Google pinleri (aralıklı, bu işle ilgisiz):** alternatif seçiliyken sürüşe girip dönünce bir denemede 3 işaretçi varsayılan kırmızı pin olarak (76×105 px, biri iki kez üst üste) çizildi ve sürekli kaldı; aynı adımlar iki kez daha tekrarlanınca (en hızlı seçiliyken ve alternatifle) çıkmadı — bayrak/balon özel görünümleriyle çizildi. 2026-10-05'teki `transitionEnd` yeniden kurulumu (`katmanSurumu`) bu yarışı tamamen kapatmıyor gibi. Araştırılmadı.
+
+**Güncelleme (2026-10-20 taraması):** 2026-10-18 "Android, iOS ile eşitlendi" kaydındaki harita yeniden kurulumu
+(`HomeMap key={surum}` — Android'de sürüşten dönünce `MapView` baştan kuruluyor, işaretçiler yeni haritada ilk
+çizimle yeniden oluşuyor) bu sorunu **muhtemelen kapattı, ama doğrulanmadı**: o kayıttaki emülatör doğrulaması
+tek akışta bayrak/süre balonunun doğru çizildiğini gösteriyor; aralıklı olan bu yarış özellikle yeniden üretilmeye
+çalışılmadı. Telefonda/emülatörde "alternatif seç → Başlat → Bitir" birkaç kez tekrarlanıp varsayılan kırmızı pin
+görülmezse bu madde kapatılabilir.
 
 **Doğrulanmayan:** gerçek cihaz. 40 m eşiği ve yakınlaşma düzeyi (`ODAK_ZOOM = 15`) elle seçildi; yürüyerek/araçla denenmedi, iki platformda da simülatör/emülatör konum atlamalarıyla görüldü. Gerçek telefonda kapalı alanda GPS 20–50 m savrulabilir; bu eşiği aşıp takibi yersiz açabilir (zararsız: harita kullanıcıya döner, konum tuşu elle kapatır) — sahada görülürse eşik büyütülür.
 
