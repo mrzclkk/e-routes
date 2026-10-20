@@ -10,6 +10,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import AcilisAnimasyonu from '@/components/AcilisAnimasyonu';
 import RootNavigator from '@/navigation/RootNavigator';
 import { useAuthStore } from '@/store';
+import { useThemeHydrated } from '@/store/themeMode';
 import { useTheme } from '@/theme/useTheme';
 
 // Native açılış ekranını kendimiz kapatıyoruz: `AcilisAnimasyonu`'nun ilk karesi
@@ -33,6 +34,7 @@ SplashScreen.setOptions({ fade: true, duration: 200 });
 
 export default function App() {
   const { colors, dark } = useTheme();
+  const temaHazir = useThemeHydrated();
   // Yerel arayüz (uyarı kutuları, klavye, anahtarlar, native form sayfaları)
   // uygulamanın SEÇİLİ temasını izlesin; sistem temasını değil. Android gezinme
   // çubuğu da aynı şekilde (NavScreen gece için kendi ayarını yapıp döner).
@@ -60,11 +62,11 @@ export default function App() {
           {/* Oturum için sarmalayıcı yok: durum Zustand mağazasında, `useAuth()`
               ilk çağrıldığında Firebase dinleyicisini kendisi başlatıyor. İkon
               fontu gelmeden ağaç kurulmuyor (pinler bitmap'e bir kez çevriliyor). */}
-          {ikonFontuHazir ? <RootNavigator /> : null}
+          {ikonFontuHazir && temaHazir ? <RootNavigator /> : null}
           <StatusBar style={dark ? 'light' : 'dark'} />
           {acilisBitti ? null : (
             <AcilisAnimasyonu
-              hazir={ikonFontuHazir && oturumCozuldu}
+              hazir={ikonFontuHazir && oturumCozuldu && temaHazir}
               onIlkCizim={nativeAcilisiKapat}
               onBitti={acilisiBitir}
             />

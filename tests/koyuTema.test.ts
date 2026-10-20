@@ -85,3 +85,12 @@ describe('themeMode deposu', () => {
     });
   });
 });
+
+describe('themeMode hidrasyonu', () => {
+  it('kayıtlı koyu tercih okunur ve hidrasyon tamamlandı olarak işaretlenir', async () => {
+    bellekDepo.map.set('theme-mode:v1', JSON.stringify({ state: { mode: 'dark' }, version: 0 }));
+    await useThemeMode.persist.rehydrate();
+    expect(useThemeMode.persist.hasHydrated()).toBe(true);
+    expect(useThemeMode.getState().mode).toBe('dark');
+  });
+});
