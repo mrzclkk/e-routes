@@ -1,4 +1,4 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { uyariGoster } from '@/utils/uyari';
 import { useNavigation } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -17,7 +17,8 @@ import {
 } from '@/components';
 import { useAuth, useVehicles } from '@/hooks';
 import { misafirdenCikOnayi } from '@/utils/guestExit';
-import { colors, spacing, type as typeScale } from '@/theme';
+import { spacing } from '@/theme';
+import { makeStyles, useTheme } from '@/theme/useTheme';
 
 /** Görünen addan iki baş harf; yoksa e-postanın ilk harfi. */
 function basHarfler(ad: string | null | undefined, eposta: string | null | undefined): string {
@@ -37,6 +38,8 @@ function basHarfler(ad: string | null | undefined, eposta: string | null | undef
  * misafir hesabını sil. Apple Haritalar'ın profil dairesinden açılan sayfası.
  */
 export default function AccountScreen() {
+  const styles = useStyles();
+  const { type: typeScale } = useTheme();
   const navigation = useNavigation();
   const { isGuest, user, profile, busy, signOut } = useAuth();
   const { vehicles } = useVehicles();
@@ -175,8 +178,8 @@ export default function AccountScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  dolu: { flex: 1, backgroundColor: colors.groupedBackground },
+const useStyles = makeStyles((c, t) => ({
+  dolu: { flex: 1, backgroundColor: c.groupedBackground },
   icerik: { padding: spacing.lg, gap: spacing.lg, paddingBottom: spacing.xxxl },
   ustBaslik: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.lg },
   kapatTusu: { alignSelf: 'flex-end', position: 'absolute', top: 0, right: 0 },
@@ -185,9 +188,9 @@ const styles = StyleSheet.create({
     width: 72,
     height: 72,
     borderRadius: 36,
-    backgroundColor: colors.brand,
+    backgroundColor: c.brandFill,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarMetni: { ...typeScale.title2, color: colors.onInk },
-});
+  avatarMetni: { ...t.title2, color: c.onInk },
+}));

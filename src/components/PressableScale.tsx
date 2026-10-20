@@ -15,7 +15,8 @@ import Animated, {
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { rippleKirpmasi } from '@/components/rippleKirpma';
-import { colors, motion } from '@/theme';
+import { motion } from '@/theme';
+import { useColors } from '@/theme/useTheme';
 
 export type PressFeedback = 'row' | 'tile' | 'icon' | 'toggle' | 'critical' | 'none';
 
@@ -48,7 +49,6 @@ function titret(tur: Titresim) {
  * Titreşim tablosu iki platformda ortak.
  */
 const ANDROID = Platform.OS === 'android';
-const RIPPLE = { color: colors.ripple, foreground: true } as const;
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -81,6 +81,8 @@ export default function PressableScale({
   ...rest
 }: PressableScaleProps) {
   const ayar = AYAR[feedback];
+  const palet = useColors();
+  const RIPPLE = { color: palet.ripple, foreground: true } as const;
   const olcek = ANDROID ? 1 : ayar.olcek;
   const opaklik = ANDROID ? 1 : ayar.opaklik;
   const { titresim } = ayar;

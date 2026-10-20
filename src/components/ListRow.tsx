@@ -1,7 +1,8 @@
 import { StyleSheet, Text, View } from 'react-native';
 import Icon from '@/components/Icon';
 import PressableScale from '@/components/PressableScale';
-import { colors, spacing, type as typeScale } from '@/theme';
+import { spacing } from '@/theme';
+import { makeStyles, useTheme } from '@/theme/useTheme';
 import type { ReactNode } from 'react';
 
 type Props = {
@@ -59,6 +60,8 @@ export default function ListRow({
   titleFit = false,
   koyu = false,
 }: Props) {
+  const styles = useStyles();
+  const { colors, type: typeScale } = useTheme();
   const icerik = (
     <View style={styles.satir}>
       {leading ? <View style={styles.onde}>{leading}</View> : null}
@@ -126,7 +129,7 @@ export default function ListRow({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c, t) => ({
   satir: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -149,7 +152,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     height: StyleSheet.hairlineWidth,
-    backgroundColor: colors.line,
+    backgroundColor: c.line,
   },
   metin: { gap: 2 },
   metinEsnek: { flex: 1 },
@@ -160,15 +163,15 @@ const styles = StyleSheet.create({
   // Başlık içeriği kadar; çok uzunsa en fazla %55 (sonra `titleLines` kadar sarar).
   metinIcerik: { flexShrink: 1, maxWidth: '55%' },
   deger: {
-    ...typeScale.body,
-    color: colors.inkSoft,
+    ...t.body,
+    color: c.inkSoft,
     flexGrow: 1,
     flexShrink: 1,
     textAlign: 'right',
   },
-  yikici: { color: colors.danger },
-  renkli: { color: colors.brand },
-  ayracKoyu: { backgroundColor: colors.separatorDark },
-  baslikKoyu: { color: colors.onInk },
-  altMetinKoyu: { color: colors.onInkSoft },
-});
+  yikici: { color: c.danger },
+  renkli: { color: c.brand },
+  ayracKoyu: { backgroundColor: c.separatorDark },
+  baslikKoyu: { color: c.onInk },
+  altMetinKoyu: { color: c.onInkSoft },
+}));

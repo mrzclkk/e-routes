@@ -1,7 +1,8 @@
 import { memo, useCallback, useMemo, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
-import { ActivityIndicator, StyleSheet, Text, View, type ListRenderItem } from 'react-native';
-import { BottomSheetFlashList } from '@gorhom/bottom-sheet';
+import { ActivityIndicator, Text, View } from 'react-native';
+import { FlashList, type ListRenderItem } from '@shopify/flash-list';
+import { useBottomSheetScrollableCreator } from '@gorhom/bottom-sheet';
 import {
   Button,
   Chip,
@@ -30,7 +31,8 @@ import {
   type MesafeliIstasyon,
   type Siralama,
 } from '@/utils/stationListSort';
-import { colors, spacing, type as typeScale } from '@/theme';
+import { spacing } from '@/theme';
+import { makeStyles, useColors } from '@/theme/useTheme';
 import type { Station } from '@/types';
 
 const SIRALAMA_SECENEKLERI: { siralama: Siralama; etiket: string }[] = [
@@ -90,6 +92,9 @@ export default function StationListPanel({
 }: {
   onSelectStation: (station: Station) => void;
 }) {
+  const styles = useStyles();
+  const kaydirmaBileseni = useBottomSheetScrollableCreator();
+  const colors = useColors();
   const navigation = useNavigation();
   const { dispatch } = useSheet();
   // `provinceFilter` artık `HomeContext`'te — yüzen "İl/İlçe" tuşuyla
@@ -237,7 +242,10 @@ export default function StationListPanel({
           Symbol, animasyonlu Pressable) kuruyordu; telefonda İstanbul
           listesinde ana iş parçacığı 34 kare/sn'ye düşüyordu (simülatörde
           görünmüyor, Mac CPU'su hızlı). */}
-      <BottomSheetFlashList
+      <FlashList
+        // gorhom'un kendi `BottomSheetFlashList`'i kullanımdan kalktı (uyarı veriyordu);
+        // aynı işi görüyor: kaydırma bileşeni çekmeceyle konuşan ScrollView.
+        renderScrollComponent={kaydirmaBileseni}
         data={loading || error ? [] : siraliListe}
         keyExtractor={anahtarCikar}
         renderItem={satirCiz}
@@ -291,21 +299,21 @@ export default function StationListPanel({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c, t) => ({
   kap: { flex: 1 },
   cipSatiri: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm },
   govde: { paddingTop: spacing.md, paddingBottom: spacing.xxxl * 2 },
   durum: { paddingVertical: spacing.xl, alignItems: 'center' },
   hata: {
-    ...typeScale.subheadline,
-    color: colors.danger,
+    ...t.subheadline,
+    color: c.danger,
     textAlign: 'center',
     paddingVertical: spacing.xl,
   },
-  bos: { ...typeScale.subheadline, textAlign: 'center', paddingVertical: spacing.xl },
+  bos: { ...t.subheadline, textAlign: 'center', paddingVertical: spacing.xl },
   konumCipi: { flexShrink: 1 },
   filtreBos: { gap: spacing.sm, paddingBottom: spacing.xl },
   // `Button` kendi `alignSelf: 'flex-start'`ını getiriyor; üst kabın `alignItems`'ı onu ezemez.
   temizle: { alignSelf: 'center' },
-  atif: { ...typeScale.footnote, textAlign: 'center', marginTop: spacing.md },
-});
+  atif: { ...t.footnote, textAlign: 'center', marginTop: spacing.md },
+}));

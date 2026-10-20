@@ -3,7 +3,8 @@ import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import GlassSurface from '@/components/Glass';
 import Icon, { type IconName } from '@/components/Icon';
 import PressableScale from '@/components/PressableScale';
-import { colors, HIT_SLOP_MIN, radius } from '@/theme';
+import { HIT_SLOP_MIN, radius } from '@/theme';
+import { makeStyles, useColors } from '@/theme/useTheme';
 
 export type MapControlItem = {
   icon: IconName;
@@ -33,6 +34,8 @@ export default function MapControlStack({
   /** Gece sürüşü: koyu cam + açık ikon (uygulama denetimi 2026-09-28, D3). */
   koyu?: boolean;
 }) {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <GlassSurface radius={radius.pill} strong koyu={koyu} style={[styles.yigin, style]}>
       {items.map((oge, i) => (
@@ -58,7 +61,7 @@ export default function MapControlStack({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   yigin: { width: MAP_CONTROL_WIDTH, alignItems: 'center' },
   tus: {
     width: MAP_CONTROL_WIDTH,
@@ -66,5 +69,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  ayrac: { width: '60%', height: StyleSheet.hairlineWidth, backgroundColor: colors.line },
-});
+  ayrac: { width: '60%', height: StyleSheet.hairlineWidth, backgroundColor: c.line },
+}));

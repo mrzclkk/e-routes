@@ -17,7 +17,7 @@ import { decimatePolyline } from '@/utils/geo';
 import { yumusatPolyline } from '@/utils/polylineYumusat';
 import { VARIS_YAKINLIK_ESIGI_M } from '@/utils/navGuide';
 import type { Coords, Station } from '@/types';
-import { colors } from '@/theme';
+import { useColors } from '@/theme/useTheme';
 
 /**
  * Çizgi kalınlıkları ve katman sırası. Seçili rota öteki rotalardan YOLUN
@@ -70,6 +70,7 @@ export default function RouteLayer({
   showCorridorStations = true,
   katmanSurumu = 0,
 }: Props) {
+  const colors = useColors();
   const { location, fitCoordinates } = useHome();
   const { routes, selected, select, routeStations } = planner;
 

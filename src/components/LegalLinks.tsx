@@ -1,6 +1,6 @@
-import { Linking, StyleSheet, Text } from 'react-native';
+import { Linking, Text } from 'react-native';
 import { uyariGoster } from '@/utils/uyari';
-import { colors } from '@/theme';
+import { makeStyles } from '@/theme/useTheme';
 
 /**
  * Yasal metinlerin herkese açık adresleri. App Store Connect'teki "Privacy
@@ -36,6 +36,7 @@ export async function yasalMetniAc(url: string) {
  * yeşili küçük metinde yeterli kontrast vermiyor). Giriş ve kayıt ekranları kullanıyor.
  */
 export function YasalBaglanti({ etiket, url }: { etiket: string; url: string }) {
+  const styles = useStyles();
   return (
     <Text
       accessibilityRole="link"
@@ -47,6 +48,6 @@ export function YasalBaglanti({ etiket, url }: { etiket: string; url: string }) 
   );
 }
 
-const styles = StyleSheet.create({
-  yasalBaglanti: { color: colors.ink, textDecorationLine: 'underline' },
-});
+const useStyles = makeStyles((c) => ({
+  yasalBaglanti: { color: c.ink, textDecorationLine: 'underline' },
+}));

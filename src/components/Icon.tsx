@@ -1,7 +1,7 @@
 import { Platform, type ColorValue } from 'react-native';
 import { SymbolView, type SFSymbol, type SymbolWeight } from 'expo-symbols';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { colors } from '@/theme';
+import { useColors } from '@/theme/useTheme';
 
 type Mci = keyof typeof MaterialCommunityIcons.glyphMap;
 
@@ -43,6 +43,7 @@ const IKONLAR = {
   person: { ios: 'person.crop.circle.fill', mci: 'account-circle' },
   personFill: { ios: 'person.fill', mci: 'account' },
   gear: { ios: 'gearshape.fill', mci: 'cog' },
+  moon: { ios: 'moon.fill', mci: 'weather-night' },
   slider: { ios: 'slider.horizontal.3', mci: 'tune-variant' },
   filter: { ios: 'line.3.horizontal.decrease', mci: 'filter-variant' },
   building: { ios: 'building.2.fill', mci: 'city-variant' },
@@ -74,15 +75,17 @@ type Props = {
   weight?: SymbolWeight;
 };
 
-export default function Icon({ name, size = 20, color = colors.ink, weight = 'semibold' }: Props) {
+export default function Icon({ name, size = 20, color, weight = 'semibold' }: Props) {
+  const palet = useColors();
+  const renk = color ?? palet.ink;
   const ikon = IKONLAR[name];
-  const yedek = <MaterialCommunityIcons name={ikon.mci} size={size} color={color} />;
+  const yedek = <MaterialCommunityIcons name={ikon.mci} size={size} color={renk} />;
   if (Platform.OS !== 'ios') return yedek;
   return (
     <SymbolView
       name={ikon.ios}
       size={size}
-      tintColor={color}
+      tintColor={renk}
       weight={weight}
       fallback={yedek}
       accessible={false}

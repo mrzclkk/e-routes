@@ -1,7 +1,8 @@
-import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import Icon from '@/components/Icon';
 import PressableScale from '@/components/PressableScale';
-import { colors, dokunmaPayi, spacing, type as typeScale } from '@/theme';
+import { dokunmaPayi, spacing } from '@/theme';
+import { makeStyles, useTheme } from '@/theme/useTheme';
 
 type Props = {
   title: string;
@@ -15,6 +16,8 @@ type Props = {
 
 /** Apple Haritalar bölüm başlığı: "Son Arananlar ›" (V2). */
 export default function SectionHeader({ title, onPress, actionLabel, onAction, style }: Props) {
+  const styles = useStyles();
+  const { colors, type: typeScale } = useTheme();
   const baslik = (
     <View style={styles.baslik}>
       <Text style={[typeScale.sectionTitle, styles.baslikMetni]} accessibilityRole="header">
@@ -58,7 +61,7 @@ export default function SectionHeader({ title, onPress, actionLabel, onAction, s
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c, t) => ({
   satir: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -70,5 +73,5 @@ const styles = StyleSheet.create({
   baslik: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, flexShrink: 1 },
   daralabilir: { flexShrink: 1 },
   baslikMetni: { flexShrink: 1 },
-  eylem: { ...typeScale.body, color: colors.brand },
-});
+  eylem: { ...t.body, color: c.brand },
+}));

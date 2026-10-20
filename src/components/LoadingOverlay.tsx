@@ -1,6 +1,7 @@
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 import GlassSurface from '@/components/Glass';
-import { colors, radius, spacing, type as typeScale } from '@/theme';
+import { radius, spacing } from '@/theme';
+import { makeStyles, useColors } from '@/theme/useTheme';
 
 type Props = {
   /** Görünür mü. `false` ise hiç render edilmiyor. */
@@ -18,6 +19,8 @@ type Props = {
  * ortalı, buzlu cam hap, Apple'ın "spinner + tek satır" deseni.
  */
 export default function LoadingOverlay({ visible, label }: Props) {
+  const styles = useStyles();
+  const colors = useColors();
   if (!visible) return null;
   return (
     <View style={styles.katman} pointerEvents="none">
@@ -29,7 +32,7 @@ export default function LoadingOverlay({ visible, label }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c, t) => ({
   katman: {
     position: 'absolute',
     top: 0,
@@ -46,5 +49,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
     paddingVertical: spacing.xl,
   },
-  metin: { ...typeScale.small, color: colors.ink },
-});
+  metin: { ...t.small, color: c.ink },
+}));

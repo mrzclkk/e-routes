@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { ListSection, SheetHeader } from '@/components';
 import { useVehicles } from '@/hooks';
@@ -16,7 +16,8 @@ import { useSheet } from '@/screens/home/SheetContext';
 import SearchResultRow from '@/screens/home/panels/SearchResultRow';
 import type { Coords, Station, StationCategory } from '@/types';
 import { distanceMeters } from '@/utils/geo';
-import { spacing, type as typeScale } from '@/theme';
+import { spacing } from '@/theme';
+import { makeStyles } from '@/theme/useTheme';
 
 const BASLIK: Record<StationCategory, string> = {
   hpc: 'Ultra hızlı (HPC)',
@@ -42,6 +43,7 @@ export default function CategoryPanel({
   center: Coords | null;
   onSelectStation: (station: Station) => void;
 }) {
+  const styles = useStyles();
   const { dispatch } = useSheet();
   const { location } = useHome();
   const { defaultVehicle } = useVehicles();
@@ -160,8 +162,8 @@ export default function CategoryPanel({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((_c, t) => ({
   kap: { flex: 1 },
   govde: { paddingTop: spacing.md, paddingBottom: spacing.xxxl * 2 },
-  bos: { ...typeScale.subheadline, textAlign: 'center', paddingVertical: spacing.xl },
-});
+  bos: { ...t.subheadline, textAlign: 'center', paddingVertical: spacing.xl },
+}));

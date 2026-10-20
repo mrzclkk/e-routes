@@ -16,6 +16,12 @@ export const colors = {
   ink: '#0D2233',
   /** ink'in basılı hâli. */
   inkPressed: '#081926',
+  /**
+   * Koyu lacivert YÜZEY (manevra bandı, varış pini). `ink` açık temada koyu,
+   * koyu temada açık olduğu için "koyu zemin" anlamında `ink` kullanılamaz;
+   * zemin gerektiğinde bu token. İçindeki metin `onInk`.
+   */
+  inkSurface: '#0D2233',
   /** İkincil metin: yeterince okunur, ana metinle yarışmıyor. */
   inkSoft: '#5A7183',
   /** Üçüncül metin, devre dışı durumlar. */
@@ -33,6 +39,12 @@ export const colors = {
   brand: '#2E9E73',
   /** brand'in basılı hâli. */
   brandPressed: '#237A59',
+  /**
+   * Marka renginde DOLGU (birincil düğme, avatar, seçili çip) — üstündeki metin
+   * `onInk` (beyaz). Açık temada `brand` ile aynı; koyu temada `brand` metin
+   * olarak okunsun diye açılaştığı için dolgu ayrı token.
+   */
+  brandFill: '#2E9E73',
   /** Marka vurgusunun açık zemini (rozet, hafif vurgulu alan). */
   brandSoft: '#E1F5EC',
 
@@ -64,12 +76,12 @@ export const colors = {
   /** Camı altındaki içerikten ayıran saç teli kenar. */
   glassBorder: 'rgba(13, 34, 51, 0.06)',
   /** Gece sürüşü camı — `GlassSurface koyu`. Koyu haritada açık yıkama sırıtıyor. */
-  glassDark: 'rgba(11, 26, 38, 0.62)',
-  glassDarkStrong: 'rgba(11, 26, 38, 0.82)',
-  glassDarkEdge: 'rgba(255, 255, 255, 0.14)',
-  glassDarkBorder: 'rgba(255, 255, 255, 0.10)',
-  /** Gece sürüşünde sayfanın opak zemini. */
-  groupedBackgroundDark: '#101F2C',
+  glassDark: 'rgba(30, 37, 47, 0.62)',
+  glassDarkStrong: 'rgba(30, 37, 47, 0.85)',
+  glassDarkEdge: 'rgba(255, 255, 255, 0.12)',
+  glassDarkBorder: 'rgba(255, 255, 255, 0.08)',
+  /** Gece sürüşünde sayfanın opak zemini (koyu paletin `groupedBackground`'u ile aynı). */
+  groupedBackgroundDark: '#242C37',
   /**
    * Gece sürüşünde liste kartının zemini (`ListSection koyu`). Düz renk değil
    * beyaz yıkama: sayfanın camı/opak zemini her ne ise onun BİR KADEME üstünde
@@ -77,7 +89,7 @@ export const colors = {
    */
   surfaceDark: 'rgba(255, 255, 255, 0.08)',
   /** Koyu liste kartında satır ayracı (`line`/`separator` koyu zeminde görünmüyor). */
-  separatorDark: 'rgba(255, 255, 255, 0.10)',
+  separatorDark: 'rgba(255, 255, 255, 0.11)',
   /** Koyu zeminde ikincil metin — `onInk`in soluk hâli. */
   onInkSoft: 'rgba(255, 255, 255, 0.70)',
 
@@ -97,6 +109,8 @@ export const colors = {
 
   /** Hata durumları (form doğrulama, başarısız istek). */
   danger: '#B4232A',
+  /** Kırmızı DOLGU (Bitir, yıkıcı düğme, rota uyarısı) — üstünde `onInk`. */
+  dangerFill: '#B4232A',
   dangerSoft: '#FBEBEC',
 
   /** Beyaz üzerine yazı. */
@@ -130,6 +144,69 @@ export const colors = {
    */
   placeIcon: '#8DA0AD',
 } as const;
+
+/**
+ * Bir temanın renk paleti. Anahtar kümesi `colors` ile BİREBİR aynı olmak
+ * zorunda (TypeScript zorluyor): açık palette olup koyuda olmayan token derlenmez.
+ */
+export type Palette = { [K in keyof typeof colors]: string };
+
+/**
+ * Koyu palet — Apple Haritalar'ın koyu görünümünden ÖLÇÜLDÜ (2026-10-20, iPhone 17
+ * Pro simülatörü, iOS 26.5; ekran görüntüsünden piksel örneklendi). Apple'ın koyu
+ * modu nötr-soğuk arduvaz: çekmece `#262F3B`, satır `#313A45`, arama alanı ve daire
+ * düğmeler çekmeceden KOYU (`#1C242C`, ~%25 siyah), ikincil metin `#A8A8B0`,
+ * vurgu tonlu karo vurgunun ~%12'si (`#213A52`). Önceki lacivert palet (`#0B1A26`
+ * zemin) kullanıcıya göre ağırdı. Marka yeşili Apple'ın mavisinin yerini alıyor;
+ * DC/AC anlamları korunur (turuncu yalnız DC, camgöbeği yalnız AC). Harita karşılığı
+ * `mapStyle.ts` → `karanlikHaritaStili`.
+ */
+export const darkColors: Palette = {
+  ink: '#F2F4F7',
+  inkPressed: '#D3D8DE',
+  // Çekmeceden bir kademe yukarıda duran koyu yüzey (manevra bandı, varış pini).
+  inkSurface: '#333D4B',
+  inkSoft: '#A6ABB4',
+  inkMuted: '#7E8692',
+  brand: '#3DB886',
+  brandPressed: '#2E9E73',
+  brandFill: '#2E9E73',
+  brandSoft: 'rgba(61, 184, 134, 0.16)',
+  paper: '#242C37',
+  surface: '#313A46',
+  surfaceSunken: '#3A4453',
+  line: 'rgba(255, 255, 255, 0.16)',
+  separator: 'rgba(255, 255, 255, 0.11)',
+  glass: 'rgba(30, 37, 47, 0.60)',
+  glassStrong: 'rgba(30, 37, 47, 0.85)',
+  glassEdge: 'rgba(255, 255, 255, 0.12)',
+  glassBorder: 'rgba(255, 255, 255, 0.08)',
+  glassDark: 'rgba(30, 37, 47, 0.62)',
+  glassDarkStrong: 'rgba(30, 37, 47, 0.85)',
+  glassDarkEdge: 'rgba(255, 255, 255, 0.12)',
+  glassDarkBorder: 'rgba(255, 255, 255, 0.08)',
+  groupedBackgroundDark: '#242C37',
+  surfaceDark: 'rgba(255, 255, 255, 0.08)',
+  separatorDark: 'rgba(255, 255, 255, 0.11)',
+  onInkSoft: 'rgba(255, 255, 255, 0.70)',
+  dc: '#F26A25',
+  dcSoft: 'rgba(242, 106, 37, 0.20)',
+  ac: '#2AA7C9',
+  acSoft: 'rgba(43, 179, 214, 0.20)',
+  danger: '#F0646B',
+  dangerFill: '#B4232A',
+  dangerSoft: 'rgba(240, 100, 107, 0.20)',
+  onInk: '#FFFFFF',
+  scrim: 'rgba(0, 0, 0, 0.55)',
+  ripple: 'rgba(255, 255, 255, 0.12)',
+  routeTraveled: 'rgba(126, 134, 146, 0.55)',
+  groupedBackground: '#242C37',
+  // Apple'da arama alanı ve daire düğmeler çekmeceden KOYU: açık yıkama değil siyah.
+  fill: 'rgba(0, 0, 0, 0.20)',
+  fillSecondary: 'rgba(0, 0, 0, 0.12)',
+  tintSoft: 'rgba(61, 184, 134, 0.14)',
+  placeIcon: '#7E8692',
+};
 
 /**
  * 4'ün katları. Tek bir ölçek, her yerde: kenar boşluğu, iç boşluk, aralık.
@@ -220,137 +297,142 @@ const YARI_KALIN: TextStyle['fontWeight'] = Platform.select({ ios: '600', defaul
  * Android'de negatif harf aralığı 0 (Roboto'da sıkışık duruyor; boyutlar aynı —
  * spec 2026-09-25, alt iş A).
  */
-export const type = {
-  display: {
-    fontFamily: fonts.display,
-    fontSize: 34,
-    lineHeight: 41,
-    fontWeight: '700',
-    letterSpacing: Platform.select({ ios: -0.4, default: 0 }),
-    color: colors.ink,
-  },
-  title: {
-    fontFamily: fonts.display,
-    fontSize: 28,
-    lineHeight: 34,
-    fontWeight: '700',
-    letterSpacing: Platform.select({ ios: -0.3, default: 0 }),
-    color: colors.ink,
-  },
-  subtitle: {
-    fontFamily: fonts.displayMedium,
-    fontSize: 20,
-    lineHeight: 25,
-    fontWeight: '600',
-    letterSpacing: Platform.select({ ios: -0.2, default: 0 }),
-    color: colors.ink,
-  },
-  body: {
-    fontFamily: fonts.body,
-    fontSize: 17,
-    lineHeight: 22,
-    color: colors.ink,
-  },
-  bodySoft: {
-    fontFamily: fonts.body,
-    fontSize: 17,
-    lineHeight: 22,
-    color: colors.inkSoft,
-  },
-  small: {
-    fontFamily: fonts.body,
-    fontSize: 15,
-    lineHeight: 20,
-    color: colors.inkSoft,
-  },
-  caption: {
-    fontFamily: fonts.body,
-    fontSize: 13,
-    lineHeight: 18,
-    color: colors.inkSoft,
-  },
-  /** V2 — vurgu başlığı: giriş logosu, sürüş manevra mesafesi, puan ortalaması. Panel başlığı DEĞİL (bkz. `sheetTitle`). */
-  largeTitle: {
-    fontFamily: fonts.display,
-    fontSize: 34,
-    lineHeight: 41,
-    fontWeight: '700',
-    letterSpacing: Platform.select({ ios: -0.4, default: 0 }),
-    color: colors.ink,
-  },
-  /** V2 — vurgulu ara başlık: hesap adı, rota kartı süresi, avatar harfi. */
-  title2: {
-    fontFamily: fonts.display,
-    fontSize: 22,
-    lineHeight: 28,
-    fontWeight: YARI_KALIN,
-    letterSpacing: Platform.select({ ios: -0.26, default: 0 }),
-    color: colors.ink,
-  },
-  /**
-   * V2 — panel/sayfa başlığı ("Yol Tarifi", "Araçlarım", "Tercihler"). Eskiden
-   * 34 pt kalın `largeTitle` idi: küçük ekranda ağır, kaba duruyor, tutamağa
-   * yapışıyordu. 28 pt yarı kalın + sıkı aralık: daha ince ve modern.
-   * `largeTitle` giriş logosu/rakam gibi vurgu yerlerinde duruyor.
-   */
-  sheetTitle: {
-    fontFamily: fonts.display,
-    fontSize: 28,
-    lineHeight: 34,
-    fontWeight: YARI_KALIN,
-    letterSpacing: Platform.select({ ios: -0.4, default: 0 }),
-    color: colors.ink,
-  },
-  /**
-   * V2 — bölüm başlığı ("Yakındaki İstasyonlar ›", "Son Arananlar") ve kapalı
-   * çekmece başlığı. Ölçüler `subtitle` ile aynı; ayrı ad anlamı taşıdığı için
-   * (başlık rolü) korunuyor.
-   */
-  sectionTitle: {
-    fontFamily: fonts.display,
-    fontSize: 20,
-    lineHeight: 25,
-    fontWeight: YARI_KALIN,
-    letterSpacing: Platform.select({ ios: -0.2, default: 0 }),
-    color: colors.ink,
-  },
-  /** V2 — liste satırı başlığı. */
-  headline: {
-    fontFamily: fonts.body,
-    fontSize: 17,
-    lineHeight: 22,
-    fontWeight: '600',
-    color: colors.ink,
-  },
-  /** V2 — satır alt başlığı. */
-  subheadline: {
-    fontFamily: fonts.body,
-    fontSize: 15,
-    lineHeight: 20,
-    color: colors.inkSoft,
-  },
-  /** V2 — dipnot, atıf. */
-  footnote: {
-    fontFamily: fonts.body,
-    fontSize: 13,
-    lineHeight: 18,
-    color: colors.inkSoft,
-  },
-  /**
-   * Sayısal veri: kW, fiyat, mesafe. `tabular-nums` rakamları eşit genişlik
-   * yapar, böylece bir listede alt alta gelen sayılar hizalanır — Faz 5'teki
-   * sıralanabilir istasyon listesinde bunun farkı gözle görülür. Barlow
-   * gidince ağırlık `fontWeight: '600'`e taşındı.
-   */
-  data: {
-    fontFamily: fonts.display,
-    fontSize: 17,
-    lineHeight: 22,
-    fontWeight: '600',
-    fontVariant: ['tabular-nums'],
-    color: colors.ink,
-  },
-} satisfies Record<string, TextStyle>;
+export function createType(c: Palette) {
+  return {
+    display: {
+      fontFamily: fonts.display,
+      fontSize: 34,
+      lineHeight: 41,
+      fontWeight: '700',
+      letterSpacing: Platform.select({ ios: -0.4, default: 0 }),
+      color: c.ink,
+    },
+    title: {
+      fontFamily: fonts.display,
+      fontSize: 28,
+      lineHeight: 34,
+      fontWeight: '700',
+      letterSpacing: Platform.select({ ios: -0.3, default: 0 }),
+      color: c.ink,
+    },
+    subtitle: {
+      fontFamily: fonts.displayMedium,
+      fontSize: 20,
+      lineHeight: 25,
+      fontWeight: '600',
+      letterSpacing: Platform.select({ ios: -0.2, default: 0 }),
+      color: c.ink,
+    },
+    body: {
+      fontFamily: fonts.body,
+      fontSize: 17,
+      lineHeight: 22,
+      color: c.ink,
+    },
+    bodySoft: {
+      fontFamily: fonts.body,
+      fontSize: 17,
+      lineHeight: 22,
+      color: c.inkSoft,
+    },
+    small: {
+      fontFamily: fonts.body,
+      fontSize: 15,
+      lineHeight: 20,
+      color: c.inkSoft,
+    },
+    caption: {
+      fontFamily: fonts.body,
+      fontSize: 13,
+      lineHeight: 18,
+      color: c.inkSoft,
+    },
+    /** V2 — vurgu başlığı: giriş logosu, sürüş manevra mesafesi, puan ortalaması. Panel başlığı DEĞİL (bkz. `sheetTitle`). */
+    largeTitle: {
+      fontFamily: fonts.display,
+      fontSize: 34,
+      lineHeight: 41,
+      fontWeight: '700',
+      letterSpacing: Platform.select({ ios: -0.4, default: 0 }),
+      color: c.ink,
+    },
+    /** V2 — vurgulu ara başlık: hesap adı, rota kartı süresi, avatar harfi. */
+    title2: {
+      fontFamily: fonts.display,
+      fontSize: 22,
+      lineHeight: 28,
+      fontWeight: YARI_KALIN,
+      letterSpacing: Platform.select({ ios: -0.26, default: 0 }),
+      color: c.ink,
+    },
+    /**
+     * V2 — panel/sayfa başlığı ("Yol Tarifi", "Araçlarım", "Tercihler"). Eskiden
+     * 34 pt kalın `largeTitle` idi: küçük ekranda ağır, kaba duruyor, tutamağa
+     * yapışıyordu. 28 pt yarı kalın + sıkı aralık: daha ince ve modern.
+     * `largeTitle` giriş logosu/rakam gibi vurgu yerlerinde duruyor.
+     */
+    sheetTitle: {
+      fontFamily: fonts.display,
+      fontSize: 28,
+      lineHeight: 34,
+      fontWeight: YARI_KALIN,
+      letterSpacing: Platform.select({ ios: -0.4, default: 0 }),
+      color: c.ink,
+    },
+    /**
+     * V2 — bölüm başlığı ("Yakındaki İstasyonlar ›", "Son Arananlar") ve kapalı
+     * çekmece başlığı. Ölçüler `subtitle` ile aynı; ayrı ad anlamı taşıdığı için
+     * (başlık rolü) korunuyor.
+     */
+    sectionTitle: {
+      fontFamily: fonts.display,
+      fontSize: 20,
+      lineHeight: 25,
+      fontWeight: YARI_KALIN,
+      letterSpacing: Platform.select({ ios: -0.2, default: 0 }),
+      color: c.ink,
+    },
+    /** V2 — liste satırı başlığı. */
+    headline: {
+      fontFamily: fonts.body,
+      fontSize: 17,
+      lineHeight: 22,
+      fontWeight: '600',
+      color: c.ink,
+    },
+    /** V2 — satır alt başlığı. */
+    subheadline: {
+      fontFamily: fonts.body,
+      fontSize: 15,
+      lineHeight: 20,
+      color: c.inkSoft,
+    },
+    /** V2 — dipnot, atıf. */
+    footnote: {
+      fontFamily: fonts.body,
+      fontSize: 13,
+      lineHeight: 18,
+      color: c.inkSoft,
+    },
+    /**
+     * Sayısal veri: kW, fiyat, mesafe. `tabular-nums` rakamları eşit genişlik
+     * yapar, böylece bir listede alt alta gelen sayılar hizalanır — Faz 5'teki
+     * sıralanabilir istasyon listesinde bunun farkı gözle görülür. Barlow
+     * gidince ağırlık `fontWeight: '600'`e taşındı.
+     */
+    data: {
+      fontFamily: fonts.display,
+      fontSize: 17,
+      lineHeight: 22,
+      fontWeight: '600',
+      fontVariant: ['tabular-nums'],
+      color: c.ink,
+    },
+  } satisfies Record<string, TextStyle>;
+}
+
+/** Açık temanın tipografisi (geri uyum). Koyu için `useTheme().type`. */
+export const type = createType(colors);
 
 /**
  * Üç kademe gölge — yükseklik hiyerarşi taşır.

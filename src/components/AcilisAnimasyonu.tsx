@@ -246,6 +246,8 @@ export default function AcilisAnimasyonu({ hazir, onIlkCizim, onBitti }: Props) 
 const styles = StyleSheet.create({
   kok: {
     ...StyleSheet.absoluteFill,
+    // Native açılış ekranı ve logo görseli AÇIK zeminde tasarlı: koyu temada da
+    // animasyon açık kalır (tema yüklenmeden önce çizildiği için de tutarlı).
     backgroundColor: colors.paper,
     alignItems: 'center',
     justifyContent: 'center',

@@ -1,6 +1,6 @@
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { colors } from '@/theme';
+import { makeStyles, useColors } from '@/theme/useTheme';
 
 const CAP = 36;
 
@@ -14,6 +14,8 @@ const CAP = 36;
  * (bkz. `Icon.tsx` notu).
  */
 export default function RouteEndPin() {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <View style={styles.kap}>
       <View style={styles.daire}>
@@ -24,7 +26,7 @@ export default function RouteEndPin() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   kap: { alignItems: 'center' },
   // Gölge YOK: `shadow*`, harita marker'ı bitmap'e çevrilirken dairenin
   // sınırlarını aşıp haritada saydam köşeli bir kare gibi görünüyordu
@@ -33,9 +35,9 @@ const styles = StyleSheet.create({
     width: CAP,
     height: CAP,
     borderRadius: CAP / 2,
-    backgroundColor: colors.ink,
+    backgroundColor: c.inkSurface,
     borderWidth: 2,
-    borderColor: colors.surface,
+    borderColor: c.onInk,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -47,7 +49,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 8,
     borderLeftColor: 'transparent',
     borderRightColor: 'transparent',
-    borderTopColor: colors.ink,
+    borderTopColor: c.ink,
     marginTop: -2,
   },
-});
+}));

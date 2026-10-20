@@ -1,15 +1,17 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { View } from 'react-native';
+import { Appearance, Platform, View } from 'react-native';
+import { NavigationBar } from 'expo-navigation-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import { useFonts } from 'expo-font';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import AcilisAnimasyonu from '@/components/AcilisAnimasyonu';
 import RootNavigator from '@/navigation/RootNavigator';
 import { useAuthStore } from '@/store';
-import { colors } from '@/theme';
+import { useThemeHydrated } from '@/store/themeMode';
+import { useTheme } from '@/theme/useTheme';
 
 // Native açılış ekranını kendimiz kapatıyoruz: `AcilisAnimasyonu`'nun ilk karesi
 // (logo, pin) çizime hazır olunca — böylece boş bir kare görünmüyor.
@@ -31,6 +33,15 @@ SplashScreen.preventAutoHideAsync();
 SplashScreen.setOptions({ fade: true, duration: 200 });
 
 export default function App() {
+  const { colors, dark } = useTheme();
+  const temaHazir = useThemeHydrated();
+  // Yerel arayüz (uyarı kutuları, klavye, anahtarlar, native form sayfaları)
+  // uygulamanın SEÇİLİ temasını izlesin; sistem temasını değil. Android gezinme
+  // çubuğu da aynı şekilde (NavScreen gece için kendi ayarını yapıp döner).
+  useEffect(() => {
+    Appearance.setColorScheme(dark ? 'dark' : 'light');
+    if (Platform.OS === 'android') NavigationBar.setStyle(dark ? 'dark' : 'light');
+  }, [dark]);
   const [ikonFontuHazir] = useFonts(MaterialCommunityIcons.font);
   // Oturum sorusu (kayıtlı kullanıcı var mı) cevaplanana kadar `RootNavigator`
   // bir yükleme göstergesi çiziyor; animasyon bunu perdelesin diye hazırlığa dahil.
@@ -51,11 +62,11 @@ export default function App() {
           {/* Oturum için sarmalayıcı yok: durum Zustand mağazasında, `useAuth()`
               ilk çağrıldığında Firebase dinleyicisini kendisi başlatıyor. İkon
               fontu gelmeden ağaç kurulmuyor (pinler bitmap'e bir kez çevriliyor). */}
-          {ikonFontuHazir ? <RootNavigator /> : null}
-          <StatusBar style="dark" />
+          {ikonFontuHazir && temaHazir ? <RootNavigator /> : null}
+          <StatusBar style={dark ? 'light' : 'dark'} />
           {acilisBitti ? null : (
             <AcilisAnimasyonu
-              hazir={ikonFontuHazir && oturumCozuldu}
+              hazir={ikonFontuHazir && oturumCozuldu && temaHazir}
               onIlkCizim={nativeAcilisiKapat}
               onBitti={acilisiBitir}
             />

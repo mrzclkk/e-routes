@@ -1,16 +1,9 @@
 import type { Ref } from 'react';
-import { StyleSheet, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
+import { TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
 import Icon from '@/components/Icon';
 import PressableScale from '@/components/PressableScale';
-import {
-  colors,
-  dokunmaPayi,
-  elevation,
-  HIT_SLOP_MIN,
-  radius,
-  spacing,
-  type as typeScale,
-} from '@/theme';
+import { dokunmaPayi, elevation, HIT_SLOP_MIN, radius, spacing } from '@/theme';
+import { makeStyles, useColors } from '@/theme/useTheme';
 
 type Props = {
   value: string;
@@ -47,6 +40,8 @@ export default function SearchBar({
   inputRef,
   style,
 }: Props) {
+  const styles = useStyles();
+  const colors = useColors();
   const kutu = [styles.kutu, elevated ? styles.yukseltilmis : styles.dolgu, style];
 
   if (readOnly) {
@@ -109,7 +104,7 @@ export default function SearchBar({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c, t) => ({
   kutu: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -119,8 +114,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     borderCurve: 'continuous',
   },
-  dolgu: { backgroundColor: colors.fill },
-  yukseltilmis: { backgroundColor: colors.surface, ...elevation.resting },
+  dolgu: { backgroundColor: c.fill },
+  yukseltilmis: { backgroundColor: c.surface, ...elevation.resting },
   sahteGirdi: { flex: 1 },
   /**
    * `lineHeight` BİLEREK yok: iOS'ta tek satırlık `TextInput`'e satır yüksekliği
@@ -129,9 +124,9 @@ const styles = StyleSheet.create({
    */
   girdi: {
     flex: 1,
-    fontFamily: typeScale.body.fontFamily,
-    fontSize: typeScale.body.fontSize,
-    color: typeScale.body.color,
+    fontFamily: t.body.fontFamily,
+    fontSize: t.body.fontSize,
+    color: t.body.color,
     paddingVertical: spacing.sm,
   },
-});
+}));

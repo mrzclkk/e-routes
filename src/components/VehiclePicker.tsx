@@ -1,11 +1,12 @@
 import { useCallback, useState } from 'react';
-import { ScrollView, StyleSheet, Text } from 'react-native';
+import { ScrollView, Text } from 'react-native';
 import ListRow from '@/components/ListRow';
 import ListSection from '@/components/ListSection';
 import Sheet from '@/components/Sheet';
 import type { VehicleModel } from '@/data/vehicleCatalog';
 import { useVehicleCatalog } from '@/hooks';
-import { colors, spacing, type as typeScale } from '@/theme';
+import { spacing } from '@/theme';
+import { makeStyles } from '@/theme/useTheme';
 
 type Props = {
   visible: boolean;
@@ -26,6 +27,7 @@ type Props = {
  * Modellerdeyken panel başlığındaki eylem "Tüm markalar"a döndürüyor.
  */
 export default function VehiclePicker({ visible, onClose, onSelect, onManual }: Props) {
+  const styles = useStyles();
   // Katalog Firestore'dan geliyor (ağ yoksa statik yedek) -- yeni bir model
   // eklemek için uygulama sürümü gerekmiyor.
   const { makes, modelsForMake, loading } = useVehicleCatalog();
@@ -104,9 +106,9 @@ export default function VehiclePicker({ visible, onClose, onSelect, onManual }: 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c, t) => ({
   // `ProvincePicker`deki gibi sabit yükseklik: aynı panel iki farklı içerikle
   // (marka/model) yer değiştiriyor, sabit yükseklik geçişte zıplamayı önlüyor.
   sabitAlan: { height: 420 },
-  durumMetni: { ...typeScale.small, color: colors.inkSoft, paddingVertical: spacing.md },
-});
+  durumMetni: { ...t.small, color: c.inkSoft, paddingVertical: spacing.md },
+}));

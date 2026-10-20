@@ -1,6 +1,7 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { colors, radius, spacing, type as typeScale } from '@/theme';
+import { radius, spacing } from '@/theme';
+import { makeStyles, useColors } from '@/theme/useTheme';
 
 const CAP = 44;
 const UC_YUKSEKLIK = 9;
@@ -31,6 +32,8 @@ const ALT_BOSLUK = BALON_YUKSEKLIGI - ETIKET_UST_BOSLUK - ETIKET_YUKSEKLIGI;
  * Görünüm (ad) değişince `Marker`'ın `key`'i değişmeli.
  */
 export default function YerPini({ ad }: { ad: string }) {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <View style={styles.kap}>
       <View style={styles.daire}>
@@ -45,15 +48,15 @@ export default function YerPini({ ad }: { ad: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c, t) => ({
   kap: { alignItems: 'center' },
   daire: {
     width: CAP,
     height: CAP,
     borderRadius: CAP / 2,
-    backgroundColor: colors.placeIcon,
+    backgroundColor: c.placeIcon,
     borderWidth: 2,
-    borderColor: colors.surface,
+    borderColor: c.onInk,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -65,23 +68,23 @@ const styles = StyleSheet.create({
     borderTopWidth: UC_YUKSEKLIK,
     borderLeftColor: 'transparent',
     borderRightColor: 'transparent',
-    borderTopColor: colors.placeIcon,
+    borderTopColor: c.placeIcon,
     marginTop: -UC_ORTUSME,
   },
   // Kapsül zemin: altta duran harita kendi etiketlerini çiziyor, metin metnin
   // içinden geçip okunmaz oluyordu (bkz. `StationMarker.etiket`).
   etiket: {
-    ...typeScale.footnote,
+    ...t.footnote,
     fontWeight: '700',
-    color: colors.ink,
+    color: c.ink,
     marginTop: ETIKET_UST_BOSLUK,
     height: ETIKET_YUKSEKLIGI,
     lineHeight: ETIKET_YUKSEKLIGI - 2,
     maxWidth: 200,
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     paddingHorizontal: spacing.xs + 2,
     borderRadius: radius.pill,
     overflow: 'hidden',
   },
   altBosluk: { height: ALT_BOSLUK },
-});
+}));

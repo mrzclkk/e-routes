@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, Switch, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Chip, ListRow, ListSection, SectionHeader, SheetHeader } from '@/components';
@@ -7,7 +7,8 @@ import { useLocation, useStationFilters, useVehicles, useYakinIstasyonlar } from
 import SearchResultRow from '@/screens/home/panels/SearchResultRow';
 import { aktifFiltreSayisi } from '@/store/stationFilters';
 import type { ChargeTier, Station } from '@/types';
-import { colors, spacing, type as typeScale } from '@/theme';
+import { spacing } from '@/theme';
+import { makeStyles, useColors } from '@/theme/useTheme';
 
 const TIP_ETIKETI: Record<ChargeTier, string> = { hpc: 'HPC', dc: 'DC', ac: 'AC' };
 const TIPLER: ChargeTier[] = ['hpc', 'dc', 'ac'];
@@ -29,6 +30,8 @@ const LISTE_ADIM = 20;
  * "Sıfırla" bu tercihi de sıfırlıyordu ve gözden kaçıyordu; kaldırıldı.
  */
 export default function StationFiltersScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const navigation = useNavigation();
   const { defaultVehicle } = useVehicles();
   const {
@@ -144,6 +147,8 @@ export default function StationFiltersScreen() {
  * yüzünden eşleşen olmadığını söyler. Satıra dokununca istasyon kartı açılır.
  */
 function YakinListe({ km, onSec }: { km: number; onSec: (station: Station) => void }) {
+  const styles = useStyles();
+  const colors = useColors();
   const { coords } = useLocation();
   const { defaultVehicle } = useVehicles();
   const { items, loading } = useYakinIstasyonlar(coords, defaultVehicle?.connectorTypes);
@@ -221,6 +226,7 @@ function ChipRow({
   secili: number | null;
   onSelect: (deger: number | null) => void;
 }) {
+  const styles = useStyles();
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false}>
       <View style={styles.cipSatiri}>
@@ -237,8 +243,8 @@ function ChipRow({
   );
 }
 
-const styles = StyleSheet.create({
-  dolu: { flex: 1, backgroundColor: colors.groupedBackground },
+const useStyles = makeStyles((c, t) => ({
+  dolu: { flex: 1, backgroundColor: c.groupedBackground },
   icerik: {
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.md,
@@ -252,8 +258,8 @@ const styles = StyleSheet.create({
   cipSatiri: { flexDirection: 'row', gap: spacing.sm },
   // `ListSection` dipnotuyla aynı görünüm.
   dipnot: {
-    ...typeScale.footnote,
+    ...t.footnote,
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.sm,
   },
-});
+}));

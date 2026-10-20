@@ -1,4 +1,4 @@
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { SheetHeader, StationDetailContent } from '@/components';
 import { useHome } from '@/screens/home/HomeContext';
@@ -8,6 +8,7 @@ import type { Station } from '@/types';
 import { distanceMeters } from '@/utils/geo';
 import { distinctOperator } from '@/utils/text';
 import { spacing } from '@/theme';
+import { makeStyles } from '@/theme/useTheme';
 
 /** "DC + HPC · 180 kW · ZES" — kart başlığının alt satırı. */
 function altBaslik(station: Station): string {
@@ -37,6 +38,7 @@ type Props = {
  * çekilince tamamı okunur.
  */
 export default function StationPanel({ station, onDirections, durak }: Props) {
+  const styles = useStyles();
   const { location } = useHome();
   const { dispatch } = useSheet();
   const mesafe = location.coords ? distanceMeters(location.coords, station.coords) : null;
@@ -64,7 +66,7 @@ export default function StationPanel({ station, onDirections, durak }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(() => ({
   kap: { flex: 1 },
   govde: { paddingBottom: spacing.xxxl * 2 },
-});
+}));

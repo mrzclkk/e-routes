@@ -6,7 +6,6 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
-  StyleSheet,
   Text,
   View,
 } from 'react-native';
@@ -31,7 +30,8 @@ import {
   type ConnectorType,
 } from '@/types';
 import type { RootStackParamList } from '@/navigation/types';
-import { colors, spacing, type as typeScale } from '@/theme';
+import { spacing } from '@/theme';
+import { makeStyles, useTheme } from '@/theme/useTheme';
 
 /**
  * Hem ekleme hem düzenleme ekranı (V2, A6 — Apple gruplu liste dili).
@@ -46,6 +46,8 @@ import { colors, spacing, type as typeScale } from '@/theme';
  * bir araç için "Listede yok, elle gir" serbest metin akışına dönüyor.
  */
 export default function VehicleFormScreen() {
+  const styles = useStyles();
+  const { colors, type: typeScale } = useTheme();
   const navigation = useNavigation();
   const route = useRoute<RouteProp<RootStackParamList, 'VehicleForm'>>();
   const { vehicles, loading, error } = useVehicles();
@@ -70,6 +72,7 @@ export default function VehicleFormScreen() {
 type Mod = 'secilecek' | 'ozet' | 'elle';
 
 function VehicleEditor({ duzenlenen }: { duzenlenen: Vehicle | undefined }) {
+  const styles = useStyles();
   const navigation = useNavigation();
   const { addVehicle, updateVehicle, removeVehicle, busy, error } = useVehicles();
 
@@ -308,12 +311,12 @@ function VehicleEditor({ duzenlenen }: { duzenlenen: Vehicle | undefined }) {
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.groupedBackground },
+const useStyles = makeStyles((c, t) => ({
+  safe: { flex: 1, backgroundColor: c.groupedBackground },
   flex: { flex: 1 },
   icerik: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl, flexGrow: 1 },
-  giris: { ...typeScale.subheadline },
-  hata: { ...typeScale.footnote, color: colors.danger, paddingHorizontal: spacing.lg },
+  giris: { ...t.subheadline },
+  hata: { ...t.footnote, color: c.danger, paddingHorizontal: spacing.lg },
   kaydet: { marginTop: spacing.xl },
   sil: { marginTop: spacing.md },
-});
+}));

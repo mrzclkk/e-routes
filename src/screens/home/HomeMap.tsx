@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import MapView, {
@@ -7,8 +7,10 @@ import MapView, {
   type LongPressEvent,
   type Region,
 } from 'react-native-maps';
+import { HaritaPerdesi, useHaritaYuklendi } from '@/components';
 import { useCompassHeading, useMapPreferences } from '@/hooks';
-import { acikHaritaStili, haritaRenkSemasi } from '@/theme/mapStyle';
+import { acikHaritaStili, haritaRenkSemasi, karanlikHaritaStili } from '@/theme/mapStyle';
+import { useTheme } from '@/theme/useTheme';
 import { ODAK_ZOOM, useHome } from '@/screens/home/HomeContext';
 import { ayniBolge, sinirlardanBolge } from '@/screens/home/haritaBolgesi';
 import { takipKamerasi } from '@/screens/home/takipKamerasi';
@@ -136,6 +138,9 @@ export default function HomeMap({
     useHome();
   const mapType = useMapPreferences((s) => s.mapType);
   const showsTraffic = useMapPreferences((s) => s.showsTraffic);
+  const { dark } = useTheme();
+  // Sürüşten dönüşte harita `key={surum}` ile yeniden kurulur; perde yeni kurulumu da beklesin.
+  const harita = useHaritaYuklendi(surum);
   const { coords, live, status } = location;
   const altPay = useYumusakPay(padding.bottom ?? 0);
 
@@ -219,10 +224,13 @@ export default function HomeMap({
         style={StyleSheet.absoluteFill}
         initialRegion={TURKIYE}
         mapType={mapType}
-        customMapStyle={mapType === 'standard' ? acikHaritaStili : undefined}
+        customMapStyle={
+          mapType === 'standard' ? (dark ? karanlikHaritaStili : acikHaritaStili) : undefined
+        }
         showsTraffic={showsTraffic}
         onLayout={(e) => onMapLayout(e.nativeEvent.layout.width)}
         onMapReady={haritaHazir}
+        onMapLoaded={harita.onMapLoaded}
         onRegionChangeComplete={bolgeBildir}
         onPanDrag={onPanStart}
         onPress={onPress}
@@ -239,8 +247,10 @@ export default function HomeMap({
         showsCompass={false}
         toolbarEnabled={false}
       >
-        {children}
+        {/* Pinler bitmap: tema değişince `key` ile yeniden kurulur (marker bitmap tuzağı). */}
+        <Fragment key={dark ? 'koyu' : 'acik'}>{children}</Fragment>
       </MapView>
+      <HaritaPerdesi gorunur={dark && !harita.yuklendi} />
     </>
   );
 }

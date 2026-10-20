@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
@@ -10,7 +10,8 @@ import Animated, {
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import Icon from '@/components/Icon';
-import { colors, HIT_SLOP_MIN, radius, spacing } from '@/theme';
+import { HIT_SLOP_MIN, radius, spacing } from '@/theme';
+import { makeStyles, useColors } from '@/theme/useTheme';
 import { uniqueKeys } from '@/utils/reorder';
 
 /** Ölçüm gelene kadarki satır yüksekliği (`ListRow.minHeight`). */
@@ -159,6 +160,8 @@ function SortableRow({
   onMeasure,
   children,
 }: RowProps) {
+  const styles = useStyles();
+  const colors = useColors();
   const stil = useAnimatedStyle(() => {
     if (draggingKey.get() === itemKey) {
       // `ListSection` kartı `overflow: hidden`: gölge ve büyütme kırpılırdı. Kaldırılmış
@@ -274,7 +277,7 @@ function SortableRow({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   satir: { position: 'absolute', top: 0, left: 0, right: 0 },
   // Satırın üstüne biner, dikeyde ortalı; satırın kendisine dokunuşu engellemez.
   tutamacKatmani: { position: 'absolute', top: 0, bottom: 0, justifyContent: 'center' },
@@ -283,7 +286,7 @@ const styles = StyleSheet.create({
     width: TUTAMAC_YUKSEKLIGI,
     height: TUTAMAC_YUKSEKLIGI,
     borderRadius: TUTAMAC_YUKSEKLIGI / 2,
-    backgroundColor: colors.brandSoft,
+    backgroundColor: c.brandSoft,
   },
   tutamac: {
     width: TUTAMAC_GENISLIGI,
@@ -291,4 +294,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-});
+}));
