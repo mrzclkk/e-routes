@@ -280,3 +280,9 @@ Sayılarda ondalık ayracı **nokta** (52.4). Değerin içinde virgül varsa ala
 5. **Tesla Model Y eski adlar:** uygulamadaki "Model Y RWD" ve "Model Y Long Range"
    2020-2024 sürümlerine ait görünüyor (60 / 75 kWh). Yeni Model Y (2025+) ayrı
    satırlarda. Eski sürümler 3. dilimde, uygulamadaki metinle girecek.
+6. **BYD Seal adlandırması (21 Ekim, bekliyor):** Uygulamanın eski kataloğunda
+   tek bir "Seal" var (82,5 kWh / 150 kW = bugünkü AWD Excellence). CSV'de şimdilik
+   "Seal" = AWD Excellence, ucuz sürüm ayrı "Seal Design" satırı. Açık nokta: eski
+   katalog tek seçenekli olduğu için Design sahipleri de "Seal" seçmiş olabilir.
+   Görünen ad / eski kimlik / kullanıcıya sürüm düzeltme izni nasıl çözülsün?
+   (Esma Mirza'ya soracak; o zamana kadar satırlar olduğu gibi.)
