@@ -4420,7 +4420,8 @@ ve üretim başvurusu artık Selim'in görevi** (`mirza-devir-notu-2026-10-07.md
 "Play yayını Mirza'da" maddesi bununla devredildi). Hazır görseller
 `docs/play-magaza-gorselleri/`, tüm ayrıntı ve form cevapları
 [`docs/selim-devir-notu-2026-10-20.md`](docs/selim-devir-notu-2026-10-20.md). Veri
-güvenliği formu `eroute.tr/hesap-silme` (hâlâ 404) yayına girene kadar tamamlanamaz:
+güvenliği formu `eroute.tr/hesap-silme` yayına girene kadar tamamlanamazdı (20 Ekim'de 404;
+**30 Ekim'de yayına girdi**, bkz. "2026-10-30 — Hesap silme sayfası canlıda"):
 [`docs/hesap-silme-sayfasi-2026-10-20.md`](docs/hesap-silme-sayfasi-2026-10-20.md).
 **Selim'in Play Console'a kullanıcı olarak davet edilmesi (Mirza) bunun ön koşulu.**
 **→ Devralındı (Selim, 2026-10-20):** davet kabul edildi; Veri güvenliği taslağı ve `eroute.tr/hesap-silme` yapıldı — bkz. "2026-10-20 — Play Veri güvenliği taslağı ve landing tamamlama" (dosyanın sonu).
@@ -4778,8 +4779,8 @@ Taslak: [`docs/play-veri-guvenligi-2026-09-28.md`](docs/play-veri-guvenligi-2026
   **toplanıyor ve paylaşılıyor** (Google'ın kendi Play beyan rehberi). Kendi analitik/çökme SDK'mız yok.
 - Firebase, TomTom, `osrm.cihatsengun.com` **hizmet sağlayıcı** → paylaşma değil. Yorum/ad diğer kullanıcılara
   görünüyor ama kullanıcının kendi başlattığı paylaşım → istisna.
-- **Hesap silme web bağlantısı** gerekli, henüz yok (`eroute.tr/hesap-silme` 404); gizlilik sözleşmesindeki
-  uygulama içi yol V2'den önceye ait.
+- **Hesap silme web bağlantısı** gerekli, o gün yoktu (`eroute.tr/hesap-silme` 404; **30 Ekim'de yayına
+  girdi**); gizlilik sözleşmesindeki uygulama içi yol V2'den önceye aitti (o da 30 Ekim'de düzeldi).
 
 **Bulgu — iOS:** Google Maps iOS SDK'sının gizlilik manifestosu (`PrivacyInfo.xcprivacy`) Crash Data,
 Performance Data, Product Interaction, Device ID, Other Data Types beyan ediyor; App Store Connect App Privacy
@@ -6937,3 +6938,39 @@ zinciri: metro, braces, micromatch, node-forge, `@expo/cli`) bu işin konusu de�
   `fix/docker-public-permissions` dalı; bugünkü iki yan oturumun worktree'leri (`musing-jepsen-4d6be6`,
   `musing-mclean-504ad3` — uygulamanın yönettiği oturum worktree'leri, dalları `main`'de; oturumlar arşivlenince
   kalkar) ve onlarda checkout'lu yerel `claude/musing-jepsen-4d6be6` / `selim/expo-57-0-30-yama`.
+
+## 2026-10-30 — Hesap silme sayfası canlıda; Android 1.1.2 (3) paketi derlendi (Mirza, kullanıcı istedi)
+
+**Hesap silme sayfası canlıda (30 Ekim, `curl` ile görüldü):** `https://eroute.tr/hesap-silme` ve `www` **200**, giriş/çerez
+duvarı yok, `canonical` doğru, site haritasında. `/android-test` 200, `/indir` 302 (cihaza göre yönlendirme). Gizlilik,
+kullanım koşulları ve destek sayfasında yol artık "Profil → **Hesap Ayarları** → Hesabı sil". Yayınlanan sürüm Selim'in
+landing sürümü (Cihat deploy etti; site haritasının `lastmod`'u 30 Ekim 07:57 UTC, aynı sabah 07:42 UTC'de sayfa hâlâ 404'tü);
+`e-route-landing` deposuna Mirza'nın GitHub hesabıyla erişim yok (404), commit görülmedi. 20 Ekim'deki "deploy bekliyor" notu ve
+Android / Veri güvenliği kayıtlarındaki "404" ifadeleri buna göre güncellendi.
+
+**Sayfa ile uygulama arasındaki farklar (düzeltilmedi, engel değil):** adım 3 "**Hesabı sil** bölümünde şifreni gir" diyor,
+uygulamada (`SettingsScreen.tsx`) bölümün adı **Tehlikeli bölge**, "Hesabı sil" onun içindeki satır. "Arama çubuğunun yanındaki
+profil simgesi" ifadesi uygulamada kontrol edilmedi. E-postayla silme talebini kimin, nasıl işleyeceği hâlâ yazılı değil
+(sayfa "en geç 30 gün" diyor).
+
+**YAPILMADI / bilinmiyor:** Play Veri güvenliği formu bu oturumda gönderilmedi (taslak hazır, silme adresi artık açılıyor).
+`users/{uid}` silme ve `contentReports` Firestore kurallarının canlıda olduğu test hesabıyla doğrulanmadı.
+
+**Yedek, kullanılmadı:** Cihat gelene kadar sunucusuz yol olarak Firebase Hosting denendi, Cihat'ın kendi yayını yetince
+gerekmedi. Yerel dal `mirza/hesap-silme-sayfasi` (push edilmedi, `main`'e alınmadı): tek dosyalık `docs/hesap-silme-sayfasi/index.html`,
+`firebase.json` `hosting` bloğu (`public: docs/hesap-silme-sayfasi`, `/hesap-silme` yeniden yazımı) ve Cihat için `docs/cihat-hesap-silme/route.ts`
+(Next.js `app/hesap-silme/route.ts`, çıktısı `index.html` + `canonical` ile birebir). Gerekirse: `npx firebase-tools deploy --only hosting --project e-routes`
+(`--only hosting` şart: Firestore kuralları elle yapıştırılıyor, `deploy` onları ezmesin). Proje kimliği `e-routes`, adres `e-routes.web.app`.
+
+**Android `.aab` derlendi — Play'e YÜKLENMEDİ:** `npm run android:aab` (kaynak `origin/main` `0f30ee8` + `app.config.ts`
+`versionCode 2 → 3`, commit `71ad0e7`; Play'de yüklü olan `2 (1.1.1)` 11 Ekim öncesi koddan, koyu tema, filtre/km, rota rozeti,
+rota çizgisi yaması ve sürüşte 3B bina kapatmasını İÇERMİYOR). `BUILD SUCCESSFUL` 2 dk 52 sn, `android/app/build/outputs/bundle/release/app-release.aab`
+67 MB; `android/app/build.gradle`: `versionCode 3`, `versionName "1.1.2"`. `jarsigner -verify`: **jar verified**, sahibi `CN=Mirza Celik, OU=E-Route`,
+SHA-1 `9A:6F:33:0F:AD:3B:FD:EC:7A:99:33:58:81:FC:44:7E:33:50:AA:AE` = Play'deki **yükleme anahtarı** (Maps için gereken imza anahtarı
+`1D:27:…` Play'den kurulumda devreye girer, tabloda zaten kayıtlı). Derleme öncesi dört kapı: typecheck, format:check, **689 test** temiz;
+lint 0 hata, 1 uyarı (`scripts/.credentials/backupGoogleStations.ts`, git'te yok, bu işle ilgisi yok). `.env`'de `GOOGLE_MAPS_API_KEY_ANDROID`
+dolu, `react-native-maps` yaması uygulanmış. Not: `android:aab` `android/` klasörünü baştan üretti.
+
+**Sonraki Play yüklemesi `versionCode 4` olmalı** (3 yüklendi sayılmasa bile aynı numarayı iki paket taşımasın). Kapalı testte sürüm olarak
+`3 (1.1.2)` seçilmeli, `2 (1.1.1)` değil. **Denenmedi:** `.aab`'nin Play'den kurulumu, telefonda harita/giriş/hesap silme, Play inceleme sonucu.
+Ortak dosya `app.config.ts` ve `kararlar.md` bu işte değişti (Selim'e haber verilmeli).
