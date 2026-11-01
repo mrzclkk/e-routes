@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { okAyni, okuAra, yonuAra, yumusat, type OkDurumu } from '@/utils/konumOku';
+import { okAyni, okEkranYonu, okuAra, yonuAra, yumusat, type OkDurumu } from '@/utils/konumOku';
 
 describe('yumusat', () => {
   it('uçlarda 0 ve 1, ortada 0,5', () => {
@@ -66,5 +66,27 @@ describe('okAyni', () => {
     expect(okAyni(a, { ...a, latitude: 40.0001 })).toBe(false);
     expect(okAyni(a, { ...a, longitude: 30.0001 })).toBe(false);
     expect(okAyni(a, { ...a, yon: 11 })).toBe(false);
+  });
+});
+
+describe('okEkranYonu', () => {
+  it('harita gidiş yönüne dönükken ok hep yukarı (0), yön ne olursa olsun', () => {
+    for (const yon of [0, 45, 90, 271, 359]) expect(okEkranYonu('heading', yon, 123)).toBe(0);
+  });
+
+  it('kuzeye kilitli kipte ok gidiş yönüne döner', () => {
+    expect(okEkranYonu('follow', 90, 0)).toBe(90);
+    expect(okEkranYonu('follow', 359, 0)).toBe(359);
+  });
+
+  it('takip kapalıyken ok = gidiş yönü − kamera yönü (0–360 aralığında)', () => {
+    expect(okEkranYonu('none', 90, 90)).toBe(0);
+    expect(okEkranYonu('none', 90, 0)).toBe(90);
+    expect(okEkranYonu('none', 10, 350)).toBe(20);
+    expect(okEkranYonu('none', 350, 10)).toBe(340);
+  });
+
+  it('takip kapalı ve kamera yönü henüz ölçülmediyse harita kuzeye dönük sayılır', () => {
+    expect(okEkranYonu('none', 120, undefined)).toBe(120);
   });
 });
