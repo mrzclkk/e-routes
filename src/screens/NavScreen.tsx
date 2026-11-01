@@ -74,6 +74,7 @@ import type { NavWaypoint, RootStackParamList } from '@/navigation/types';
 import type { ConnectorType, Coords, MapItem, Route, RouteStation, Station } from '@/types';
 import { distanceMeters, formatDistance } from '@/utils/geo';
 import { konumBaglantisi } from '@/utils/konumBaglantisi';
+import { okEkranYonu } from '@/utils/konumOku';
 import {
   remainingWaypoints,
   routeMetrics,
@@ -280,7 +281,11 @@ function NavRehber({
   // gruplamak için. Zoom ayrı okunuyor çünkü sürüş kamerası eğimli (45°) ve yön
   // dönük: `region` görünen yamuğun sınır kutusu, ondan türetilen zoom gerçeğinden
   // ~1 düşük çıkıp pinleri gereğinden çok rozete topluyordu (bkz. `MapViewport.zoom`).
-  const [gorunum, setGorunum] = useState<{ region: Region; zoom?: number } | null>(null);
+  const [gorunum, setGorunum] = useState<{
+    region: Region;
+    zoom?: number;
+    heading?: number;
+  } | null>(null);
 
   /**
    * "Durağa ekle" — rota koridoru kartlarındaki (RouteScreen) aynı buton
@@ -698,7 +703,8 @@ function NavRehber({
   /**
    * Kaydırma/kamera hareketi bitince çerçeve + gerçek zoom TEK durum güncellemesiyle
    * alınıyor (iki ayrı `setState` her bitişte pin hesabını iki kez koşturuyordu).
-   * `getCamera` başarısız olursa zoom bilinmez, çerçeveden türetilir.
+   * `getCamera` başarısız olursa zoom bilinmez, çerçeveden türetilir. Kamera yönü de
+   * buradan geliyor: takip kapalıyken okun ekrana göre dönüşü bunu kullanır.
    */
   const cerceveBitti = useCallback((region: Region) => {
     const harita = mapRef.current;
@@ -707,7 +713,7 @@ function NavRehber({
       return;
     }
     harita.getCamera().then(
-      (kamera) => setGorunum({ region, zoom: kamera.zoom }),
+      (kamera) => setGorunum({ region, zoom: kamera.zoom, heading: kamera.heading }),
       () => setGorunum({ region }),
     );
   }, []);
@@ -774,6 +780,8 @@ function NavRehber({
     () => konumBaglantisi(guide.phase, guide.coords, guide.snapped),
     [guide.phase, guide.coords, guide.snapped],
   );
+  // Okun EKRANA göre dönüşü (ok billboard; bkz. `okEkranYonu`).
+  const okYonu = okEkranYonu(takip, guide.heading, gorunum?.heading);
 
   /**
    * Çekmecenin küçük basamağı: `sheet.collapsedContentHeight` (Home'un
@@ -993,7 +1001,7 @@ function NavRehber({
             hep ekranın ortasında kalır, konum kadrajdan çıkamaz. Rota çiziminin
             titremeden kalması için de aynı noktayı kullanıyor. İlk sabit gelene
             kadar çizilmez. */}
-        {konumHazir ? <KonumOku konum={kameraHedefi} yon={guide.heading} /> : null}
+        {konumHazir ? <KonumOku konum={kameraHedefi} yon={okYonu} /> : null}
       </MapView>
       <HaritaPerdesi gorunur={gece && !harita.yuklendi} />
 
