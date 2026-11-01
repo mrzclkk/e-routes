@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
@@ -31,7 +31,11 @@ export default function SettingsScreen() {
   const styles = useStyles();
   const colors = useColors();
   const navigation = useNavigation();
-  const { user, profile, error } = useAuth();
+  const { user, profile, error, clearError } = useAuth();
+
+  // `error` depoda (global): burada yanlış şifreyle alınan bir hata, ayarlar
+  // kapandıktan sonra (örn. çıkışla gelen giriş ekranında) hâlâ görünüyordu.
+  useEffect(() => () => clearError(), [clearError]);
 
   // Asenkron veriyle form kurma tuzağı (kararlar.md): `profile` Firestore'dan
   // `user` çözüldükten birkaç yüz ms sonra gelir. Formu profil gelmeden

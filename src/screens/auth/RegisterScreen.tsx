@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { Text, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { alanHatasiniKaldir } from '@/utils/formHatalari';
 import AuthLayout from '@/screens/auth/AuthLayout';
 import {
   Button,
@@ -36,6 +37,26 @@ export default function RegisterScreen() {
   // Firebase'den geleni hook `error` alanına koyuyor.
   const hata = error;
 
+  // `error` depoda (global) duruyor, bu ekrana ait değil: ekrandan çıkarken
+  // silmezsek giriş ekranındaki "E-posta veya şifre hatalı." gibi bir mesaj
+  // buraya, buradaki de oraya taşınıyor. `blur` yığında üstte başka ekran
+  // açılınca, temizleme de ekran kapanınca (geri hareketi dahil) çalışıyor.
+  useEffect(() => {
+    const ayril = navigation.addListener('blur', clearError);
+    return () => {
+      ayril();
+      clearError();
+    };
+  }, [navigation, clearError]);
+
+  // Kullanıcı bir alanı düzenlemeye başlayınca o alanın hatası da, formun
+  // genel (Firebase) hatası da gitsin; yoksa düzelttiği hâlde "Geçerli bir
+  // e-posta yaz." bir sonraki "Hesap oluştur"a kadar kalıyordu.
+  const alanDegisti = (alan: string) => {
+    setAlanHatalari((h) => alanHatasiniKaldir(h, alan));
+    if (hata) clearError();
+  };
+
   const dogrula = () => {
     const h: Record<string, string> = {};
     const adHatasi = validateDisplayName(ad);
@@ -69,10 +90,14 @@ export default function RegisterScreen() {
     >
       <ListSection>
         <ListInputRow
-          label="Ad"
+          label="Ad Soyad"
           value={ad}
-          onChangeText={setAd}
-          placeholder="Adın"
+          onChangeText={(metin) => {
+            setAd(metin);
+            alanDegisti('ad');
+          }}
+          placeholder="Adın ve soyadın"
+          autoCapitalize="words"
           autoComplete="name"
           textContentType="name"
           error={alanHatalari.ad}
@@ -81,7 +106,10 @@ export default function RegisterScreen() {
         <ListInputRow
           label="E-posta"
           value={email}
-          onChangeText={setEmail}
+          onChangeText={(metin) => {
+            setEmail(metin);
+            alanDegisti('email');
+          }}
           placeholder="E-posta adresin"
           keyboardType="email-address"
           autoCapitalize="none"
@@ -93,7 +121,10 @@ export default function RegisterScreen() {
         <ListInputRow
           label="Şifre"
           value={sifre}
-          onChangeText={setSifre}
+          onChangeText={(metin) => {
+            setSifre(metin);
+            alanDegisti('sifre');
+          }}
           placeholder={`En az ${MIN_SIFRE} karakter`}
           secureTextEntry
           autoComplete="new-password"
@@ -121,7 +152,7 @@ export default function RegisterScreen() {
           disabled={busy}
           onPress={() => {
             setKabul((k) => !k);
-            setAlanHatalari(({ kabul: _eski, ...kalan }) => kalan);
+            alanDegisti('kabul');
           }}
           style={styles.kabulSatir}
         >
