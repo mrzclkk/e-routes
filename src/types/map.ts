@@ -76,7 +76,8 @@ export type MapType = 'standard' | 'satellite' | 'hybrid';
  * oranı z15'te %34–40, z16'da %16–22 (z17'de %6–9). Geri almak için 16 yap.
  * 14,9 (15 değil): uygulamanın açılış yakınlığı (Google zoom 15) `zoomForViewport`
  * ile ölçülünce 14,99x çıkıyor; tam 15 eşiğinde ilk açılışta kümeler kalıyordu.
- * `StationLayer.etiketliZoom` (≥ 15) ile neredeyse aynı eşik kasıtlı.
+ * `StationLayer.etiketliZoom` da aynı eşiği kullanır (eskiden ≥ 15: iOS/Android'de 15,00x/14,99x farkı
+ * yüzünden etiketler yalnız iOS'ta çıkıyordu).
  */
 export const CLUSTER_OFF_ZOOM = 14.9;
 /** Çerçeve bundan fazla ili kesiyorsa il özeti balonları gösterilir. */

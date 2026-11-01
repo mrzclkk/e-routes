@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  PixelRatio,
   Platform,
   StyleSheet,
   Text,
@@ -73,6 +74,7 @@ import { formatDuration, formatDetourLabel } from '@/types';
 import type { NavWaypoint, RootStackParamList } from '@/navigation/types';
 import type { ConnectorType, Coords, MapItem, Route, RouteStation, Station } from '@/types';
 import { distanceMeters, formatDistance } from '@/utils/geo';
+import { KESIKLI_UC, kesikliDesen } from '@/utils/haritaCizgisi';
 import { konumBaglantisi } from '@/utils/konumBaglantisi';
 import { okEkranYonu } from '@/utils/konumOku';
 import {
@@ -957,8 +959,8 @@ function NavRehber({
             coordinates={baglanti}
             strokeColor={colors.brand}
             strokeWidth={4}
-            lineCap="round"
-            lineDashPattern={[8, 7]}
+            lineCap={KESIKLI_UC}
+            lineDashPattern={kesikliDesen([8, 7], Platform.OS, PixelRatio.get())}
           />
         ) : null}
 
