@@ -1,7 +1,7 @@
 import { ClusterMarker, HaritaPini, StationMarker } from '@/components';
 import { useMapStations, type UseMapStationsOptions } from '@/hooks';
 import { useHome, useHomeViewport } from '@/screens/home/HomeContext';
-import type { ConnectorType, Station, StationCategory } from '@/types';
+import { CLUSTER_OFF_ZOOM, type ConnectorType, type Station, type StationCategory } from '@/types';
 
 /** İl adı 18 harften uzunsa "…" ile kes — Apple balon etiketi gibi kısa. */
 function kisaltIsim(ad: string, sinir = 18): string {
@@ -45,7 +45,11 @@ export default function StationLayer({
     distanceOrigin: location.coords,
   };
   const { items, zoom } = useMapStations(viewport, options);
-  const etiketliZoom = zoom >= 15;
+  // Etiket, kümelemenin kapandığı zoom'la AYNI eşikte açılır. Eskiden `>= 15`ti: uygulamanın
+  // açılış/odak yakınlığı (Google zoom 15) `getCamera().zoom` ile iOS'ta 15,00x, Android'de
+  // 14,99x çıkıyordu; Android'de aynı ekranda istasyon adları görünmüyor, iOS'ta görünüyordu
+  // (iki platformu yan yana test ederken bulundu, 2026-11-01).
+  const etiketliZoom = zoom >= CLUSTER_OFF_ZOOM;
 
   return (
     <>

@@ -56,6 +56,11 @@ export default function GlassSurface({
   if (YEREL_CAM) {
     return (
       <GlassView
+        // Renk şeması DEĞİŞİNCE yeniden kurulur: yerel cam, `colorScheme` prop'unun
+        // çalışma sırasında değişmesini uygulamıyordu. Tercihler'den koyu temayı açınca
+        // alt sayfanın camı açık kalıyor, üstündeki metin koyu palete geçtiği için
+        // okunmuyordu (yalnız iOS; uygulama yeniden açılınca düzeliyordu).
+        key={koyu ? 'koyu' : 'acik'}
         {...rest}
         glassEffectStyle="regular"
         isInteractive={interactive}
