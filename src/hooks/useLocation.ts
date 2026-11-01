@@ -4,6 +4,7 @@ import {
   getCurrentCoords,
   getLastKnownCoords,
   getPermission,
+  getQuickCoords,
   locationErrorMessage,
   requestPermission,
   servicesEnabled,
@@ -155,6 +156,22 @@ export function useLocation(): UseLocationResult {
     if (!canlıRef.current || kusak !== kusakRef.current) return;
     if (canlıRef.current && kusak === kusakRef.current && sonBilinen) {
       setState((önceki) => (önceki.coords ? önceki : { ...önceki, coords: sonBilinen }));
+    }
+
+    // Son bilinen konum YOKSA (yeni kurulum, ilk açılış) GPS'in soğuk sabiti iç mekânda
+    // dakikalar sürebiliyor; o sürece "Yakındaki İstasyonlar" boş kalıyor, uygulamadan çıkıp
+    // girince (arada bir sabit önbelleğe düşmüş olunca) görünüyordu. Bu yüzden GPS'e bağlı
+    // olmayan kaba/hızlı bir okuma da isteniyor. Beklenmiyor: izleme hemen kurulsun diye.
+    // `live` yine false: bu da önizleme sayılır, gerçek GPS sabiti gelince harita bir kez
+    // daha odaklanır; o gelmişse (`önceki.coords`) üstüne yazmıyoruz.
+    if (!sonBilinen) {
+      void getQuickCoords()
+        .then((fix) => {
+          if (!canlıRef.current || kusak !== kusakRef.current) return;
+          const kaba = { latitude: fix.latitude, longitude: fix.longitude };
+          setState((önceki) => (önceki.coords ? önceki : { ...önceki, coords: kaba }));
+        })
+        .catch(() => undefined);
     }
 
     const durdur = await watchCoords(

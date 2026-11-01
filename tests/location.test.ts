@@ -21,6 +21,7 @@ vi.mock('@/services/location', () => ({
   getCurrentCoords: vi.fn(),
   getLastKnownCoords: vi.fn(),
   getPermission: vi.fn(),
+  getQuickCoords: vi.fn(),
   requestPermission: vi.fn(),
   servicesEnabled: vi.fn(),
   watchCoords: vi.fn(),
@@ -42,6 +43,7 @@ beforeEach(() => {
   vi.mocked(location.getPermission).mockResolvedValue(granted);
   vi.mocked(location.servicesEnabled).mockResolvedValue(true);
   vi.mocked(location.getLastKnownCoords).mockResolvedValue(null);
+  vi.mocked(location.getQuickCoords).mockRejectedValue(new Error('kaba okuma yok'));
   vi.mocked(location.watchCoords).mockResolvedValue(vi.fn());
 });
 
@@ -198,5 +200,67 @@ test('requestPrecise: istek zaten sürerken ikinci çağrı pencere açmaz, fals
   expect(location.requestPermission).toHaveBeenCalledTimes(1);
   expect(ikinci).toBe(false);
   expect(await ilk).toBe(true);
+  await hook.unmount();
+});
+
+// İlk açılış: cihazın önbelleğinde son bilinen konum yok. GPS'in soğuk sabiti iç mekânda
+// dakikalar sürebiliyor; liste o sürece boş kalıyor, kullanıcı uygulamadan çıkıp girince
+// (arada bir sabit önbelleğe düşmüş olunca) görünüyordu. Kaba okuma bunu beklemeden doldurur.
+test('son bilinen konum yoksa kaba okuma, GPS sabitinden önce coords verir (live false)', async () => {
+  const kaba = deferred<{ latitude: number; longitude: number }>();
+  vi.mocked(location.getQuickCoords).mockReturnValue(kaba.promise);
+  const hook = await renderHook(() => useLocation(), undefined);
+  expect(hook.result.status).toBe('granted');
+  expect(hook.result.coords).toBeNull();
+
+  await act(async () => {
+    kaba.resolve({ latitude: 40.77, longitude: 30.39 });
+  });
+
+  expect(hook.result.coords).toEqual({ latitude: 40.77, longitude: 30.39 });
+  expect(hook.result.live).toBe(false);
+  expect(hook.result.status).toBe('granted');
+  await hook.unmount();
+});
+
+test('son bilinen konum varsa kaba okuma istenmez', async () => {
+  vi.mocked(location.getLastKnownCoords).mockResolvedValue({ latitude: 41, longitude: 29 });
+  const hook = await renderHook(() => useLocation(), undefined);
+
+  expect(location.getQuickCoords).not.toHaveBeenCalled();
+  expect(hook.result.coords).toEqual({ latitude: 41, longitude: 29 });
+  await hook.unmount();
+});
+
+test('kaba okuma gerçek GPS sabitinden SONRA gelirse üstüne yazmaz', async () => {
+  const kaba = deferred<{ latitude: number; longitude: number }>();
+  vi.mocked(location.getQuickCoords).mockReturnValue(kaba.promise);
+  let onFix!: (value: Coords) => void;
+  vi.mocked(location.watchCoords).mockImplementation((callback) => {
+    onFix = callback;
+    return Promise.resolve(vi.fn());
+  });
+  const hook = await renderHook(() => useLocation(), undefined);
+
+  await act(async () => {
+    onFix({ latitude: 40.7, longitude: 30.4 });
+  });
+  await act(async () => {
+    kaba.resolve({ latitude: 39, longitude: 32 });
+  });
+
+  expect(hook.result.coords).toEqual({ latitude: 40.7, longitude: 30.4 });
+  expect(hook.result.live).toBe(true);
+  await hook.unmount();
+});
+
+test('kaba okuma başarısız olursa sessizce geçilir: hata yok, izleme sürer', async () => {
+  vi.mocked(location.getQuickCoords).mockRejectedValue(new Error('ağ konumu kapalı'));
+  const hook = await renderHook(() => useLocation(), undefined);
+
+  expect(hook.result.status).toBe('granted');
+  expect(hook.result.error).toBeNull();
+  expect(hook.result.coords).toBeNull();
+  expect(location.watchCoords).toHaveBeenCalledTimes(1);
   await hook.unmount();
 });
