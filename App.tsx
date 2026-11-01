@@ -38,8 +38,15 @@ export default function App() {
   // Yerel arayüz (uyarı kutuları, klavye, anahtarlar, native form sayfaları)
   // uygulamanın SEÇİLİ temasını izlesin; sistem temasını değil. Android gezinme
   // çubuğu da aynı şekilde (NavScreen gece için kendi ayarını yapıp döner).
+  //
+  // `Appearance.setColorScheme` YALNIZ iOS'ta: Android'de etkinliğin gece kipini
+  // çeviriyor ama yerel `Alert` kutusunun zemini açık kalıyor (`withAndroidLightTheme`
+  // gece kipini bilerek HAYIR'a kilitler) → koyu temada mesaj metni beyaz zeminde
+  // beyaz, okunmuyordu ("Hesap gerekiyor" kutusu; iki platform yan yana testinde
+  // bulundu, 2026-11-01). Android'de yerel parçalar hep açık kalır: koyu uygulamada
+  // açık ama OKUNUR kutu.
   useEffect(() => {
-    Appearance.setColorScheme(dark ? 'dark' : 'light');
+    if (Platform.OS === 'ios') Appearance.setColorScheme(dark ? 'dark' : 'light');
     if (Platform.OS === 'android') NavigationBar.setStyle(dark ? 'dark' : 'light');
   }, [dark]);
   const [ikonFontuHazir] = useFonts(MaterialCommunityIcons.font);
