@@ -52,6 +52,18 @@ const CURRENT_OPTIONS: Location.LocationOptions = {
 };
 
 /**
+ * Hızlı, kaba ilk okuma için: `Balanced` (~100 m) Wi-Fi/baz ağından beslenir, GPS'in
+ * soğuk sabitini (iç mekânda dakikalar) beklemez. Yalnız liste ve harita ilk açılışta
+ * boş kalmasın diye — doğruluk gerektiren hiçbir yer buna dayanmaz; gerçek GPS sabiti
+ * (`WATCH_OPTIONS`) gelince üstüne yazılır. `mayShowUserSettingsDialog: false`:
+ * kullanıcıya hiçbir pencere açmaz (bkz. `WATCH_OPTIONS`'taki döngü notu).
+ */
+const QUICK_OPTIONS: Location.LocationOptions = {
+  accuracy: Location.Accuracy.Balanced,
+  mayShowUserSettingsDialog: false,
+};
+
+/**
  * Hassasiyet platforma göre ayrı alanda geliyor: Android `fine` / `coarse`,
  * iOS 14+ `full` / `reduced`. İkisi de yoksa (iOS 14 öncesi) konum hep tam.
  *
@@ -128,6 +140,15 @@ export async function getLastKnownCoords(): Promise<LiveFix | null> {
 /** Taze, tek seferlik konum okuması — "beni bul" butonu için. */
 export async function getCurrentCoords(): Promise<LiveFix> {
   return toFix(await Location.getCurrentPositionAsync(CURRENT_OPTIONS));
+}
+
+/**
+ * Kaba ama hızlı tek seferlik okuma (bkz. `QUICK_OPTIONS`) — cihazın önbelleğinde
+ * son bilinen konum YOKKEN (yeni kurulum, ilk açılış) listeyi GPS'ten önce doldurmak için.
+ * Başarısız olabilir (ağ konumu kapalı, izin yok); çağıran hatayı yutmalı.
+ */
+export async function getQuickCoords(): Promise<LiveFix> {
+  return toFix(await Location.getCurrentPositionAsync(QUICK_OPTIONS));
 }
 
 /**
