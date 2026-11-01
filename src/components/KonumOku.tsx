@@ -13,7 +13,7 @@ const OK_RESMI = require('../../assets/konum-oku.png');
 type Props = {
   /** Okun durduğu yer — sürüşte kameranın baktığı nokta (ekran merkezinde kalır). */
   konum: Coords;
-  /** Gidiş yönü (derece, kuzeyden saat yönünde). */
+  /** Okun EKRANA göre dönüşü (derece, saat yönünde; 0 = yukarı), bkz. `okEkranYonu`. */
   yon: number;
 };
 
@@ -21,10 +21,14 @@ type Props = {
  * Sürüş ekranındaki canlı konum işareti: Google Haritalar'daki gibi, gidiş
  * yönünü gösteren gölgeli ok (eski mavi nokta yöne bakmıyordu).
  *
- * - `flat` + `rotation`: ok haritayla birlikte yatar ve gidiş yönüne bakar.
- *   Harita yöne dönükken (`heading` kipi) ok hep yukarı bakar; kuzeye kilitli
- *   kipte harita sabit, ok yöne döner. Gölge ve hale resmin içinde ve YÖNSÜZ
- *   (merkezden simetrik): yönlü bir gölge okla birlikte dönerdi.
+ * - Ekrana dönük (billboard) + `rotation`: `rotation` EKRANA göredir; çağıran dönüşü
+ *   hesaplar (`okEkranYonu`): harita gidiş yönüne dönükken ok hep yukarı bakar,
+ *   kuzeye kilitli kipte ok gidiş yönüne döner. `flat` KULLANILMIYOR: Android'de
+ *   `flat` + `rotation` harita yöne dönükken ok yukarı bakmıyor, ekrana göre dönmüş
+ *   kalıyordu (yönü 90° olan araçta ok sağa bakıyordu); billboard iki platformda da
+ *   aynı davranıyor ve 45° eğimli kamerada ok basık değil, net görünüyor. Gölge ve
+ *   hale resmin içinde ve YÖNSÜZ (merkezden simetrik): yönlü bir gölge okla
+ *   birlikte dönerdi.
  * - Görsel `Marker.image` ile veriliyor, `View` çizilip bitmap'e alınmıyor:
  *   gradyan/gölge `View` ile çizilemiyor (projede SVG/gradyan kütüphanesi yok)
  *   ve `image` marker'ın ilk çizim yarışına (`useIlkCizimIzleme` notu) girmiyor.
@@ -67,7 +71,6 @@ export default function KonumOku({ konum, yon }: Props) {
       coordinate={{ latitude: gorunen.latitude, longitude: gorunen.longitude }}
       image={OK_RESMI}
       rotation={gorunen.yon}
-      flat
       anchor={{ x: 0.5, y: 0.5 }}
       // Rota çizgisinin ve istasyon pinlerinin üstünde.
       zIndex={10}
