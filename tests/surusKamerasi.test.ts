@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   SURUS_EGIMI,
   SURUS_ZOOM,
+  TAKIP_DONUS_MS,
   sonrakiSurusTakibi,
   surusKamerasi,
+  takipDonmeli,
   type SurusTakibi,
 } from '@/utils/surusKamerasi';
 
@@ -47,5 +49,24 @@ describe('sonrakiSurusTakibi', () => {
   it('hiçbir basış takibi kapalı bırakmaz', () => {
     const kipler: SurusTakibi[] = ['none', 'follow', 'heading'];
     for (const kip of kipler) expect(sonrakiSurusTakibi(kip)).not.toBe('none');
+  });
+});
+
+describe('takipDonmeli', () => {
+  const SON = 1_000_000;
+
+  it('haritaya yeni dokunulduysa takip geri dönmez', () => {
+    expect(takipDonmeli(SON, SON)).toBe(false);
+    expect(takipDonmeli(SON, SON + TAKIP_DONUS_MS - 1)).toBe(false);
+  });
+
+  it('süre dolunca kamera canlı konuma döner', () => {
+    expect(takipDonmeli(SON, SON + TAKIP_DONUS_MS)).toBe(true);
+    expect(takipDonmeli(SON, SON + TAKIP_DONUS_MS * 3)).toBe(true);
+  });
+
+  it('her yeni dokunuş sayacı baştan başlatır', () => {
+    const yeniDokunus = SON + TAKIP_DONUS_MS - 500;
+    expect(takipDonmeli(yeniDokunus, SON + TAKIP_DONUS_MS)).toBe(false);
   });
 });
