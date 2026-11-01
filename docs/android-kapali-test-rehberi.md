@@ -1,76 +1,123 @@
-# Android kapalı test — tester grubu ve paylaşım
+# Android kapalı test — tester bulma ve paylaşım
 
-Hazırlayan: Mirza oturumu, 2026-11-01. Kaynak durum: `kararlar.md` (Android bölümü, 2026-10-20 ve
-2026-10-30 kayıtları) ve `docs/selim-devir-notu-2026-10-20.md` §5.
+Hazırlayan: Mirza oturumu, 2026-11-01 (akşam durumu). Kaynak: Play Console ve Google Gruplar (Chrome'dan okundu), bağlantı
+kontrolleri (`curl`), `kararlar.md` (2026-11-01 kayıtları) ve `docs/selim-devir-notu-2026-10-20.md` §5.
 
 ## Şu anki durum
 
-| Konu                    | Durum (Play Console'dan okundu, 2026-11-01)                                                                                                  |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Alpha'da yayında        | `2 (1.1.1)` — 30 Ekim 11:35'te kullanıma sunuldu; 11 Ekim öncesi kod (koyu tema, filtre/km, rota rozeti, sürüşte 3B kapatma YOK)              |
-| Alpha'ya gönderilen     | `4 (1.1.2)` — 1 Kasım'da **incelemeye gönderildi** (sonuç bilinmiyor; yönetilen yayınlama kapalı, onaylanınca kendiliğinden yayına çıkar)    |
-| Test kullanıcıları      | **2 kayıtlı** (opt-in olmuş); üretim için 12 gerekiyor                                                                                       |
-| Repodaki sürüm          | `1.1.2`, `versionCode 4` (`mirza/android-kapali-test`, `main`'e alınmadı)                                                                     |
-| Kural (kararlar.md)     | Üretim başvurusundan önce **12 kullanıcı × 14 gün kesintisiz** kapalı test                                                                   |
-| Başvuru formu (landing) | `eroute.tr/android-test` → başvurular `eroute.dev@gmail.com`'a düşer                                                                         |
+| Konu                   | Durum                                                                                                                                         |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Alpha'da yayında       | `4 (1.1.2)` — 1 Kasım 15:10'da kullanıma sunuldu                                                                                              |
+| Alpha'ya gönderilen    | `5 (1.1.2)` — ilk açılış konum düzeltmesi; 1 Kasım'da incelemeye gönderildi (yönetilen yayınlama kapalı: onaylanınca kendiliğinden yayına çıkar) |
+| Test kullanıcı kaynağı | **Google Grubu** `eroute-android-test@googlegroups.com` (Play'de "Google Gruplar" seçili)                                                     |
+| Grup üyeleri           | 11: sahip (Mirza) + 10 tester. Eski 14 kişilik listeden 3 kişi **bilerek** dışarıda                                                           |
+| Eski e-posta listesi   | `E-Route kapalı test` (14 kişi) Play'de duruyor ama **seçili değil**                                                                          |
+| Opt-in sayısı          | Bilinmiyor — Play kontrol panelinden bak (kaynak değişmeden önce 2'ydi). Üretim için **12 opt-in × 14 gün** gerekiyor                         |
+| Geri bildirim adresi   | `eroute.dev@gmail.com` (Play'de ayarlı)                                                                                                       |
+| Başvuru formu          | `eroute.tr/android-test` **çalışmıyor** (bkz. "Bilinen sorunlar")                                                                             |
 
-## Neden Google Grubu
+## Bağlantılar (1 Kasım'da giriş yapmamış biri gibi açılıp kontrol edildi)
 
-Play'de kapalı test kullanıcıları iki yolla eklenir:
+- **Test grubu:** https://groups.google.com/g/eroute-android-test — herkese açık, "Gruba katıl" düğmesi
+- **Test kullanıcısı ol:** https://play.google.com/apps/testing/com.eroutes.app — önce Google girişine yönlenir; yalnız grup üyesi ve Play'in
+  tanıdığı kişiler için çalışır
+- **Kurma:** https://play.google.com/store/apps/details?id=com.eroutes.app — herkese açık değil (giriş yapmamış biri 404 görür), test
+  kullanıcısının telefonunda çalışır
+- **Site:** https://eroute.tr · **Instagram:** https://www.instagram.com/app.eroute/ ·
+  **iPhone (App Store):** https://apps.apple.com/tr/app/e-route/id6810215748?l=tr
 
-- **E-posta listesi:** adresleri tek tek sen yazarsın (12+). `/android-test` başvuruları her geldiğinde elle eklemek gerekir.
-- **Google Grubu:** Play'e yalnızca grubun adresini verirsin; kişiler gruba **kendisi katılır**. Ekleme işi ortadan kalkar,
-  paylaşılacak tek bağlantı grup + opt-in bağlantısıdır.
+## Nasıl çalışır
 
-Öneri: Google Grubu. Test kullanıcısı olacak herkesin Play Store'da kullandığı **Gmail/Google hesabıyla** katılması şart.
+Sosyal medyadan gelen kişi şunları yapar:
 
-## Sıra (önemli: sürüm olmadan opt-in bağlantısı kullanıcıyı kurulumsuz bırakır)
+1. Play Store'da kullandığı Gmail hesabıyla **gruba katılır** ("herkes katılabilir", elle ekleme gerekmez).
+2. Play grup üyeliğini **birkaç saat içinde** tanır; o sürede "uygulama bulunamadı" diyebilir.
+3. Test bağlantısından **"Test kullanıcısı ol"**a basar, uygulamayı Play'den kurar.
+4. 14 gün yüklü tutar, arada açar.
 
-1. **Sürümü hazırla — YAPILDI (1 Kasım).** Paket `versionCode 4` (1.1.2): önceki notta 3'ün yüklenmediği yazıyordu ama
-   aynı numarayı iki ayrı paket taşımasın diye bir sonrakine geçildi. Derleme: `npm run android:aab`, ardından
-   `jarsigner -verify -verbose -certs android/app/build/outputs/bundle/release/app-release.aab` →
-   sahibi `CN=Mirza Celik, OU=E-Route` olmalı ("Android Debug" ise `~/.gradle/gradle.properties` okunmamış, Play reddeder).
-2. **Alpha'ya sürümü koy — YAPILDI, incelemede (1 Kasım).** Play Console → Test et ve yayınla → Kapalı test → Alpha →
-   Yeni sürüm oluştur → `.aab`'yi yükle (**dosyayı Finder'dan kutuya elle sürükle**: Claude'un Chrome aracı 10 MB'ın üstünü
-   taşıyamıyor) → sürüm adı + tr-TR notu → önizleme → Kaydet → Yayın özeti → "değişikliği incelemeye gönder". Google
-   incelemesi genellikle 7 güne kadar sürer; tester'lar **inceleme bitmeden yeni sürümü alamaz**. `2 (1.1.1)` "dahil
-   olmayanlar" altında bırakıldı.
-3. **Grubu aç.** groups.google.com → Grup oluştur (öneri: "E-Route Android Test", adres `…@googlegroups.com`).
-   Katılım ayarı: "Herkes katılabilir" ya da "Herkes katılma isteği gönderebilir" (ayar adları Google arayüzünde değişebiliyor).
-4. **Grubu Play'e ver.** Alpha → Test kullanıcıları sekmesi → Google Grupları bölümüne grup adresini ekle → Kaydet.
-   (Bölüm sekmede yoksa e-posta listesi yolu: liste adı `E-Route kapalı test`, 14–15 Gmail adresi.)
-5. **Bağlantıyı kopyala.** Aynı sekmede "Bağlantıyı kopyala" → opt-in adresi. Biçim:
-   `https://play.google.com/apps/testing/com.eroutes.app` (konsoldakiyle aynı olduğunu doğrula).
-6. **Paylaş.** Aşağıdaki metin: önce gruba katıl, sonra opt-in bağlantısı, sonra Play'den kur.
-   Landing'deki `/android-test` formunun yanına grup bağlantısını koymak istersen bu `e-route-landing` deposunda (Cihat) —
-   bu repoda değil.
+Sayaç yalnız **opt-in olanları** sayar; biri testten çıkarsa düşer → hedef **14–15 opt-in**.
 
-## 14 günlük sayaç
+**Grup ayarları:** katılım "herkes katılabilir"; grup araması "web üzerindeki herkes" (katılma bağlantısı herkes için açılsın diye);
+ileti dizilerini üyeler görür; **gönderi atabilenler** ve **üye listesini görenler** yalnız yöneticiler (testerların e-postaları
+birbirine görünmez, gruba spam gelmez).
 
-- Sayılan şey **opt-in olmuş** kullanıcı: gruba katılmak yetmez, kişi opt-in bağlantısına girip "Test kullanıcısı ol" demeli.
-- Biri testten çıkarsa sayı düşer → **14–15 kişiyle başla**.
-- Sayaç, 12 kişi opt-in olduktan sonra başlar; Play kontrol panelindeki "üretim erişimi" görevi sayıyı gösterir.
+**Play kaynağı kuralı:** Alpha → Test kullanıcıları sekmesinde **"E-posta listeleri" ya da "Google Gruplar"** — ikisi birden olmaz.
+Eski listeye dönmek istersen: "E-posta listeleri"ni seç, `E-Route kapalı test`'i işaretle, Kaydet (grup üyeleri erişimi kaybeder).
 
-## Tester'lara gidecek metin (kopyala-yapıştır)
+## Metinler (kopyala-yapıştır)
 
-> **E-Route Android kapalı test — katılır mısın?**
+**Sosyal medya (LinkedIn tarzı, tam):**
+
+> **E-Route'un Android sürümü Google Play kapalı testinde! ⚡🚀**
 >
-> E-Route, elektrikli araç sürücüleri için şarj istasyonu bulma ve rota planlama uygulaması. Android sürümünü kapalı testte
-> deniyoruz ve 14 gün boyunca kullanacak kişi arıyoruz.
+> E-Route, Türkiye'deki şarj istasyonlarını haritada gösteren ve rotanı planlayan bir elektrikli araç uygulaması:
+> 📍 Yakındaki istasyonları mesafe ve güçle gör
+> 🔌 AC, DC, HPC filtrele
+> 🛣️ Rotanın üstündeki istasyonları bul, durak olarak ekle
+> 💸 Tahmini şarj fiyatını öğren, canlı doluluğu gör
+> 🌙 Koyu tema da var
 >
-> 1. Play Store'da kullandığın Gmail hesabıyla gruba katıl: **<GRUP BAĞLANTISI>**
-> 2. Sonra bu bağlantıdan "Test kullanıcısı ol" de: **<OPT-İN BAĞLANTISI>**
-> 3. Açılan sayfadan uygulamayı Play Store'dan kur.
+> Elektrikli aracın olmasa da test edebilirsin. Android cihaz kullanıyor ve bize destek olmak istiyorsan, aşağıdaki adımlarla ilk
+> kullananlardan biri olabilirsin.
 >
-> Önemli: testten **14 gün çıkma**; uygulamayı arada açıp kullanman yeterli.
+> Katılmak için:
 >
-> Özellikle bak: ilk açılışta konum izni verdikten sonra **yakındaki istasyon listesi** geliyor mu, ne kadar sürede?
-> Sorun, soru ya da öneri: eroute.dev@gmail.com (ekran görüntüsü çok işimize yarar).
+> 1️⃣ Önce test grubumuza katıl ("Gruba katıl" demen yeterli). Play Store'da kullandığın Gmail hesabıyla:
+> https://groups.google.com/g/eroute-android-test
+> (Gruba üye olunca Google Play seni yetkili test kullanıcısı olarak tanıyor. Birkaç saat sürebilir, "uygulama bulunamadı" derse sonra
+> tekrar dene.)
+>
+> 2️⃣ Katıldıktan sonra bu bağlantıyı aç, "Test kullanıcısı ol"a bas ve uygulamayı indir:
+> https://play.google.com/apps/testing/com.eroutes.app
+> **En önemli ricamız:** Google politikaları gereği üretime geçebilmemiz için en az 12 kişinin uygulamayı telefonunda 14 gün yüklü
+> tutması ve ara sıra göz atması gerekiyor.
+>
+> 3️⃣ E-Route hakkında daha fazla bilgi için:
+> 🌐 https://eroute.tr
+> 📸 https://www.instagram.com/app.eroute/
+>
+> 4️⃣ Karşılaştığın her öneri veya hatayı uygulamadaki Destek bölümünden ya da doğrudan şu adrese iletebilirsin:
+> eroute.dev@gmail.com
+>
+> 🍎 **iPhone kullanıyorsan E-Route App Store'da zaten yayında:**
+> https://apps.apple.com/tr/app/e-route/id6810215748?l=tr
+>
+> **Enerjini bul, yoluna devam et.** 💚
+> #ElektrikliAraç #Şarj
 
-## Bilinen açık nokta (tester'a gitmeden önce bil)
+**Kısa sürüm:**
 
-"İlk girişte yakındaki istasyon listesi gözükmüyor" bildirimi emülatörde yeniden üretilemedi (release APK dahil: açılışta
-harita çiziliyor, liste orta basamakta açık geliyor, izin verince ~2 sn'de doluyor — bkz. `kararlar.md` 2026-11-01). Hangi
-durumda olduğu (izin / "Konumun bekleniyor…" / "Bağlantı bekleniyor…" / boş panel) henüz belli değil; denenmeyenler:
-sıfırdan yeni hesapla ilk giriş ve son bilinen konumu olmayan gerçek telefon. Yukarıdaki metin tester'lardan bu bilgiyi
-toplamak için o soruyu içeriyor.
+> ⚡ E-Route: şarj istasyonunu bul, rotana ekle, fiyatı ve doluluğu gör. Android sürümü kapalı testte, 12 kişi 14 gün deneyecek.
+> Elektrikli aracın olması şart değil 💚
+> Gruba gir: https://groups.google.com/g/eroute-android-test
+> Test kullanıcısı ol: https://play.google.com/apps/testing/com.eroutes.app
+> 🍎 iPhone'da zaten var: https://apps.apple.com/tr/app/e-route/id6810215748?l=tr · 📸 @app.eroute
+
+Dikkat: "Koyu tema da var" satırı **Android 1.1.2** için doğru; iOS `1.1.2 (9)` koyu temadan önceki koddan çıktı (bkz. `kararlar.md`
+2026-11-01 "iOS ile fark"). iPhone kullanıcılarına söz verme.
+
+## Bilinen sorunlar
+
+**1. Başvuru formu çalışmıyor (1 Kasım).** `eroute.tr/android-test` formunu Mirza kendi adıyla ve Gmail adresiyle doldurdu,
+Cloudflare doğrulaması "Başarılı" gösterdi, gönderince _"Mesajınız iletilemedi. Lütfen tekrar deneyin veya eroute.dev@gmail.com adresine
+yazın."_ hatası çıktı. Neden bilinmiyor (sunucu `e-route-landing` deposunda, Cihat'ın; bu repodan erişim yok). Başvurunun
+`eroute.dev@gmail.com`'a ulaşıp ulaşmadığı doğrulanmadı. Gruba katılma akışı formdan bağımsız olduğu için sosyal medya paylaşımında
+form **kullanılmıyor**; Cihat'a sorulacak: `/api/contact` (`android_test`) neden hata veriyor?
+
+**2. İlk açılışta "Yakındaki İstasyonlar" listesi gelmiyor, çıkıp girince geliyor (Mirza bildirdi).** Emülatörde son bilinen konum
+sıfırlanınca (konum servisi kapat-aç) izin sonrası panel ~3. sn'de "Konumun bekleniyor…" gösteriyor, liste 7–9. sn'de geliyor: belirti
+bu türden. Tahmini kök neden: son bilinen konum yokken GPS'in soğuk sabiti (iç mekânda dakikalar). `5 (1.1.2)` bunun için GPS'ten
+bağımsız kaba/hızlı bir okuma ekliyor; **emülatörde eski ve yeni build aynı süreyi verdi, gerçek telefonda doğrulanmadı.**
+Telefonda deneme: güncelleme gelince konumu kapat-aç (ya da telefonu yeniden başlat), uygulamayı kapatıp aç; liste geliyor mu, ne
+kadar sürede, gelmezse panelde ne yazıyor (ekran görüntüsü). Sürerse adaylar: il verisi yükleme hatası ("Bağlantı bekleniyor…") ve
+panel gövdesinin ilk açılışta görünmemesi (şeffaflık `animatedIndex`'e bağlı).
+
+**3. Play'e `.aab` yükleme.** Claude'un Chrome aracı tek mesajda en fazla 10 MB taşıyor (`.aab` ~67 MB): dosyayı Finder'dan Play
+Console'daki yükleme kutusuna **elle sürükle**. Yükleme ayrı bir taslağa düşerse paket "Kitaplıktan ekle"de görünür.
+
+## Sürüm gönderme sırası (özet)
+
+`npm run android:aab` → `jarsigner -verify -verbose -certs android/app/build/outputs/bundle/release/app-release.aab` (sahibi
+`CN=Mirza Celik, OU=E-Route`, SHA-1 `9A:6F:…:AA:AE`) → Play Console → Test et ve yayınla → Kapalı test → Alpha → Yeni sürüm oluştur →
+`.aab`'yi sürükle → sürüm adı + tr-TR notu → İleri → Kaydet → Yayın özeti → "değişikliği incelemeye gönder". Önceki sürüm "dahil
+olmayanlar" altında kalır. Her yüklemede `versionCode` bir öncekinden büyük olmalı.

@@ -6979,11 +6979,11 @@ Ortak dosya `app.config.ts` ve `kararlar.md` bu işte değişti (Selim'e haber v
 
 **Play Console'un gerçek durumu (Chrome'dan okundu, 1 Kasım):** önceki kayıtlardaki "Alpha'da yayınlanmış sürüm yok, test
 kullanıcısı yok" **eskiydi**. Kapalı test – **Alpha** kanalı **Etkin** (1 ülke/bölge); kanalda `2 (1.1.1)` **30 Ekim 11:35'te**
-"belirli test kullanıcıları tarafından kullanılabilir" olarak kullanıma sunulmuş; panelde **2 test kullanıcısı kayıtlı** (üretim
-için 12 gerekiyor). Dahili test: `2 (1.1.1)`, 18 Ekim. Üretim: etkin değil, "üretim erişimi" başvurusu 12 kullanıcı × 14 gün
+"belirli test kullanıcıları tarafından kullanılabilir" olarak kullanıma sunulmuş; test kaynağı **e-posta listesi** `E-Route kapalı test`
+(sabah: **14 kişi listeli, 2'si opt-in olmuş**; üretim için 12 opt-in gerekiyor; akşam kaynak Google Grubu'na çevrildi, aşağıya bak). Dahili test: `2 (1.1.1)`, 18 Ekim. Üretim: etkin değil, "üretim erişimi" başvurusu 12 kullanıcı × 14 gün
 bekliyor. Herkese açık Play sayfası 404; `eroute.tr/indir` Android'i "kapalı testte" diye `/android-test` formuna yönlendiriyor.
 
-**Gönderilen sürüm:** `app.config.ts` `versionCode 3 → 4` (commit `9dab64c`, dal `mirza/android-kapali-test`, **`main`'e alınmadı**).
+**Gönderilen sürüm:** `app.config.ts` `versionCode 3 → 4` (commit `9dab64c`, dal `mirza/android-kapali-test`; sonra `main`'e alındı — `fc139e1` — ve `origin/main`'e push edildi).
 `npm run android:aab` `BUILD SUCCESSFUL` 2 dk 47 sn, 67 MB; `jarsigner`: jar verified, `CN=Mirza Celik, OU=E-Route`, SHA-1
 `9A:6F:33:0F:AD:3B:FD:EC:7A:99:33:58:81:FC:44:7E:33:50:AA:AE` (yükleme anahtarı); `build.gradle` `versionCode 4` / `versionName "1.1.2"`;
 manifestte Maps anahtarı var. Dört kapı temiz: typecheck, lint (0 hata, 1 uyarı git dışı dosyada), format:check, 689 test.
@@ -7010,12 +7010,71 @@ imzasıyla dağıtılan kurulum. "İlk girişte yakındaki liste gözükmüyor" 
 tema, sürüşte 3B bina kapatma, FlashList geçişi, expo 57.0.30 hizalaması) — sürüm adı aynı, içerik aynı değil. iOS'u eşitlemek
 `buildNumber '10'` + yeniden arşiv ister; **yapılmadı** (Apple hesabı).
 
-**Tester grubu:** rehber [`docs/android-kapali-test-rehberi.md`](docs/android-kapali-test-rehberi.md) (Google Grubu yolu, sıra, davet
-metni). Grup **kurulmadı**; kapalı test sayacı için 12 kullanıcı opt-in olmalı, şu an 2.
+**Tester kaynağı: Google Grubu'na geçildi (1 Kasım, akşam).** Play, Alpha → Test kullanıcıları sekmesinde **"E-posta listeleri" ya da
+"Google Grupları"nı** (radyo düğmesi, ikisi birden olmaz) seçtiriyor. Sabah okunduğunda seçili olan 14 kişilik `E-Route kapalı test`
+listesi (2 opt-in) yerine, form çalışmadığı ve sosyal medyadan gelenleri elle eklememek için **Google Grubu** kullanıldı:
+`eroute-android-test@googlegroups.com` (`groups.google.com/g/eroute-android-test`, Mirza'nın hesabında açıldı; Google captcha istedi,
+kullanıcı geçti). Ayarlar: katılım **herkes katılabilir**, grup araması **web üzerindeki herkes** (katılma bağlantısı herkes için
+açılsın diye), iletiler üyelere, **gönderi atma ve üye listesini görme yalnız yöneticiler**. Eski listeden 10 kişi gruba doğrudan
+eklendi (hoş geldiniz mesajı + Play test bağlantısıyla; "Üye ekleyin" düğmesine kullanıcı bastı); **3 kişi bilerek dışarıda
+bırakıldı**. Play'de kaynağı kullanıcı gruba çevirdi (Play Console'da doğrulandı: "Google Gruplar" seçili, grup adresi ekli, e-posta
+listesi seçili değil). Grupta 11 üye (sahip + 10), bekleyen davet yok; opt-in sayısı bilinmiyor. Bağlantılar (giriş yapmamış biri gibi
+`curl` ile kontrol edildi, hepsi 200): grup, Play test bağlantısı (Google girişine yönleniyor), `eroute.tr`, `instagram.com/app.eroute`,
+App Store `id6810215748`; Play mağaza bağlantısı herkese açık değil (404, test kullanıcısının telefonunda çalışır). Sosyal medya
+metni, bağlantılar, grup ayarları ve iş akışı: [`docs/android-kapali-test-rehberi.md`](docs/android-kapali-test-rehberi.md).
+**Başvuru formu `eroute.tr/android-test` 1 Kasım'da ÇALIŞMIYORDU:** kullanıcı kendi adıyla ve Gmail adresiyle doldurdu, Cloudflare
+doğrulaması "Başarılı", gönderince "Mesajınız iletilemedi. Lütfen tekrar deneyin veya eroute.dev@gmail.com adresine yazın." hatası
+çıktı; neden bilinmiyor (sunucu `e-route-landing`, Cihat'ın deposu, erişim yok), başvurunun gelen kutusuna ulaşıp ulaşmadığı
+doğrulanmadı. Paylaşımda form kullanılmıyor.
 
 **Emülatör tuzağı:** `adb shell am force-stop com.google.android.gms` emülatör ağını/DNS'ini bozdu (Wi-Fi `!`, ad çözmüyor; uçak modu
 döngüsü düzeltmedi, emülatör yeniden başlayınca geçti) — konum önbelleğini silmek için **kullanma**. Emülatörü `-dns-server 8.8.8.8`
 ile açınca ağ sorunsuz. Ortak dosyalar `app.config.ts` ve `kararlar.md` bu işte değişti (Selim'e haber verilmeli).
 
-**Sırada:** inceleme sonucu → Alpha'daki 2 kullanıcıya 1.1.2 (4); Google Grubu + 12 kullanıcı → 14 gün → üretim başvurusu;
-`mirza/android-kapali-test` → `main`; iOS build 10.
+**Sırada:** `5 (1.1.2)` incelemesi (aşağıdaki kayıt) → telefonda ilk açılış denemesi; 12 opt-in → 14 gün → üretim başvurusu; form hatası
+(Cihat); iOS `buildNumber '10'`.
+
+## 2026-11-01 — İlk açılışta liste gelmiyor: kaba konum okuması; Android 1.1.2 (5) incelemeye gönderildi (Mirza, kullanıcı istedi)
+
+**Bildirim:** Mirza: "uygulamaya gir çık yapınca yakındaki istasyon listesi görünüyor" (ilk açılışta liste yok, çıkıp girince geliyor) ve
+"yeni builde bu sorun düzeliyor değil mi". Yayındaki `1.1.2 (4)`'te bunun için bir düzeltme **YOKTU**; kullanıcıya "hayır" denildi.
+
+**Kod okuması ("gir-çık" ipucu):** `useLocation` `AppState` `active`'te izni yeniden okuyup izlemeyi baştan kuruyor
+(`getLastKnownCoords` yeniden bakılıyor); `stationStore` hatalı illeri yeniden deniyor. İlk açılışta son bilinen konum yoksa (yeni
+kurulum, ilk açılış) liste GPS'in soğuk sabitini bekliyor — iç mekânda dakikalar; çıkıp girince arada bir sabit önbelleğe düşmüş
+oluyor. N16 ile aynı aile (2026-09-27). Bu **tahmini** kök neden (güven ~%65), kesin değil. Ana ekran paneli açılış basamağı `medium`
+(`INITIAL_SHEET`), gövde şeffaflığı `animatedIndex`'e bağlı; emülatörde sorun görülmedi, kod okumasında açılışı gizleyen bir yol
+bulunmadı.
+
+**Düzeltme (`33f51d5`, dal `mirza/ilk-acilis-hizli-konum`; `main`'e alındı `903c04f`, push edildi):** `services/location.ts`
+yeni `getQuickCoords()` (`Accuracy.Balanced`, `mayShowUserSettingsDialog: false`); `hooks/useLocation.ts` `dinlemeyeBasla`: son bilinen
+konum YOKSA GPS izlemesi beklenmeden kaba/hızlı bir okuma isteniyor; gelirse ve henüz `coords` yoksa yazılıyor (`live: false`,
+önizleme sayılır; gerçek GPS sabiti gelince harita bir kez daha odaklanır; gerçek fix'in üstüne yazmaz); hata sessiz. 5 yeni test
+(`tests/location.test.ts` 4, `tests/locationService.test.ts` 1): 694 test; dört kapı temiz.
+
+**Emülatör ölçümü (Pixel_9_API_36, release APK):** son bilinen konum `cmd location set-location-enabled false/true` ile sıfırlandı,
+`npm run emu:tr`, izin penceresi → "While using the app", ekran metni `uiautomator` ile ~2 sn aralıkla okundu. "Konumun
+bekleniyor…" ilk ~2,6–3,1 sn'de; "Yakındaki İstasyonlar" ilk görülme: **eski (`1.1.2 (4)`) 8,6 / 7,4 / 9,0 sn; düzeltmeli 8,9 / 8,6 /
+8,3 sn** — fark yok (çözünürlük ~±2 sn): emülatörde kaba ve GPS konumu aynı sanal kaynaktan geliyor. **Fayda emülatörde
+gösterilemedi, gerçek telefonda doğrulanmadı.** Sorunun tarif edilen türü emülatörde üretilebildi (son bilinen konum sıfırlanınca);
+önceki denemelerde dolu olduğu için görülmemişti.
+
+**Sürüm:** `app.config.ts` `versionCode 4 → 5` (`9053177`). `npm run android:aab` BUILD SUCCESSFUL 2 dk 54 sn, 67.053.996 bayt;
+`jarsigner` jar verified, `CN=Mirza Celik, OU=E-Route`, SHA-1 yükleme anahtarı; `build.gradle` `versionCode 5` / `versionName "1.1.2"`;
+manifestte Maps anahtarı var. Play: paketi kullanıcı yükledi (ayrı taslağa düştü); paket kitaplığında `5 (1.1.2)` (1 Kasım) göründü ve
+taslağa "Kitaplıktan ekle" ile bağlandı; sürüm adı `5 (1.1.2)`, tr-TR notu ("İlk açılışta yakındaki istasyon listesinin daha hızlı
+gelmesi için iyileştirme. Çeşitli hata düzeltmeleri."), önizleme temiz (tek uyarı R8 eşleme, engelleyici değil; cihaz desteği
+değişmedi), `4 (1.1.2)` dahil edilmedi. **"İncelemeye gönder"e kullanıcı bastı**; Play Yayın özeti "İncelenmekte olan değişiklikler:
+Kapalı test - Alpha, 5 (1.1.2)" gösterdi (ön kontroller bitmek üzereydi). `4 (1.1.2)`, gönderimden yaklaşık yarım saat–bir saat sonra
+yayına çıkmıştı (15:10). **İnceleme sonucu bilinmiyor.**
+
+**Telefonda deneme (güncelleme gelince):** konumu kapat-aç ya da telefonu yeniden başlat → uygulamayı kapat, aç → liste geliyor mu, ne
+kadar sürede, gelmezse panelde ne yazıyor (ekran görüntüsü). Sürerse adaylar: il verisi yükleme hatası ("Bağlantı bekleniyor…") ve
+panel gövdesinin ilk açılışta görünmemesi.
+
+**Süreç tuzakları:** (1) Chrome aracı 10 MB sınırı — `.aab` elle sürüklenir. (2) Kullanıcı "yükledim" dese de paket taslakta
+görünmeyebilir; paket Play'in paket kitaplığındaysa "Kitaplıktan ekle" ile taslağa bağlanır. Ortak dosyalar `app.config.ts` ve
+`kararlar.md` bu işte değişti (Selim'e haber verilmeli).
+
+**Sırada:** `5 (1.1.2)` inceleme sonucu → telefonda ilk açılış denemesi; 12 opt-in → 14 gün → üretim başvurusu; form hatası (Cihat);
+iOS `buildNumber '10'`.
