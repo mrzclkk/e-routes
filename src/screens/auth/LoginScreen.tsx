@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { Text, View } from 'react-native';
 import { uyariGoster } from '@/utils/uyari';
@@ -31,6 +31,22 @@ export default function LoginScreen() {
   const [yerelHata, setYerelHata] = useState<string | null>(null);
   const [islem, setIslem] = useState<'giris' | 'sifre' | 'misafir' | null>(null);
   const hata = yerelHata ?? error;
+
+  const hataTemizle = () => {
+    setYerelHata(null);
+    clearError();
+  };
+
+  // Kayıt ekranı bu ekranın ÜSTÜNE açılıyor, bu ekran kapanmıyor: yerel hata
+  // ve depodaki `error` kalırsa dönüşte eski mesaj duruyordu. Asıl temizleme
+  // "Hesap oluştur" dokunuşunda (kayıt ekranı ilk karede bu hatayı görmesin
+  // diye); `blur` ise başka yoldan ayrılmalar (geri hareketi vb.) için yedek.
+  useEffect(() => {
+    return navigation.addListener('blur', () => {
+      setYerelHata(null);
+      clearError();
+    });
+  }, [navigation, clearError]);
 
   const gonder = async () => {
     setYerelHata(null);
@@ -101,7 +117,10 @@ export default function LoginScreen() {
         <ListInputRow
           label="E-posta"
           value={email}
-          onChangeText={setEmail}
+          onChangeText={(metin) => {
+            setEmail(metin);
+            if (hata) hataTemizle();
+          }}
           placeholder="ornek@eposta.com"
           keyboardType="email-address"
           autoCapitalize="none"
@@ -112,7 +131,10 @@ export default function LoginScreen() {
         <ListInputRow
           label="Şifre"
           value={sifre}
-          onChangeText={setSifre}
+          onChangeText={(metin) => {
+            setSifre(metin);
+            if (hata) hataTemizle();
+          }}
           placeholder="••••••"
           secureTextEntry
           autoComplete="current-password"
@@ -154,7 +176,10 @@ export default function LoginScreen() {
           haptic={false}
           accessibilityRole="button"
           disabled={busy}
-          onPress={() => navigation.navigate('Register')}
+          onPress={() => {
+            hataTemizle();
+            navigation.navigate('Register');
+          }}
           style={styles.baglanti}
         >
           <Text style={[styles.baglantiMetni, styles.baglantiVurgu]}>Hesap oluştur</Text>
