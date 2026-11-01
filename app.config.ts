@@ -193,7 +193,7 @@ export default ({ config }: ConfigContext): ExpoConfig =>
         // ilerler (`version` iki platformda ortak). Tanımlı olmazsa Expo
         // prebuild'de 1 yazıyor; `build.gradle`'da elle artırmak kalıcı olmaz.
         // Her Play yüklemesinden önce artır.
-        versionCode: 3,
+        versionCode: 4,
         // Expo şablonu `true` veriyor: AsyncStorage'daki Firebase oturumu dahil
         // uygulama verisi Google yedeğine ve cihaz aktarımına giriyordu (Android
         // fark listesi N11). Play'deki Veri güvenliği formunun yedekleme
