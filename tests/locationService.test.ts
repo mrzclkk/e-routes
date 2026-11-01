@@ -3,6 +3,7 @@ import * as Location from 'expo-location';
 import {
   getCurrentCoords,
   getPermission,
+  getQuickCoords,
   locationErrorMessage,
   requestPermission,
   servicesOffMessage,
@@ -14,7 +15,7 @@ const platform = vi.hoisted(() => ({ OS: 'ios' as 'ios' | 'android' }));
 vi.mock('react-native', () => ({ Platform: platform }));
 
 vi.mock('expo-location', () => ({
-  Accuracy: { High: 4 },
+  Accuracy: { High: 4, Balanced: 3 },
   watchPositionAsync: vi.fn(),
   getCurrentPositionAsync: vi.fn(),
   getForegroundPermissionsAsync: vi.fn(),
@@ -140,4 +141,21 @@ test('konum servisi kapalı: iOS mesajı Konum Servisleri yolunu anlatır', () =
   expect(locationErrorMessage(new Error('E_LOCATION_SERVICES_DISABLED'))).toContain(
     'Konum Servisleri',
   );
+});
+
+// İlk açılışta son bilinen konum yoksa GPS'in soğuk sabiti iç mekânda dakikalar sürüyor;
+// "Yakındaki İstasyonlar" o sürece boş kalıyordu. Kaba okuma Wi-Fi/baz ağından (Balanced)
+// beslenir ve — izleme gibi — kullanıcıya Konum Doğruluğu penceresi açtırmaz.
+test('getQuickCoords: Balanced doğrulukla ister ve Konum Doğruluğu penceresini açtırmaz', async () => {
+  vi.mocked(Location.getCurrentPositionAsync).mockResolvedValue({
+    coords: { latitude: 40.7, longitude: 30.4, heading: -1, speed: -1 },
+  } as never);
+
+  const fix = await getQuickCoords();
+
+  expect(vi.mocked(Location.getCurrentPositionAsync).mock.calls[0][0]).toMatchObject({
+    accuracy: 3,
+    mayShowUserSettingsDialog: false,
+  });
+  expect(fix).toMatchObject({ latitude: 40.7, longitude: 30.4 });
 });
