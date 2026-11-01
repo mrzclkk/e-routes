@@ -44,6 +44,23 @@ export function surusKamerasi(
 }
 
 /**
+ * Kullanıcı haritayı elle kaydırınca takip durur; harita bu süre boyunca
+ * DOKUNULMAZSA takip kaldığı kipten kendiliğinden devam eder ve kamera canlı
+ * konuma döner (Google Haritalar'ın gezinti görünümü gibi). Her kaydırma/yakınlaştırma
+ * sayacı sıfırlar: kullanıcı bir istasyona bakarken kamera elinden alınmasın.
+ * Konum tuşu beklemeden geri döndürür.
+ */
+export const TAKIP_DONUS_MS = 8000;
+
+/**
+ * Takip kapalıyken (`none`) kameranın canlı konuma dönme zamanı geldi mi?
+ * `sonEtkilesimMs`: haritaya en son dokunulma anı (`Date.now()`), `simdiMs`: şimdi.
+ */
+export function takipDonmeli(sonEtkilesimMs: number, simdiMs: number): boolean {
+  return simdiMs - sonEtkilesimMs >= TAKIP_DONUS_MS;
+}
+
+/**
  * Konum tuşuna basınca sıradaki kip: kapalıyken ya da kuzeye kilitliyken
  * gidiş yönüne, gidiş yönündeyken kuzeye. Kapalıdan ilk basış ana ekrandaki
  * gibi takibi AÇAR — ama sürüşte "konumuma dön" demek gidiş yönüne dönmektir.
