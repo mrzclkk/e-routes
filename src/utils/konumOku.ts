@@ -6,6 +6,8 @@
  * animasyonuyla AYNI (`NavScreen` → `animateCamera({ duration: 400 })`): ok
  * önde gidip kamera yetişmesin, ikisi birlikte ilerlesin.
  */
+import type { SurusTakibi } from '@/utils/surusKamerasi';
+
 export const OK_ANIMASYON_MS = 400;
 
 export type OkDurumu = { latitude: number; longitude: number; yon: number };
@@ -37,4 +39,27 @@ export function okuAra(baslangic: OkDurumu, hedef: OkDurumu, t: number): OkDurum
 /** İki durum aynı mı — aynıysa animasyon boşuna kare üretmesin. */
 export function okAyni(a: OkDurumu, b: OkDurumu): boolean {
   return a.latitude === b.latitude && a.longitude === b.longitude && a.yon === b.yon;
+}
+
+/**
+ * Okun EKRANA göre dönüşü (derece, saat yönünde; 0 = ekranda yukarı).
+ *
+ * Ok `flat` DEĞİL, ekrana dönük (billboard) çiziliyor: Android'de `flat` +
+ * `rotation` harita gidiş yönüne dönükken ok yukarı bakmıyor, ekrana göre dönmüş
+ * kalıyordu (yönü 90° olan araçta ok sağa bakıyordu; iOS'ta doğruydu). Billboard'ta
+ * `rotation` iki platformda da ekrana göredir; dönüşü burada kendimiz hesaplıyoruz:
+ *
+ * - `heading`: harita gidiş yönüne döndürülüyor, ok hep yukarı (0).
+ * - `follow`: harita kuzeye kilitli, ok gidiş yönüne döner.
+ * - `none`: takip kapalı, kamera olduğu yerde; ok = gidiş yönü − kamera yönü.
+ *   Kamera yönü bilinmiyorsa (henüz ölçülmedi) harita kuzeye dönük sayılır.
+ */
+export function okEkranYonu(
+  kip: SurusTakibi,
+  gidisYonu: number,
+  kameraYonu: number | undefined,
+): number {
+  if (kip === 'heading') return 0;
+  const fark = kip === 'follow' ? gidisYonu : gidisYonu - (kameraYonu ?? 0);
+  return ((fark % 360) + 360) % 360;
 }
