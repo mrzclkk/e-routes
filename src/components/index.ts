@@ -63,5 +63,6 @@ export { SheetHeaderIndexContext } from '@/components/sheetHeaderContext';
 export { default as ClusterMarker } from '@/components/ClusterMarker';
 export { default as HaritaPerdesi, useHaritaYuklendi } from '@/components/HaritaPerdesi';
 export { default as HaritaPini } from '@/components/HaritaPini';
+export { default as KonumOku } from '@/components/KonumOku';
 export { default as StationMarker } from '@/components/StationMarker';
 export { default as RouteLabelMarker } from '@/components/RouteLabelMarker';
