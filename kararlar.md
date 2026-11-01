@@ -6974,3 +6974,48 @@ dolu, `react-native-maps` yaması uygulanmış. Not: `android:aab` `android/` kl
 **Sonraki Play yüklemesi `versionCode 4` olmalı** (3 yüklendi sayılmasa bile aynı numarayı iki paket taşımasın). Kapalı testte sürüm olarak
 `3 (1.1.2)` seçilmeli, `2 (1.1.1)` değil. **Denenmedi:** `.aab`'nin Play'den kurulumu, telefonda harita/giriş/hesap silme, Play inceleme sonucu.
 Ortak dosya `app.config.ts` ve `kararlar.md` bu işte değişti (Selim'e haber verilmeli).
+
+## 2026-11-01 — Android 1.1.2 (4) Alpha kapalı teste incelemeye gönderildi; sürümde açılış doğrulandı (Mirza, kullanıcı istedi)
+
+**Play Console'un gerçek durumu (Chrome'dan okundu, 1 Kasım):** önceki kayıtlardaki "Alpha'da yayınlanmış sürüm yok, test
+kullanıcısı yok" **eskiydi**. Kapalı test – **Alpha** kanalı **Etkin** (1 ülke/bölge); kanalda `2 (1.1.1)` **30 Ekim 11:35'te**
+"belirli test kullanıcıları tarafından kullanılabilir" olarak kullanıma sunulmuş; panelde **2 test kullanıcısı kayıtlı** (üretim
+için 12 gerekiyor). Dahili test: `2 (1.1.1)`, 18 Ekim. Üretim: etkin değil, "üretim erişimi" başvurusu 12 kullanıcı × 14 gün
+bekliyor. Herkese açık Play sayfası 404; `eroute.tr/indir` Android'i "kapalı testte" diye `/android-test` formuna yönlendiriyor.
+
+**Gönderilen sürüm:** `app.config.ts` `versionCode 3 → 4` (commit `9dab64c`, dal `mirza/android-kapali-test`, **`main`'e alınmadı**).
+`npm run android:aab` `BUILD SUCCESSFUL` 2 dk 47 sn, 67 MB; `jarsigner`: jar verified, `CN=Mirza Celik, OU=E-Route`, SHA-1
+`9A:6F:33:0F:AD:3B:FD:EC:7A:99:33:58:81:FC:44:7E:33:50:AA:AE` (yükleme anahtarı); `build.gradle` `versionCode 4` / `versionName "1.1.2"`;
+manifestte Maps anahtarı var. Dört kapı temiz: typecheck, lint (0 hata, 1 uyarı git dışı dosyada), format:check, 689 test.
+Play'de: API 24+, hedef SDK 36; tek uyarı R8 eşleme (kod gösterme) dosyası yok — engelleyici değil; `2 (1.1.1)` yeni sürüme **dahil
+edilmedi**; sürüm adı `4 (1.1.2)`; tr-TR sürüm notu 483 karakter. Yayın özeti → "1 değişikliği incelemeye gönder" kullanıcı onayıyla
+basıldı; Play "incelemeler genellikle 7 gün içinde, uzayabilir" dedi, ekranda "İncelenmekte olan değişiklikler" ve ön kontroller
+(en fazla 14 dk) görüldü. **Yönetilen yayınlama kapalı:** onaylanınca sürüm Alpha'da kendiliğinden yayına çıkar. **İnceleme sonucu
+bilinmiyor.** Bu, 30 Ekim kaydındaki "kapalı testte `3 (1.1.2)` seçilmeli" ifadesinin yerini alır (yüklenen sürüm `4`).
+
+**Yükleme tuzağı:** Chrome aracı tek mesajda en fazla 10 MB taşıyor (`.aab` ~67 MB) — dosyayı kullanıcı Finder'dan sürükledi, kalanı
+(sürüm adı, not, önizleme, kaydet, gönder) Chrome'dan yapıldı. Geçici yerel sunucu + sayfada `fetch` yolu da takıldı (Chrome'un yerel
+ağ izni bekliyor gibiydi, istek tamamlanmadı); tekrar denenmemeli.
+
+**Sürümde açılış doğrulaması (emülatör `Pixel_9_API_36`, release APK):** `./gradlew assembleRelease` ile aynı projeden universal APK
+(aynı yükleme anahtarıyla imzalı), emülatördeki `1.1.1 (2)` üzerine `adb install -r` (aynı imza, oturum korundu). Açılışta **harita
+çiziliyor** ve **"Yakındaki İstasyonlar" listesi açık** geliyor (panel `INITIAL_SHEET` → `medium`): solarşarj 1,1 km, TEDY 1,2 km,
+Charge Mahal 1,3 km. İkinci soğuk açılış: 3. sn logo, 6. sn harita + liste. İzin yokken açılış → "Konum izni gerekli" → sistem
+penceresi → izin sonrası ~2 sn içinde liste. Emülatörün ilk (boot sonrası) açılışı yavaş: ~15 sn "Konum kontrol ediliyor…", en geç ~23 sn
+liste. **Denenmedi:** sıfırdan yeni hesapla ilk giriş, son bilinen konumu olmayan gerçek telefon (GPS-only ilk sabit), Play'in kendi
+imzasıyla dağıtılan kurulum. "İlk girişte yakındaki liste gözükmüyor" bildirimi **yeniden üretilemedi**; belirti hangisiyse (izin satırı /
+"Konumun bekleniyor…" / "Bağlantı bekleniyor…" / boş panel) kök neden değişir (N16 ile aynı aile).
+
+**iOS ile fark:** iOS `1.1.2 (9)` `main` `7520107`'den arşivlenmişti; Android paketi ondan **11 commit / 75 dosya** (`src/`) yeni (koyu
+tema, sürüşte 3B bina kapatma, FlashList geçişi, expo 57.0.30 hizalaması) — sürüm adı aynı, içerik aynı değil. iOS'u eşitlemek
+`buildNumber '10'` + yeniden arşiv ister; **yapılmadı** (Apple hesabı).
+
+**Tester grubu:** rehber [`docs/android-kapali-test-rehberi.md`](docs/android-kapali-test-rehberi.md) (Google Grubu yolu, sıra, davet
+metni). Grup **kurulmadı**; kapalı test sayacı için 12 kullanıcı opt-in olmalı, şu an 2.
+
+**Emülatör tuzağı:** `adb shell am force-stop com.google.android.gms` emülatör ağını/DNS'ini bozdu (Wi-Fi `!`, ad çözmüyor; uçak modu
+döngüsü düzeltmedi, emülatör yeniden başlayınca geçti) — konum önbelleğini silmek için **kullanma**. Emülatörü `-dns-server 8.8.8.8`
+ile açınca ağ sorunsuz. Ortak dosyalar `app.config.ts` ve `kararlar.md` bu işte değişti (Selim'e haber verilmeli).
+
+**Sırada:** inceleme sonucu → Alpha'daki 2 kullanıcıya 1.1.2 (4); Google Grubu + 12 kullanıcı → 14 gün → üretim başvurusu;
+`mirza/android-kapali-test` → `main`; iOS build 10.
