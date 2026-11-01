@@ -36,6 +36,7 @@ import {
   useHaritaYuklendi,
   Icon,
   IconCircle,
+  KonumOku,
   ListRow,
   ListSection,
   LoadingOverlay,
@@ -72,7 +73,7 @@ import { formatDuration, formatDetourLabel } from '@/types';
 import type { NavWaypoint, RootStackParamList } from '@/navigation/types';
 import type { ConnectorType, Coords, MapItem, Route, RouteStation, Station } from '@/types';
 import { distanceMeters, formatDistance } from '@/utils/geo';
-import { geceMi } from '@/utils/gunes';
+import { konumBaglantisi } from '@/utils/konumBaglantisi';
 import {
   remainingWaypoints,
   routeMetrics,
@@ -85,6 +86,7 @@ import {
   SURUS_ZOOM,
   sonrakiSurusTakibi,
   surusKamerasi,
+  takipDonmeli,
   type SurusTakibi,
 } from '@/utils/surusKamerasi';
 import { haritaCamiKoyu } from '@/utils/haritaCami';
@@ -273,13 +275,6 @@ function NavRehber({
   // Konum tuşunun kipi (ana ekrandaki `TrackingMode` ile aynı üç durum, bkz.
   // `@/utils/surusKamerasi`). Sürüş gidiş yönüne dönük takiple başlar.
   const [takip, setTakip] = useState<SurusTakibi>('heading');
-  // Gece mi: saat render'da OKUNMAZ (saf değil) — tembel başlangıç + aralıkla
-  // tazeleme. Gün doğumu/batımı dakikalarca yaklaşmaz, 5 dk fazlasıyla sık.
-  const [simdiMs, setSimdiMs] = useState(() => Date.now());
-  useEffect(() => {
-    const id = setInterval(() => setSimdiMs(Date.now()), 5 * 60_000);
-    return () => clearInterval(id);
-  }, []);
   const [konumBekleme, setKonumBekleme] = useState(false);
   // Görünür harita çerçevesi + kameranın GERÇEK zoom'u — yalnız istasyon pinlerini
   // gruplamak için. Zoom ayrı okunuyor çünkü sürüş kamerası eğimli (45°) ve yön
@@ -334,14 +329,11 @@ function NavRehber({
   const mapRef = useRef<MapView>(null);
   const sheetRef = useRef<BottomSheet>(null);
 
-  // Sabit saat eşiği yerine güneşin gerçek konumu: Türkiye'de batış yazın
-  // ~20:30, kışın ~16:45 — arada dört saat var (bkz. `@/utils/gunes`).
-  // Konum yoksa rotanın başlangıcı yeterince yakın bir tahmin.
-  const gece = useMemo(
-    // Koyu tema seçiliyse her zaman gece görünümü; açıkta güneşe göre.
-    () => koyuTema || geceMi(new Date(simdiMs), guide.coords ?? route.points[0]),
-    [koyuTema, simdiMs, guide.coords, route.points],
-  );
+  // Koyu görünüm YALNIZ kullanıcı koyu temayı seçtiyse (Tercihler → Görünüm).
+  // Eskiden açık temada da güneş batınca sürüş ekranı kendiliğinden koyuya geçiyordu;
+  // kullanıcı açık temayı seçtiyse açık kalsın istedi (2026-11-01). Değişken adı
+  // `gece` kaldı: kartlar, liste, harita stili ve cam hep bu bayrağa bakıyor.
+  const gece = koyuTema;
   // Haritanın üstünde yüzen cam (geri tuşu, kontrol kapsülü): gece VEYA uydu/hibrit
   // harita seçiliyse koyu cam + açık ikon. Uyduda görüntü kestirilemez, koyu bölgede
   // açık cam üstündeki koyu ikon kayboluyordu (`haritaCamiKoyu`). Kartlar/liste
@@ -406,6 +398,43 @@ function NavRehber({
   useEffect(() => {
     ilerlemeRef.current = guide.progressMeters;
   }, [guide.progressMeters]);
+
+  // Kullanıcı haritayı kaydırınca takip durur (`takip === 'none'`). Harita
+  // `TAKIP_DONUS_MS` boyunca dokunulmazsa takip kaldığı kipten devam eder ve
+  // kamera canlı konuma döner. Önceden takip yalnız konum tuşuyla geri geliyordu:
+  // konum ekrandan çıkınca kamera onu göstermiyordu (kullanıcı bildirdi).
+  // `devamKipiRef`: takip durmadan önceki kip; `sonEtkilesimRef`: haritaya en son
+  // dokunulma anı; `yonRef`: güncel gidiş yönü (zamanlayıcı bayat değer okumasın).
+  // Üçü de yalnız olay işleyicisinde/zamanlayıcıda okunur, render'da değil.
+  const devamKipiRef = useRef<Exclude<SurusTakibi, 'none'>>('heading');
+  const sonEtkilesimRef = useRef(0);
+  const yonRef = useRef(guide.heading);
+  useEffect(() => {
+    yonRef.current = guide.heading;
+  }, [guide.heading]);
+
+  /** Takibi bırakır (elle kaydırma) ve geri dönüş sayacını yeniden başlatır. */
+  const takibiBirak = useCallback(() => {
+    sonEtkilesimRef.current = Date.now();
+    if (takip === 'none') return;
+    devamKipiRef.current = takip;
+    setTakip('none');
+  }, [takip]);
+
+  useEffect(() => {
+    if (takip !== 'none') return;
+    const id = setInterval(() => {
+      if (!takipDonmeli(sonEtkilesimRef.current, Date.now())) return;
+      const kip = devamKipiRef.current;
+      setTakip(kip);
+      // Takip effect'i kipe bağlı değil (aşağıda): dönüşü burada TEK `animateCamera`
+      // çağrısıyla yapıyoruz, bir sonraki konum okumasını beklemeden.
+      mapRef.current?.animateCamera(surusKamerasi(kip, konumRef.current, yonRef.current), {
+        duration: 600,
+      });
+    }, 1000);
+    return () => clearInterval(id);
+  }, [takip]);
 
   // Takip açıkken (`heading` ya da `follow`) kamerayı her konum ya da yön
   // değişiminde TEK `animateCamera` çağrısıyla taşı: merkez + yön + eğim + zoom
@@ -689,13 +718,30 @@ function NavRehber({
    * tuşu takibi geri açar. Takip açık kalsaydı sonraki konum okuması kamerayı
    * `SURUS_ZOOM`'a geri çekip rozeti yeniden kapatırdı.
    */
-  const rozetiAc = useCallback((oge: Extract<MapItem, { kind: 'cluster' }>) => {
-    setTakip('none');
-    mapRef.current?.animateCamera(
-      { center: oge.coords, zoom: oge.expansionZoom + 0.5 },
-      { duration: 500 },
-    );
-  }, []);
+  const rozetiAc = useCallback(
+    (oge: Extract<MapItem, { kind: 'cluster' }>) => {
+      takibiBirak();
+      mapRef.current?.animateCamera(
+        { center: oge.coords, zoom: oge.expansionZoom + 0.5 },
+        { duration: 500 },
+      );
+    },
+    [takibiBirak],
+  );
+
+  /**
+   * Kamera hareketi bitince çerçeveyi güncelle. `isGesture` (yalnız Google
+   * Haritalar'da var — iki platformda da onu kullanıyoruz) hareketin
+   * KULLANICIDAN geldiğini söylüyor: yakınlaştırma/döndürme de geri dönüş
+   * sayacını sıfırlasın, kullanıcı haritaya bakarken kamera çekilmesin.
+   */
+  const haritaHareketiBitti = useCallback(
+    (region: Region, ayrinti: { isGesture?: boolean }) => {
+      if (ayrinti.isGesture) sonEtkilesimRef.current = Date.now();
+      cerceveBitti(region);
+    },
+    [cerceveBitti],
+  );
 
   /**
    * Rota çizgisi geçilen/kalan diye ikiye bölünüyor — RouteLayer'ın (Home
@@ -721,6 +767,12 @@ function NavRehber({
       kalan: yumusatPolyline(rotaBolumleri.kalan),
     }),
     [rotaBolumleri],
+  );
+  // Rotaya henüz oturmamış ya da rotadan çıkmış sürücünün konumu ile rotanın devam
+  // ettiği nokta arasındaki kesikli bağlantı (ok ile rota başlangıcı arasındaki boşluk).
+  const baglanti = useMemo(
+    () => konumBaglantisi(guide.phase, guide.coords, guide.snapped),
+    [guide.phase, guide.coords, guide.snapped],
   );
 
   /**
@@ -855,7 +907,9 @@ function NavRehber({
           zoom: SURUS_ZOOM,
         }}
         mapPadding={{ top: 0, bottom: kapaliYukseklik, left: 0, right: 0 }}
-        showsUserLocation
+        // Google'ın mavi noktası yok: canlı konum aşağıdaki `KonumOku` ile gidiş
+        // yönünü gösteren ok olarak çiziliyor (Google Haritalar'daki gibi).
+        showsUserLocation={false}
         showsMyLocationButton={false}
         // Yerel pusula gizli (Android fark listesi N4, ana ekranla aynı): üst
         // güvenli alanı bilmediği için Android'de durum çubuğundaki saatin
@@ -866,8 +920,8 @@ function NavRehber({
         // şeridiyle çakışıyor ya da sürüş kamerasının merkezini kaydırıyordu.
         showsCompass={false}
         toolbarEnabled={false}
-        onPanDrag={() => setTakip('none')}
-        onRegionChangeComplete={cerceveBitti}
+        onPanDrag={takibiBirak}
+        onRegionChangeComplete={haritaHareketiBitti}
         onMapLoaded={harita.onMapLoaded}
       >
         {/* `canliRota`: durak eklenmediyse `route` ile aynı referans, eklendiyse
@@ -885,6 +939,18 @@ function NavRehber({
             coordinates={yumusakBolumler.kalan}
             strokeColor={colors.brand}
             strokeWidth={6}
+          />
+        ) : null}
+        {/* Konumdan rotaya kesikli (yuvarlak noktalı) bağlantı: OSRM rotayı en yakın
+            sürülebilir yola oturtuyor, sürücü yolda olmayabilir — çizgi olmadan ok ile
+            rota arasında açıklanamayan bir boşluk kalıyordu. */}
+        {baglanti ? (
+          <Polyline
+            coordinates={baglanti}
+            strokeColor={colors.brand}
+            strokeWidth={4}
+            lineCap="round"
+            lineDashPattern={[8, 7]}
           />
         ) : null}
 
@@ -921,6 +987,13 @@ function NavRehber({
         >
           <RouteEndPin />
         </HaritaPini>
+
+        {/* Canlı konum oku. Kameranın baktığı noktada durur (`kameraHedefi`: rotada
+            rotaya oturmuş nokta, rotadan çıkınca gerçek okuma) — takip açıkken ok
+            hep ekranın ortasında kalır, konum kadrajdan çıkamaz. Rota çiziminin
+            titremeden kalması için de aynı noktayı kullanıyor. İlk sabit gelene
+            kadar çizilmez. */}
+        {konumHazir ? <KonumOku konum={kameraHedefi} yon={guide.heading} /> : null}
       </MapView>
       <HaritaPerdesi gorunur={gece && !harita.yuklendi} />
 
