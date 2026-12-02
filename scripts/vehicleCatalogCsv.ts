@@ -1,48 +1,58 @@
 /**
- * Araç özellik verisi (G-22 – G-26) — CSV okuma ve doğrulama kuralları.
+ * Araç kataloğu kaynak tablosu (V12 / G4; görev PDF'inde G-22 – G-26) —
+ * CSV okuma ve doğrulama kuralları.
  *
- * Tek kaynak dosya `data/arac-ozellikleri.csv`. Her değer alanının yanında
- * kendi kaynak adresi (`*_kaynak`) var, çünkü bir satırın değerleri farklı
- * belgelerden gelebiliyor (batarya katalogdan, tüketim yakıt ekonomisi
- * etiketinden, net batarya kullanım kılavuzundan…). T-4: "her dolu alanın
- * nereden alındığı görülebilmeli".
+ * Tek kaynak dosya `scripts/data/vehicleCatalog.csv`. Sütun adları
+ * `docs/esma-gorevleri-2026-10-08.md` → G3/G4 ve hedef şemadaki
+ * `vehicle_catalog` alanlarıyla aynı; Firestore `vehicleCatalog`, statik
+ * yedek (`src/data/vehicleCatalog.ts`) ve yeni veri tabanı ileride bu
+ * dosyadan üretilecek.
+ *
+ * Belgeden iki bilinçli sapma (gerekçe: `docs/arac-verisi-kaynaklari.md` §5):
+ *   - Kaynak satır başına tek `source` değil, her değerin yanında
+ *     (`…Source`): bir satırın değerleri farklı belgelerden gelebiliyor.
+ *   - `dcChargeMinutes10to80` yerine süre + aralık
+ *     (`dcChargeMinutes`, `dcChargeFromPercent`, `dcChargeToPercent`):
+ *     üretici hangi aralığı veriyorsa o saklanır, başka aralığa çevrilmez.
  *
  * Bu dosya düz TS: Expo/`@/` alias yok, bağımlılık yok — hem komut satırında
- * (`npm run arac-dogrula`, tsx) hem Vitest'te çalışsın. Komut satırı kısmı
- * `aracVerisiDogrula.ts` içinde.
+ * (`npm run validate-vehicle-catalog`, tsx) hem Vitest'te çalışsın. Komut
+ * satırı kısmı `validateVehicleCatalog.ts` içinde.
  */
 
 /** CSV başlığı — sütun sırası da bu. Değiştirirsen `docs/arac-verisi-kaynaklari.md`'yi de güncelle. */
 export const SUTUNLAR = [
   'id',
-  'marka',
+  'make',
   'model',
-  'varyant',
-  'arac_turu',
-  'model_yili',
-  'brut_batarya_kwh',
-  'brut_batarya_kaynak',
-  'net_batarya_kwh',
-  'net_batarya_kaynak',
-  'tuketim_kwh_100km',
-  'tuketim_kaynak',
-  'menzil_km',
-  'menzil_kaynak',
-  'dc_guc_kw',
-  'dc_guc_kaynak',
-  'ac_guc_kw',
-  'ac_guc_kaynak',
-  'soketler',
-  'soketler_kaynak',
-  'dc_sarj_suresi_dk',
-  'dc_sarj_baslangic_yuzde',
-  'dc_sarj_bitis_yuzde',
-  'dc_sarj_kaynak',
-  'sarj_egrisi',
-  'sarj_egrisi_kaynak',
-  'kontrol_tarihi',
-  'durum',
-  'notlar',
+  'variant',
+  'vehicleType',
+  'modelYearFrom',
+  'modelYearTo',
+  'batteryCapacityKwh',
+  'batteryCapacityKwhSource',
+  'usableBatteryKwh',
+  'usableBatteryKwhSource',
+  'consumptionKwhPer100km',
+  'consumptionKwhPer100kmSource',
+  'wltpRangeKm',
+  'wltpRangeKmSource',
+  'maxChargePowerKw',
+  'maxChargePowerKwSource',
+  'maxAcPowerKw',
+  'maxAcPowerKwSource',
+  'connectorTypes',
+  'connectorTypesSource',
+  'dcChargeMinutes',
+  'dcChargeFromPercent',
+  'dcChargeToPercent',
+  'dcChargeSource',
+  'chargeCurve',
+  'chargeCurveSource',
+  'checkedAt',
+  'checkedBy',
+  'status',
+  'notes',
 ] as const;
 
 export type Sutun = (typeof SUTUNLAR)[number];
@@ -51,29 +61,31 @@ export type Satir = Record<Sutun, string>;
 /** Her satırda boş olamayan alanlar. Değer alanları boş kalabilir: kaynağı yoksa boş kalmalı (G-23). */
 export const ZORUNLU: readonly Sutun[] = [
   'id',
-  'marka',
+  'make',
   'model',
-  'varyant',
-  'arac_turu',
-  'kontrol_tarihi',
-  'durum',
+  'variant',
+  'vehicleType',
+  'checkedAt',
+  'checkedBy',
+  'status',
 ];
 
 /** Değer alanı → o değerin kaynak adresi sütunu. */
 export const KAYNAK_SUTUNU: Partial<Record<Sutun, Sutun>> = {
-  brut_batarya_kwh: 'brut_batarya_kaynak',
-  net_batarya_kwh: 'net_batarya_kaynak',
-  tuketim_kwh_100km: 'tuketim_kaynak',
-  menzil_km: 'menzil_kaynak',
-  dc_guc_kw: 'dc_guc_kaynak',
-  ac_guc_kw: 'ac_guc_kaynak',
-  soketler: 'soketler_kaynak',
-  dc_sarj_suresi_dk: 'dc_sarj_kaynak',
-  sarj_egrisi: 'sarj_egrisi_kaynak',
+  batteryCapacityKwh: 'batteryCapacityKwhSource',
+  usableBatteryKwh: 'usableBatteryKwhSource',
+  consumptionKwhPer100km: 'consumptionKwhPer100kmSource',
+  wltpRangeKm: 'wltpRangeKmSource',
+  maxChargePowerKw: 'maxChargePowerKwSource',
+  maxAcPowerKw: 'maxAcPowerKwSource',
+  connectorTypes: 'connectorTypesSource',
+  dcChargeMinutes: 'dcChargeSource',
+  chargeCurve: 'chargeCurveSource',
 };
 
 export const ARAC_TURLERI = ['binek', 'hafif_ticari'] as const;
-export const DURUMLAR = ['dogrulandi', 'supheli'] as const;
+/** Belgedeki (G4) durumlar. Veri tabanına yalnızca `doğrulandı` girer. */
+export const DURUMLAR = ['taslak', 'doğrulandı', 'şüpheli'] as const;
 
 /** Uygulamanın soket adlarıyla aynı (`src/types/vehicle.ts` → `CONNECTOR_TYPES`). */
 export const SOKETLER = ['Type 1', 'Type 2', 'CCS2', 'CHAdeMO', 'Tesla'] as const;
@@ -115,6 +127,26 @@ export interface OkunanSatir {
   /** Dosyadaki satır numarası (başlık = 1). */
   satirNo: number;
   degerler: Satir;
+}
+
+// ---------------------------------------------------------------- kimlik
+
+/**
+ * Firestore `vehicleCatalog` belge kimliği — `scripts/seedVehicleCatalog.ts`
+ * → `belgeKimligi` ile birebir aynı kural. CSV'deki `id` bununla aynı
+ * olmalı ki CSV'den üretilen katalog mevcut belgelerle eşleşsin.
+ */
+export function katalogKimligi(make: string, model: string): string {
+  return `${make} ${model}`
+    .toLocaleLowerCase('tr')
+    .replace(/ı/g, 'i')
+    .replace(/ş/g, 's')
+    .replace(/ğ/g, 'g')
+    .replace(/ü/g, 'u')
+    .replace(/ö/g, 'o')
+    .replace(/ç/g, 'c')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
 }
 
 // ---------------------------------------------------------------- CSV
@@ -194,6 +226,17 @@ export function csvAyristir(metin: string): { satirNo: number; alanlar: string[]
   return kayitlar;
 }
 
+/** Bir değeri CSV alanı olarak yazar (gerekiyorsa çift tırnakla). */
+export function csvAlani(deger: string): string {
+  return /[",\r\n]/.test(deger) ? `"${deger.replace(/"/g, '""')}"` : deger;
+}
+
+/** Satırları başlıkla birlikte CSV metnine çevirir (`aracCsvOku`'nun tersi). */
+export function aracCsvYaz(satirlar: Satir[]): string {
+  const govde = satirlar.map((s) => SUTUNLAR.map((c) => csvAlani(s[c])).join(','));
+  return [SUTUNLAR.join(','), ...govde].join('\n') + '\n';
+}
+
 /**
  * CSV metnini satırlara çevirir. Başlık `SUTUNLAR` ile birebir aynı değilse
  * ya da bir satırda sütun sayısı tutmuyorsa bulgu üretir (satırı atlar).
@@ -221,7 +264,7 @@ export function aracCsvOku(metin: string): { satirlar: OkunanSatir[]; bulgular: 
         1,
         '',
         'başlık',
-        `Başlık şablonla uyuşmuyor (${parcalar.join('; ')}). Başlığı scripts/aracVerisi.ts → SUTUNLAR ile aynı yap.`,
+        `Başlık şablonla uyuşmuyor (${parcalar.join('; ')}). Başlığı scripts/vehicleCatalogCsv.ts → SUTUNLAR ile aynı yap.`,
       ),
     );
     return { satirlar: [], bulgular };
@@ -283,11 +326,11 @@ function adresMi(deger: string): boolean {
   return /^https?:\/\/\S+$/.test(deger);
 }
 
-/** "10:150;20:180;80:60" → [{yuzde, kw}] ya da hata mesajı. */
-export function egriOku(deger: string): { yuzde: number; kw: number }[] | string {
+/** "10:150;20:180;80:60" → [{soc, kw}] ya da hata mesajı. */
+export function egriOku(deger: string): { soc: number; kw: number }[] | string {
   const noktalar = deger.split(';').map((p) => p.trim());
   if (noktalar.length < 2) return 'En az iki nokta olmalı ("10:150;80:60" biçiminde).';
-  const sonuc: { yuzde: number; kw: number }[] = [];
+  const sonuc: { soc: number; kw: number }[] = [];
   for (const nokta of noktalar) {
     const [y, k, ...fazla] = nokta.split(':').map((x) => x.trim());
     if (fazla.length > 0 || y === undefined || k === undefined) {
@@ -296,17 +339,17 @@ export function egriOku(deger: string): { yuzde: number; kw: number }[] | string
     if (!SAYI_DESENI.test(y) || !SAYI_DESENI.test(k)) {
       return `"${nokta}" sayı değil (ondalık ayracı nokta olmalı).`;
     }
-    const yuzde = Number(y);
+    const soc = Number(y);
     const kw = Number(k);
-    if (yuzde < 0 || yuzde > 100) return `"${nokta}": yüzde 0–100 arasında olmalı.`;
+    if (soc < 0 || soc > 100) return `"${nokta}": yüzde 0–100 arasında olmalı.`;
     if (kw < 0 || kw > ARALIKLAR.dc_guc_kw.max) {
       return `"${nokta}": güç 0–${ARALIKLAR.dc_guc_kw.max} kW arasında olmalı.`;
     }
     const onceki = sonuc[sonuc.length - 1];
-    if (onceki && yuzde <= onceki.yuzde) {
-      return `Yüzdeler artan sırada olmalı ("${onceki.yuzde}" sonrası "${yuzde}" geldi).`;
+    if (onceki && soc <= onceki.soc) {
+      return `Yüzdeler artan sırada olmalı ("${onceki.soc}" sonrası "${soc}" geldi).`;
     }
-    sonuc.push({ yuzde, kw });
+    sonuc.push({ soc, kw });
   }
   return sonuc;
 }
@@ -333,17 +376,24 @@ export function aracSatirlariniDogrula(satirlar: OkunanSatir[], bugun: Date): Bu
       if (d[alan] === '') h(alan, 'Zorunlu alan boş.');
     }
 
-    if (id !== '' && !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(id)) {
-      h('id', 'Yalnızca küçük harf, rakam ve tire olmalı (ör. "togg-t10x-v1-rwd-uzun-menzil").');
+    // Kimlik: Firestore belge kimliğiyle aynı kural
+    if (id !== '' && d.make !== '' && d.model !== '') {
+      const beklenen = katalogKimligi(d.make, d.model);
+      if (id !== beklenen) {
+        h(
+          'id',
+          `"${beklenen}" olmalı (make + model'den türetilir, Firestore vehicleCatalog belge kimliğiyle aynı).`,
+        );
+      }
     }
-    if (d.arac_turu !== '' && !(ARAC_TURLERI as readonly string[]).includes(d.arac_turu)) {
-      h('arac_turu', `"${d.arac_turu}" geçersiz; ${ARAC_TURLERI.join(' ya da ')} olmalı.`);
+    if (d.vehicleType !== '' && !(ARAC_TURLERI as readonly string[]).includes(d.vehicleType)) {
+      h('vehicleType', `"${d.vehicleType}" geçersiz; ${ARAC_TURLERI.join(' ya da ')} olmalı.`);
     }
-    if (d.durum !== '' && !(DURUMLAR as readonly string[]).includes(d.durum)) {
-      h('durum', `"${d.durum}" geçersiz; ${DURUMLAR.join(' ya da ')} olmalı.`);
+    if (d.status !== '' && !(DURUMLAR as readonly string[]).includes(d.status)) {
+      h('status', `"${d.status}" geçersiz; ${DURUMLAR.join(', ')} olmalı.`);
     }
-    if (d.durum === 'supheli' && d.notlar === '') {
-      h('notlar', 'Şüpheli satırda neden şüpheli olduğu notlara yazılmalı.');
+    if (d.status === 'şüpheli' && d.notes === '') {
+      h('notes', 'Şüpheli satırda neden şüpheli olduğu notlara yazılmalı.');
     }
 
     // Yinelenen satır
@@ -352,35 +402,45 @@ export function aracSatirlariniDogrula(satirlar: OkunanSatir[], bugun: Date): Bu
       if (onceki !== undefined) h('id', `Aynı id satır ${onceki}'de de var.`);
       else idler.set(id, satirNo);
     }
-    if (d.marka && d.model && d.varyant) {
-      const anahtar = [d.marka, d.model, d.varyant, d.model_yili].map(sadelestir).join('|');
+    if (d.make && d.model && d.variant) {
+      const anahtar = [d.make, d.model, d.variant, d.modelYearFrom].map(sadelestir).join('|');
       const onceki = anahtarlar.get(anahtar);
       if (onceki !== undefined) {
-        h('varyant', `Aynı marka + model + varyant + model yılı satır ${onceki}'de de var.`);
+        h('variant', `Aynı make + model + variant + modelYearFrom satır ${onceki}'de de var.`);
       } else {
         anahtarlar.set(anahtar, satirNo);
       }
     }
 
-    // Model yılı
-    if (d.model_yili !== '') {
-      const yil = sayiOku(d.model_yili);
-      if (yil === undefined || yil === null || !Number.isInteger(yil)) {
-        h('model_yili', 'Tam sayı bir yıl olmalı (ör. 2025).');
-      } else if (yil < ARALIKLAR.model_yili_en_eski || yil > enYeniYil) {
-        h('model_yili', `${ARALIKLAR.model_yili_en_eski}–${enYeniYil} arasında olmalı.`);
+    // Model yılları
+    const yil = (alan: 'modelYearFrom' | 'modelYearTo') => {
+      if (d[alan] === '') return null;
+      const v = sayiOku(d[alan]);
+      if (v === undefined || v === null || !Number.isInteger(v)) {
+        h(alan, 'Tam sayı bir yıl olmalı (ör. 2025).');
+        return null;
       }
+      if (v < ARALIKLAR.model_yili_en_eski || v > enYeniYil) {
+        h(alan, `${ARALIKLAR.model_yili_en_eski}–${enYeniYil} arasında olmalı.`);
+        return null;
+      }
+      return v;
+    };
+    const yilBas = yil('modelYearFrom');
+    const yilSon = yil('modelYearTo');
+    if (yilBas !== null && yilSon !== null && yilSon < yilBas) {
+      h('modelYearTo', `Bitiş yılı (${yilSon}) başlangıçtan (${yilBas}) önce olamaz.`);
     }
 
     // Kontrol tarihi
-    if (d.kontrol_tarihi !== '') {
-      const tarih = tarihOku(d.kontrol_tarihi);
+    if (d.checkedAt !== '') {
+      const tarih = tarihOku(d.checkedAt);
       if (!tarih) {
-        h('kontrol_tarihi', 'Tarih YYYY-AA-GG biçiminde olmalı (ör. 2026-10-16).');
+        h('checkedAt', 'Tarih YYYY-AA-GG biçiminde olmalı (ör. 2026-10-16).');
       } else if (tarih > bugun) {
-        h('kontrol_tarihi', 'Kontrol tarihi gelecekte olamaz.');
+        h('checkedAt', 'Kontrol tarihi gelecekte olamaz.');
       } else if (tarih < yasSiniri) {
-        u('kontrol_tarihi', `${KONTROL_YASI_AY} aydan eski; kaynağı yeniden kontrol et.`);
+        u('checkedAt', `${KONTROL_YASI_AY} aydan eski; kaynağı yeniden kontrol et.`);
       }
     }
 
@@ -399,11 +459,11 @@ export function aracSatirlariniDogrula(satirlar: OkunanSatir[], bugun: Date): Bu
       }
     }
     if (
-      d.dc_sarj_kaynak !== '' &&
-      d.dc_sarj_suresi_dk === '' &&
-      (d.dc_sarj_baslangic_yuzde !== '' || d.dc_sarj_bitis_yuzde !== '')
+      d.dcChargeSource !== '' &&
+      d.dcChargeMinutes === '' &&
+      (d.dcChargeFromPercent !== '' || d.dcChargeToPercent !== '')
     ) {
-      h('dc_sarj_suresi_dk', 'Şarj aralığı var ama süre boş.');
+      h('dcChargeMinutes', 'Şarj aralığı var ama süre boş.');
     }
 
     // Sayılar ve aralıklar
@@ -418,55 +478,56 @@ export function aracSatirlariniDogrula(satirlar: OkunanSatir[], bugun: Date): Bu
       }
       return v;
     };
-    const brut = sayi('brut_batarya_kwh', ARALIKLAR.batarya_kwh, ' kWh');
-    const net = sayi('net_batarya_kwh', ARALIKLAR.batarya_kwh, ' kWh');
-    const tuketim = sayi('tuketim_kwh_100km', ARALIKLAR.tuketim_kwh_100km, ' kWh/100 km');
-    const menzil = sayi('menzil_km', ARALIKLAR.menzil_km, ' km');
-    const dc = sayi('dc_guc_kw', ARALIKLAR.dc_guc_kw, ' kW');
-    const acHam = sayiOku(d.ac_guc_kw);
+    const brut = sayi('batteryCapacityKwh', ARALIKLAR.batarya_kwh, ' kWh');
+    const net = sayi('usableBatteryKwh', ARALIKLAR.batarya_kwh, ' kWh');
+    const tuketim = sayi('consumptionKwhPer100km', ARALIKLAR.tuketim_kwh_100km, ' kWh/100 km');
+    const menzil = sayi('wltpRangeKm', ARALIKLAR.menzil_km, ' km');
+    const dc = sayi('maxChargePowerKw', ARALIKLAR.dc_guc_kw, ' kW');
+    const acHam = sayiOku(d.maxAcPowerKw);
     if (acHam === undefined) {
-      h('ac_guc_kw', `"${d.ac_guc_kw}" sayı değil. Ondalık ayracı nokta olmalı.`);
+      h('maxAcPowerKw', `"${d.maxAcPowerKw}" sayı değil. Ondalık ayracı nokta olmalı.`);
     } else if (acHam !== null && acHam > ARALIKLAR.ac_guc_kw.max) {
-      h('ac_guc_kw', `AC güç ${acHam} kW: ${ARALIKLAR.ac_guc_kw.max} kW'tan büyük olamaz.`);
+      h('maxAcPowerKw', `AC güç ${acHam} kW: ${ARALIKLAR.ac_guc_kw.max} kW'tan büyük olamaz.`);
     } else if (acHam !== null && acHam < ARALIKLAR.ac_guc_kw.min) {
-      h('ac_guc_kw', `AC güç ${acHam} kW: en az ${ARALIKLAR.ac_guc_kw.min} kW olmalı.`);
+      h('maxAcPowerKw', `AC güç ${acHam} kW: en az ${ARALIKLAR.ac_guc_kw.min} kW olmalı.`);
     }
-    sayi('dc_sarj_suresi_dk', ARALIKLAR.dc_sarj_suresi_dk, ' dk');
-    const basla = sayi('dc_sarj_baslangic_yuzde', { min: 0, max: 100 }, ' %');
-    const bitir = sayi('dc_sarj_bitis_yuzde', { min: 0, max: 100 }, ' %');
+    sayi('dcChargeMinutes', ARALIKLAR.dc_sarj_suresi_dk, ' dk');
+    const basla = sayi('dcChargeFromPercent', { min: 0, max: 100 }, ' %');
+    const bitir = sayi('dcChargeToPercent', { min: 0, max: 100 }, ' %');
 
-    if (d.dc_sarj_suresi_dk !== '' && (basla === null || bitir === null)) {
+    if (d.dcChargeMinutes !== '' && (basla === null || bitir === null)) {
       h(
-        'dc_sarj_baslangic_yuzde',
+        'dcChargeFromPercent',
         'Şarj süresi var ama aralığı eksik: başlangıç ve bitiş yüzdesini yaz (ör. 10 → 80).',
       );
     }
     if (basla !== null && bitir !== null && basla >= bitir) {
-      h('dc_sarj_bitis_yuzde', 'Bitiş yüzdesi başlangıçtan büyük olmalı.');
+      h('dcChargeToPercent', 'Bitiş yüzdesi başlangıçtan büyük olmalı.');
     }
 
     if (brut !== null && net !== null && net > brut) {
-      h('net_batarya_kwh', `Net batarya (${net}) brütten (${brut}) büyük olamaz.`);
+      h('usableBatteryKwh', `Net batarya (${net}) brütten (${brut}) büyük olamaz.`);
     }
 
     // Soketler
-    const soketler = d.soketler === '' ? [] : d.soketler.split(';').map((s) => s.trim());
+    const soketler =
+      d.connectorTypes === '' ? [] : d.connectorTypes.split(';').map((s) => s.trim());
     for (const s of soketler) {
       if (!(SOKETLER as readonly string[]).includes(s)) {
-        h('soketler', `"${s}" tanınmıyor; şunlardan biri olmalı: ${SOKETLER.join(', ')}.`);
+        h('connectorTypes', `"${s}" tanınmıyor; şunlardan biri olmalı: ${SOKETLER.join(', ')}.`);
       }
     }
     if (new Set(soketler).size !== soketler.length) {
-      h('soketler', 'Aynı soket iki kez yazılmış.');
+      h('connectorTypes', 'Aynı soket iki kez yazılmış.');
     }
     if (dc !== null && soketler.length > 0 && !soketler.some((s) => DC_SOKETLER.includes(s))) {
-      h('soketler', `DC güç var ama DC soket yok (${DC_SOKETLER.join(', ')}).`);
+      h('connectorTypes', `DC güç var ama DC soket yok (${DC_SOKETLER.join(', ')}).`);
     }
 
     // Şarj eğrisi
-    if (d.sarj_egrisi !== '') {
-      const egri = egriOku(d.sarj_egrisi);
-      if (typeof egri === 'string') h('sarj_egrisi', egri);
+    if (d.chargeCurve !== '') {
+      const egri = egriOku(d.chargeCurve);
+      if (typeof egri === 'string') h('chargeCurve', egri);
     }
 
     // Menzil tutarlılığı (uyarı)
@@ -475,7 +536,7 @@ export function aracSatirlariniDogrula(satirlar: OkunanSatir[], bugun: Date): Bu
       const fark = Math.abs(menzil - hesap) / hesap;
       if (fark > MENZIL_FARK_ESIGI) {
         u(
-          'menzil_km',
+          'wltpRangeKm',
           `Menzil ${menzil} km, net batarya ÷ tüketim × 100 = ${hesap.toFixed(0)} km; fark %${(
             fark * 100
           ).toFixed(0)} (eşik %${MENZIL_FARK_ESIGI * 100}).`,
@@ -487,10 +548,10 @@ export function aracSatirlariniDogrula(satirlar: OkunanSatir[], bugun: Date): Bu
 }
 
 /**
- * Veri tabanına girebilecek satırlar (G-25): durumu "dogrulandi" ve hiç
- * hatası olmayanlar. Şüpheliler ve hatalılar ayrıca listelenir, girmez.
+ * Veri tabanına girebilecek satırlar (G-25): durumu `doğrulandı` ve hiç
+ * hatası olmayanlar. Taslak, şüpheli ve hatalı satırlar ayrıca listelenir, girmez.
  */
 export function yuklenebilirSatirlar(satirlar: OkunanSatir[], bulgular: Bulgu[]): OkunanSatir[] {
   const hatali = new Set(bulgular.filter((b) => b.seviye === 'hata').map((b) => b.satir));
-  return satirlar.filter((s) => s.degerler.durum === 'dogrulandi' && !hatali.has(s.satirNo));
+  return satirlar.filter((s) => s.degerler.status === 'doğrulandı' && !hatali.has(s.satirNo));
 }

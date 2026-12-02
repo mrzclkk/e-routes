@@ -186,49 +186,67 @@ Bir değer yalnızca buradan geliyorsa satır "şüpheli" kalır.
 
 ## 5. CSV şablonu ve doğrulama (G-25, G-26)
 
-Dosya: `data/arac-ozellikleri.csv`. Kurallar: `scripts/aracVerisi.ts`.
-Testler: `tests/aracVerisi.test.ts`.
+Dosya: `scripts/data/vehicleCatalog.csv`. Kurallar: `scripts/vehicleCatalogCsv.ts`.
+Testler: `tests/vehicleCatalogCsv.test.ts`. Adlar ve sütunlar
+`docs/esma-gorevleri-2026-10-08.md` → G3/G4 ve hedef şemadaki `vehicle_catalog`
+ile aynı (20 Ekim'de bu belgeye uyduruldu; önceki Türkçe sütunlu
+`data/arac-ozellikleri.csv` taşındı).
 
 ```bash
-npm run arac-dogrula                      # data/arac-ozellikleri.csv
-npm run arac-dogrula -- baska/dosya.csv   # başka bir dosya
+npm run validate-vehicle-catalog                      # scripts/data/vehicleCatalog.csv
+npm run validate-vehicle-catalog -- baska/dosya.csv   # başka bir dosya
 ```
 
-Hata varsa çıkış kodu 1. Uyarılar çıkış kodunu değiştirmez. Şüpheli satırlar
-ayrıca listelenir, veri tabanına girmez.
+Hata varsa çıkış kodu 1. Uyarılar çıkış kodunu değiştirmez. Şüpheli ve taslak
+satırlar ayrıca listelenir, veri tabanına girmez.
 
-**Sütunlar.** Her değerin yanında kendi kaynak adresi var, çünkü bir satırın
-değerleri farklı belgelerden gelebiliyor (batarya katalogdan, tüketim
-etiketten, net batarya kılavuzdan).
+**Sütunlar.**
 
 | Sütun | Açıklama |
 | --- | --- |
-| `id` | Küçük harf, rakam, tire: `togg-t10x-v1-rwd-uzun-menzil` |
-| `marka`, `model`, `varyant` | Türkiye'de satıldığı adıyla |
-| `arac_turu` | `binek` ya da `hafif_ticari` |
-| `model_yili` | İsteğe bağlı. Aynı varyantın farklı yılları ayrı satır |
-| `brut_batarya_kwh`, `net_batarya_kwh` | Ayrı alanlar. Kaynak yalnızca "batarya" diyorsa ve brüt/net yazmıyorsa: değeri yazma, `notlar`'a yaz, satırı `supheli` yap |
-| `tuketim_kwh_100km` | WLTP karma. Wh/km verilmişse 10'a böl (185 Wh/km = 18.5) |
-| `menzil_km` | WLTP karma |
-| `dc_guc_kw`, `ac_guc_kw` | Azami. AC en fazla 22 |
-| `soketler` | `;` ile: `Type 2;CCS2`. Adlar uygulamanınkiyle aynı |
-| `dc_sarj_suresi_dk` + `dc_sarj_baslangic_yuzde` + `dc_sarj_bitis_yuzde` | Üretici hangi aralığı veriyorsa o (Togg: 20→80). Başka aralığa **çevrilmez**; çevirmek tahmin olur |
-| `sarj_egrisi` | `yüzde:kW;yüzde:kW`, artan sırada. Resmî kaynak yoksa boş |
-| `*_kaynak` | Değerin alındığı belgenin adresi (https://…) |
-| `kontrol_tarihi` | Satırın kaynaklarla son karşılaştırıldığı gün (YYYY-AA-GG) |
-| `durum` | `dogrulandi` ya da `supheli` |
-| `notlar` | Şüpheli satırda zorunlu: neden şüpheli |
+| `id` | `make` + `model`'den türetilir; Firestore `vehicleCatalog` belge kimliğiyle **aynı kural** (`seedVehicleCatalog.ts` → `belgeKimligi`). Betik denetler |
+| `make`, `model` | **Uygulamada karşılığı olan araçta model metni uygulamadakiyle birebir aynı** (kullanıcıların kayıtlı araçları marka + model metnine eşleşiyor). Yeni araçlar mevcut kalıba uyar: model metni varyantı da içerir ("T10X V1 RWD Uzun Menzil") |
+| `variant` | Varyant ayrıca ("V1 RWD Uzun Menzil"). Jant boyutu gibi değerleri değiştiren her donanım farkı ayrı satır |
+| `vehicleType` | `binek` ya da `hafif_ticari` |
+| `modelYearFrom`, `modelYearTo` | İsteğe bağlı |
+| `batteryCapacityKwh` | **Brüt** batarya |
+| `usableBatteryKwh` | **Net** batarya. Kaynak brüt/net demiyorsa değeri yazma, `notes`'a yaz |
+| `consumptionKwhPer100km` | WLTP karma. Wh/km verilmişse 10'a böl (185 Wh/km = 18.5) |
+| `wltpRangeKm` | WLTP karma |
+| `maxChargePowerKw` | Azami **DC** gücü (uygulamadaki ad korunuyor) |
+| `maxAcPowerKw` | Yerleşik şarj cihazı (OBC). En fazla 22 |
+| `connectorTypes` | `;` ile: `Type 2;CCS2`. Adlar uygulamanınkiyle aynı |
+| `dcChargeMinutes` + `dcChargeFromPercent` + `dcChargeToPercent` | Üretici hangi aralığı veriyorsa o (Togg: 20→80). Başka aralığa **çevrilmez** |
+| `chargeCurve` | `yüzde:kW;yüzde:kW`, artan sırada. Resmî kaynak yoksa boş |
+| `…Source` | Her değerin yanında, değerin alındığı belgenin adresi (https://…) |
+| `checkedAt` | Satırın kaynaklarla son karşılaştırıldığı gün (YYYY-AA-GG) |
+| `checkedBy` | Kontrol eden. Claude'un Esma adına okuduğu satırlarda "Esma (Claude ile)" |
+| `status` | `taslak` / `doğrulandı` / `şüpheli`. Veri tabanına yalnızca `doğrulandı` girer |
+| `notes` | Şüpheli satırda zorunlu: neden şüpheli. Kararlar ve çelişkiler de buraya |
 
 Sayılarda ondalık ayracı **nokta** (52.4). Değerin içinde virgül varsa alan
 çift tırnağa alınır.
 
+**G4'teki öneriden bilinçli sapmalar:**
+
+- **Kaynak her değerin yanında** (`…Source`), satır başına tek `source` değil:
+  bir satırın değerleri farklı belgelerden gelebiliyor (Tesla Model Y'de menzil
+  sipariş ekranından, tüketim güç tüketimi sayfasından, DC gücü model
+  sayfasından). T-4: "her dolu alanın nereden alındığı görülebilmeli".
+- **`dcChargeMinutes10to80` yerine süre + aralık:** Togg 20→80 veriyor; 10→80'e
+  çevirmek tahmin olur.
+- **`consumptionBySpeed` (P2) şimdilik yok:** hiçbir kaynakta görülmedi; kaynak
+  çıkınca eklenir.
+
 **Görev belgesinin kurallarına eklediklerim** (Mirza'nın onayına):
 
+- `id` Firestore belge kimliği kuralıyla aynı olmalı (CSV'den katalog
+  üretildiğinde mevcut belgelerle eşleşsin).
 - Şüpheli satırda not zorunlu, yoksa "neden şüpheli" bilgisi kaybolur.
 - Makul aralıklar birim hatasını yakalamak için geniş tutuldu: tüketim 8–50
   kWh/100 km, menzil 50–1200 km, DC 1–400 kW, batarya 5–250 kWh (uygulamanın
   `VEHICLE_LIMITS`'iyle aynı), şarj süresi 1–240 dk, model yılı 2010–gelecek yıl.
-- Aynı id ya da aynı marka + model + varyant + model yılı = yinelenen satır
+- Aynı id ya da aynı make + model + variant + modelYearFrom = yinelenen satır
   (büyük/küçük harf ve fazla boşluk farkı yok sayılır).
 
 ## 6. Mirza'ya sorular
@@ -246,3 +264,25 @@ Sayılarda ondalık ayracı **nokta** (52.4). Değerin içinde virgül varsa ala
 | 1   | **Liste tanımı kabul; model listesinde haber kaynağı yazılmayacak.** Model listesi yalnızca hangi araçların toplanacağını söyler; CSV'deki değer kaynakları (resmî belgeler) bundan ayrı ve zorunlu kalır |
 | 2   | **Evet**, değerleri karşılaştırmak için kullanılabilir (lisans kontrolünden sonra). Değerin kendisi yine resmî kaynaktan gelir                              |
 | 3   | **Kaynak hatırlanmıyor.** Uygulamadaki katalog değerleri kaynaksız sayılır; resmî katalog esas alınır                                                       |
+
+## 7. Açık sorular (Mirza'ya, 20 Ekim)
+
+1. **Net batarya** resmî Türkiye kaynaklarında neredeyse hiç yok (Togg brüt
+   veriyor, Tesla hiç vermiyor). Rota takibi net bataryaya dayanıyor. İkinci bir
+   kaynak (ör. AB tip onay verisi) kabul edilecek mi, yoksa hesap brüt
+   bataryayla, varsayım ekranda yazılarak mı yapılsın?
+2. **Togg T10X Standart Menzil DC gücü:** Togg versiyon bazında vermiyor
+   (180 kW model geneli); uygulamadaki eski değer 88 kW. Satır `şüpheli`.
+3. **Togg tüketimi WLTP mi?** Katalogda tüketim satırında "WLTP" ibaresi yok
+   (menzil satırında var). WLTP kabul edildi; uygun mu?
+4. **Model eşleştirme:** uygulamadaki "T10X V2 AWD Uzun Menzil" = Togg'un bugünkü
+   "V2 4More Obsidiyen" mi? Eşleşirse CSV'de model metni uygulamadaki gibi yazılır.
+5. **Tesla Model Y eski adlar:** uygulamadaki "Model Y RWD" ve "Model Y Long Range"
+   2020-2024 sürümlerine ait görünüyor (60 / 75 kWh). Yeni Model Y (2025+) ayrı
+   satırlarda. Eski sürümler 3. dilimde, uygulamadaki metinle girecek.
+6. **BYD Seal adlandırması (21 Ekim, bekliyor):** Uygulamanın eski kataloğunda
+   tek bir "Seal" var (82,5 kWh / 150 kW = bugünkü AWD Excellence). CSV'de şimdilik
+   "Seal" = AWD Excellence, ucuz sürüm ayrı "Seal Design" satırı. Açık nokta: eski
+   katalog tek seçenekli olduğu için Design sahipleri de "Seal" seçmiş olabilir.
+   Görünen ad / eski kimlik / kullanıcıya sürüm düzeltme izni nasıl çözülsün?
+   (Esma Mirza'ya soracak; o zamana kadar satırlar olduğu gibi.)

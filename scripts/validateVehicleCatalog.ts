@@ -1,19 +1,27 @@
 /**
- * Araç özellik verisini doğrular (G-26). Tek komut:
+ * Araç kataloğu kaynak tablosunu doğrular (G-26). Tek komut:
  *
- *   npm run arac-dogrula                      # data/arac-ozellikleri.csv
- *   npm run arac-dogrula -- baska/dosya.csv   # başka bir dosya
+ *   npm run validate-vehicle-catalog                      # scripts/data/vehicleCatalog.csv
+ *   npm run validate-vehicle-catalog -- baska/dosya.csv   # başka bir dosya
  *
  * Hata varsa çıkış kodu 1 (sonraki adımlar — yükleyici, CI — buna bakabilsin).
- * Uyarılar çıkış kodunu değiştirmez. Kurallar `aracVerisi.ts` içinde.
+ * Uyarılar çıkış kodunu değiştirmez. Kurallar `vehicleCatalogCsv.ts` içinde.
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { aracCsvOku, aracSatirlariniDogrula, yuklenebilirSatirlar, type Bulgu } from './aracVerisi';
+import {
+  aracCsvOku,
+  aracSatirlariniDogrula,
+  yuklenebilirSatirlar,
+  type Bulgu,
+} from './vehicleCatalogCsv';
 
-const kok = join(dirname(fileURLToPath(import.meta.url)), '..');
-const VARSAYILAN_DOSYA = join(kok, 'data', 'arac-ozellikleri.csv');
+const VARSAYILAN_DOSYA = join(
+  dirname(fileURLToPath(import.meta.url)),
+  'data',
+  'vehicleCatalog.csv',
+);
 const dosya = process.argv[2] ?? VARSAYILAN_DOSYA;
 
 let metin: string;
@@ -31,7 +39,9 @@ const bulgular: Bulgu[] = [
 ];
 const hatalar = bulgular.filter((b) => b.seviye === 'hata');
 const uyarilar = bulgular.filter((b) => b.seviye === 'uyari');
-const supheliler = okunan.satirlar.filter((s) => s.degerler.durum === 'supheli');
+const durumu = (d: string) => okunan.satirlar.filter((s) => s.degerler.status === d);
+const supheliler = durumu('şüpheli');
+const taslaklar = durumu('taslak');
 const yuklenebilir = yuklenebilirSatirlar(okunan.satirlar, bulgular);
 
 const yaz = (b: Bulgu) =>
@@ -53,13 +63,18 @@ if (uyarilar.length) {
 if (supheliler.length) {
   console.log(`ŞÜPHELİ SATIRLAR (${supheliler.length}) — veri tabanına girmez`);
   supheliler.forEach((s) =>
-    console.log(`  satır ${s.satirNo} (${s.degerler.id}): ${s.degerler.notlar}`),
+    console.log(`  satır ${s.satirNo} (${s.degerler.id}): ${s.degerler.notes}`),
   );
+  console.log('');
+}
+if (taslaklar.length) {
+  console.log(`TASLAK SATIRLAR (${taslaklar.length}) — veri tabanına girmez`);
+  taslaklar.forEach((s) => console.log(`  satır ${s.satirNo} (${s.degerler.id})`));
   console.log('');
 }
 
 console.log(
   `Özet: ${hatalar.length} hata, ${uyarilar.length} uyarı, ${supheliler.length} şüpheli, ` +
-    `${yuklenebilir.length} satır veri tabanına girebilir.`,
+    `${taslaklar.length} taslak, ${yuklenebilir.length} satır veri tabanına girebilir.`,
 );
 process.exit(hatalar.length > 0 ? 1 : 0);
