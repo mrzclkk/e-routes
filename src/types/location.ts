@@ -41,7 +41,7 @@ export interface LocationPermission {
    *
    * Android 12+ ve iOS 14+ kullanıcıya "yaklaşık konum" seçeneği sunuyor; o
    * zaman konum ~1–3 km kayıyor. Yakındaki istasyon mesafeleri yanlış çıkıyor,
-   * sürüşte "rotadan çıktın" sürekli tetikleniyor (Android fark listesi S6).
+   * sürüşte "rotadan çıktın" sürekli tetikleniyor.
    * İzin yokken `false`; platform bilgi vermiyorsa `true`.
    */
   precise: boolean;

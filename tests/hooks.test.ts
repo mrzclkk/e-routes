@@ -183,7 +183,7 @@ test('useLiveLocation GPS ilinin istasyonlarını 5 km içine süzüp mesafeye g
   await hook.unmount();
 });
 
-test('useLiveLocation il yüklemesi hata verince hatayı gösterir, kısa süre sonra kendiliğinden yeniden dener (D1)', async () => {
+test('useLiveLocation il yüklemesi hata verince hatayı gösterir, kısa süre sonra kendiliğinden yeniden dener', async () => {
   vi.useFakeTimers();
   vi.mocked(loadProvince)
     .mockRejectedValueOnce(new Error('fetch failed'))

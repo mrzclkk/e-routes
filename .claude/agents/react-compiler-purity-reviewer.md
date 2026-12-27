@@ -6,7 +6,7 @@ description: >-
   PanResponder, Animated, timers, or clocks — and BEFORE reporting the work
   done. Reviews the change against eslint-config-expo's React Compiler rules
   (react-hooks/refs, react-hooks/purity, react-hooks/set-state-in-effect,
-  exhaustive-deps) and this repo's documented workarounds in kararlar.md.
+  exhaustive-deps) and this repo's accepted workarounds.
   Skip for pure styling, copy, or type-only changes.
 tools: Read, Grep, Glob, Bash
 model: sonnet
@@ -55,8 +55,8 @@ catch them before they reach the four gates or the simulator.
   changed files** (not just hunks) under `src/hooks/` and `src/components/`.
 - Run `npm run --silent lint` and read every warning/error; map each to a
   finding with file:line.
-- Cross-check `kararlar.md` → sections mentioning "React Compiler" and the
-  Spec 2B notes for the sanctioned patterns.
+- Cross-check the React Compiler entry in `CLAUDE.md` and existing usages in
+  `src/hooks/` for the sanctioned patterns.
 
 ## Output
 

@@ -1,7 +1,7 @@
 /**
  * Uygulamanın veri tipleri tek kapıdan: `import type { Vehicle } from '@/types'`.
  *
- * Bu klasörü Mirza (servis katmanı) tanımlar, arayüz tarafı yalnızca kullanır —
+ * Bu klasörü servis katmanı tanımlar, arayüz tarafı yalnızca kullanır —
  * çünkü verinin şeklini onu çeken taraf belirliyor. Yeni bir alan gerekiyorsa
  * ekrandan değil, buradan başlanır.
  */

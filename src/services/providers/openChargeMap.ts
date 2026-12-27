@@ -8,7 +8,7 @@ import type { ConnectorType, Coords, CurrentType, Station, StationConnector } fr
  * Roadmap'in asıl seçimiydi ama Türkiye kapsaması zayıf çıktı: EPDK Temmuz
  * 2026'da 46.665 soket bildiriyor, OCM'de 3.139 var (~%7). Yine de duruyor,
  * çünkü sınırsız ve TomTom'un günlük kotası dolarsa ya da servis hata verirse
- * elimizde bir şey kalsın. Gerekçe: kararlar.md → "Faz 4 — veri kaynağı".
+ * elimizde bir şey kalsın.
  */
 
 const BASE = 'https://api.openchargemap.io/v3';

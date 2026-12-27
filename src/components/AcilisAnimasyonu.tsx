@@ -45,8 +45,7 @@ interface Props {
  *
  * Dolum gerçek hazırlığa bağlı: `hazir` gelene kadar pin `ilkHedef`'te (%85)
  * bekler, gelince tamamlanır; en az `ilkAsamaMs` sürer (uygulama anında hazır
- * olsa bile logo göz açıp kapayana kadar kaybolmasın, bkz. kararlar.md → "Harita
- * filtreleri + pin/splash iterasyonu"), en çok `zamanAsimiMs` bekler.
+ * olsa bile logo göz açıp kapayana kadar kaybolmasın), en çok `zamanAsimiMs` bekler.
  *
  * Animasyon Reanimated ile UI iş parçacığında: altındaki uygulama (harita,
  * oturum) JS'i meşgul ederken dolum akmaya devam eder.

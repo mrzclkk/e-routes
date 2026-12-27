@@ -176,8 +176,8 @@ function VehicleEditor({ duzenlenen }: { duzenlenen: Vehicle | undefined }) {
       {/* iOS'ta ekran native formSheet: `KeyboardAvoidingView` sayfanın alt
           kenarını ekranın altı sanıp yanlış ölçüyor ve odaklanan alan
           klavyenin altında kalıyordu. iOS'ta bunu ScrollView'ın kendi
-          `automaticallyAdjustKeyboardInsets`'i yapıyor (kararlar.md,
-          2026-09-30); `KeyboardAvoidingView` yalnız Android'de. */}
+          `automaticallyAdjustKeyboardInsets`'i yapıyor;
+          `KeyboardAvoidingView` yalnız Android'de. */}
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? undefined : 'height'}
@@ -272,7 +272,7 @@ function VehicleEditor({ duzenlenen }: { duzenlenen: Vehicle | undefined }) {
                     title={soket}
                     subtitle={CONNECTOR_INFO[soket].description}
                     // Turuncu daire DC demek, süs değil — soketin akım tipi
-                    // renge karar veriyor (kararlar.md, "DC / AC renk kodu").
+                    // renge karar veriyor.
                     leading={<IconCircle icon="plug" tone={CONNECTOR_INFO[soket].current} />}
                     checked={soketler.includes(soket)}
                     onPress={() => soketiCevir(soket)}

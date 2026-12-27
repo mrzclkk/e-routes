@@ -3,8 +3,7 @@ import type { Province } from '@/data/turkeyProvinces';
 import type { Coords, Station } from '@/types';
 
 /**
- * İl bazlı bölge araması (Faz 10 sonrası, Selim'in bıraktığı `src/gecici/regionSearch.ts`
- * yerine).
+ * İl bazlı bölge araması.
  *
  * SORUN: `searchStations(center, radiusMeters)` `MAX_SEARCH_RADIUS_M`'nin (25 km)
  * üstünde boş liste dönüyor — TomTom'un 100 sonuç tavanını ve kotayı korumak

@@ -12,10 +12,10 @@ import type { Coords, Station, StationAvailabilitySummary } from '@/types';
  * kullanıcıya dolu bir harita göstermek.
  *
  * **Önbellek yalnızca OCM kaynaklı sonuçlar için.** TomTom'un kullanım
- * şartları (Madde 11.4) sonuçların yalnızca cevapta cache-control başlığı
+ * şartları sonuçların yalnızca cevapta cache-control başlığı
  * VARSA önbelleklenmesine izin veriyor; TomTom'un Search API'si bu başlığı
- * hiç göndermiyor (2026-09-10'da canlı test edildi). Yani TomTom'dan gelen
- * sonuçları önbelleklemek şartlara aykırı — `loadStations` bu yüzden
+ * hiç göndermiyor (2026-09-10'da canlı test edildi). Bu yüzden TomTom sonuçları
+ * önbelleklenmez: `loadStations`
  * `cacheable` bayrağıyla kaynağı işaretliyor, `searchStations` yalnızca
  * `cacheable: true` (OCM) olan sonucu `cache`'e yazıyor.
  *

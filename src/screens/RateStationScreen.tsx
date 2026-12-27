@@ -22,7 +22,7 @@ import { makeStyles, useColors } from '@/theme/useTheme';
  * `key={myRating?.id ?? 'yeni'}` ile kurulur: alanlar `useState(myRating?.…)`
  * ile başlıyor ve bu yalnız ilk render'da çalışıyor. Aynı bileşende kalsaydı
  * daha önce puan vermiş kullanıcıya form boş açılırdı — projede iki kez
- * yaşanan hata (kararlar.md, "Faz 6'da bulunan hata").
+ * yaşanan hata.
  */
 export default function RateStationScreen() {
   const styles = useStyles();

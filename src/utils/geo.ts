@@ -153,7 +153,7 @@ export function distanceToPolylineMeters(point: Coords, polyline: Coords[]): num
  * `MapScreen.tsx`, `chargingStations.ts` (111_000) ve `regionSearch.ts`
  * (`KM_PER_DEGREE_LAT`) kendi kopyalarını tutuyor — bu, `src/utils/geo.ts`
  * paylaşılan coğrafya modülü olduğu için export edilen tek "gerçek" sürüm;
- * onları buna taşımak ayrı bir temizlik işi (kapsam dışı, bkz. kararlar.md).
+ * onları buna taşımak ayrı bir temizlik işi (kapsam dışı).
  */
 export const METRE_BASINA_DERECE = 111_320;
 
@@ -164,8 +164,8 @@ export const METRE_BASINA_DERECE = 111_320;
  * Rota-üstü istasyon taramasında (Spec 1) her istasyon için TÜM segmentler
  * geziliyor (`projectOntoPolyline`); OSRM `overview=full` geometrisi
  * şehirlerarası bir rotada 10.000-40.000 nokta olabiliyor, bu da istasyon
- * sayısıyla çarpılınca telefonda saniyelerce JS thread'i kilitliyor
- * (`docs/perf-rota-olusturma-2026-09-09.md`). Seyreltilmiş kopya SADECE bu
+ * sayısıyla çarpılınca telefonda saniyelerce JS thread'i kilitliyor. Seyreltilmiş
+ * kopya SADECE bu
  * tarama için kullanılmalı — rotanın çizimi ve OSRM `/table` sorguları tam
  * çözünürlükle kalmalı. Index bazlı seyreltme, orijinal geometrinin kendi
  * nokta yoğunluğunu (virajda sık, düzde seyrek) oranla koruyor; yine de kısa

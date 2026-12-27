@@ -202,7 +202,7 @@ test('provider failures are not cached as an empty region', async () => {
   expect(await searchStations(center, 5000)).toHaveLength(1);
 });
 
-test('TomTom-sourced results are never cached (kararlar.md S7, Clause 11.4)', async () => {
+test('TomTom-sourced results are never cached', async () => {
   const center = { latitude: 41.5, longitude: 33.5 };
   vi.mocked(tomtom.searchStations).mockResolvedValue([{ id: 'a', coords: center } as Station]);
   await searchStations(center, 4000);

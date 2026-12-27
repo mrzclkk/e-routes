@@ -10,7 +10,7 @@ import { motion, spacing } from '@/theme';
  * `fitToCoordinates`'e verilen SALT GÖRSEL kenar payı — çizgi/kutu ekranın
  * kenarına yapışmasın. UI'ın kapattığı alanı `mapPadding` söylüyor; ikisi
  * aynı değer olursa Google SDK payı iki kez düşüp haritayı ~9 kat
- * uzaklaştırıyordu (v1 RouteScreen, kararlar.md → "HARITA_KENARI").
+ * uzaklaştırıyordu.
  */
 export const HARITA_KENARI = {
   top: spacing.xxl,

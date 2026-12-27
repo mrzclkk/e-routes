@@ -41,7 +41,7 @@ describe('app.config — react-native-maps anahtarları', () => {
 });
 
 /**
- * Android manifest'i (fark listesi N11 + "Manifest izinleri", 2026-09-25):
+ * Android manifest'i (2026-09-25):
  * Expo şablonu `allowBackup="true"` ve kullanılmayan üç izin getiriyor.
  */
 describe('app.config — Android manifest', () => {

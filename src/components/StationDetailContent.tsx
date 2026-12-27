@@ -79,7 +79,7 @@ type Props = {
  *
  * v1 `StationDetailScreen`'in bütün akışları korunur: canlı doluluk,
  * operatör tarifesi (yaklaşık), puan özeti, şikâyet et / kullanıcıyı engelle,
- * kaynak atıfları (TomTom Madde 17.3, OCM lisansı).
+ * kaynak atıfları (TomTom, OCM lisansı).
  */
 export default function StationDetailContent({ station, distanceM, onDirections, durak }: Props) {
   const styles = useStyles();
@@ -328,7 +328,7 @@ export default function StationDetailContent({ station, distanceM, onDirections,
         />
       </ListSection>
 
-      {/* TomTom kullanım şartları Madde 17.3; OCM verisinde sağlayıcı + lisans görünür olmalı. */}
+      {/* TomTom atfı zorunlu; OCM verisinde sağlayıcı + lisans görünür olmalı. */}
       {station.source === 'tomtom' ? <Text style={styles.atif}>{tomtomAtfi}</Text> : null}
       {station.source === 'ocm' ? (
         <Text style={styles.atif}>

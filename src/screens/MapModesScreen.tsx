@@ -36,8 +36,8 @@ export default function MapModesScreen() {
   const showsTraffic = useMapPreferences((s) => s.showsTraffic);
   const setShowsTraffic = useMapPreferences((s) => s.setShowsTraffic);
   // Alt güvenli alan `edges`te yok (sayfa içeriğe göre boyutlanıyor); Android'de
-  // "Harita verileri © Google" dipnotu hareketli gezinmede jest çubuğuna biniyordu
-  // (fark listesi N17). iOS'ta form sayfası bunu kendisi karşılıyor, değişmedi.
+  // "Harita verileri © Google" dipnotu hareketli gezinmede jest çubuğuna biniyordu.
+  // iOS'ta form sayfası bunu kendisi karşılıyor, değişmedi.
   const altBosluk = useSafeAreaInsets().bottom;
 
   return (

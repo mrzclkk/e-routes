@@ -65,7 +65,7 @@ function formSheetSecenekleri(c: Palette) {
 }
 
 /**
- * Android form sayfası tutamacı (fark listesi N9). react-native-screens'in
+ * Android form sayfası tutamacı. react-native-screens'in
  * Android form sayfası `sheetGrabberVisible`'ı alıyor ama çizmiyor (4.26;
  * tutamaç yalnız deneysel "gamma" uygulamasında var) — Android'de sayfalar
  * tutamaçsız açılıyordu. Burada JS ile, iOS'taki gibi içeriğin ÜSTÜNE

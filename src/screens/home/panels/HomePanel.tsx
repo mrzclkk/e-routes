@@ -25,7 +25,7 @@ import { distanceMeters } from '@/utils/geo';
 import { spacing } from '@/theme';
 import { makeStyles, useColors } from '@/theme/useTheme';
 
-/** Görünen addan iki baş harf ("Selim Şen" → "SŞ"); yoksa e-postanın ilk harfi. */
+/** Görünen addan iki baş harf ("Ada Yılmaz" → "AY"); yoksa e-postanın ilk harfi. */
 function basHarfler(ad: string | null | undefined, eposta: string | null | undefined): string {
   const parcalar = (ad ?? '').trim().split(/\s+/).filter(Boolean);
   if (parcalar.length > 0) {
@@ -271,7 +271,7 @@ export default function HomePanel() {
           ) : null}
 
           {nearestStations.some(({ station }) => station.source === 'tomtom') ? (
-            // Atıf yalnız listede gerçekten TomTom kaynaklı istasyon varken (Madde 17.3).
+            // Atıf yalnız listede gerçekten TomTom kaynaklı istasyon varken.
             <Text style={styles.atif}>{tomtomAtfi}</Text>
           ) : null}
         </BottomSheetScrollView>

@@ -68,7 +68,7 @@ export type PressableScaleProps = Omit<PressableProps, 'style'> & {
  * ile yasak — bu dosya tek istisna.
  *
  * Shared value'da `.get()/.set()`: React Compiler lint'i `.value` atamasını
- * hook dönüşünü değiştirmek sayıp işaretliyor (kararlar.md, V2 tuzakları).
+ * hook dönüşünü değiştirmek sayıp işaretliyor.
  */
 export default function PressableScale({
   feedback = 'tile',

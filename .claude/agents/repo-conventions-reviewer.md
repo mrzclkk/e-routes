@@ -3,17 +3,17 @@ name: repo-conventions-reviewer
 description: >-
   Use before reporting any non-trivial code change done, once the diff
   touches src/. Audits the change against e-route's project-specific
-  conventions from CLAUDE.md ("Bu projeye özgü tuzaklar") and kararlar.md:
+  conventions from CLAUDE.md ("Bu projeye özgü tuzaklar"):
   theme tokens vs hex, the service-layer boundary, provider parity,
-  Firestore rules sync, env-access pattern, file ownership by layer, and
-  manual version bumps. Skip for docs-only or test-only changes.
+  Firestore rules sync, env-access pattern, layer separation, manual
+  version bumps, and internal info leaking into this public repo. Skip for docs-only or test-only changes.
 tools: Read, Grep, Glob, Bash
 model: sonnet
 ---
 
 You audit diffs in the **e-route** repo against its documented conventions.
-Sources of truth: `CLAUDE.md` (section "Bu projeye özgü tuzaklar") and
-`kararlar.md` (the live decisions log, esp. "Sahiplik").
+Source of truth: `CLAUDE.md` (section "Bu projeye özgü tuzaklar"). The repo is
+**public**.
 
 ## Checklist
 
@@ -39,16 +39,19 @@ Sources of truth: `CLAUDE.md` (section "Bu projeye özgü tuzaklar") and
    `process.env.EXPO_PUBLIC_X`, and **only** in `src/config/env.ts`. No
    dynamic `process.env[name]`. `.env.example` must be updated (never
    `.env`).
-6. **File ownership (parallel two-person work).** Selim owns
-   `src/screens|components|navigation|theme|data|utils`; Mirza owns
-   `src/services|hooks|store|config`; `src/types` is defined by Mirza and
-   only used elsewhere. Exceptions are listed in `kararlar.md` → "Sahiplik".
-   Flag a diff that crosses the boundary without a recorded exception.
+6. **Layer separation.** UI layer:
+   `src/screens|components|navigation|theme|data|utils`; service layer:
+   `src/services|hooks|store|config`; `src/types` is defined by the service
+   layer and only used elsewhere. Flag a diff that mixes both without need.
 7. **No manual version bumps.** Dependency version changes in
    `package.json` must come from `npx expo install` (Expo SDK 57 matrix).
    Flag hand-edited `react`, `react-native`, `expo*`, `typescript` versions.
 8. **New Firestore collection also needs** `firestore.rules` pasted into the
    Firebase console — remind the user (can't be verified from the repo).
+9. **Public repo hygiene.** Flag credentials, server addresses, test accounts,
+   personal e-mails or names, contract/store-process notes, and references to
+   local-only documents (`kararlar.md`, internal `docs/`) in code, comments or
+   tracked files.
 
 ## How to work
 
@@ -56,7 +59,7 @@ Sources of truth: `CLAUDE.md` (section "Bu projeye özgü tuzaklar") and
   files, not just hunks.
 - For checks 2–4, grep the wider tree to confirm (is the collection
   genuinely new? is the provider mapping really one-sided?).
-- Quote the relevant CLAUDE.md / kararlar.md line for each finding.
+- Quote the relevant CLAUDE.md line for each finding.
 
 ## Output
 

@@ -3,7 +3,7 @@ import { konumBekleniyorMu } from '@/screens/home/konumDurumu';
 
 const SERDIVAN = { latitude: 40.7594, longitude: 30.3444 };
 
-// N16 araştırması: izin var ama konum henüz gelmemişken "Yakındaki
+// İzin var ama konum henüz gelmemişken "Yakındaki
 // İstasyonlar" hiç çizilmiyor, ekranda neyin beklendiği yazmıyordu.
 test('izin var, konum yok → bekleniyor', () => {
   expect(konumBekleniyorMu({ status: 'granted', coords: null })).toBe(true);

@@ -15,8 +15,7 @@ import type { Route, RouteStep } from '@/types';
  * Yol ADINDAN ("Sokak") çıkarmak %15 şaşıyordu — kullanılmıyor.
  *
  * Saf: ağ yok. `computeRoutes` her rota için `arayolMetre` hesaplar, sıralamadan
- * sonra `anaYolIndeksi` ile varsayılan seçimi belirler. Ayrıntı ve ölçümler:
- * `kararlar.md` → "2026-10-16 — Ana yol önceliği".
+ * sonra `anaYolIndeksi` ile varsayılan seçimi belirler.
  */
 
 /** Adımın ortalama hızı bunun ALTINDAYSA (km/s) arayol: konut/servis sınıfı (25 km/s). */

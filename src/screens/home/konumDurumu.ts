@@ -1,7 +1,7 @@
 import type { UseLocationResult } from '@/hooks/useLocation';
 
 /**
- * İzin var ama konum henüz gelmedi mi? (N16 araştırması, kararlar.md)
+ * İzin var ama konum henüz gelmedi mi?
  *
  * Son bilinen konum yoksa liste ve haritanın ilk odaklanması canlı GPS
  * sabitini bekliyor; Android'de sürekli dinleme yalnız GPS olduğu için

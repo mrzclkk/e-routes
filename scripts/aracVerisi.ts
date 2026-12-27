@@ -12,7 +12,7 @@
  * `aracVerisiDogrula.ts` içinde.
  */
 
-/** CSV başlığı — sütun sırası da bu. Değiştirirsen `docs/arac-verisi-kaynaklari.md`'yi de güncelle. */
+/** CSV başlığı — sütun sırası da bu. */
 export const SUTUNLAR = [
   'id',
   'marka',

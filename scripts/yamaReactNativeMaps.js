@@ -6,8 +6,8 @@
  * kaydırıyor. Araya eklenen her çocuk, aynı sıradaki eski çocuğun listedeki yerini eziyor:
  * o çocuk haritada kalıyor ama listeden düştüğü için bir daha silinemiyor (Fabric
  * `getChildAt(index)` ile bulamayınca silmeyi atlıyor). Sonuç: yol tarifi kapanınca rota
- * çizgisi ekranda KALIYORDU (Android; bkz. kararlar.md, "2026-10-18 — Android, iOS ile
- * eşitlendi"). Yama `set` yerine `add(index, …)` kullanıyor, yani Fabric'le aynı anlamda ekliyor.
+ * çizgisi ekranda KALIYORDU (Android). Yama `set` yerine `add(index, …)`
+ * kullanıyor, yani Fabric'le aynı anlamda ekliyor.
  *
  * Bağımlılık eklemiyoruz (patch-package yok): iki satırlık değişiklik, düz metin
  * değiştirme. Yeniden çalıştırmak zararsız (idempotent). `tests/reactNativeMapsYamasi.test.ts`
@@ -70,7 +70,7 @@ function calistir() {
   } else if (sonuc.durum === 'bulunamadi') {
     console.warn(
       '[yama] UYARI: react-native-maps MapView.java beklenen metni içermiyor. Paket sürümü ' +
-        'değişmiş olabilir; Android rota çizgisi silinme hatası (kararlar.md) yeniden doğrulanmalı.',
+        'değişmiş olabilir; Android rota çizgisi silinme hatası yeniden doğrulanmalı.',
     );
   }
 }

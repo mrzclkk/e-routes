@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { fetchCopyrightCaption } from '@/services';
 
 /**
- * İstasyon verisinin TomTom atfı (Madde 17.3, bkz. kararlar.md → "S7").
+ * İstasyon verisinin TomTom atfı.
  * Sabit "© TomTom" ile başlar; `fetchCopyrightCaption` (kendi 1 saatlik
  * önbelleği var) başarılı dönerse TomTom'un güncel metnine güncellenir.
  * İstek başarısız olursa (çevrimdışı, kota) sabit metin kalır — atıf hâlâ

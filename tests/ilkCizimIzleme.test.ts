@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { renderHook } from './helpers';
 import { useIlkCizimIzleme } from '@/components/ilkCizimIzleme';
 
-// Android harita pinleri (fark listesi S5, N5): `tracksViewChanges={false}`
+// Android harita pinleri: `tracksViewChanges={false}`
 // verilen pinin bitmap'i, alt öğeleri yerleşmeden alınıyordu — yarım daire,
 // ikonsuz pin, yazısız rota etiketi. İzleme açık başlayıp bir sonraki
 // render'da kapanınca kütüphane son kez, tam yerleşimle çiziyor.

@@ -82,7 +82,7 @@ function SatirDugmeleri({ ad, onKaldir }: { ad: string; onKaldir?: () => void })
 /**
  * Yol tarifi paneli (V2, spec "directions"): durak kartı, araç/istasyon
  * çipleri, rota kartları, rota üstü istasyonlar önizlemesi. ODbL atfı
- * zorunlu (kararlar.md → rota gösteren her yüzey).
+ * zorunlu (rota gösteren her yüzeyde).
  */
 export default function DirectionsPanel({
   planner,

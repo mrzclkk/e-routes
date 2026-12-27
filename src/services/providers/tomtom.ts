@@ -17,9 +17,9 @@ import type {
 /**
  * TomTom Search API — birincil istasyon kaynağı.
  *
- * Neden TomTom, roadmap "Open Charge Map" dediği hâlde: ölçtük. Aynı yarıçapta
+ * Neden Open Charge Map değil: ölçtük. Aynı yarıçapta
  * Sakarya'da OCM 6, TomTom 90 istasyon gösteriyor; İstanbul 3 km'de 7'ye karşı
- * 36. Türkiye kapsaması 5–15 kat daha iyi. Gerekçe ve rakamlar kararlar.md'de.
+ * 36. Türkiye kapsaması 5–15 kat daha iyi.
  */
 
 const BASE = 'https://api.tomtom.com/search/2';
@@ -208,15 +208,15 @@ export async function fetchAvailability(
 /**
  * TomTom "Copyright API" — atıf metni.
  *
- * TomTom'un kullanım şartları (Madde 17.3), bir Maps API servisi otomatik
+ * TomTom'un kullanım şartları, bir Maps API servisi otomatik
  * logo/telif üretmiyorsa geliştiricinin bu API'yi çağırıp sonucu göstermesini
  * ZORUNLU tutuyor — istasyon aradığımız Search API otomatik üretmiyor. Statik
  * "© TomTom" yazmak yerine buradan gelmesinin sebebi bu: metin TomTom'un
  * kendi kararına göre değişebilir (ör. bölgesel ek bir telif notu).
  *
  * Cevap `Cache-Control: max-age=86400` (24 sa) döndürüyor — 2026-09-10'da
- * canlı test edildi. Bu, Madde 11.4'ün önbelleklemeye açıkça izin verdiği bir
- * durum (Search API'nin aksine — bkz. `chargingStations.ts` dosya başı notu).
+ * canlı test edildi. Yani bu cevabın önbelleklenmesine izin var (Search API'nin
+ * aksine — bkz. `chargingStations.ts` dosya başı notu).
  * `CAPTION_CACHE_MS` o üst sınırın güvenli şekilde altında.
  */
 const CAPTION_CACHE_MS = 60 * 60 * 1000;

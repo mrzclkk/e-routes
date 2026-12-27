@@ -95,7 +95,7 @@ test('provinceErrorMessage yalnız error durumundaki il için mesaj verir', asyn
   expect(provinceErrorMessage('Kırıkkale')).toBeNull();
 });
 
-test('error durumundaki il kendiliğinden yeniden dener ve sonunda ready olur (D1 kök neden)', async () => {
+test('error durumundaki il kendiliğinden yeniden dener ve sonunda ready olur', async () => {
   vi.useFakeTimers();
   vi.mocked(loadProvince)
     .mockRejectedValueOnce(new Error('fetch failed'))

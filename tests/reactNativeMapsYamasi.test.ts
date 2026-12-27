@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest';
 import { ESKI, HEDEF, YENI, yamala } from '../scripts/yamaReactNativeMaps';
 
 /**
- * react-native-maps Android yaması (kararlar.md, "2026-10-18 — Android, iOS ile eşitlendi"):
+ * react-native-maps Android yaması:
  * `safeAddFeature` çocuğu araya EKLEMELİ (`add`), üzerine yazmamalı (`set`); yoksa Android'de
  * yol tarifi kapanınca rota çizgisi haritada kalıyor. Yama `postinstall`da uygulanır.
  */

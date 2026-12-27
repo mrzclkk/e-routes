@@ -43,8 +43,7 @@ test('önbellek okuması patlarsa canlı ızgaraya düşer', async () => {
   expect(r.source).toBe('live');
 });
 
-// N16 araştırması (kararlar.md): bu yol hem yavaş (9 TomTom isteği) hem
-// sessizdi — Firestore'un neden düştüğü hiçbir yerde görünmüyordu.
+// Bu yol hem yavaş (9 TomTom isteği) hem sessizdi — Firestore'un neden düştüğü hiçbir yerde görünmüyordu.
 test('önbellek okuması patlarsa il adı ve Firestore koduyla uyarı verir', async () => {
   const uyari = vi.spyOn(console, 'warn').mockImplementation(() => {});
   vi.mocked(getCachedProvinceStations).mockRejectedValue(

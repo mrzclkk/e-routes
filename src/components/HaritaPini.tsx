@@ -8,7 +8,7 @@ type Props = Omit<MapMarkerProps, 'tracksViewChanges' | 'title' | 'description'>
  * kullan. Bitmap bir kez alınır (sürekli izleme pahalı: iOS'ta her kare
  * yeniden bitmap = ana iş parçacığı yükü ~3,5×, bkz. `useIlkCizimIzleme`);
  * ilk çizimin tam yerleşimle olması için de aynı hook. Görünüm değişince
- * `key` değişmeli (`kararlar.md` → "marker bitmap tuzağı").
+ * `key` değişmeli.
  *
  * `title`/`description` BİLEREK kabul edilmiyor: Google haritası başlığı olan
  * pine dokunulunca kendi bilgi balonunu açıyor (Android'de her dokunuşta

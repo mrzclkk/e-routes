@@ -20,7 +20,7 @@ const { withAppBuildGradle } = require('expo/config-plugins');
  * anahtarıyla imzalanır -- keystore'u olmayan makinede
  * `npx expo run:android --variant release` bozulmasın. Play debug imzalı
  * paketi reddeder; yüklemeden önce `jarsigner -verify -verbose -certs` ile
- * imzayı kontrol et (kararlar.md → "Android yayın imzası").
+ * imzayı kontrol et.
  *
  * NOT: CommonJS (.js) olmak zorunda -- bkz. withUserScriptSandboxingDisabled.js.
  */

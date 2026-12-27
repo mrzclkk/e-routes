@@ -9,8 +9,8 @@
  * tarafı okur). Bu belge o sayının tek kaynağı.
  *
  * `all` = `source !== 'google'` olan istasyon sayısı (uygulama zaten eski
- * Google ön-tarama kayıtlarını yayın veri yolundan çıkarıyor — bkz.
- * kararlar.md). `public` = `access !== 'restricted'` olanlar
+ * Google ön-tarama kayıtlarını yayın veri yolundan çıkarıyor). `public` = `access
+ * !== 'restricted'` olanlar
  * (`passesAccessFilter` ile aynı kural, bkz. `src/store/stationFilters.ts`).
  *
  * ÇALIŞTIRMA:

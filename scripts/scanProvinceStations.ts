@@ -1,7 +1,7 @@
 /**
  * Bakım script'i — TomTom'dan illerin istasyonlarını kapsamlı biçimde tarar,
  * Firestore'a yazar (`provinceStations/{il}`). Uygulamanın PARÇASI DEĞİL;
- * elle, Firebase Admin SDK ile çalışır. Kararlar.md → "İl/ilçe bölge araması".
+ * elle, Firebase Admin SDK ile çalışır.
  *
  * NEDEN: `src/services/regionSearch.ts` (uygulama içi, canlı) her il görünümü
  * için en fazla 3×3=9 hücre arıyor — anlık, ama büyük illerde eksik kalıyor.
@@ -15,7 +15,7 @@
  *   node --env-file=.env --import tsx scripts/scanProvinceStations.ts --force      (var olanı da yeniden tara)
  *   node --env-file=.env --import tsx scripts/scanProvinceStations.ts --redo       (--force + bugün taranmış olanı da tekrar tara)
  *
- * KOTA: TomTom ücretsiz katman günde 2500 istek veriyor (kararlar.md). Bu
+ * KOTA: TomTom ücretsiz katman günde 2500 istek veriyor. Bu
  * script kendi isteklerini sayıp `MAX_REQUESTS_PER_RUN`'a (1800, pay bırakır)
  * yaklaşınca duruyor. Firestore'da zaten taranmış iller ATLANIYOR (idempotent),
  * yani script'i birkaç gün üst üste çalıştırıp 81 ili tamamlamak güvenli.
