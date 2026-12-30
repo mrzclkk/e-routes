@@ -22,7 +22,7 @@ function stampProvince(stations: Station[], canonical: string): Station[] {
  * "Bir ilin istasyonlarını getir" için tek kapı.
  *
  * 1. `provinceStations/{il}` Firestore belgesini oku (bakım script'i
- *    dolduruyor — bkz. kararlar.md "İl/ilçe bölge araması").
+ *    dolduruyor).
  * 2. Belge yoksa (henüz taranmamış il) ya da okuma patlarsa: canlı 3×3
  *    ızgaraya düş. 81 il tarandığında bu dal tamamen ölür.
  *
@@ -44,7 +44,7 @@ export async function loadProvince(
 
   // Okuma hatası canlı ızgaraya düşüyor — hem yavaş (9 TomTom isteği) hem
   // eskiden tamamen sessizdi; açılışta istasyonların gecikmesini araştırırken
-  // (fark listesi N16) Firestore'un düşüp düşmediği hiçbir yerde görünmüyordu.
+  // Firestore'un düşüp düşmediği hiçbir yerde görünmüyordu.
   // Uyarı geliştirmede LogBox'ta çıkar, release'te cihaz günlüğüne düşer.
   // Belge hiç yoksa (taranmamış il) uyarı yok: o normal durum.
   let okumaPatladi = false;

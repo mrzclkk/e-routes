@@ -9,7 +9,7 @@ import type { Coords, Route, Station } from '@/types';
  * parametre derlemede yakalanıyor.
  *
  * NOT: Bunlar navigasyon tipleri, veri tipleri değil. `Station`, `Vehicle`
- * gibi alan tipleri `src/types/` altında ve onları Mirza tanımlıyor; burada
+ * gibi alan tipleri `src/types/` altında tanımlanıyor; burada
  * yalnızca kullanılıyorlar.
  *
  * V2: sekme çubuğu yok (spec K4) — `TabParamList`/`Tabs` B10'da kaldırıldı.

@@ -90,7 +90,7 @@ function izinCevabi(ayrinti: Record<string, unknown> = {}) {
   } as never;
 }
 
-// Yaklaşık konum (Android fark listesi S6): mavi nokta ~1 km kayıyor,
+// Yaklaşık konum: mavi nokta ~1 km kayıyor,
 // "Yakındaki İstasyonlar" yanlış mesafe gösteriyor, sürüşte "rotadan çıktın"
 // sürekli tetikleniyor. Ekranın bunu bilmesi için izinde `precise` taşınıyor.
 test('izin: Android hassas konum (fine) → precise', async () => {

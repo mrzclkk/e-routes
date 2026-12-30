@@ -14,8 +14,8 @@ import { reorderRouteChain } from '@/utils/routeOrder';
  * Kamera: rota seçilince/değişince tüm rotaya sığdırılır (`RouteLayer` →
  * `HomeContext.fitCoordinates`). Sürekli takip YOK — yerinde duran kullanıcı
  * rotayı bütün hâliyle görsün. Kullanıcı rota boyunca ilerlemeye başlayınca
- * takip bir kez kendiliğinden açılır (`useRotaOnizlemeTakibi`, kararlar.md
- * 2026-10-08); sürüş kamerası ise "Başlat"tan sonra `NavScreen`'in işi.
+ * takip bir kez kendiliğinden açılır (`useRotaOnizlemeTakibi`); sürüş kamerası ise
+ * "Başlat"tan sonra `NavScreen`'in işi.
  */
 export interface UseRoutePlannerResult {
   /** `null` = kullanıcının şu anki konumu ("Konumunuz"). */
@@ -174,7 +174,7 @@ export function useRoutePlanner(): UseRoutePlannerResult {
   // ve hatasız kalıyordu. Konum geldiği anda BİR kez hesaplıyoruz. Koşul
   // yükleme/hata/sonuç varken kapalı, yani sürekli konum akışı yeni istek
   // üretmiyor. `setTimeout`: effect gövdesinde senkron setState yok
-  // (`search` içeride `setLoading` çağırıyor — kararlar.md, React Compiler).
+  // (`search` içeride `setLoading` çağırıyor).
   const rotaBekliyor =
     destination !== null && originCoords !== null && routes.length === 0 && !loading && !error;
   useEffect(() => {

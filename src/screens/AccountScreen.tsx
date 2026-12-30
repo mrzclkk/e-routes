@@ -49,8 +49,8 @@ export default function AccountScreen() {
 
   /**
    * `busy` iki işlem arasında paylaşılıyor (`useAuth`). Hesap silme sürerken
-   * çıkış yap'a basılırsa `signOut` `auth/no-current-user` ile patlıyordu —
-   * Mirza'nın notu (kararlar.md → A6). Ayarlar'daki aynı korumanın buradaki
+   * çıkış yap'a basılırsa `signOut` `auth/no-current-user` ile patlıyordu.
+   * Ayarlar'daki aynı korumanın buradaki
    * karşılığı.
    */
   const cikisYap = () => {
@@ -89,7 +89,7 @@ export default function AccountScreen() {
           {isGuest ? (
             // Başlık içeriği ortalıyor (`alignItems: 'center'`); satırın metni
             // `flex: 1` olduğu için sarmalanmazsa genişliği sıfıra iniyor ve
-            // "Giriş yap…" hiç görünmüyordu (fark listesi N9, emülatörde 84 px).
+            // "Giriş yap…" hiç görünmüyordu.
             <View style={styles.misafirGirisi}>
               <ListRow
                 title="Giriş yap veya hesap oluştur"

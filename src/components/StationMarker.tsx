@@ -20,8 +20,8 @@ function tonRengi(currentType: CurrentType, colors: Palette): string {
  * seçisizken merkezden çapa (`anchor={x:0.5,y:0.5}`) — çağıran ekler.
  *
  * Google marker'ı bitmap'e çeviriyor: `secili` değişince pinin görünümü
- * değişmesi için `Marker`'ın `key`'ine seçili durum katılmalı (v1 kuralı,
- * `kararlar.md` → "marker bitmap tuzağı"); bu bileşen kendisi anımsamaz.
+ * değişmesi için `Marker`'ın `key`'ine seçili durum katılmalı (v1 kuralı); bu
+ * bileşen kendisi anımsamaz.
  */
 /**
  * `React.memo`: harita çerçevesi kaydırıldığında/GPS her güncellendiğinde

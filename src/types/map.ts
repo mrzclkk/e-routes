@@ -2,9 +2,8 @@ import type { Coords } from '@/types/location';
 import type { Station } from '@/types/station';
 
 /**
- * Harita katmanının sözleşmesi (V2, Phase 0). Mirza'nın `useMapStations`'ı
- * üretir, Selim'in harita katmanı çizer. İmzalar Phase 0'da donduruldu — bkz.
- * `docs/superpowers/specs/2026-09-17-v2-apple-haritalar-arayuz-tasarim.md`.
+ * Harita katmanının sözleşmesi (V2): `useMapStations` üretir, harita
+ * katmanı çizer.
  */
 
 export interface GeoBounds {
@@ -71,8 +70,8 @@ export type MapType = 'standard' | 'satellite' | 'hybrid';
  * (supercluster kademesi `Math.ceil` ile türetilir, bkz. `stationClusters`).
  *
  * 2026-10-10: kullanıcı telefonda z15–16 arasında "2/3" kümeleri görüp "bu
- * yakınlıkta hepsini göster" dedi; önceki değer 16'ydı. Bedel (gerçek veri,
- * kararlar.md): kümeleme kapatılınca 30 pt'lik pinlerin başka bir pine değme
+ * yakınlıkta hepsini göster" dedi; önceki değer 16'ydı. Bedel (gerçek veri):
+ * kümeleme kapatılınca 30 pt'lik pinlerin başka bir pine değme
  * oranı z15'te %34–40, z16'da %16–22 (z17'de %6–9). Geri almak için 16 yap.
  * 14,9 (15 değil): uygulamanın açılış yakınlığı (Google zoom 15) `zoomForViewport`
  * ile ölçülünce 14,99x çıkıyor; tam 15 eşiğinde ilk açılışta kümeler kalıyordu.

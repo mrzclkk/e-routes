@@ -46,8 +46,8 @@ type Props = {
   showCorridorStations?: boolean;
   /**
    * Değişince çizgi ve işaretçiler baştan kurulur (kamera efekti DOKUNULMAZ).
-   * Android'de sürüş ekranından dönünce bu katmanın overlay'leri kayboluyor
-   * (kararlar.md, "2026-10-05 — Android turu"); `HomeScreen` ana ekran geçişi bitince (`transitionEnd`) artırır.
+   * Android'de sürüş ekranından dönünce bu katmanın overlay'leri kayboluyor;
+   * `HomeScreen` ana ekran geçişi bitince (`transitionEnd`) artırır.
    * Katmanın kendisine `key` verilseydi kamera sığdırma efekti de yeniden çalışıp
    * kullanıcının harita konumunu ezerdi.
    */

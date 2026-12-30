@@ -98,7 +98,7 @@ export default function MapChrome({
     if (trackingMode === 'none') {
       setTrackingMode('follow');
       // İlk GPS sabiti gelmeden dokunulduysa taze okuma iste (v1 "ilk
-      // dokunuşta çalışmıyor" hatası, kararlar.md 2026-09-10).
+      // dokunuşta çalışmıyor" hatası).
       if (location.coords) focusCoords(location.coords);
       else void location.refresh().then((c) => c && focusCoords(c));
       return;

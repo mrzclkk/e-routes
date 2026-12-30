@@ -21,7 +21,7 @@ import { makeStyles, useColors } from '@/theme/useTheme';
 /**
  * Hesap Ayarları (V2, A6): ad, şifre değiştirme, hesap silme — Apple gruplu
  * liste diliyle. "Çıkış yap", "Destek" ve "Yasal" buradan ÇIKTI: Hesap
- * sayfasında (Selim, B8) yaşıyor.
+ * sayfasında yaşıyor.
  *
  * Yalnız oturum açmış (misafir olmayan) kullanıcılar buraya ulaşıyor —
  * Account misafirde bu satırı gizliyor. `changePassword`/`deleteAccount`
@@ -37,7 +37,7 @@ export default function SettingsScreen() {
   // kapandıktan sonra (örn. çıkışla gelen giriş ekranında) hâlâ görünüyordu.
   useEffect(() => () => clearError(), [clearError]);
 
-  // Asenkron veriyle form kurma tuzağı (kararlar.md): `profile` Firestore'dan
+  // Asenkron veriyle form kurma tuzağı: `profile` Firestore'dan
   // `user` çözüldükten birkaç yüz ms sonra gelir. Formu profil gelmeden
   // kurarsak `ad` alanı Auth'un (eskimiş olabilecek) adından kalıcı olarak
   // seed'lenir — sonra profil gelse bile bileşen yeniden kurulmadığı için
@@ -50,8 +50,8 @@ export default function SettingsScreen() {
       {/* iOS'ta ekran native formSheet: `KeyboardAvoidingView` sayfanın alt
           kenarını ekranın altı sanıp yanlış ölçüyor ve odaklanan alan
           klavyenin altında kalıyordu. iOS'ta bunu ScrollView'ın kendi
-          `automaticallyAdjustKeyboardInsets`'i yapıyor (kararlar.md,
-          2026-09-30); `KeyboardAvoidingView` yalnız Android'de. */}
+          `automaticallyAdjustKeyboardInsets`'i yapıyor;
+          `KeyboardAvoidingView` yalnız Android'de. */}
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? undefined : 'height'}

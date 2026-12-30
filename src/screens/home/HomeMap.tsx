@@ -146,7 +146,7 @@ export default function HomeMap({
 
   // İlk konuma en fazla İKİ odaklanma: önbellekten gelen (bayat olabilir)
   // değere hızlı önizleme, gerçek GPS sabiti gelince bir kez daha. Tek kilit
-  // bayat önbellek konumunda takılı bırakıyordu (kararlar.md, 2026-09-07).
+  // bayat önbellek konumunda takılı bırakıyordu.
   // Sonrası kullanıcının "konum" tuşunun işi — elle kaydırırken altından çekmiyoruz.
   const onizlemeKilidi = useRef(false);
   const canliKilit = useRef(false);

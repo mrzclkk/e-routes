@@ -30,7 +30,7 @@ const SINIR_ASGARI_DEGIL = 400;
 /**
  * Tam başlığın opaklığı 0'a inmiyor: Android alfa 0 görünümü "kullanıcıya
  * görünmüyor" sayıp TalkBack başlığı atlıyor (kompakt olan a11y'den gizli).
- * 0.01 gözle görünmez, erişilebilirlik ağacında kalır (kararlar.md, cam yüzey aynı hile).
+ * 0.01 gözle görünmez, erişilebilirlik ağacında kalır (cam yüzeyde de aynı hile).
  */
 const TAM_ASGARI_OPAKLIK = 0.01;
 /**
@@ -148,7 +148,7 @@ function CekmeceBasligi({
   // üstünde duruyordu (telefonda görüldü). Ayrıca satır kapsülün TAMAMININ
   // ortasına çekiliyor: gövde tutamağın altında başladığı için kendi ortası
   // kapsül ortasının `handleHeight / 2` aşağısında kalıyordu (sürüş çekmecesindeki
-  // "Varış / Bitir" satırı için de aynı düzeltme, kararlar.md 2026-09-29).
+  // "Varış / Bitir" satırı için de aynı düzeltme).
   const satirStili = useAnimatedStyle(() => {
     const t = index.get();
     return {

@@ -112,8 +112,8 @@ export default function MapSheet({
         // Sayfa daha alçak basamağa iniyor: açık klavye inmeli. Arama panelinde
         // sayfayı aşağı çekince klavye açık kalıp küçük sayfanın üstünü örtüyordu;
         // gorhom'un `enableBlurKeyboardOnGesture`'ı Android'de bunu yapmadı (klavye
-        // durumunu kendi takip ediyor), bu yüzden burada açıkça kapatılıyor
-        // (kararlar.md, 2026-10-10). Klavye yoksa zararsız.
+        // durumunu kendi takip ediyor), bu yüzden burada açıkça kapatılıyor. Klavye
+        // yoksa zararsız.
         if (hedefIndex < kaynakIndex) Keyboard.dismiss();
         bekleyenRef.current = sayfaAnimasyonuBasladi(bekleyenRef.current, hedefIndex);
         // Kullanıcı sürükleyip bıraktı: hedefi animasyon BAŞLARKEN bildir ki

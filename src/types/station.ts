@@ -28,7 +28,7 @@ export type CurrentType = 'ac' | 'dc' | 'unknown';
  * `public` (Halka Açık) / `restricted` (Özel: şirket filosu, şantiye, bazı
  * otel-AVM otoparkları). TomTom/Google bu ayrımı vermiyor; `scripts/matchEpdk.ts`
  * EPDK listesini geocode edip konumdan eşleştirerek `provinceStations`
- * belgelerine işliyor (bkz. kararlar.md → "EPDK geocode-eşleştirme").
+ * belgelerine işliyor.
  *
  * `unknown`: EPDK'da karşılığı bulunamadı (eşleşemedi ya da henüz taranmadı).
  * Alan hiç yoksa da `unknown` gibi davranılıyor — uygulama yalnızca

@@ -38,9 +38,8 @@ const RECOMPUTE_INTERVAL_MS = 2 * 60 * 1000;
 const SEARCH_RADIUS_M = 5_000;
 
 /**
- * İl yüklemesi hata verince bu kadar sonra kendiliğinden yeniden dene
- * (uygulama denetimi 2026-09-28, D1/#2). `stationStore` da kendi başına
- * artan aralıkla (3→10→30 sn) deniyor; bu, kullanıcının BAKTIĞI konumun
+ * İl yüklemesi hata verince bu kadar sonra kendiliğinden yeniden dene.
+ * `stationStore` da kendi başına artan aralıkla (3→10→30 sn) deniyor; bu, kullanıcının BAKTIĞI konumun
  * daha çabuk toparlanması için — ikisi aynı `ensureProvince`'i çağırdığı
  * için uçuştaki istek tekilleşiyor (`inFlight`), fazladan ağ isteği olmaz.
  */
@@ -125,8 +124,7 @@ export function useLiveLocation(coords: Coords | null): UseLiveLocationResult {
         if (durum === 'error') {
           // `ensureProvince` hatayı yutup 'error' döner — `getStations` de
           // boş dizi verir, yani bunu KONTROL ETMEZSEK bağlantı yokken bile
-          // "sonuç bu, başarılı" sayılıp eşik geri alınmazdı (uygulama
-          // denetimi 2026-09-28, D1/#2 — N16'nın olası kök nedeni).
+          // "sonuç bu, başarılı" sayılıp eşik geri alınmazdı.
           if (canlıRef.current && kusak === kusakRef.current) {
             hataYaGecKalanEsikGeriAl(provinceErrorMessage(il));
           }

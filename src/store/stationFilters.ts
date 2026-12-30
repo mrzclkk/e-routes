@@ -19,8 +19,8 @@ import { distanceMeters } from '@/utils/geo';
  *
  * `showRestricted`: EPDK'nın "Özel" (`access: 'restricted'`) işaretlediği
  * istasyonlar — varsayılan GİZLİ. Uygulama "halka açık şarj noktası bul"
- * vaadinde; özel otoparklar/şantiye istasyonları listeyi şişiriyordu (bkz.
- * kararlar.md → "EPDK geocode-eşleştirme"). `access` alanı olmayan ya da
+ * vaadinde; özel otoparklar/şantiye istasyonları listeyi şişiriyordu. `access`
+ * alanı olmayan ya da
  * `unknown` olanlar HER ZAMAN görünür.
  */
 export interface StationFilterValues {

@@ -37,8 +37,7 @@ const inFlight = new Map<string, Promise<'ready' | 'error'>>();
 let provinceCountsInFlight: Promise<void> | null = null;
 
 /**
- * Hata sonrası kendiliğinden yeniden deneme (uygulama denetimi 2026-09-28,
- * D1 — N16'nın olası kök nedeni): il `error` durumuna düşünce kimse yeniden
+ * Hata sonrası kendiliğinden yeniden deneme: il `error` durumuna düşünce kimse yeniden
  * denemiyordu, ancak `useMapStations`'ın bağımlı olduğu `iller` değişince
  * (haritayı kaydırınca) `ensureProvince` tekrar çağrılıyordu — "kaydırınca
  * düzeliyor" davranışının nedeni bu.

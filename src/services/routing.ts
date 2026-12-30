@@ -12,7 +12,7 @@ import type { PlaceResult } from '@/services/providers/tomtom';
  *
  * **Neden Google değil:** Google Directions/Routes istek başına ücretli
  * (10k/ay sonrası) VE ToS'u çıktının Google OLMAYAN bir routing motoruyla
- * karışık kullanımını kısıtlıyordu; proje başında (kararlar.md → S2) tam bu
+ * karışık kullanımını kısıtlıyordu; proje başında tam bu
  * yüzden Google yığını seçilmişti. OSRM $0/istek, ODbL (atıf yeter) ve Spec
  * 1'de `/table` zaten OSRM'ye taşındı — `/route` de aynı sunucu.
  *
@@ -179,11 +179,11 @@ export async function computeRoutes(
   if (rotalar.length === 0) {
     throw new UserError('Bu iki nokta arasında sürülebilir bir rota bulunamadı.');
   }
-  // id'ler sıralama SONRASI veriliyor: "en hızlı = route-0" sözleşmesi
-  // (kararlar.md → Faz 7) yalnız böyle korunur — OSRM alternatifleri hangi
+  // id'ler sıralama SONRASI veriliyor: "en hızlı = route-0" sözleşmesi yalnız böyle
+  // korunur — OSRM alternatifleri hangi
   // sırada döndürürse döndürsün.
   // Etiketler SIRALAMADAN sonra: "bu rotayı ötekilerden ayıran yol" tüm
-  // alternatiflere bakılarak seçiliyor (kararlar.md → 2026-10-08, alternatif adları).
+  // alternatiflere bakılarak seçiliyor.
   const etiketler = yolEtiketleri(rotalar);
   // Ana yol önceliği: en hızlı rota arayol ağırlıklıysa ve makul bir ana yol
   // alternatifi varsa o varsayılan seçilir (`useRoutes`). "En hızlı = route-0"

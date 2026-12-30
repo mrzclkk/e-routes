@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
 /**
- * Harita pininin `tracksViewChanges` değeri (fark listesi S5, N5) —
+ * Harita pininin `tracksViewChanges` değeri —
  * `HaritaPini` kullanır.
  *
  * Android'de (yeni mimari) `react-native-maps` pini, görünümün ilk alt öğesi

@@ -17,6 +17,10 @@ expo-env.d.ts
 *.p12
 *.key
 *.mobileprovision
+*.keystore
+*.cer
+google-services.json
+GoogleService-Info.plist
 
 # Metro
 .metro-health-check*
@@ -32,7 +36,7 @@ yarn-error.*
 
 # local env files -- API anahtarlari ASLA commit'lenmez.
 .env
-.env*.local
+.env.*
 !.env.example
 
 # Firebase Admin servis hesabi anahtari -- tam yonetici erisimi, ASLA commit'lenmez.
@@ -56,9 +60,15 @@ scripts/.cache/
 # repoya girmez.
 /build
 
-# Codex simülatör test ekran görüntüleri (docs/codex-sim-testleri.md)
+# Yerel test çıktıları ve araç ayarları
 test-artifacts/
-
-# Codex CLI portu (.claude/ karşılığı) -- kullanılmıyor, repoya girmez.
 /.codex
 /.agents
+.idea/
+
+# İç belgeler -- repo PUBLIC. Kararlar, planlar, denetim ve yayın notları
+# yalnız yerelde durur; docs/ altında sadece mağaza görselleri takip edilir.
+/kararlar.md
+/docs/*
+!/docs/app-store-ekran-goruntuleri/
+!/docs/play-magaza-gorselleri/

@@ -12,7 +12,7 @@ export const BASLANGIC_BOYUTU = 18;
  * çizgi "boşlukta başlıyor" gibi duruyordu (kullanıcı geri bildirimi). Ayrıca
  * OSRM başlangıcı en yakın sürülebilir yola oturttuğu için seçilen nokta ile
  * çizginin başladığı yer arasında birkaç on metre olabiliyor — işaret bu farkı
- * görünür kılıyor (bkz. `kararlar.md` → "rota yoldan kaymış").
+ * görünür kılıyor.
  *
  * `Marker`'a çapa olarak `{ x: 0.5, y: 0.5 }` verilmeli: damla değil, nokta —
  * merkezi koordinatı göstermeli.

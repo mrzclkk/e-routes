@@ -150,7 +150,7 @@ function HomeIcerik() {
     dispatch({ type: 'pop' });
   }, [planner, dispatch]);
 
-  // Android geri tuşu (fark listesi S1): en üstteki panel ✕ ile aynı şekilde
+  // Android geri tuşu: en üstteki panel ✕ ile aynı şekilde
   // kapanır, sonra sayfa kapsüle iner; ikisi de yoksa varsayılan (çıkış).
   // Konum izni okunurken sayfa henüz çizilmedi — o arada görünmez bir
   // basamak değişikliği yutmasın, varsayılana bıraksın.
@@ -271,7 +271,7 @@ function HomeIcerik() {
 
   // Haritanın açıkta kalan dikdörtgeni: Google logosu ve her ortalama buna göre.
   // Büyük basamakta ORTA yükseklik veriliyor — logo sayfanın arkasında kalabilir,
-  // ortada asılı kalmasın (v1 `mapPadding` kuralı, kararlar.md).
+  // ortada asılı kalmasın (v1 `mapPadding` kuralı).
   const altPay = top.detent === 'collapsed' ? metrics.snapPoints[0] : metrics.snapPoints[1];
 
   return (

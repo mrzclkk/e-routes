@@ -4,7 +4,7 @@ import { Platform, type TextStyle } from 'react-native';
  * E-Route tasarım belirteçleri (design tokens).
  *
  * Renk ve tipografi seçimleri süs değil; hepsi elektrikli araç dünyasından
- * geliyor. Gerekçeler kararlar.md'de "Faz 1 — tasarım dili" başlığında.
+ * geliyor.
  * Yeni bir renk gerektiğinde buraya ekle; ekran dosyalarına doğrudan hex
  * yazma, yoksa tema tek merkez olmaktan çıkar.
  */
@@ -270,7 +270,7 @@ export function dokunmaPayi(boyut: number): number {
  * bir yüz. Liquid Glass uyarlamasında (2026-09-09) bilinçli olarak geri
  * alındı: Apple'ın tasarım dili baştan sona SF Pro üzerine kurulu ve iki
  * aileyi karıştırmak camın altında yabancı duruyordu. Bedeli marka
- * tipografisi; kazancı Apple'a sadakat. Gerekçe kararlar.md'de.
+ * tipografisi; kazancı Apple'a sadakat.
  *
  * Üç anahtar da aynı aileye işaret ediyor — ayrım artık `fontWeight`'te.
  * Anahtarlar korundu ki mevcut tüketiciler kırılmasın.

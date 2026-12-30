@@ -152,7 +152,7 @@ test('rotanın illeri HEPSİ error + aday yok → UserError', async () => {
 
 test('yoğun (>400 nokta) rotada uçtaki yakın istasyon hâlâ aday, uzak istasyon hâlâ elenir', async () => {
   // 1000 noktalı düz rota — seyreltme (TARAMA_NOKTA_HEDEFI=400) ve bbox
-  // ön-elemesi devreye girsin diye (docs/perf-rota-olusturma-2026-09-09.md).
+  // ön-elemesi devreye girsin diye.
   const yogunRota: Route = {
     ...rota,
     points: Array.from({ length: 1000 }, (_, i) => ({

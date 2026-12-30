@@ -7,7 +7,7 @@ import type { Coords } from '@/types';
  * - Takip kapalı ya da konum yok → dokunma.
  * - Takip AZ ÖNCE açıldı (`none` → …) → dokunma: konum tuşu yakınlaştırmalı
  *   odaklanmayı zaten başlattı; ikinci bir `animateCamera` onu yarıda kesip
- *   zoom'u uygulatmıyordu (v1 kuralı, kararlar.md 2026-09-15). Takip bir
+ *   zoom'u uygulatmıyordu. Takip bir
  *   SONRAKİ konum okumasında devam eder.
  * - Pusuladan takibe dönüş (`heading` → `follow`) → merkez + KUZEY. Pusula
  *   aboneliği kapanınca harita son açıda kalıyordu; kullanıcı elle

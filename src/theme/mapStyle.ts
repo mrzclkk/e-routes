@@ -27,8 +27,8 @@ import { Platform } from 'react-native';
  * vermezse Google Maps SDK sistemi izliyor ve sistem koyuyken harita koyu
  * (teal zemin) açılıyor, sayfa/çip/kartlar açık kalıyordu. `expo-system-ui` tek
  * başına yetmedi: etkinliği açığa çeviriyor ama harita görünümü etkinliğin değil
- * uygulama bağlamının yapılandırmasını okuyor (kararlar.md → "2026-10-08 — Android
- * sistem koyu temada…"). iOS'ta `undefined` → davranış aynı (uygulama zaten açık).
+ * uygulama bağlamının yapılandırmasını okuyor. iOS'ta `undefined` → davranış aynı
+ * (uygulama zaten açık).
  */
 export const haritaRenkSemasi = Platform.OS === 'android' ? ('light' as const) : undefined;
 

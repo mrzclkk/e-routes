@@ -1,8 +1,8 @@
 import { topEntry, type SheetState } from '@/utils/sheetPanels';
 
 /**
- * Android geri tuşunun kararları — saf, ekranlar `useGeriTusu` ile bağlar
- * (fark listesi S1, S2). Kural: en üstteki geçici durum kapanır; kapatacak
+ * Android geri tuşunun kararları — saf, ekranlar `useGeriTusu` ile bağlar. Kural:
+ * en üstteki geçici durum kapanır; kapatacak
  * bir şey kalmayınca `null` → Android/React Navigation varsayılanı.
  *
  * Varsayılan çıkış Activity'yi BİTİRİYOR (emülatörde debug ve release,
@@ -18,8 +18,7 @@ export type AnaEkranGeriEylemi = 'paneliKapat' | 'sayfayiIndir' | null;
  *
  * Klavye burada YOK: geri JESTİNDE sistem klavyeyi kendisi kapatıyor,
  * dinleyici hiç çağrılmıyor. Doğrudan KEYCODE_BACK (adb) klavyeyi atlayıp
- * buraya geliyor; `Keyboard.isVisible()` ile ayırmak denendi ama güvenilmez
- * (kararlar.md → "Android geri tuşu").
+ * buraya geliyor; `Keyboard.isVisible()` ile ayırmak denendi ama güvenilmez.
  */
 export function anaEkranGeriEylemi(state: SheetState): AnaEkranGeriEylemi {
   if (state.stack.length > 1) return 'paneliKapat';

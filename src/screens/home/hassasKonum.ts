@@ -3,8 +3,8 @@ import { uyariGoster } from '@/utils/uyari';
 import type { UseLocationResult } from '@/hooks/useLocation';
 
 /**
- * Yaklaşık konum (Android "Tam konumu kullan" / iOS "Tam Konum" kapalı) — Android
- * fark listesi S6. Konum ~1–3 km kayık geliyor: yakındaki istasyon mesafeleri
+ * Yaklaşık konum (Android "Tam konumu kullan" / iOS "Tam Konum" kapalı). Konum ~1–3
+ * km kayık geliyor: yakındaki istasyon mesafeleri
  * yanlış, sürüşte "rotadan çıktın" sürekli tetikleniyor. Ana sayfa bunu bir
  * satırla belli ediyor, "Başlat" hassas konum olmadan sürüşe geçmiyor.
  *

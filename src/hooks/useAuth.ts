@@ -214,8 +214,7 @@ export function useAuth(): UseAuthResult {
           await deleteCurrentUser();
         } catch {
           // Firestore verisi zaten gitti; bu noktadan sonraki bir hata "yarım
-          // silinmiş" bir hesap bırakıyor (bkz. kararlar.md → "İstisna —
-          // Ayarlar ekranı"). İki adım da yeniden çağrıldığında güvenli
+          // silinmiş" bir hesap bırakıyor. İki adım da yeniden çağrıldığında güvenli
           // (`deleteUserData` zaten boş bir koleksiyonda no-op, `verifyPassword`
           // + `deleteCurrentUser` tek başına yeterli) — kullanıcıya bunu
           // söylüyoruz, jenerik bir hata değil.

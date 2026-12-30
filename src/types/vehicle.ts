@@ -34,7 +34,7 @@ export const CONNECTOR_TYPES: readonly ConnectorType[] = [
  *
  * `current` alanı tema ile birlikte çalışıyor: `Badge` bileşeninin `dc`
  * varyantı (turuncu) yalnızca yüksek gerilim anlamına geliyor, dekorasyon
- * değil — bkz. kararlar.md.
+ * değil.
  */
 export const CONNECTOR_INFO: Record<ConnectorType, { description: string; current: 'ac' | 'dc' }> =
   {

@@ -294,7 +294,7 @@ function NavRehber({
    * burada da var: dokunulan istasyon ARA DURAK olur, rota GÜNCEL konumdan
    * bu duraktan geçip asıl varışa (`route`'un son noktası, DEĞİŞMEZ) varacak
    * şekilde yeniden hesaplanır. Kaldırma/yeniden sıralama kapsam dışı
-   * (RouteScreen'deki "Durağa ekle" kararıyla aynı sınır, kararlar.md).
+   * (RouteScreen'deki "Durağa ekle" kararıyla aynı sınır).
    */
   const [duraklar, setDuraklar] = useState<Station[]>([]);
   // Planlayıcıda eklenen duraklar da "eklendi": ✓ işareti, büyük pin, yeniden
@@ -320,7 +320,7 @@ function NavRehber({
   const rotaMetrikleri = useMemo(() => routeMetrics(canliRota), [canliRota]);
 
   // Konum izni/servisi + sabit + istasyon isteği durumu `useNavGuide`'dan
-  // geliyor (Mirza, `695158c`) — NavScreen `useLocation`'a ayrıca abone olmuyor.
+  // geliyor — NavScreen `useLocation`'a ayrıca abone olmuyor.
   // Üçüncü argüman istasyonları GİZLEMİYOR, yalnız 30 sn'lik tazelemeyi
   // çekmece açıkken çalıştırıyor: pin'ler ve peek etiketi hep dolu olmalı.
   // `route` DEĞİL `canliRota`: bir durak eklendiğinde rehber de yeni rotaya
@@ -455,8 +455,7 @@ function NavRehber({
   // sürüşte harita yön olarak dönüyor ama konumu takip etmiyor, sürücü ekranın
   // kenarına kayıyordu (simülatörde `simctl location start` ile yeniden üretildi,
   // 2026-10-13; Android'de aynı hata 2026-10-07'de bulunmuş ve tek çağrıyla
-  // çözülmüştü). Aynı sebep "konuma dön" tuşunu da ilk dokunuşta bozuyordu
-  // (kararlar.md → "2026-09-15 — Rota ekranı 'konumuma dön'").
+  // çözülmüştü). Aynı sebep "konuma dön" tuşunu da ilk dokunuşta bozuyordu.
   //
   // KİP (`takip`) bağımlılıklarda YOK, bilerek: kip değişimini `konumTusu`
   // kendi `animateCamera` çağrısıyla uyguluyor. Kuzeye kilitli kipte yön
@@ -603,8 +602,7 @@ function NavRehber({
   const rerouteDenemesi = useRef(0);
   const [rerouteVazgecti, setRerouteVazgecti] = useState(false);
   // Rotaya dönülünce sayaç sıfırlanır. Ayrı effect + `setTimeout(…, 0)`:
-  // effect gövdesinde senkron `setState` React Compiler'ın yasakladığı desen
-  // (kararlar.md → "React Compiler ve PanResponder").
+  // effect gövdesinde senkron `setState` React Compiler'ın yasakladığı desen.
   useEffect(() => {
     if (guide.phase === 'offRoute') return;
     rerouteDenemesi.current = 0;
@@ -666,7 +664,7 @@ function NavRehber({
    *   diye çıkıyordu).
    * - Varışa `VARIS_YAKINLIK_ESIGI_M`den yakın DİĞER istasyonlar yalnız
    *   PİN'DEN düşer — "Varış" işaretiyle üst üste biniyordu (RouteLayer aynı
-   *   eşikle süzüyor, kararlar.md). Listede kalırlar: orada çakışma yok.
+   *   eşikle süzüyor). Listede kalırlar: orada çakışma yok.
    */
   // Kullanıcının filtreleri sürüşte de geçerli (2026-10-18, kullanıcı istedi):
   // çekmecedeki liste ve haritadaki pinler aynı süzülmüş listeden. Mesafe filtresi
@@ -849,7 +847,7 @@ function NavRehber({
     },
   );
 
-  // Android geri tuşu (fark listesi S2): sürüşte onaysız çıkılmasın — önce
+  // Android geri tuşu: sürüşte onaysız çıkılmasın — önce
   // açık kutu/çekmece kapanır, sonra "Navigasyonu bitir?" sorulur. Varışta ve
   // "Konum gerekli" kartında onay yok.
   const varildi = guide.phase === 'arrived';
@@ -921,7 +919,7 @@ function NavRehber({
         // yönünü gösteren ok olarak çiziliyor (Google Haritalar'daki gibi).
         showsUserLocation={false}
         showsMyLocationButton={false}
-        // Yerel pusula gizli (Android fark listesi N4, ana ekranla aynı): üst
+        // Yerel pusula gizli (ana ekranla aynı): üst
         // güvenli alanı bilmediği için Android'de durum çubuğundaki saatin
         // üstüne biniyordu. iOS'ta pusula yalnız harita dönünce çıkıyor;
         // simülatörde yön olmadığı için görülmedi. Takip modunda zaten
@@ -965,7 +963,7 @@ function NavRehber({
         ) : null}
 
         {/* Önümüzdeki istasyonlar rota çizgisinin üstünde. B7'nin
-            StationMarker/ClusterMarker'ı henüz yok (Selim) — tek istasyon
+            StationMarker/ClusterMarker'ı henüz yok — tek istasyon
             mevcut StationPin'le, seyrek görülecek küme öğesi basit bir
             yedekle çiziliyor. */}
         {haritaOgeleri.map((oge) => {

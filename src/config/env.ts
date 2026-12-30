@@ -31,14 +31,14 @@ export const env = {
       : Platform.OS === 'android' && extra.googleMapsAndroidConfigured === true,
   /**
    * Self-host OSRM taban URL'si (rota hesabı + rota-üzeri istasyon sapması,
-   * Spec 1 & 2A). OpenStreetMap yol verisi; istek başına ücretsiz.
-   * `kararlar.md` → "Rota-üzeri istasyon". Boşsa `computeRoutes` `UserError`
+   * Spec 1 & 2A). OpenStreetMap yol verisi; istek başına ücretsiz. Boşsa
+   * `computeRoutes` `UserError`
    * fırlatır, `routeMatrix` sessizce heuristic'e düşer.
    */
   osrmUrl: process.env.EXPO_PUBLIC_OSRM_URL,
   /**
    * Şarj istasyonu verisinin birincil kaynağı (Faz 4).
-   * Neden Open Charge Map değil: kararlar.md → "Faz 4 — veri kaynağı".
+   * Open Charge Map yalnız yedek: Türkiye kapsaması çok daha düşük.
    */
   tomtomApiKey: process.env.EXPO_PUBLIC_TOMTOM_API_KEY,
   openChargeMapApiKey: process.env.EXPO_PUBLIC_OPEN_CHARGE_MAP_API_KEY,

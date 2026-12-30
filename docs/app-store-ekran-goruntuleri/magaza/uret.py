@@ -2,8 +2,8 @@
 import math, os, sys
 from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageChops
 
-KOK = '/Users/mirzacelik/Projects/e-routes/docs/app-store-ekran-goruntuleri'
-CIKTI = KOK + '/magaza'
+CIKTI = os.path.dirname(os.path.abspath(__file__))
+KOK = os.path.dirname(CIKTI)
 W, H = 1320, 2868
 SS = 2  # çizgisel şekiller için süper örnekleme
 

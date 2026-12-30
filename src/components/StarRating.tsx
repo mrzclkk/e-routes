@@ -25,7 +25,7 @@ const YILDIZLAR = [1, 2, 3, 4, 5];
  * yıldız yok; kullanıcı tam sayı veriyor.
  *
  * Renk olarak turuncuyu KULLANMIYORUZ: bu uygulamada turuncu "DC / yüksek
- * gerilim" demek (bkz. kararlar.md, Faz 1). Yıldızlar mürekkep rengi.
+ * gerilim" demek. Yıldızlar mürekkep rengi.
  */
 export default function StarRating({
   value,

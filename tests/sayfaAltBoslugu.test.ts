@@ -16,7 +16,7 @@ test('iOS: ev çubuğunun 6pt içine iner, en az 12', () => {
   expect(sayfaAltBoslugu(0, 'ios')).toBe(12);
 });
 
-// Android fark listesi S3: 3 tuşlu gezinmede çubuk 48dp ve opak; iOS formülü
+// Android: 3 tuşlu gezinmede çubuk 48dp ve opak; iOS formülü
 // (inset − 6) kartı çubuğun 6dp içine sokuyor, "Bitir" düğmesinin altı ve
 // kartın köşeleri kesiliyordu.
 test('Android 3 tuşlu gezinme: kart çubuğun üstünde, arada boşluk', () => {

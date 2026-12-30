@@ -17,7 +17,7 @@ function aracOzeti(v: Vehicle): string {
  * satır, dokununca düzenleme; en altta "Araç ekle". Misafir buraya gelmez
  * (Account satırı gizler), o yüzden `useVehicles` koşulsuz.
  *
- * Rota kaydı (`Vehicles`) Selim'in B8'inde; bu dosya yalnız ekran.
+ * Rota kaydı (`Vehicles`) navigasyonda; bu dosya yalnız ekran.
  */
 export default function VehiclesScreen() {
   const styles = useStyles();

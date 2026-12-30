@@ -120,7 +120,7 @@ const useStyles = makeStyles((c, t) => ({
   /**
    * `lineHeight` BİLEREK yok: iOS'ta tek satırlık `TextInput`'e satır yüksekliği
    * verilince yazı aşağı kayıp ikonla hizasız duruyor (v1 kullanıcı geri
-   * bildirimi, kararlar.md). Dikey ortalamayı kabın `alignItems` yapıyor.
+   * bildirimi). Dikey ortalamayı kabın `alignItems` yapıyor.
    */
   girdi: {
     flex: 1,

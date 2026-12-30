@@ -26,7 +26,6 @@ import type { ConnectorType, Coords, Route, RouteStation, Station } from '@/type
  * "uzak istasyonu yakın gösterme" hatasını temizleyen adım budur.
  *
  * OSRM erişilemezse liste yine gelir; sapmalar `approximate: true` işaretli.
- * `docs/superpowers/specs/2026-09-08-akilli-rota-uzeri-istasyon-tasarim.md`.
  */
 
 /** Aşama-1 dik geçidi (`useRouteStations` varsayılanı). */
@@ -40,9 +39,8 @@ const MAX_DETOUR_SECONDS = 600;
 /** OSRM istasyona bundan uzak bir yola snap ettiyse ölçüm güvenilmez. */
 const OSRM_SNAP_MAX_M = 500;
 /**
- * Aşama-1'in pahalı `projectOntoPolyline` taramasını hızlandıran iki önlem
- * (`docs/perf-rota-olusturma-2026-09-09.md`): şehirlerarası bir rotada
- * `havuz × route.points` çarpımı telefonda saniyelerce JS thread'i kilitliyordu.
+ * Aşama-1'in pahalı `projectOntoPolyline` taramasını hızlandıran iki önlem:
+ * şehirlerarası bir rotada `havuz × route.points` çarpımı telefonda saniyelerce JS thread'i kilitliyordu.
  *
  * - `TARAMA_NOKTA_HEDEFI`: tarama SADECE bu kadar noktaya seyreltilmiş bir
  *   kopya üzerinden yapılır (çizim/OSRM sorguları hâlâ tam çözünürlük).

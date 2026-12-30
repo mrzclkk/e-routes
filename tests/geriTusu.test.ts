@@ -3,7 +3,7 @@ import { anaEkranGeriEylemi, surusGeriEylemi, type SurusGeriDurumu } from '@/uti
 import { INITIAL_SHEET, sheetReducer, type Panel } from '@/utils/sheetPanels';
 import type { Station } from '@/types';
 
-// Android geri tuşu (fark listesi S1, S2): JS'te dinleyen olmayınca panel
+// Android geri tuşu: JS'te dinleyen olmayınca panel
 // açıkken bile Activity bitiyor, uygulama yeniden açılınca her şey sıfırdan.
 describe('anaEkranGeriEylemi', () => {
   const push = (panel: Panel) => sheetReducer(INITIAL_SHEET, { type: 'push', panel });

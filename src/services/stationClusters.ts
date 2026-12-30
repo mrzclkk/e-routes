@@ -15,12 +15,12 @@ import {
  * Eşik EKRAN mesafesi: iki istasyon ekranda 56 pt'den yakınsa birleşir. Bu
  * yakınlığa göre gerçek mesafeye döner (spec K7 tablosu: z10 ≈ 6,5 km,
  * z12 ≈ 1,6 km, z14 ≈ 410 m, z15 ≈ 200 m; z ≥ `CLUSTER_OFF_ZOOM` kümeleme
- * yok). Sabit km eşiği her yakınlıkta çalışmaz — bkz. kararlar.md.
+ * yok). Sabit km eşiği her yakınlıkta çalışmaz.
  *
  * KESİR ZOOM: supercluster yalnız tam sayı zoom kademesi biliyor. Eskiden aşağı
  * yuvarlanıyordu (z15,9 → kademe 15): 56 pt'lik eşik fiilen 112 pt oluyor,
  * birbirinden ekranın dörtte biri uzaktaki pinler hâlâ kümede kalıp kapanış
- * zoom'unda birden patlıyordu (gerçek veriyle ölçüldü, kararlar.md 2026-10-10). Artık
+ * zoom'unda birden patlıyordu (gerçek veriyle ölçüldü). Artık
  * YUKARI yuvarlanıyor: eşik en çok 56 pt, kademeye göre 28–56 pt — küme
  * içindeki hiçbir pin ekranda 56 pt'den uzak değil.
  */

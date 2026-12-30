@@ -3,7 +3,7 @@ import { BackHandler, Platform } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 
 /**
- * Android donanım/jest geri tuşu (fark listesi S1, S2). `dinleyici` `true`
+ * Android donanım/jest geri tuşu. `dinleyici` `true`
  * dönerse geri burada tüketilir; `false` → React Navigation'ın kendi
  * dinleyicisi (yığında geri) → Android varsayılanı (çıkış).
  *

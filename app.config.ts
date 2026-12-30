@@ -126,21 +126,20 @@ export default ({ config }: ConfigContext): ExpoConfig =>
         // `npm run ios` önce `preios` -> `expo prebuild` çalıştırdığı için Expo
         // her derlemede PRODUCT_BUNDLE_IDENTIFIER'ı BURADAN eziyor; Xcode'da elle
         // düzeltmek kalıcı olmaz. Android paketi de aynı (`com.eroutes.app`,
-        // aşağıdaki `android` bloğu; karar 2026-09-24, kararlar.md → "Android").
+        // aşağıdaki `android` bloğu).
         bundleIdentifier: 'com.eroutes.app',
         // Aynı kalıcılık tuzağı `bundleIdentifier` ile: Xcode'da Signing &
         // Capabilities'ten elle Team seçmek `npm run ios`'un tetiklediği bir
         // sonraki `expo prebuild`'de kayboluyor ("Signing for 'ERoute' requires
         // a development team" hatasıyla geri geliyor). Buraya sabitlenince Expo
         // her prebuild'de kendisi yazıyor. Değer, App Store dağıtım
-        // sertifikasının Team ID'si (`security find-identity -v -p codesigning`
-        // ile doğrulandı, 2026-09-10): Apple Distribution: Melik Mirza ÇELİK.
+        // sertifikasının Team ID'si (`security find-identity -v -p codesigning`).
         appleTeamId: '2U56CW5JDG',
         // App Store Connect'e yüklenen HER build numarası tek kullanımlık --
         // aynısı ikinci kez kabul edilmiyor. Burada tanımlı olmazsa Expo prebuild
         // sırasında '1'e sıfırlıyor (Xcode'da elle artırmak da kalıcı olmuyor,
-        // bir sonraki `npm run ios`'ta kaybolur -- bkz. kararlar.md "App Store'a
-        // ilk yükleme"). Build 1, 2 ve 3 zaten yüklendi (2026-09-09, 2026-09-10,
+        // bir sonraki `npm run ios`'ta kaybolur). Build 1, 2 ve 3 zaten yüklendi
+        // (2026-09-09, 2026-09-10,
         // 2026-09-11). Build 4'ün iki yükleme denemesi de Apple'ın sunucu
         // işlemesinde "Failed" oldu (2026-09-15, hata 90683 — eksik
         // NSMotionUsageDescription). Build 5 iOS 27'de açılışta çöktü (UIScene,
@@ -184,7 +183,7 @@ export default ({ config }: ConfigContext): ExpoConfig =>
       android: {
         ...config.android,
         // DEĞİŞTİRME (Play'e ilk yüklemeden sonra kalıcı). iOS bundle kimliğiyle
-        // bilerek aynı -- karar 2026-09-24, kararlar.md → "Android". Maps Android
+        // bilerek aynı. Maps Android
         // anahtarının kısıtı da bu ada + imza SHA-1'lerine bağlı; ad değişirse
         // harita zemini boş kalır (iOS'ta 2026-09-10'da yaşandı).
         package: 'com.eroutes.app',
@@ -195,8 +194,8 @@ export default ({ config }: ConfigContext): ExpoConfig =>
         // Her Play yüklemesinden önce artır.
         versionCode: 5,
         // Expo şablonu `true` veriyor: AsyncStorage'daki Firebase oturumu dahil
-        // uygulama verisi Google yedeğine ve cihaz aktarımına giriyordu (Android
-        // fark listesi N11). Play'deki Veri güvenliği formunun yedekleme
+        // uygulama verisi Google yedeğine ve cihaz aktarımına giriyordu. Play'deki
+        // Veri güvenliği formunun yedekleme
         // cevabı da buna bağlı.
         allowBackup: false,
         // Expo şablonu ve `expo-file-system` bu izinleri kendiliğinden ekliyor;
@@ -205,7 +204,6 @@ export default ({ config }: ConfigContext): ExpoConfig =>
         // Veri güvenliği formunu gereksiz yere şişiriyor. WorkManager'ın normal
         // izinleri (WAKE_LOCK, RECEIVE_BOOT_COMPLETED...) BİLEREK engellenmiyor
         // -- kullanıcıya sorulmuyorlar, engellemek WorkManager'ı bozabilir.
-        // Liste: docs/android-fark-listesi.md → "Manifest izinleri".
         blockedPermissions: [
           'android.permission.SYSTEM_ALERT_WINDOW',
           'android.permission.READ_EXTERNAL_STORAGE',
