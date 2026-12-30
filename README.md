@@ -8,7 +8,7 @@ Türkiye'deki elektrikli araç kullanıcıları için şarj istasyonu bulma ve r
 
 <p>
   <img src="docs/app-store-ekran-goruntuleri/magaza-1206x2622/01-harita-istasyonlar.png" width="24%" alt="Harita ve yakındaki istasyonlar" />
-  <img src="docs/app-store-ekran-goruntuleri/magaza-1206x2622/03-istasyon-detayi.png" width="24%" alt="İstasyon detayı" />
+  <img src="docs/app-store-ekran-goruntuleri/magaza-1206x2622/02-filtreli-liste-dc.png" width="24%" alt="Hızlı şarj filtresi ve istasyon listesi" />
   <img src="docs/app-store-ekran-goruntuleri/magaza-1206x2622/05-rota-ustu-istasyonlar.png" width="24%" alt="Rota üstü istasyonlar" />
   <img src="docs/app-store-ekran-goruntuleri/magaza-1206x2622/06-surus-ekrani.png" width="24%" alt="Sürüş ekranı" />
 </p>
