@@ -7,7 +7,7 @@ import type { Station } from '@/types';
  * sonuçların önceden toplu çekilmesini de (pre-fetch) yasaklıyor. Eski bakım
  * script'inin Firestore'a eklemiş olabileceği kayıtları bu yüzden yaşı ne
  * olursa olsun yayın veri yolundan çıkarıyoruz. Google Maps yalnızca harita
- * sağlayıcısı olarak kullanılmaya devam eder; istasyon kaynağı TomTom/OCM'dir.
+ * sağlayıcısı olarak kullanılmaya devam eder; istasyon listesi EPDK'dan gelir.
  */
 export function excludePrefetchedGoogleStations(stations: Station[]): Station[] {
   if (!stations.some((station) => station.source === 'google')) return stations;
@@ -15,8 +15,8 @@ export function excludePrefetchedGoogleStations(stations: Station[]): Station[] 
 }
 
 /**
- * Büyük iller (İstanbul ~2.700 istasyon) Firestore'un 1 MiB belge sınırını
- * aşıyor; `scripts/scanProvinceStations.ts` onları ana belgede `partCount` +
+ * Büyük iller (İstanbul ~4.500 istasyon) Firestore'un 1 MiB belge sınırını
+ * aşıyor; `scripts/syncEpdkStations.ts` onları ana belgede `partCount` +
  * `provinceStations/{il}/parts/{n}` alt koleksiyonuna bölüyor. Küçük illerde
  * istasyonlar hâlâ ana belgenin içinde. Yazma tarafı: `scripts/provinceStore.ts`.
  */
@@ -36,20 +36,13 @@ async function readParts(provinceName: string, partCount: number): Promise<Stati
 }
 
 /**
- * İl bazlı istasyon önbelleği — `provinceStations/{il}` (Faz "bölge araması").
+ * İl bazlı istasyon listesi — `provinceStations/{il}`.
  *
- * `src/services/regionSearch.ts`'in canlı ızgara aramasının yerini alıyor:
- * o, her il görünümünde TomTom'a en fazla 9 istekle sınırlı bir tarama
- * yapıyordu (büyük illerde eksik kalıyordu). Bu koleksiyonu
- * `scripts/scanProvinceStations.ts` — elle çalıştırılan bir bakım script'i —
- * çok daha sık bir ızgarayla (32 km aralık, pratikte neredeyse boşluksuz)
- * bir kerelik dolduruyor. Uygulama artık TomTom'a hiç gitmeden okuyor.
+ * `scripts/syncEpdkStations.ts` (elle çalıştırılan bakım script'i) EPDK
+ * Şarj@TR'nin resmî listesini il il buraya yazıyor; uygulama yalnız okuyor.
  *
- * Henüz taranmamış bir il için `null` dönüyor; çağıran taraf
- * (`regionSearch.ts`) o durumda canlı aramaya düşüyor — 81 il tek seferde
- * taranmadığı için (TomTom'un günlük kotası buna yetmiyor) bu geri düşüş
- * kalıcı bir davranış, yalnızca script tamamlanana kadar geçici bir durum
- * değil.
+ * Belge yoksa `null` dönüyor; `stationRepository` o durumda canlı aramaya
+ * düşüyor.
  */
 export async function getCachedProvinceStations(provinceName: string): Promise<Station[] | null> {
   const snapshot = await getDoc(doc(getDb(), 'provinceStations', provinceName));

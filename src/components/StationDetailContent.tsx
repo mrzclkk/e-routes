@@ -52,6 +52,8 @@ function soketBasligi(c: StationConnector): string {
 }
 
 function kaynakAdi(station: Station): string {
+  // EPDK kayıtları `source: 'ocm'` ile saklanıyor (bkz. scripts/epdkStations.ts).
+  if (station.id.startsWith('epdk:')) return 'EPDK Şarj@TR';
   if (station.source === 'tomtom') return 'TomTom';
   if (station.source === 'google') return 'Google Maps';
   return 'Open Charge Map';
@@ -328,7 +330,7 @@ export default function StationDetailContent({ station, distanceM, onDirections,
         />
       </ListSection>
 
-      {/* TomTom atfı zorunlu; OCM verisinde sağlayıcı + lisans görünür olmalı. */}
+      {/* TomTom atfı zorunlu; EPDK ve OCM verisinde sağlayıcı + lisans görünür olmalı. */}
       {station.source === 'tomtom' ? <Text style={styles.atif}>{tomtomAtfi}</Text> : null}
       {station.source === 'ocm' ? (
         <Text style={styles.atif}>

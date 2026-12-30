@@ -56,14 +56,14 @@ Bir işi bitmiş saymadan önce **dördü de** temiz geçmeli: `typecheck`, `lin
 ### İstasyon verisi bakımı — elle, Firebase Admin SDK
 
 ```bash
-npm run scan-provinces         # provinceStations/{il}. --force yeniden tara, --il=Konya tek il
-npm run dedupe-provinces       # tarama sonrası yinelenenleri ayıkla
-npm run remove-google-stations # eski Google kayıtlarını raporla; -- --apply ile temizle
+npm run sync-epdk                      # EPDK listesini indir, yalnız raporla
+npm run sync-epdk -- --yaz             # Firestore'a yaz (il sayılarını da günceller)
+npm run sync-epdk -- --yaz --il=Konya  # tek il
 ```
 
-Ön koşul: `scripts/.credentials/firebase-adminsdk.json` (git'te yok — Firebase
-Console → Servis Hesapları). Google Places ile toplu ön-tarama politika gereği
-YAPILMAZ.
+`--yaz` ön koşulu: `scripts/.credentials/firebase-adminsdk.json` (git'te yok —
+Firebase Console → Servis Hesapları). TomTom ya da Google sonuçları Firestore'a
+YAZILMAZ; kalıcı istasyon listesinin tek kaynağı EPDK.
 
 ## Bu projeye özgü tuzaklar
 
@@ -85,7 +85,7 @@ YAPILMAZ.
   hook'lar `.env`/`package-lock.json`/`ios/`/`android/` düzenlemesini bloklar,
   kayıtta Prettier çalıştırır, Stop'ta `src/`/`tests/` değiştiyse dört kapıyı
   koşar. Subagent'lar: `react-compiler-purity-reviewer`,
-  `repo-conventions-reviewer`. Skill'ler: `/gates`, `/il-taramasi`.
+  `repo-conventions-reviewer`. Skill'ler: `/gates`, `/istasyon-verisi`.
 - **`@/` takma adı** `src/`'ye işaret eder: `import X from '@/components/X'`.
 - **Ekranlar dış servisleri doğrudan çağırmaz.** `firebase/*`, `expo-location`
   ve tüm API/DB istekleri yalnızca `src/services/` içinde; veri `@/hooks`,
@@ -98,10 +98,13 @@ YAPILMAZ.
   boyunca) → hook'lar (`useMapStations`, `useProvinceStations`,
   `useLiveLocation`, `findStationsAlongRoute`) → istemcide süzme. Hangi ilin
   yükleneceğini `src/data/turkeyProvinces.ts` (saf) söyler. **Canlı TomTom
-  yalnızca:** taranmamış il yedeği (`regionSearch.liveGridSearch`) + istasyon
-  detayındaki canlı doluluk.
-- **İstasyon kaynağı:** TomTom birincil, OCM yedek. Yeni bir `Station` alanı
-  `src/services/providers/` içinde iki sağlayıcıda da eşlenmeli.
+  yalnızca:** okunamayan il yedeği (`regionSearch.liveGridSearch`), yer araması ve
+  TomTom kaynaklı istasyonun canlı doluluğu. Bu sonuçlar saklanmaz.
+- **İstasyon kaynağı:** kalıcı liste EPDK Şarj@TR; canlı yedek TomTom, sonra OCM.
+  EPDK kayıtları `source: 'ocm'` + `epdk:` kimliğiyle yazılır, çünkü yayındaki
+  sürüm başka kaynak adı tanımıyor (bkz. `scripts/epdkStations.ts`). Yeni bir
+  `Station` alanı `scripts/epdkStations.ts` ile `src/services/providers/`
+  içindeki iki sağlayıcıda da eşlenmeli.
 - **Harita Google, rota OSRM.** Harita `react-native-maps` `PROVIDER_GOOGLE`
   (iOS + Android). Rota (`/route`) ve sapma matrisi (`/table`) self-host OSRM
   (`EXPO_PUBLIC_OSRM_URL`): `src/services/routing.ts` + `routeStations.ts`.

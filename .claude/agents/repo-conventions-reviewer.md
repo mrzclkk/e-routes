@@ -28,8 +28,9 @@ Source of truth: `CLAUDE.md` (section "Bu projeye özgü tuzaklar"). The repo is
    any import of `firebase`, `expo-location`, or a raw `fetch()` to an
    external URL outside `src/services/`.
 3. **Provider parity.** A new field on the `Station` type (`src/types/`)
-   must be populated in **both** files under `src/services/providers/`
-   (TomTom primary, OCM fallback). Flag a one-sided mapping.
+   must be populated in `scripts/epdkStations.ts` (the stored list) and in
+   **both** files under `src/services/providers/` (live fallback: TomTom,
+   then OCM). Flag a one-sided mapping.
 4. **Firestore rules sync.** A newly introduced Firestore collection — a new
    string in `collection(db, '...')`, `doc(db, '...')`, or `.collection(
    '...')` — must have a matching rule in `firestore.rules`. Admin-only

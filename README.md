@@ -16,7 +16,7 @@ Türkiye'deki elektrikli araç kullanıcıları için şarj istasyonu bulma ve r
 ## Özellikler
 
 - **Harita ve liste:** Türkiye'deki şarj istasyonları; soket tipi, güç ve erişim filtreleri, yakınlığa göre kümeleme
-- **İstasyon detayı:** soketler, güç, sağlayıcı verdiğinde canlı doluluk, kullanıcı puan ve yorumları
+- **İstasyon detayı:** soketler, güç, operatör tarifesi, kullanıcı puan ve yorumları
 - **Rota planlama:** alternatif rotalar, durak ekleme, rota üstündeki istasyonlar ve gerçek yol verisine göre sapma süresi
 - **Sürüş ekranı:** adım adım yönlendirme, rotadan çıkınca yeniden hesaplama
 - **Hesap:** araçlar, tercihler, açık/koyu tema, misafir girişi
@@ -25,25 +25,26 @@ iOS sürümü App Store'da. Android aynı kod tabanından derlenip çalışıyor
 
 ## Teknoloji
 
-| Katman          | Seçim                                      |
-| --------------- | ------------------------------------------ |
-| Uygulama        | React Native + Expo SDK 57, TypeScript     |
-| Navigasyon      | React Navigation                           |
-| State           | Zustand                                    |
-| Backend         | Firebase Auth + Firestore                  |
-| Harita          | Google Maps SDK (`react-native-maps`)      |
-| Rota            | Self-host [OSRM](https://project-osrm.org) |
-| İstasyon verisi | TomTom (birincil), Open Charge Map (yedek) |
-| Test            | Vitest, ESLint, Prettier, `tsc`            |
+| Katman          | Seçim                                               |
+| --------------- | --------------------------------------------------- |
+| Uygulama        | React Native + Expo SDK 57, TypeScript              |
+| Navigasyon      | React Navigation                                    |
+| State           | Zustand                                             |
+| Backend         | Firebase Auth + Firestore                           |
+| Harita          | Google Maps SDK (`react-native-maps`)               |
+| Rota            | Self-host [OSRM](https://project-osrm.org)          |
+| İstasyon verisi | EPDK Şarj@TR; canlı yedek TomTom ve Open Charge Map |
+| Yer araması     | TomTom Search API                                   |
+| Test            | Vitest, ESLint, Prettier, `tsc`                     |
 
 ## Mimari
 
 ```
-Ekranlar / bileşenler  →  hook'lar  →  store (Zustand)  →  servisler  →  Firebase · TomTom · OCM · OSRM
+Ekranlar / bileşenler  →  hook'lar  →  store (Zustand)  →  servisler  →  Firebase · OSRM · TomTom · OCM
 ```
 
 - **Dış dünyaya tek kapı `src/services/`.** Ekranlar Firebase'i, konumu ya da bir API'yi doğrudan çağırmaz.
-- **Sağlayıcılar ortak tipe eşlenir.** TomTom ve OCM cevapları aynı `Station` tipine çevrilir; arayüz kaynağı bilmez.
+- **Sağlayıcılar ortak tipe eşlenir.** EPDK, TomTom ve OCM kayıtları aynı `Station` tipine çevrilir; harita, liste ve rota kaynağa göre dallanmaz.
 - **Yetki Firestore kurallarında.** Kurallar varsayılan olarak kapalıdır, kullanıcı yalnız kendi verisine yazar: [`firestore.rules`](firestore.rules).
 
 ```
@@ -68,13 +69,14 @@ tests/            Vitest testleri
 ## Üzerinde en çok uğraştığımız kısımlar
 
 - **Rota üstündeki istasyonlar** ([`routeStations.ts`](src/services/routeStations.ts)): Kuş uçuşu yakın görünen bir istasyon, yolun ters tarafında kalabiliyor. Önce ucuz bir geometrik eleme yapıyoruz, belirsiz kalanlar için OSRM'den gerçek sürüş süresini alıyoruz. Gidiş dönüş 10 dakikadan fazla sapma isteyen istasyon listeden düşüyor.
+- **İstasyon verisi** ([`epdkStations.ts`](scripts/epdkStations.ts)): EPDK'nın resmî listesi (Aralık 2026'da 17.465 kayıt) tek istekte indirilip il il Firestore'a yazılıyor. Adresi ile konumu çelişen kayıtlar sürücüyü yanlış şehre götürmesin diye eleniyor.
 - **Ana yol önceliği** ([`anaYol.ts`](src/services/anaYol.ts)): En hızlı rota bazen birkaç saniye için ara sokaklara giriyor. Ara yol payını adım hızlarından hesaplayıp makul süre farkında ana yolu seçiyoruz.
 - **Harita kümeleme** ([`stationClusters.ts`](src/services/stationClusters.ts)): İstasyonlar sabit kilometreye göre değil, ekrandaki mesafeye göre birleşiyor; her yakınlıkta okunaklı kalıyor.
 - **Sürüş rehberi** ([`navGuide.ts`](src/utils/navGuide.ts)): İlerleme, rotadan sapma ve sıradaki dönüş saf fonksiyonlarla hesaplanıyor. Bu yüzden telefon ve GPS olmadan test edilebiliyor.
 
 ## Yaparken öğrendiklerimiz
 
-- **Veri kaynağını ölçmeden seçme.** Open Charge Map ile başlamayı planlamıştık. Sakarya'da 5 km içinde 6 istasyon verdi, TomTom 90. Birincil kaynağı bu ölçümden sonra değiştirdik.
+- **Veri kaynağını ölçmeden seçme.** Open Charge Map ile başlamayı planlamıştık. Sakarya'da 5 km içinde 6 istasyon verdi, TomTom 90; TomTom'a geçtik. Sonra kalıcı listeyi, lisanslı istasyonların resmî kaydı olan EPDK'ya taşıdık. Bu geçişi uygulamaya yeni sürüm çıkarmadan yaptık.
 - **Her ekran açılışında API çağırma.** İstasyonları il il Firestore'dan okuyup oturum boyunca bellekte tutuyoruz; harita, liste ve rota aynı veriyi paylaşıyor.
 - **Asenkron veriyle form kurmak tuzaklı.** `useState(veri?.alan ?? '')` yalnız ilk render'da çalıştığı için form boş açılıyordu. Aynı hatayı iki kez yaptık; çözüm, formu ayrı bileşene alıp `key` vermek oldu.
 - **Dış servise bağımlılığı tek yerde tut.** Rota hesabını Google'dan kendi OSRM sunucumuza taşıdık. Ekranlar servisleri doğrudan çağırmadığı için değişiklik servis katmanında kaldı.
@@ -107,7 +109,7 @@ Uygulama Google Maps SDK'sını kullandığı için **Expo Go'da çalışmaz**, 
 | -------------------------------------- | -------------------------------------- |
 | `EXPO_PUBLIC_FIREBASE_*`               | Firebase web uygulaması yapılandırması |
 | `GOOGLE_MAPS_API_KEY_IOS` / `_ANDROID` | Harita                                 |
-| `EXPO_PUBLIC_TOMTOM_API_KEY`           | İstasyon verisi                        |
+| `EXPO_PUBLIC_TOMTOM_API_KEY`           | Yer araması ve canlı istasyon yedeği   |
 | `EXPO_PUBLIC_OPEN_CHARGE_MAP_API_KEY`  | Yedek istasyon verisi                  |
 | `EXPO_PUBLIC_OSRM_URL`                 | Kendi OSRM sunucunun adresi            |
 
@@ -141,7 +143,7 @@ Soru ve geri bildirim: [eroute.dev@gmail.com](mailto:eroute.dev@gmail.com)
 
 ## Atıf
 
-Rota verisi © OpenStreetMap katkıcıları (ODbL), rota motoru OSRM. İstasyon verisi © TomTom ve Open Charge Map katkıcıları. Harita © Google.
+Rota verisi © OpenStreetMap katkıcıları (ODbL), rota motoru OSRM. İstasyon verisi: EPDK Şarj@TR; canlı yedek © TomTom ve Open Charge Map katkıcıları. Yer araması © TomTom. Harita © Google.
 
 ## Lisans
 

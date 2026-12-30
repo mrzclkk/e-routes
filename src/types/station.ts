@@ -26,11 +26,9 @@ export type CurrentType = 'ac' | 'dc' | 'unknown';
  * Erişim türü — EPDK'nın "Hizmet Şekli"nden geliyor.
  *
  * `public` (Halka Açık) / `restricted` (Özel: şirket filosu, şantiye, bazı
- * otel-AVM otoparkları). TomTom/Google bu ayrımı vermiyor; `scripts/matchEpdk.ts`
- * EPDK listesini geocode edip konumdan eşleştirerek `provinceStations`
- * belgelerine işliyor.
+ * otel-AVM otoparkları). TomTom ve OCM bu ayrımı vermiyor.
  *
- * `unknown`: EPDK'da karşılığı bulunamadı (eşleşemedi ya da henüz taranmadı).
+ * `unknown`: kayıt EPDK'dan gelmiyor (canlı yedek).
  * Alan hiç yoksa da `unknown` gibi davranılıyor — uygulama yalnızca
  * `restricted` olanları gizliyor, gerisini gösteriyor.
  */

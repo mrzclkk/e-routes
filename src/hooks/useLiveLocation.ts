@@ -199,7 +199,7 @@ export function useLiveLocation(coords: Coords | null): UseLiveLocationResult {
 
   // İl geneli süzme AYRI memo: `coords` her GPS okumasında (10 m) değişiyor,
   // ama bu liste yalnız arama merkezi ya da depo kaydı değişince değişmeli
-  // (İstanbul ~2.700 istasyon). Kimliğe göre tekilleştiriyoruz: canlı yol
+  // (İstanbul ~4.500 istasyon). Kimliğe göre tekilleştiriyoruz: canlı yol
   // zaten tekilleştiriyor, Firestore parçaları (`readParts`) ise yalnızca
   // birleştiriyor; eskiden `getStations` bunu yapıyordu.
   const yakinda = useMemo(() => {

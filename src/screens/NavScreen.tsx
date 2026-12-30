@@ -882,7 +882,7 @@ function NavRehber({
     return (
       <NavDurumKarti
         baslik="Konum gerekli"
-        mesaj="Sürüş rehberi için konum izni ve açık konum servisi gerekiyor. İzni Harita sekmesinden ya da Ayarlar'dan verebilirsin."
+        mesaj="Sürüş rehberi için konum izni ve açık konum servisi gerekiyor. İzni Ayarlar'dan verebilirsin."
         onBitir={onBitir}
       />
     );

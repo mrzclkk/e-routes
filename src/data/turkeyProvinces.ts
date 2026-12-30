@@ -1806,13 +1806,9 @@ export const TURKEY_PROVINCES: readonly Province[] = [
 /**
  * Bir koordinat hangi ile ait?
  *
- * NEDEN GEREKLİ: `scripts/scanProvinceStations.ts` her ili kendi
- * `boundingBox`'ından türettiği bir ızgarayla, bağımsız tarıyor. Kutular
- * dikdörtgen — düzensiz il şekilleri üstünde fena bindiriyor. Sınır
- * bölgesindeki bir ızgara hücresi 3-4 ilin istasyonunu birden döndürüyor ve
- * her il taraması TÜM sonucu kendi belgesine yazdığı için aynı fiziksel
- * istasyon 3-4 `provinceStations/{il}` belgesine kopyalanıyordu (ölçüldü:
- * 13.048 benzersiz istasyon → 20.949 kayıt, %60 şişme).
+ * NEDEN GEREKLİ: il kutuları dikdörtgen ve sınırlarda bindiriyor; sınırdaki bir
+ * nokta 3-4 ilin kutusuna birden düşebiliyor. İstasyon tek bir
+ * `provinceStations/{il}` belgesine yazılmalı.
  *
  * Bu fonksiyon her noktayı TEK bir ile atıyor: onu `boundingBox`'ı içeren
  * iller arasından **il merkezi en yakın** olanı. Hiçbir kutuya düşmüyorsa

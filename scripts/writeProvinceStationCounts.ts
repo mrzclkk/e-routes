@@ -1,16 +1,15 @@
 /**
  * Bakım script'i — `meta/provinceStationCounts`'ı hesaplayıp yazar (V2, A2).
- * Uygulamanın PARÇASI DEĞİL; elle ya da tarama/dedupe script'lerinin
+ * Uygulamanın PARÇASI DEĞİL; elle ya da `syncEpdkStations.ts`'in
  * sonunda, Firebase Admin SDK ile çalışır.
  *
- * NEDEN: Türkiye görünümünde (çerçeve > 12 il) her ilin ~15 bin istasyonunu
+ * NEDEN: Türkiye görünümünde (çerçeve > 12 il) her ilin ~17 bin istasyonunu
  * tek tek yüklemeden il balonlarında sayı göstermek gerekiyor
  * (`useMapStations` A2, `src/services/provinceStationCounts.ts` istemci
  * tarafı okur). Bu belge o sayının tek kaynağı.
  *
- * `all` = `source !== 'google'` olan istasyon sayısı (uygulama zaten eski
- * Google ön-tarama kayıtlarını yayın veri yolundan çıkarıyor). `public` = `access
- * !== 'restricted'` olanlar
+ * `all` = yayınlanabilir istasyon sayısı (eski TomTom/Google kayıtları hariç).
+ * `public` = `access !== 'restricted'` olanlar
  * (`passesAccessFilter` ile aynı kural, bkz. `src/store/stationFilters.ts`).
  *
  * ÇALIŞTIRMA:
@@ -32,7 +31,7 @@ interface RawStation {
 
 export type ProvinceCounts = Record<string, { all: number; public: number }>;
 
-/** Her ili okuyup `{ all, public }` sayar. Google kaynaklı kayıtlar sayılmaz. */
+/** Her ili okuyup `{ all, public }` sayar. Eski TomTom/Google kayıtları sayılmaz. */
 export async function computeProvinceStationCounts(db: Firestore): Promise<ProvinceCounts> {
   const counts: ProvinceCounts = {};
   for (const province of TURKEY_PROVINCES) {
@@ -40,7 +39,7 @@ export async function computeProvinceStationCounts(db: Firestore): Promise<Provi
     let all = 0;
     let acik = 0;
     for (const raw of stations as RawStation[]) {
-      if (raw.source === 'google') continue;
+      if (raw.source === 'google' || raw.source === 'tomtom') continue;
       all += 1;
       if (raw.access !== 'restricted') acik += 1;
     }
@@ -50,8 +49,8 @@ export async function computeProvinceStationCounts(db: Firestore): Promise<Provi
 }
 
 /**
- * Sayıları hesaplayıp `meta/provinceStationCounts`'a yazar. Tarama/dedupe
- * script'lerinin sonunda da çağrılıyor — bu yüzden burada `initializeApp`
+ * Sayıları hesaplayıp `meta/provinceStationCounts`'a yazar. `syncEpdkStations.ts`
+ * sonunda da çağrılıyor — bu yüzden burada `initializeApp`
  * YOK, `db` çağıran tarafın uygulamasından geliyor (aksi hâlde "default app
  * already exists" hatası).
  */
@@ -69,7 +68,7 @@ export async function writeProvinceStationCounts(db: Firestore): Promise<void> {
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
 // Yalnız doğrudan çalıştırılınca (npm run province-counts) kendi Admin
-// uygulamasını kurar; tarama/dedupe script'leri kendi `db`'leriyle
+// uygulamasını kurar; `syncEpdkStations.ts` kendi `db`'siyle
 // `writeProvinceStationCounts`'u doğrudan çağırıyor.
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const serviceAccountPath = join(__dirname, '.credentials', 'firebase-adminsdk.json');

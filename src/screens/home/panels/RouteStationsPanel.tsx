@@ -12,7 +12,7 @@ import {
   SheetHeader,
   secimSor,
 } from '@/components';
-import { useStationFilters } from '@/hooks';
+import { useStationFilters, useTomTomAttribution } from '@/hooks';
 import { useHome } from '@/screens/home/HomeContext';
 import { useSheet } from '@/screens/home/SheetContext';
 import { aktifFiltreSayisi } from '@/store/stationFilters';
@@ -77,6 +77,7 @@ const anahtarCikar = (r: RouteStation) => r.station.id;
 export default function RouteStationsPanel({ planner }: { planner: UseRoutePlannerResult }) {
   const styles = useStyles();
   const kaydirmaBileseni = useBottomSheetScrollableCreator();
+  const tomtomAtfi = useTomTomAttribution();
   const colors = useColors();
   const { dispatch } = useSheet();
   const { focusCoords } = useHome();
@@ -144,6 +145,16 @@ export default function RouteStationsPanel({ planner }: { planner: UseRoutePlann
         renderItem={satirCiz}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.govde}
+        ListFooterComponent={
+          !routeStationsLoading && !routeStationsError && siraliListe.length > 0 ? (
+            <View>
+              <Text style={styles.atif}>Sapmalar: © OpenStreetMap katkıcıları · OSRM</Text>
+              {siraliListe.some((r) => r.station.source === 'tomtom') ? (
+                <Text style={styles.atif}>{tomtomAtfi}</Text>
+              ) : null}
+            </View>
+          ) : null
+        }
         ListEmptyComponent={
           routeStationsLoading ? (
             <View style={styles.durum}>
@@ -182,6 +193,7 @@ const useStyles = makeStyles((c, t) => ({
     paddingVertical: spacing.xl,
   },
   bos: { ...t.subheadline, textAlign: 'center', paddingVertical: spacing.xl },
+  atif: { ...t.footnote, textAlign: 'center', marginTop: spacing.md },
   filtreBos: { gap: spacing.sm, paddingBottom: spacing.xl },
   // `Button` kendi `alignSelf: 'flex-start'`ını getiriyor; üst kabın `alignItems`'ı onu ezemez.
   temizle: { alignSelf: 'center' },

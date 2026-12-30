@@ -11,20 +11,15 @@ import type { Coords, Station } from '@/types';
  * (Konya ~280 km). Tek merkez noktasından aramak ilin yalnızca merkez
  * civarını görürdü.
  *
- * BİRİNCİL ÇÖZÜM — Firestore önbelleği: `scripts/scanProvinceStations.ts`
- * her ili TomTom'un idari bölge sorgusundan (`search/{il}.json?idxSet=Geo`)
- * gelen GERÇEK `boundingBox`'a göre, çok daha sık bir ızgarayla (32 km
- * aralık, pratikte neredeyse boşluksuz) bir kerelik tarayıp
- * `provinceStations/{il}`'e yazıyor. `stationRepository.loadProvince` önce
- * buraya bakıyor — varsa TomTom'a HİÇ gitmiyor, tam kapsamlı sonuç anında
- * geliyor. Bu dosya yalnızca **canlı yedek** yolu (`liveGridSearch`) sağlıyor.
+ * BİRİNCİL YOL — Firestore: `scripts/syncEpdkStations.ts` EPDK listesini
+ * `provinceStations/{il}`'e yazıyor ve `stationRepository.loadProvince` önce
+ * oraya bakıyor. Bu dosya yalnızca **canlı yedek** yolu (`liveGridSearch`)
+ * sağlıyor; sonuçları saklanmıyor.
  *
- * YEDEK — canlı ızgara: script 81 ili tek seferde tarayamıyor (TomTom'un
- * günlük kotası buna yetmiyor, bkz. script'in kendi açıklaması). Henüz
- * taranmamış bir il seçilirse aşağıdaki `ilIzgarasi` ile CANLI, ama en
- * fazla 3×3 = 9 hücreye sınırlı bir arama yapılıyor — küçük/orta illerde
- * neredeyse tam, büyük illerde eksik ama tek-merkez-noktaya göre çok daha
- * iyi. Script o ili tarayınca bu yedek yol bir daha hiç kullanılmayacak.
+ * YEDEK — canlı ızgara: il belgesi yoksa ya da okunamazsa aşağıdaki
+ * `ilIzgarasi` ile en fazla 3×3 = 9 hücreye sınırlı bir arama yapılıyor.
+ * Küçük/orta illerde neredeyse tam, büyük illerde eksik ama tek merkez
+ * noktasından aramaktan çok daha iyi.
  *
  * Canlı yolun ek maliyeti yok: her hücre `chargingStations.ts`'in kendi
  * bütçe sayacından ve ~1 km ızgaralı 10 dk önbelleğinden geçiyor.
